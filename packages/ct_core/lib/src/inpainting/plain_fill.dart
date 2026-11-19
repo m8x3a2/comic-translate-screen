@@ -27,11 +27,14 @@ const plainFillJoin = 6;
 const plainFillRingPixels = 16;
 
 /// The most the ring may stray from its colour, on average, in its worst
-/// channel.
-const plainFillFlat = 10.0;
+/// channel. Koharu allows 10; that filled dark textured game backgrounds
+/// with flat patches. Plain paper of our test pages strays 0-0.1 (JPEG
+/// manga), dark game textures 1.7 and up (2026-11-20).
+const plainFillFlat = 1.5;
 
-/// A ring pixel this far from the colour in any channel is a line or art.
-const plainFillLineContrast = 64;
+/// A ring pixel this far from the colour in any channel is a line, art or
+/// texture (Koharu: 64; plain paper here: at most 6).
+const plainFillLineContrast = 16;
 
 /// Fills each text of [networkMask] (non-zero = still to be cleaned) whose
 /// ring is one colour, in [image], and clears it from [networkMask]. The

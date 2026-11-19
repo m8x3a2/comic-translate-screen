@@ -83,6 +83,11 @@ class InpaintCommand extends CtsCommand {
         help: 'High-resolution strategy (default from settings: resize).',
       )
       ..addFlag('gpu', help: 'Use the GPU (DirectML). Default from settings.', defaultsTo: null)
+      ..addFlag(
+        'plain-fill',
+        defaultsTo: true,
+        help: 'Fill texts on one-colour paper without the network (--no-plain-fill: as before 2026-11-20).',
+      )
       ..addOption('output', abbr: 'o', help: 'Output directory.', defaultsTo: 'cts_out')
       ..addFlag('debug', negatable: false, help: 'Test mode: save the mask and intermediate images in a run folder.');
   }
@@ -110,14 +115,13 @@ class InpaintCommand extends CtsCommand {
     if (args.option('level') case final level?) CleanLevel.values.byName(level).applyTo(settings);
     final useGpu = args.wasParsed('gpu') ? args.flag('gpu') : null;
     final strategy = args.option('strategy');
-    final config = strategy == null
-        ? settings.inpaint
-        : InpaintConfig(
-            strategy: HdStrategy.values.byName(strategy),
-            resizeLimit: settings.inpaint.resizeLimit,
-            cropMargin: settings.inpaint.cropMargin,
-            cropTriggerSize: settings.inpaint.cropTriggerSize,
-          );
+    final config = InpaintConfig(
+      strategy: strategy == null ? settings.inpaint.strategy : HdStrategy.values.byName(strategy),
+      resizeLimit: settings.inpaint.resizeLimit,
+      cropMargin: settings.inpaint.cropMargin,
+      cropTriggerSize: settings.inpaint.cropTriggerSize,
+      plainFill: args.flag('plain-fill'),
+    );
 
     RunRecorder? recorder;
     if (args.flag('debug')) {
