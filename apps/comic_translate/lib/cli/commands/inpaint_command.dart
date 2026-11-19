@@ -202,6 +202,7 @@ class InpaintCommand extends CtsCommand {
             'mode': report.mode,
             'patches': report.patches,
             'fast_filled': report.fastFilledBlocks,
+            'plain_filled': report.plainFilledTexts,
             'notes': report.notes,
           },
         );
@@ -211,11 +212,13 @@ class InpaintCommand extends CtsCommand {
           'mode': report.mode,
           'patches': report.patches,
           'fast_filled_blocks': report.fastFilledBlocks,
+          'plain_filled_texts': report.plainFilledTexts,
           'mask_ms': maskMs,
           'inpaint_ms': totalMs - maskMs,
         });
         ctx.say(
-          '$page: ${report.fastFilledBlocks} bubble(s) flat-filled, network: ${report.mode}'
+          '$page: ${report.fastFilledBlocks} bubble(s) flat-filled, ${report.plainFilledTexts} text(s) on plain paper, '
+          'network: ${report.mode}'
           '${report.patches > 0 ? ' (${report.patches} patches)' : ''}, ${totalMs - maskMs} ms → ${file.path}',
         );
       } catch (e, st) {

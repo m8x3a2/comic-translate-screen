@@ -75,10 +75,10 @@ void main() {
 
   test('the network repaints the letters, never the fill-only margin', () async {
     final mask = generateMask(image, blocks, letters: _letters(image, glyph));
-    // Without a bubble there is no flat fill: everything left goes to the network.
+    // Without a bubble and the per-text fill there is no flat fill: everything left goes to the network.
     final noFill = [for (final b in blocks) b.copy()..bubbleXyxy = null];
     const mark = [1, 2, 3];
-    final clean = await inpaintPage(image, mask, const InpaintConfig(), (img, m) async {
+    final clean = await inpaintPage(image, mask, const InpaintConfig(plainFill: false), (img, m) async {
       final out = img.clone();
       for (var i = 0; i < m.data.length; i++) {
         if (m.data[i] != 0) out.data.setRange(i * 3, i * 3 + 3, mark);

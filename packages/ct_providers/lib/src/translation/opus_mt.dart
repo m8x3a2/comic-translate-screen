@@ -34,8 +34,8 @@ const opusMtInfo = PluginInfo(
       help: 'Automatically: the highest level up to High that fits the memory of this device (Ultra only by hand).',
       info:
           'Low: OPUS-MT tc-big (370 MB per direction, about 1.3 GB of memory, under a second per bubble, English '
-          'and Russian only). Medium: Index-Translate-2B (1.3 GB, about 2.4 GB of memory, 3-5 s per bubble on a '
-          'weak laptop). High: Index-Translate-9B (4.7 GB, about 5.7 GB of memory, 4-5 s per bubble on a 6-core '
+          'and Russian only). Medium: Index-Translate-2B (1.3 GB, about 2 GB of memory, 3-5 s per bubble on a '
+          'weak laptop). High: Index-Translate-9B (4.7 GB, about 4.9 GB of memory, 12-14 s per bubble on a weak laptop, 4-5 s on a 6-core '
           'processor). Ultra: Index-Translate-35B-A3B, the best translation (21.7 GB, about 23 GB of memory, about '
           '3 s per bubble on a 6-core processor). Licences: CC-BY 4.0 (Helsinki-NLP), Apache-2.0 (bilibili Index).',
       options: {'auto': 'Automatically', 'low': 'Low', 'medium': 'Medium', 'high': 'High', 'ultra': 'Ultra'},

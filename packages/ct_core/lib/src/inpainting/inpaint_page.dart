@@ -18,6 +18,7 @@ import '../model/text_block.dart';
 import '../plugins/engines.dart';
 import 'flat_background.dart';
 import 'mask.dart';
+import 'plain_fill.dart';
 
 const fastFillBubbleInset = 7;
 const fastFillUniformColorTolerance = 12;
@@ -63,6 +64,9 @@ final _alnum = RegExp(r'[\p{L}\p{N}]', unicode: true);
 /// What [inpaintPage] did, for logs and tests.
 class InpaintReport {
   int fastFilledBlocks = 0;
+
+  /// Texts on one-colour paper filled without the network ([fillPlainTexts]).
+  int plainFilledTexts = 0;
   String mode = 'none';
   int patches = 0;
   final List<String> notes = [];
@@ -131,6 +135,7 @@ Future<RgbImage> inpaintPage(
   for (var i = 0; i < mask.data.length; i++) {
     if (!isNetworkMaskValue(mask.data[i])) workingMask.data[i] = 0;
   }
+  if (config.plainFill) report.plainFilledTexts = fillPlainTexts(workingImage, workingMask, mask, blocks: blocks);
   if (!workingMask.data.any((v) => v != 0)) {
     report.mode = 'fast-fill-only';
     return workingImage;

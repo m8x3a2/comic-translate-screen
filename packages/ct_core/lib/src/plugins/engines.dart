@@ -147,6 +147,7 @@ class InpaintConfig {
     this.resizeLimit = 960,
     this.cropMargin = 512,
     this.cropTriggerSize = 512,
+    this.plainFill = true,
   });
 
   final HdStrategy strategy;
@@ -154,11 +155,16 @@ class InpaintConfig {
   final int cropMargin;
   final int cropTriggerSize;
 
+  /// Texts on one-colour paper are filled with it before the network
+  /// ([fillPlainTexts]); off in the parity checks against the original.
+  final bool plainFill;
+
   Map<String, Object?> toJson() => {
     'strategy': strategy.name,
     'resize_limit': resizeLimit,
     'crop_margin': cropMargin,
     'crop_trigger_size': cropTriggerSize,
+    'plain_fill': plainFill,
   };
 }
 

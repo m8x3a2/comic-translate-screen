@@ -564,15 +564,15 @@ abstract final class ModelCatalog {
 
   /// The offline translator "Medium": Index-Translate-2B (bilibili, on
   /// Qwen3.5), 4-bit GGUF for llama.cpp; 150 languages, follows
-  /// instructions (glossary, notes). Memory measured with llama-server
-  /// (2026-11-19).
+  /// instructions (glossary, notes). Memory measured in the app (cts,
+  /// 2026-11-20 night: peak 2042 MB translating a page).
   static const indexTranslate2b = ModelSpec(
     id: 'index-translate-2b-q4',
     displayName: 'Index-Translate-2B offline translator (Q4_K_M)',
     purpose: 'Offline translation, level Medium',
     license: 'Apache-2.0',
     homepage: 'https://huggingface.co/IndexTeam/Index-Translate-2B',
-    memoryMb: 2400,
+    memoryMb: 2000,
     files: [
       ModelFile(
         name: 'Index-Translate-2B.Q4_K_M.gguf',
@@ -585,15 +585,15 @@ abstract final class ModelCatalog {
 
   /// The offline translator "High": Index-Translate-9B, 3-bit (Q3_K_M). On
   /// the second computer (2026-11-19) it translated as well as Q4_K_M and
-  /// Q6_K, so the smallest of them is taken. Memory is an estimate (file +
-  /// context of one conversation) until the night measure.
+  /// Q6_K, so the smallest of them is taken. Memory: the file + ~0.4 GB (the
+  /// app on the 8 GB laptop peaked at 4.2 GB, the file partly paged in).
   static const indexTranslate9b = ModelSpec(
     id: 'index-translate-9b-q3',
     displayName: 'Index-Translate-9B offline translator (Q3_K_M)',
     purpose: 'Offline translation, level High',
     license: 'Apache-2.0',
     homepage: 'https://huggingface.co/IndexTeam/Index-Translate-9B',
-    memoryMb: 5700,
+    memoryMb: 4900,
     files: [
       ModelFile(
         name: 'Index-Translate-9B.Q3_K_M.gguf',
