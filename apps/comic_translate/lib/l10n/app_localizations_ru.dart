@@ -5458,8 +5458,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get modelIndex9b => 'Офлайн-перевод «Высокое» (Index-Translate-9B)';
 
   @override
-  String get modelIndex9bQ6 =>
-      'Офлайн-перевод «Ультра» (Index-Translate-9B, точнее)';
+  String get modelIndex35b =>
+      'Офлайн-перевод «Ультра» (Index-Translate-35B-A3B, около 23 ГБ памяти)';
 
   @override
   String get modelIndexInfo =>

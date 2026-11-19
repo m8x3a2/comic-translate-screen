@@ -3463,7 +3463,7 @@
   "modelOpusBigRuEn": "Offline translation Russian → English, big model (OPUS-MT tc-big)",
   "modelIndex2b": "Offline translation Medium (Index-Translate-2B)",
   "modelIndex9b": "Offline translation High (Index-Translate-9B)",
-  "modelIndex9bQ6": "Offline translation Ultra (Index-Translate-9B, more accurate)",
+  "modelIndex35b": "Offline translation Ultra (Index-Translate-35B-A3B, about 23 GB of memory)",
   "modelIndexInfo": "The bilibili Index-Translate translation network for llama.cpp: translates on this computer, no internet, 150 languages, follows the glossary and notes. Live speech reads more naturally than with OPUS-MT. Licence Apache-2.0.",
   "modelOpusBigInfo": "The \"High\" level of the offline translator: noticeably more accurate than the usual model, about 1.7 times slower (about 0.7 s per bubble on a weak laptop). Converted to ONNX by this project from the Helsinki-NLP models; licence CC-BY 4.0.",
   "dictTitle": "Dictionary (English → Russian)",

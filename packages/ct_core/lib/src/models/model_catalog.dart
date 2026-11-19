@@ -583,40 +583,45 @@ abstract final class ModelCatalog {
     ],
   );
 
-  /// The offline translator "High": Index-Translate-9B, 4-bit. Memory is an
-  /// estimate (file + context) until the check on the second computer.
+  /// The offline translator "High": Index-Translate-9B, 3-bit (Q3_K_M). On
+  /// the second computer (2026-11-19) it translated as well as Q4_K_M and
+  /// Q6_K, so the smallest of them is taken. Memory is an estimate (file +
+  /// context of one conversation) until the night measure.
   static const indexTranslate9b = ModelSpec(
-    id: 'index-translate-9b-q4',
-    displayName: 'Index-Translate-9B offline translator (Q4_K_M)',
+    id: 'index-translate-9b-q3',
+    displayName: 'Index-Translate-9B offline translator (Q3_K_M)',
     purpose: 'Offline translation, level High',
     license: 'Apache-2.0',
     homepage: 'https://huggingface.co/IndexTeam/Index-Translate-9B',
-    memoryMb: 6600,
+    memoryMb: 5700,
     files: [
       ModelFile(
-        name: 'Index-Translate-9B.Q4_K_M.gguf',
-        url: 'https://huggingface.co/IndexTeam/Index-Translate-9B-GGUF/resolve/main/Index-Translate-9B.Q4_K_M.gguf',
-        sha256: '9cc6758b0007f4cbf42ea3400768cbff91ae74ef8d640e467158348426d33713',
-        size: 5780090304,
+        name: 'Index-Translate-9B.Q3_K_M.gguf',
+        url: 'https://huggingface.co/IndexTeam/Index-Translate-9B-GGUF/resolve/main/Index-Translate-9B.Q3_K_M.gguf',
+        sha256: '7144b4aeb76febd2d6295bbade0f8fa5eb047bb20c11f94bc03ad5fa9a5071c0',
+        size: 4737609152,
       ),
     ],
   );
 
-  /// The offline translator "Ultra": Index-Translate-9B, 6-bit (closer to
-  /// the full model). Memory is an estimate.
-  static const indexTranslate9bQ6 = ModelSpec(
-    id: 'index-translate-9b-q6',
-    displayName: 'Index-Translate-9B offline translator (Q6_K)',
+  /// The offline translator "Ultra": Index-Translate-35B-A3B (preview), a
+  /// mixture of experts: 35 billion parameters, about 3 billion work on each
+  /// word, so on a processor alone it is as fast as the 9B (≈3 s a bubble on
+  /// 6 cores) and translates best of all. The whole file stays in memory:
+  /// for computers with 32 GB and more.
+  static const indexTranslate35b = ModelSpec(
+    id: 'index-translate-35b-a3b-q4',
+    displayName: 'Index-Translate-35B-A3B offline translator (Q4_K_M)',
     purpose: 'Offline translation, level Ultra',
     license: 'Apache-2.0',
-    homepage: 'https://huggingface.co/IndexTeam/Index-Translate-9B',
-    memoryMb: 8400,
+    homepage: 'https://huggingface.co/IndexTeam/Index-Translate-35B-A3B-preview',
+    memoryMb: 22500,
     files: [
       ModelFile(
-        name: 'Index-Translate-9B.Q6_K.gguf',
-        url: 'https://huggingface.co/IndexTeam/Index-Translate-9B-GGUF/resolve/main/Index-Translate-9B.Q6_K.gguf',
-        sha256: '5e47c636c75de6c5065f8550869a744e049451ac591a001968872d5c8b4b7898',
-        size: 7558901184,
+        name: 'Index-Translate-35B-A3B-preview.Q4_K_M.gguf',
+        url: 'https://huggingface.co/IndexTeam/Index-Translate-35B-A3B-preview-GGUF/resolve/main/Index-Translate-35B-A3B-preview.Q4_K_M.gguf',
+        sha256: '7d803928b68110b64880206f79ccd18e209d11091a21c689ca9e369687cb93f6',
+        size: 21713462400,
       ),
     ],
   );
@@ -634,7 +639,7 @@ abstract final class ModelCatalog {
     opusMtBigRuEn,
     indexTranslate2b,
     indexTranslate9b,
-    indexTranslate9bQ6,
+    indexTranslate35b,
     dictEnRu,
     ppocrRecEn,
     ppocrRecLatin,

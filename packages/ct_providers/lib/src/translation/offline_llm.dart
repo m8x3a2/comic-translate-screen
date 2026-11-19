@@ -18,7 +18,7 @@ const offlineLevelModels = <String, ModelSpec?>{
   'low': null,
   'medium': ModelCatalog.indexTranslate2b,
   'high': ModelCatalog.indexTranslate9b,
-  'ultra': ModelCatalog.indexTranslate9bQ6,
+  'ultra': ModelCatalog.indexTranslate35b,
 };
 
 /// Memory left to the app and the other steps (finding text, reading,
@@ -31,14 +31,15 @@ bool get offlineLlmAvailable => Platform.isWindows;
 
 /// [level] of the settings with "auto" resolved: the highest level whose
 /// model fits the budget of this device ([budgetMb] in tests) with room
-/// for the other steps; "low" when the memory is unknown.
+/// for the other steps; "low" when the memory is unknown. "Ultra" (a 21.7 GB
+/// file) is only chosen by hand.
 String resolveOfflineLevel(String level, {int? budgetMb}) {
   if (!offlineLlmAvailable) return 'low';
   if (level != 'auto') return offlineLevelModels.containsKey(level) ? level : 'low';
   final budget = budgetMb ?? deviceMemoryBudgetMb();
   if (budget == null) return 'low';
   var best = 'low';
-  for (final l in const ['medium', 'high', 'ultra']) {
+  for (final l in const ['medium', 'high']) {
     if (offlineLevelModels[l]!.memoryMb! + offlineOtherStepsMb <= budget) best = l;
   }
   return best;

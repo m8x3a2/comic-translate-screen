@@ -20,7 +20,7 @@ void main() {
   test('Medium, High and Ultra need one network for every direction', () {
     expect(opusMtInfo.requiredModels('English', at('medium')), [ModelCatalog.indexTranslate2b.id]);
     expect(opusMtInfo.requiredModels('Russian', at('high')), [ModelCatalog.indexTranslate9b.id]);
-    expect(opusMtInfo.requiredModels('Japanese', at('ultra')), [ModelCatalog.indexTranslate9bQ6.id]);
+    expect(opusMtInfo.requiredModels('Japanese', at('ultra')), [ModelCatalog.indexTranslate35b.id]);
   });
 
   test('automatically: the highest level that fits with room for the other steps', () {
@@ -31,7 +31,9 @@ void main() {
     expect(auto(5200), 'medium');
     // 16 GB.
     expect(auto(memoryBudgetMb(16 * 1024, phone: false)), 'high');
-    expect(auto(memoryBudgetMb(32 * 1024, phone: false)), 'ultra');
+    expect(auto(memoryBudgetMb(32 * 1024, phone: false)), 'high');
+    // Ultra (a 21.7 GB file) only by hand, however much memory there is.
+    expect(auto(memoryBudgetMb(128 * 1024, phone: false)), 'high');
     // The owner's phone (12 GB, 5.5 free): Medium (no llama.cpp there yet anyway).
     expect(auto(memoryBudgetMb(12 * 1024, phone: true)), 'medium');
     expect(resolveOfflineLevel('high'), 'high');

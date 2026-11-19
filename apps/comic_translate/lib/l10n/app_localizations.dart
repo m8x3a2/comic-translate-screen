@@ -9230,11 +9230,11 @@ abstract class AppLocalizations {
   /// **'Offline translation High (Index-Translate-9B)'**
   String get modelIndex9b;
 
-  /// No description provided for @modelIndex9bQ6.
+  /// No description provided for @modelIndex35b.
   ///
   /// In en, this message translates to:
-  /// **'Offline translation Ultra (Index-Translate-9B, more accurate)'**
-  String get modelIndex9bQ6;
+  /// **'Offline translation Ultra (Index-Translate-35B-A3B, about 23 GB of memory)'**
+  String get modelIndex35b;
 
   /// No description provided for @modelIndexInfo.
   ///

@@ -5463,8 +5463,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modelIndex9b => 'Offline translation High (Index-Translate-9B)';
 
   @override
-  String get modelIndex9bQ6 =>
-      'Offline translation Ultra (Index-Translate-9B, more accurate)';
+  String get modelIndex35b =>
+      'Offline translation Ultra (Index-Translate-35B-A3B, about 23 GB of memory)';
 
   @override
   String get modelIndexInfo =>
