@@ -5713,4 +5713,75 @@ class AppLocalizationsRu extends AppLocalizations {
   String screenStartFailed(String error) {
     return 'Экранный переводчик не запустился: $error';
   }
+
+  @override
+  String get settingsScreen => 'Экранный переводчик';
+
+  @override
+  String get screenSettingsIntro =>
+      'Переводит игры, сайты и программы поверх экрана: шарик у края экрана, рамки «Один раз» и «Следить». Текст здесь ищется и распознаётся как для «Сайтов и игр».';
+
+  @override
+  String get screenStart => 'Запустить экранный переводчик';
+
+  @override
+  String get screenTranslatorLabel => 'Переводчик экрана';
+
+  @override
+  String screenTranslatorSame(String name) {
+    return 'Как в программе ($name)';
+  }
+
+  @override
+  String get screenTranslatorHelp =>
+      'Офлайн на экране всегда работает на уровне «Низкое», в быстром режиме: перевод появляется быстрее и не нужно качать большие модели.';
+
+  @override
+  String get screenLook => 'Вид перевода';
+
+  @override
+  String get screenWatchEvery => 'Следящая рамка смотрит на экран';
+
+  @override
+  String get screenEvery300 => '3 раза в секунду';
+
+  @override
+  String get screenEvery500 => '2 раза в секунду';
+
+  @override
+  String get screenEvery1000 => 'раз в секунду';
+
+  @override
+  String get screenEvery2000 => 'раз в 2 секунды';
+
+  @override
+  String get screenWatchHelp2 =>
+      'Чаще — перевод успевает быстрее, но процессор работает больше.';
+
+  @override
+  String get screenHotKeys => 'Горячие клавиши';
+
+  @override
+  String get screenHotKeysHelp =>
+      'Alt+Q — один раз, Alt+W — следить, Alt+R — ещё раз, Alt+X — убрать всё. Работают в любой программе, пока включён экранный переводчик.';
+
+  @override
+  String get screenShowInShots => 'Перевод виден на снимках и записи экрана';
+
+  @override
+  String get screenShowInShotsHelp =>
+      'Включите, если записываете видео или делаете снимки экрана с переводом. Тогда перевод на долю секунды прячется, когда программа смотрит на экран.';
+
+  @override
+  String get screenBallRight => 'Шарик у правого края (выкл. — у левого)';
+
+  @override
+  String get screenSettings => 'Настройки';
+
+  @override
+  String get screenOffline => 'Офлайн (быстро)';
+
+  @override
+  String get screenNeedsApproval =>
+      'Этот переводчик отправляет текст в интернет, а разрешения «всегда» для него нет. Запустите экранный переводчик заново из программы — она спросит.';
 }

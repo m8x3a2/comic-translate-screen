@@ -5718,4 +5718,77 @@ class AppLocalizationsEn extends AppLocalizations {
   String screenStartFailed(String error) {
     return 'The Screen Translator could not start: $error';
   }
+
+  @override
+  String get settingsScreen => 'Screen Translator';
+
+  @override
+  String get screenSettingsIntro =>
+      'Translates games, sites and programs over the screen: a ball at the screen\'s edge, frames to translate once or to watch. Text is found and read here as for \"Sites and games\".';
+
+  @override
+  String get screenStart => 'Start the Screen Translator';
+
+  @override
+  String get screenTranslatorLabel => 'Translator of the screen';
+
+  @override
+  String screenTranslatorSame(String name) {
+    return 'As in the program ($name)';
+  }
+
+  @override
+  String get screenTranslatorHelp =>
+      'Offline on the screen always works at \"Low\", quick: translations come sooner and no big model is downloaded.';
+
+  @override
+  String get screenLook => 'How translations look';
+
+  @override
+  String get screenWatchEvery => 'A watched frame looks at the screen';
+
+  @override
+  String get screenEvery300 => '3 times a second';
+
+  @override
+  String get screenEvery500 => 'twice a second';
+
+  @override
+  String get screenEvery1000 => 'once a second';
+
+  @override
+  String get screenEvery2000 => 'every 2 seconds';
+
+  @override
+  String get screenWatchHelp2 =>
+      'More often: translations follow sooner, the processor works more.';
+
+  @override
+  String get screenHotKeys => 'Hot keys';
+
+  @override
+  String get screenHotKeysHelp =>
+      'Alt+Q — once, Alt+W — watch, Alt+R — again, Alt+X — clear all. Work in any program while the Screen Translator is on.';
+
+  @override
+  String get screenShowInShots =>
+      'Translations are seen in screen pictures and recordings';
+
+  @override
+  String get screenShowInShotsHelp =>
+      'Turn on when you record a video or take screenshots with the translations. The translations then hide for a moment whenever the program looks at the screen.';
+
+  @override
+  String get screenBallRight =>
+      'The ball at the right edge (off: the left one)';
+
+  @override
+  String get screenSettings => 'Settings';
+
+  @override
+  String get screenOffline => 'Offline (quick)';
+
+  @override
+  String get screenNeedsApproval =>
+      'This translator sends text to the internet and has not been allowed to always. Start the Screen Translator again from the program: it will ask.';
 }

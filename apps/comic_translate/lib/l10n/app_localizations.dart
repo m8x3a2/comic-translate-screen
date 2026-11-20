@@ -9619,6 +9619,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The Screen Translator could not start: {error}'**
   String screenStartFailed(String error);
+
+  /// No description provided for @settingsScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen Translator'**
+  String get settingsScreen;
+
+  /// No description provided for @screenSettingsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Translates games, sites and programs over the screen: a ball at the screen\'s edge, frames to translate once or to watch. Text is found and read here as for \"Sites and games\".'**
+  String get screenSettingsIntro;
+
+  /// No description provided for @screenStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the Screen Translator'**
+  String get screenStart;
+
+  /// No description provided for @screenTranslatorLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Translator of the screen'**
+  String get screenTranslatorLabel;
+
+  /// No description provided for @screenTranslatorSame.
+  ///
+  /// In en, this message translates to:
+  /// **'As in the program ({name})'**
+  String screenTranslatorSame(String name);
+
+  /// No description provided for @screenTranslatorHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline on the screen always works at \"Low\", quick: translations come sooner and no big model is downloaded.'**
+  String get screenTranslatorHelp;
+
+  /// No description provided for @screenLook.
+  ///
+  /// In en, this message translates to:
+  /// **'How translations look'**
+  String get screenLook;
+
+  /// No description provided for @screenWatchEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'A watched frame looks at the screen'**
+  String get screenWatchEvery;
+
+  /// No description provided for @screenEvery300.
+  ///
+  /// In en, this message translates to:
+  /// **'3 times a second'**
+  String get screenEvery300;
+
+  /// No description provided for @screenEvery500.
+  ///
+  /// In en, this message translates to:
+  /// **'twice a second'**
+  String get screenEvery500;
+
+  /// No description provided for @screenEvery1000.
+  ///
+  /// In en, this message translates to:
+  /// **'once a second'**
+  String get screenEvery1000;
+
+  /// No description provided for @screenEvery2000.
+  ///
+  /// In en, this message translates to:
+  /// **'every 2 seconds'**
+  String get screenEvery2000;
+
+  /// No description provided for @screenWatchHelp2.
+  ///
+  /// In en, this message translates to:
+  /// **'More often: translations follow sooner, the processor works more.'**
+  String get screenWatchHelp2;
+
+  /// No description provided for @screenHotKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Hot keys'**
+  String get screenHotKeys;
+
+  /// No description provided for @screenHotKeysHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Alt+Q — once, Alt+W — watch, Alt+R — again, Alt+X — clear all. Work in any program while the Screen Translator is on.'**
+  String get screenHotKeysHelp;
+
+  /// No description provided for @screenShowInShots.
+  ///
+  /// In en, this message translates to:
+  /// **'Translations are seen in screen pictures and recordings'**
+  String get screenShowInShots;
+
+  /// No description provided for @screenShowInShotsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on when you record a video or take screenshots with the translations. The translations then hide for a moment whenever the program looks at the screen.'**
+  String get screenShowInShotsHelp;
+
+  /// No description provided for @screenBallRight.
+  ///
+  /// In en, this message translates to:
+  /// **'The ball at the right edge (off: the left one)'**
+  String get screenBallRight;
+
+  /// No description provided for @screenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get screenSettings;
+
+  /// No description provided for @screenOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline (quick)'**
+  String get screenOffline;
+
+  /// No description provided for @screenNeedsApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'This translator sends text to the internet and has not been allowed to always. Start the Screen Translator again from the program: it will ask.'**
+  String get screenNeedsApproval;
 }
 
 class _AppLocalizationsDelegate

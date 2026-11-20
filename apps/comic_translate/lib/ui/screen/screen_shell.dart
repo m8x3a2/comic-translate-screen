@@ -77,7 +77,9 @@ class _ScreenShellState extends ConsumerState<ScreenShell> {
         log: ref.read(servicesProvider).appLog.child(stage: 'screen'),
       );
       // Checks and screen recordings: our windows in screen pictures too.
-      if (Platform.environment['CTS_SCREEN_SHOW_IN_SHOTS'] == '1') await _native.setExcludeFromCapture(false);
+      if (settings.showInShots || Platform.environment['CTS_SCREEN_SHOW_IN_SHOTS'] == '1') {
+        await _native.setExcludeFromCapture(false);
+      }
       await _native.setHotKeys(settings.hotKeys);
       _keys = _native.hotKeys.listen(_hotKey);
       await _show(_Face.ball);
@@ -197,6 +199,28 @@ class _ScreenShellState extends ConsumerState<ScreenShell> {
     await _native.setHotKeys(false);
     await _native.setShape(WindowShape.normal, const ScreenRect(0, 0, 0, 0));
     ref.read(screenModeProvider.notifier).set(false);
+  }
+
+  /// Back to the program, its settings open at the Screen Translator.
+  Future<void> _openSettings() async {
+    final requests = ref.read(screenRequestProvider.notifier);
+    await _back();
+    requests.ask(ScreenRequest.settings);
+  }
+
+  /// Another translator for the screen; one that sends text off the device
+  /// must have been allowed "always" (the program asks when it starts).
+  Future<void> _setTranslator(String id) async {
+    final notifier = ref.read(settingsProvider.notifier);
+    final before = ref.read(settingsProvider).screenTool.translator;
+    await notifier.change((s) => s.screenTool = s.screenTool.copyWith(translator: id));
+    if (!await ref.read(screenApprovedProvider)()) {
+      await notifier.change((s) => s.screenTool = s.screenTool.copyWith(translator: before));
+      if (mounted) setState(() => _error = AppLocalizations.of(context).screenNeedsApproval);
+      return;
+    }
+    ref.read(screenPipelineProvider).reset();
+    if (mounted) setState(() => _error = null);
   }
 
   Future<void> _setLook(ScreenLook look) async {
@@ -347,11 +371,27 @@ class _ScreenShellState extends ConsumerState<ScreenShell> {
               ),
             ),
             const SizedBox(height: 6),
-            Text(
-              l.screenTranslator(_translatorName(context, settings.screenTool.translator)),
+            DropdownButton<String>(
+              isExpanded: true,
+              isDense: true,
+              value: settings.screenTool.translator,
               style: theme.textTheme.bodySmall,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              items: [
+                for (final (id, label) in [
+                  (
+                    ScreenToolSettings.sameTranslator,
+                    l.screenTranslatorSame(_translatorName(context, settings.translator)),
+                  ),
+                  ('opus_mt', l.screenOffline),
+                  if (!const {ScreenToolSettings.sameTranslator, 'opus_mt'}.contains(settings.screenTool.translator))
+                    (settings.screenTool.translator, _translatorName(context, settings.screenTool.translator)),
+                ])
+                  DropdownMenuItem(
+                    value: id,
+                    child: Text(l.screenTranslator(label), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
+              ],
+              onChanged: (v) => v == null ? null : unawaited(_setTranslator(v)),
             ),
             if (_error != null)
               Padding(
@@ -401,6 +441,11 @@ class _ScreenShellState extends ConsumerState<ScreenShell> {
                           ),
                       ],
                     ),
+            ),
+            TextButton.icon(
+              onPressed: () => unawaited(_openSettings()),
+              icon: const Icon(Icons.settings_outlined, size: 18),
+              label: Text(l.screenSettings),
             ),
             OutlinedButton.icon(
               onPressed: () => unawaited(_back()),

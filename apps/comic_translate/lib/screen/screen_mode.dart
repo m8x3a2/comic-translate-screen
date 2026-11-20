@@ -32,12 +32,42 @@ final _approveProvider = Provider<Future<bool> Function(BatchUi ui, String id)>(
           approvePluginNetwork(ref, ui, id, sendsImage: false, connection: screenSettings(ref.read(settingsProvider))),
 );
 
+/// Whether the screen's translator may send text now: it sends nothing, or
+/// its address was allowed "always" (asked again only from the program).
+final screenApprovedProvider = Provider<Future<bool> Function()>(
+  (ref) => () async {
+    final services = ref.read(servicesProvider);
+    final settings = screenSettings(ref.read(settingsProvider));
+    final id = settings.translator;
+    if (!services.registry.contains(id)) return true;
+    final info = services.registry.info(id);
+    final endpoint = info.endpointFor(await services.pluginConfig(id, settings));
+    return endpoint == null || settings.approvedNetworkPlugins.contains(endpoint.approvalKey(info.id));
+  },
+);
+
 /// Reading and translating for the Screen Translator.
 final screenPipelineProvider = Provider<ScreenPipeline>((ref) {
   final pipeline = ScreenPipeline(ref);
   ref.onDispose(pipeline.dispose);
   return pipeline;
 });
+
+/// What the main screen is asked to do for the Screen Translator (from the
+/// settings or the panel, whose widgets go away meanwhile): start it, or open
+/// its settings. A new value each time.
+enum ScreenRequest { start, settings }
+
+final screenRequestProvider = NotifierProvider<ScreenRequestNotifier, (ScreenRequest, int)?>(ScreenRequestNotifier.new);
+
+class ScreenRequestNotifier extends Notifier<(ScreenRequest, int)?> {
+  var _n = 0;
+
+  @override
+  (ScreenRequest, int)? build() => null;
+
+  void ask(ScreenRequest request) => state = (request, ++_n);
+}
 
 final screenModeProvider = NotifierProvider<ScreenModeNotifier, bool>(ScreenModeNotifier.new);
 
@@ -99,7 +129,7 @@ Future<bool> enterScreenMode(BuildContext context, WidgetRef ref) async {
         if (context.mounted) Navigator.of(context).pop();
       }
     }
-    final translator = ref.read(settingsProvider).screenTool.translator;
+    final translator = screenTranslatorId(ref.read(settingsProvider));
     if (!context.mounted) return false;
     if (!await ref.read(_approveProvider)(ui, translator)) return false;
   } on CancelledException {

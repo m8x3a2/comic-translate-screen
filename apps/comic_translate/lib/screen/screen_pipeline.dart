@@ -22,10 +22,17 @@ const screenParts = {PipelinePart.detector, PipelinePart.ocr, PipelinePart.trans
 AppSettings screenSettings(AppSettings settings) {
   final s = AppSettings.fromJson(settings.toJson())
     ..contentKind = ContentKind.screens
-    ..translator = settings.screenTool.translator;
-  // The offline "Low" quick: the screen wants speed (one variant per sentence).
-  s.plugins['opus_mt'] = {...?s.plugins['opus_mt'], 'quick': true};
+    ..translator = screenTranslatorId(settings);
+  // Offline on the screen: always "Low" and quick (one variant per
+  // sentence) — the screen wants speed, and no big model to download.
+  s.plugins['opus_mt'] = {...?s.plugins['opus_mt'], 'level': 'low', 'quick': true};
   return s;
+}
+
+/// The translator the screen uses: its own choice or the program's.
+String screenTranslatorId(AppSettings settings) {
+  final choice = settings.screenTool.translator;
+  return choice == ScreenToolSettings.sameTranslator ? settings.translator : choice;
 }
 
 /// Models the Screen Translator still needs to download.
@@ -126,6 +133,13 @@ class ScreenPipeline {
   }
 
   static String _key(String text) => text.replaceAll(RegExp(r'\s+'), ' ').trim();
+
+  /// Another translator was chosen: a new worker and no remembered
+  /// translations.
+  void reset() {
+    dispose();
+    _translations.clear();
+  }
 
   /// The models stay loaded a few minutes after, as for pages.
   void dispose() {

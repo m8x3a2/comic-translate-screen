@@ -31,6 +31,8 @@ import '../common/plugin_strings.dart';
 import '../common/translator_history_dialog.dart';
 import '../shell_full/main_screen.dart' show showInExplorer;
 import '../shell_full/prompt_presets.dart';
+import '../../screen/screen_mode.dart';
+import '../../screen/screen_pipeline.dart' show screenSettings;
 import 'app_icon_section.dart';
 import 'gpu_section.dart';
 import 'keys_section.dart';
@@ -45,7 +47,20 @@ import 'settings_sets.dart';
 import 'translator_test_chat.dart';
 import 'usage_section.dart';
 
-enum SettingsSection { general, translator, exchange, ocr, cleaning, text, upscale, export, keys, models, about }
+enum SettingsSection {
+  general,
+  translator,
+  exchange,
+  ocr,
+  screen,
+  cleaning,
+  text,
+  upscale,
+  export,
+  keys,
+  models,
+  about,
+}
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key, this.initial = SettingsSection.general, this.panel = false});
@@ -121,6 +136,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     SettingsSection.translator => const _TranslatorSection(),
     SettingsSection.exchange => const _ExchangeSection(),
     SettingsSection.ocr => const _OcrSection(),
+    SettingsSection.screen => const _ScreenSection(),
     SettingsSection.cleaning => const _CleaningSection(),
     SettingsSection.text => const _TextSection(),
     SettingsSection.upscale => const _UpscaleSection(),
@@ -328,6 +344,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     SettingsSection.translator => SettingsPart.translator,
     SettingsSection.exchange => SettingsPart.exchange,
     SettingsSection.ocr => SettingsPart.ocr,
+    SettingsSection.screen => null,
     SettingsSection.cleaning => SettingsPart.cleaning,
     SettingsSection.text => SettingsPart.text,
     SettingsSection.upscale => SettingsPart.upscale,
@@ -346,6 +363,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       SettingsSection.translator: (Icons.translate, l.settingsTranslator),
       SettingsSection.exchange: (Icons.forum_outlined, l.chatTitle),
       SettingsSection.ocr: (Icons.document_scanner_outlined, l.settingsOcr),
+      SettingsSection.screen: (Icons.screenshot_monitor_outlined, l.settingsScreen),
       SettingsSection.cleaning: (Icons.cleaning_services_outlined, l.settingsCleaning),
       SettingsSection.text: (Icons.text_fields, l.settingsText),
       SettingsSection.upscale: (Icons.zoom_out_map, l.settingsUpscale),
@@ -1148,6 +1166,145 @@ class _TranslatorSection extends ConsumerWidget {
               ),
             ],
           ),
+      ],
+    );
+  }
+}
+
+/// The Screen Translator in one place (the owner's wish of 2026-11-20):
+/// its translator, how text is found and read on screens, how translations
+/// look, watching, hot keys.
+class _ScreenSection extends ConsumerWidget {
+  const _ScreenSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final s = ref.watch(settingsProvider);
+    final t = s.screenTool;
+    final registry = ref.watch(servicesProvider).registry;
+    final translators = registry.available(
+      PluginKind.translator,
+      platform: PlatformId.fromOperatingSystem(Platform.operatingSystem),
+    );
+    String name(String id) => registry.contains(id) ? pluginName(context, registry.info(id)) : id;
+    final screen = screenSettings(s);
+    final chosen = screen.translator;
+    final info = registry.contains(chosen) ? registry.info(chosen) : null;
+    final endpoint = info?.endpointFor(PluginConfig.resolve(info.settings, screen.pluginValues(chosen)));
+    void tool(ScreenToolSettings Function(ScreenToolSettings t) change) =>
+        _change(ref, (s) => s.screenTool = change(s.screenTool));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(l.screenSettingsIntro),
+        const SizedBox(height: 12),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilledButton.icon(
+            onPressed: () => ref.read(screenRequestProvider.notifier).ask(ScreenRequest.start),
+            icon: const Icon(Icons.translate),
+            label: Text(l.screenStart),
+          ),
+        ),
+        const SizedBox(height: 24),
+        SettingsGroup(
+          children: [
+            _Dropdown<String>(
+              label: l.screenTranslatorLabel,
+              value: t.translator,
+              options: {
+                ScreenToolSettings.sameTranslator: l.screenTranslatorSame(name(s.translator)),
+                for (final p in translators) p.id: name(p.id),
+                if (t.translator != ScreenToolSettings.sameTranslator && !translators.any((p) => p.id == t.translator))
+                  t.translator: name(t.translator),
+              },
+              onChanged: (v) => tool((t) => t.copyWith(translator: v)),
+              help: l.screenTranslatorHelp,
+            ),
+            if (endpoint != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(
+                  '${l.screenTranslatorLabel}: ${endpoint.host}',
+                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
+                ),
+              ),
+          ],
+        ),
+        SettingsGroup(
+          children: [
+            _PluginPicker(
+              label: l.detectorScreens,
+              kind: PluginKind.detector,
+              value: s.screenDetector,
+              onChanged: (v) => _change(ref, (s) => s.screenDetector = v),
+            ),
+            if (leveledOcrIds.contains(s.ocr))
+              _Dropdown<ReadLevel>(
+                label: l.readLevelScreens,
+                value: s.screenReadLevel,
+                options: {
+                  ReadLevel.simple: l.readLevelSimple,
+                  ReadLevel.medium: l.readLevelMedium,
+                  for (final level in const [ReadLevel.high, ReadLevel.ultra])
+                    if (s.screenReadLevel == level || registry.contains(vlmReaderId))
+                      level: level == ReadLevel.high ? l.readLevelHigh : l.readLevelUltra,
+                },
+                onChanged: (v) => _change(ref, (s) {
+                  s.levelAuto = false;
+                  s.screenReadLevel = v;
+                }),
+                info: l.readLevelInfo,
+              ),
+            withInfo(
+              _PluginPicker(
+                label: l.textPrepScreens,
+                kind: PluginKind.textPrep,
+                value: s.screenTextPrep,
+                onChanged: (v) => _change(ref, (s) => s.screenTextPrep = v),
+              ),
+              l.textPrepInfo,
+            ),
+          ],
+        ),
+        SettingsGroup(
+          children: [
+            Text(l.screenLook, style: theme.textTheme.labelLarge),
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: SegmentedButton<ScreenLook>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(value: ScreenLook.plate, label: Text(l.screenLookPlate)),
+                  ButtonSegment(value: ScreenLook.inPlace, label: Text(l.screenLookInPlace)),
+                ],
+                selected: {t.look},
+                onSelectionChanged: (v) => tool((t) => t.copyWith(look: v.first)),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(l.screenLookHelp, style: theme.textTheme.bodySmall),
+            const SizedBox(height: 16),
+            _Dropdown<int>(
+              label: l.screenWatchEvery,
+              value: const {300, 500, 1000, 2000}.contains(t.watchMs) ? t.watchMs : 500,
+              options: {300: l.screenEvery300, 500: l.screenEvery500, 1000: l.screenEvery1000, 2000: l.screenEvery2000},
+              onChanged: (v) => tool((t) => t.copyWith(watchMs: v)),
+              help: l.screenWatchHelp2,
+            ),
+            _switch(l.screenHotKeys, t.hotKeys, (v) => tool((t) => t.copyWith(hotKeys: v)), help: l.screenHotKeysHelp),
+            _switch(
+              l.screenShowInShots,
+              t.showInShots,
+              (v) => tool((t) => t.copyWith(showInShots: v)),
+              help: l.screenShowInShotsHelp,
+            ),
+            _switch(l.screenBallRight, t.ballRight, (v) => tool((t) => t.copyWith(ballRight: v))),
+          ],
+        ),
       ],
     );
   }

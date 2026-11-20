@@ -715,6 +715,16 @@ class _MainScreenState extends ConsumerState<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(screenRequestProvider, (_, request) {
+      if (request == null) return;
+      Navigator.of(context).popUntil((r) => r.isFirst);
+      switch (request.$1) {
+        case ScreenRequest.start:
+          unawaited(enterScreenMode(context, ref));
+        case ScreenRequest.settings:
+          _openSettings(SettingsSection.screen);
+      }
+    });
     final l = context.l10n;
     final ws = ref.watch(workspaceProvider);
     final running = ref.watch(batchProvider) is BatchRunning;

@@ -111,13 +111,15 @@ void main() {
   });
 
   testWidgets('settings open on every section and switch the interface language', (tester) async {
-    desktopWindow(tester);
+    // Tall enough for every section in the list on the left.
+    desktopWindow(tester, size: const Size(1280, 1000));
     await tester.pumpWidget(app(fakeSettings()));
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
     for (final title in [
       'Переводчик',
       'Распознавание',
+      'Экранный переводчик',
       'Очистка',
       'Текст',
       'Увеличение',
@@ -126,7 +128,10 @@ void main() {
       'О программе',
       'Общие',
     ]) {
-      await tester.tap(find.widgetWithText(ListTile, title));
+      final item = find.widgetWithText(ListTile, title);
+      await tester.ensureVisible(item);
+      await tester.pumpAndSettle();
+      await tester.tap(item);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: title);
     }

@@ -257,15 +257,21 @@ void main() {
     expect(cleanScreenTranslation('Hi', ''), '');
   });
 
-  test('the screen reads as "Sites and games" with its own translator, the offline Low quick', () {
-    final s = AppSettings()
-      ..translator = 'openrouter'
-      ..screenTool = const ScreenToolSettings(translator: 'opus_mt');
-    final screen = screenSettings(s);
+  test('the screen reads as "Sites and games"; its translator: as in the program, or offline always Low and quick', () {
+    final s = AppSettings()..translator = 'openrouter';
+    s.plugins['opus_mt'] = {'level': 'medium'};
+    // The default: as in the program.
+    var screen = screenSettings(s);
     expect(screen.contentKind, ContentKind.screens);
+    expect(screen.translator, 'openrouter');
+    expect(screenTranslatorId(s), 'openrouter');
+    // Offline: Low and quick on the screen, whatever the program's level.
+    s.screenTool = const ScreenToolSettings(translator: 'opus_mt');
+    screen = screenSettings(s);
     expect(screen.translator, 'opus_mt');
-    expect(screen.plugins['opus_mt']!['quick'], isTrue);
+    expect(screen.plugins['opus_mt'], {'level': 'low', 'quick': true});
     expect(s.translator, 'openrouter', reason: 'the program keeps its own');
+    expect(s.plugins['opus_mt'], {'level': 'medium'});
   });
 
   test('the settings of the Screen Translator are saved and read back', () {
@@ -276,7 +282,15 @@ void main() {
     expect(back.watchMs, 800);
     expect(back.ballRight, isFalse);
     expect(back.ballY, 0.7);
-    expect(back.translator, 'opus_mt');
+    expect(back.translator, ScreenToolSettings.sameTranslator);
+    expect(back.showInShots, isFalse);
     expect(AppSettings().screenTool.look, ScreenLook.plate);
+    // The first version saved 'opus_mt' by itself under another key: now as in the program.
+    expect(ScreenToolSettings.fromJson({'translator': 'opus_mt'}).translator, ScreenToolSettings.sameTranslator);
+    expect(
+      ScreenToolSettings.fromJson(const ScreenToolSettings(translator: 'opus_mt', showInShots: true).toJson())
+          .showInShots,
+      isTrue,
+    );
   });
 }
