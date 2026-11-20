@@ -717,12 +717,17 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   Widget build(BuildContext context) {
     ref.listen(screenRequestProvider, (_, request) {
       if (request == null) return;
-      Navigator.of(context).popUntil((r) => r.isFirst);
       switch (request.$1) {
         case ScreenRequest.start:
+          Navigator.of(context).popUntil((r) => r.isFirst);
           unawaited(enterScreenMode(context, ref));
         case ScreenRequest.settings:
+          Navigator.of(context).popUntil((r) => r.isFirst);
           _openSettings(SettingsSection.screen);
+        case ScreenRequest.ball:
+          Navigator.of(context).popUntil((r) => r.isFirst);
+        case ScreenRequest.program:
+          break;
       }
     });
     final l = context.l10n;
@@ -1321,11 +1326,19 @@ class _TopBar extends ConsumerWidget {
                 onPressed: () => showChats(context),
                 icon: const Icon(Icons.chat_bubble_outline),
               ),
-              IconButton(
-                tooltip: '${l.screenTool}\n${l.screenToolHelp}',
-                onPressed: running ? null : () => unawaited(enterScreenMode(context, ref)),
-                icon: const Icon(Icons.translate),
-              ),
+              if (ref.watch(screenModeProvider))
+                // The Screen Translator works beside the program: back to the ball.
+                IconButton(
+                  tooltip: l.screenProgramHide,
+                  onPressed: () => ref.read(screenRequestProvider.notifier).ask(ScreenRequest.ball),
+                  icon: const Icon(Icons.picture_in_picture_alt_outlined),
+                )
+              else
+                IconButton(
+                  tooltip: '${l.screenTool}\n${l.screenToolHelp}',
+                  onPressed: running ? null : () => unawaited(enterScreenMode(context, ref)),
+                  icon: const Icon(Icons.translate),
+                ),
               const SizedBox(width: 8),
               _ToolButton(
                 compact: compact,

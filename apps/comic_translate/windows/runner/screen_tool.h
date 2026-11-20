@@ -33,6 +33,10 @@ class ScreenTool {
   // (not the normal program window).
   bool active() const { return mode_ != Mode::kNormal; }
 
+  // Mouse events of the interactive windows (the ball, the buttons of the
+  // frames), to Dart.
+  static LRESULT CALLBACK WidgetProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam);
+
  private:
   enum class Mode { kNormal, kSmall, kCover };
 
@@ -46,13 +50,19 @@ class ScreenTool {
   // The screen at x, y, w, h (physical pixels) as BGRA, top row first.
   std::optional<std::vector<uint8_t>> Capture(int x, int y, int w, int h) const;
 
-  void SetMode(Mode mode, const RECT& rect, int corner_radius);
+  // minimized: 1 on the taskbar, 0 in front, -1 as it was.
+  void SetMode(Mode mode, const RECT& rect, int corner_radius, int minimized = -1);
 
   // Shows (creating when needed) overlay `id` at the rectangle with the
   // premultiplied RGBA picture. Returns whether it is kept out of screen
   // pictures.
-  bool ShowOverlay(int id, const RECT& rect, const std::vector<uint8_t>& rgba);
+  // [interactive]: the window takes the mouse (the ball, the buttons of a
+  // frame) and tells Dart ("widget" events); else the mouse passes through.
+  bool ShowOverlay(int id, const RECT& rect, const std::vector<uint8_t>& rgba, bool interactive = false);
   void RemoveOverlay(int id);
+  void SetOverlayVisible(int id, bool visible);
+
+  void WidgetEvent(HWND hwnd, const char* kind, LPARAM lparam);
   void RemoveAllOverlays();
   void SetOverlaysVisible(bool visible);
   void SetHotKeys(bool on);
@@ -65,6 +75,8 @@ class ScreenTool {
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;
   std::map<int, HWND> overlays_;
   std::map<int, bool> excluded_;
+  std::map<HWND, int> widget_ids_;
+  std::map<int, bool> hidden_;
   bool overlays_visible_ = true;
   bool hot_keys_ = false;
 
@@ -78,6 +90,7 @@ class ScreenTool {
   LONG saved_ex_style_ = 0;
   RECT saved_rect_{};
   bool was_maximized_ = false;
+  bool was_minimized_ = false;
 };
 
 #endif  // RUNNER_SCREEN_TOOL_H_

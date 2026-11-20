@@ -41,6 +41,8 @@ import 'offline_translate_check.dart';
 import 'own_server_profiles.dart';
 import 'model_prompt.dart';
 import 'request_templates.dart';
+import 'data_cleanup.dart';
+import 'screen_history_section.dart';
 import 'settings_place.dart';
 import 'settings_search.dart';
 import 'settings_sets.dart';
@@ -63,6 +65,7 @@ enum SettingsSection {
   screenRead,
   screenKeys,
   screenSets,
+  screenHistory,
 }
 
 /// The sections of the Screen Translator (the owner's wish of 2026-11-20:
@@ -72,6 +75,7 @@ const screenSections = {
   SettingsSection.screenRead,
   SettingsSection.screenKeys,
   SettingsSection.screenSets,
+  SettingsSection.screenHistory,
 };
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -184,6 +188,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     SettingsSection.screenRead => const _ScreenSection(_ScreenPart.read),
     SettingsSection.screenKeys => const _ScreenSection(_ScreenPart.keys),
     SettingsSection.screenSets => const _ScreenSection(_ScreenPart.sets),
+    SettingsSection.screenHistory => const ScreenHistorySection(),
     SettingsSection.cleaning => const _CleaningSection(),
     SettingsSection.text => const _TextSection(),
     SettingsSection.upscale => const _UpscaleSection(),
@@ -394,7 +399,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     SettingsSection.screen ||
     SettingsSection.screenRead ||
     SettingsSection.screenKeys ||
-    SettingsSection.screenSets => null,
+    SettingsSection.screenSets ||
+    SettingsSection.screenHistory => null,
     SettingsSection.cleaning => SettingsPart.cleaning,
     SettingsSection.text => SettingsPart.text,
     SettingsSection.upscale => SettingsPart.upscale,
@@ -417,6 +423,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       SettingsSection.screenRead: (Icons.document_scanner_outlined, l.screenPartRead),
       SettingsSection.screenKeys: (Icons.keyboard_outlined, l.screenPartKeys),
       SettingsSection.screenSets: (Icons.bookmarks_outlined, l.screenSets),
+      SettingsSection.screenHistory: (Icons.history, l.screenHistory),
       SettingsSection.cleaning: (Icons.cleaning_services_outlined, l.settingsCleaning),
       SettingsSection.text: (Icons.text_fields, l.settingsText),
       SettingsSection.upscale: (Icons.zoom_out_map, l.settingsUpscale),
@@ -922,6 +929,21 @@ class _GeneralSection extends ConsumerWidget {
         const SettingsSetsGroup(),
         if (Platform.isWindows) SettingsGroup(title: l.appIcon, children: const [AppIconChoice()]),
         SettingsGroup(
+          title: l.cleanupTitle,
+          children: [
+            Text(l.cleanupHelp, style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: () => showDataCleanup(context, ref),
+                icon: const Icon(Icons.cleaning_services_outlined),
+                label: Text(l.cleanupOpen),
+              ),
+            ),
+          ],
+        ),
+        SettingsGroup(
           title: l.settingsProjects,
           children: [
             _switch(
@@ -1280,11 +1302,18 @@ class _ScreenSection extends ConsumerWidget {
         const SizedBox(height: 12),
         Align(
           alignment: Alignment.centerLeft,
-          child: FilledButton.icon(
-            onPressed: () => ref.read(screenRequestProvider.notifier).ask(ScreenRequest.start),
-            icon: const Icon(Icons.translate),
-            label: Text(l.screenStart),
-          ),
+          // Already working beside the program: back to the ball.
+          child: ref.watch(screenModeProvider)
+              ? FilledButton.icon(
+                  onPressed: () => ref.read(screenRequestProvider.notifier).ask(ScreenRequest.ball),
+                  icon: const Icon(Icons.picture_in_picture_alt_outlined),
+                  label: Text(l.screenProgramHide),
+                )
+              : FilledButton.icon(
+                  onPressed: () => ref.read(screenRequestProvider.notifier).ask(ScreenRequest.start),
+                  icon: const Icon(Icons.translate),
+                  label: Text(l.screenStart),
+                ),
         ),
         const SizedBox(height: 24),
         SettingsGroup(
@@ -1335,6 +1364,12 @@ class _ScreenSection extends ConsumerWidget {
               t.whole,
               (v) => tool((t) => t.copyWith(whole: v)),
               help: l.screenWholeFrameHelp,
+            ),
+            _switch(
+              l.screenSizeEach,
+              t.sizeEach,
+              (v) => tool((t) => t.copyWith(sizeEach: v)),
+              help: l.screenSizeEachHelp,
             ),
             _Dropdown<int>(
               label: l.screenWatchEvery,

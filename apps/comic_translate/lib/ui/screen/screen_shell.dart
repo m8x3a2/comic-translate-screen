@@ -17,6 +17,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../screen/overlay_painter.dart';
+import '../../screen/screen_history.dart';
 import '../../screen/screen_mode.dart';
 import '../../screen/screen_native.dart';
 import '../../screen/screen_session.dart';
@@ -27,6 +28,10 @@ import '../common/plugin_strings.dart';
 const ballSize = 56.0;
 const panelWidth = 270.0;
 const panelHeight = 660.0;
+
+/// The buttons over a frame, logical pixels.
+const chipWidth = 52.0;
+const chipHeight = 24.0;
 
 enum _Face { ball, panel, choosing }
 
@@ -52,6 +57,13 @@ class _ScreenShellState extends ConsumerState<ScreenShell> {
   Offset? _from;
   Offset? _to;
   Offset? _pointer;
+
+  /// The bar of several frames at the bottom (moved by its button, never by
+  /// the mouse: it ran away from the pointer, the owner said).
+  var _barAtBottom = false;
+
+  /// Ticks once a second while a frame is read (the seconds in the panel).
+  Timer? _ticker;
   final _chooserFocus = FocusNode();
 
   /// Several frames are drawn before they are translated.
@@ -62,10 +74,84 @@ class _ScreenShellState extends ConsumerState<ScreenShell> {
   int? _outlined;
   var _outlineCount = 0;
 
+  StreamSubscription<WidgetEvent>? _widgets;
+
+  /// The program window is wanted beside the Screen Translator: it comes
+  /// back whenever the ball is shown (after the panel or the chooser).
+  var _program = false;
+
+  /// Frames were just read: the program window comes back on the taskbar,
+  /// not over what they read.
+  var _aside = false;
+
+  /// The program window was asked for (its button, the settings): in front
+  /// even if it was minimized.
+  var _front = false;
+
+  /// The program window has the Screen Translator's shape (the first ball
+  /// shows only after it).
+  var _entered = false;
+
+  /// The ball: what it shows now (not drawn again for nothing), a press on it.
+  String? _ballKey;
+  Offset? _ballDown;
+  var _ballMoved = false;
+  var _peeking = false;
+  Timer? _peekTimer;
+
+  /// The buttons of the frames: the hidden state each one shows; frames whose
+  /// translation is hidden by its eye button; a press on one.
+  final _chips = <int, bool>{};
+  final _hiddenAreas = <int>{};
+  int? _chipDown;
+  Offset? _chipAt;
+  Timer? _chipTimer;
+  var _chipPeek = false;
+  var _chipSwiped = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_start()));
+    ref.listenManual(screenRequestProvider, (_, request) {
+      switch (request?.$1) {
+        case ScreenRequest.ball when _program:
+          unawaited(_setProgram(false));
+        case ScreenRequest.program when !_program:
+          unawaited(_setProgram(true));
+        default:
+      }
+    });
+    // Settings changed in the program window while the Screen Translator works.
+    ref.listenManual(settingsProvider.select((s) => s.screenTool), (before, now) => unawaited(_changed(before, now)));
+  }
+
+  Future<void> _changed(ScreenToolSettings? before, ScreenToolSettings now) async {
+    _session?.settings = now;
+    if (before == null) return;
+    if (before.hotKeys != now.hotKeys) await _native.setHotKeys(now.hotKeys);
+    if (before.translator == now.translator) return;
+    ref.read(screenPipelineProvider).reset();
+    // From the panel: _setTranslator asks. From the settings: asked here.
+    if (!_program || _face != _Face.ball || !mounted) return;
+    if (await approveScreenTranslator(context, ref)) {
+      if (mounted) setState(() => _error = null);
+      return;
+    }
+    await ref
+        .read(settingsProvider.notifier)
+        .change((s) => s.screenTool = s.screenTool.copyWith(translator: before.translator));
+  }
+
+  /// Opens or closes the program window beside the Screen Translator.
+  Future<void> _setProgram(bool open) async {
+    _program = open;
+    if (_face != _Face.ball) return;
+    if (!open) {
+      ref.read(screenProgramProvider.notifier).set(false);
+      _entered = false;
+    }
+    await _show(_Face.ball);
   }
 
   Future<void> _start() async {
@@ -76,13 +162,43 @@ class _ScreenShellState extends ConsumerState<ScreenShell> {
       _session = ScreenSession(
         native: _native,
         reader: pipeline.read,
-        painter: (blocks, w, h, look, area) =>
-            paintPlates(layoutPlates(blocks, w, h, measureWithSystemFont), w, h, look, area: area),
+        painter: (blocks, w, h, look, area) => paintPlates(
+          layoutPlates(
+            blocks,
+            w,
+            h,
+            measureWithSystemFont,
+            widthOf: measureWidthWithSystemFont,
+            sizeEach: ref.read(settingsProvider).screenTool.sizeEach,
+          ),
+          w,
+          h,
+          look,
+          area: area,
+        ),
         settings: settings,
         onChange: (s) {
-          if (mounted) setState(() => _sessionState = s);
+          if (!mounted) return;
+          setState(() => _sessionState = s);
+          unawaited(_syncChips(s));
+          if (_face == _Face.ball) unawaited(_paintBall());
+          if (s.busy) {
+            _ticker ??= Timer.periodic(const Duration(seconds: 1), (_) {
+              if (mounted) setState(() {});
+            });
+          } else {
+            _ticker?.cancel();
+            _ticker = null;
+          }
         },
         log: ref.read(servicesProvider).appLog.child(stage: 'screen'),
+        onTranslated: (text, translation) {
+          if (!ref.read(settingsProvider).screenTool.history) return;
+          final history = ScreenHistory(ref.read(servicesProvider).paths.screenHistoryFile);
+          unawaited(
+            history.add(ScreenHistoryEntry(DateTime.now(), text == onlyTranslationText ? '' : text, translation)),
+          );
+        },
       );
       // Checks and screen recordings: our windows in screen pictures too.
       if (settings.showInShots || Platform.environment['CTS_SCREEN_SHOW_IN_SHOTS'] == '1') {
@@ -90,6 +206,7 @@ class _ScreenShellState extends ConsumerState<ScreenShell> {
       }
       await _native.setHotKeys(settings.hotKeys);
       _keys = _native.hotKeys.listen(_hotKey);
+      _widgets = _native.widgetEvents.listen(_onWidget);
       await _show(_Face.ball);
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
@@ -118,6 +235,10 @@ class _ScreenShellState extends ConsumerState<ScreenShell> {
 
   @override
   void dispose() {
+    _ticker?.cancel();
+    _peekTimer?.cancel();
+    _chipTimer?.cancel();
+    unawaited(_widgets?.cancel());
     unawaited(_keys?.cancel());
     _chooserFocus.dispose();
     _frozen?.dispose();
@@ -140,22 +261,204 @@ class _ScreenShellState extends ConsumerState<ScreenShell> {
   Future<void> _show(_Face face) async {
     final m = _monitor;
     if (m == null) return;
-    final radius = ((face == _Face.ball ? ballSize / 2 : 12) * m.scale).round();
-    await _native.setShape(WindowShape.small, _rectFor(face), radius: radius);
+    if (face == _Face.ball && _program) {
+      // The program window comes back; the ball stays above it.
+      if (mounted) setState(() => _face = face);
+      _ballKey = null;
+      await _paintBall();
+      final minimized = _front ? false : (_aside ? true : null);
+      _aside = _front = false;
+      await _native.setShape(WindowShape.normal, const ScreenRect(0, 0, 0, 0), minimized: minimized);
+      _entered = false;
+      ref.read(screenProgramProvider.notifier).set(true);
+      return;
+    }
+    ref.read(screenProgramProvider.notifier).set(false);
+    if (face == _Face.ball) {
+      if (!_entered) {
+        // The program window takes the Screen Translator's shape once, out of
+        // sight: the ball is a window of its own (smooth edges).
+        await _native.setShape(WindowShape.small, _rectFor(_Face.ball));
+        _entered = true;
+      }
+      // Without the program window nothing is to be put aside later.
+      _aside = _front = false;
+      if (mounted) setState(() => _face = face);
+      _ballKey = null;
+      await _paintBall();
+      await _native.hideMain();
+      return;
+    }
+    await _native.removeOverlay(ballOverlayId);
+    _ballKey = null;
+    await _native.setShape(WindowShape.small, _rectFor(face), radius: (12 * m.scale).round());
+    _entered = true;
     if (mounted) setState(() => _face = face);
   }
 
-  /// The ball was dragged: stick to the nearest side, remember the height.
-  Future<void> _drag() async {
+  /// Draws the ball (again when what it shows changed).
+  Future<void> _paintBall() async {
+    final m = _monitor;
+    if (m == null || !mounted || _face != _Face.ball) return;
+    final scheme = Theme.of(context).colorScheme;
+    final s = _sessionState;
+    final ring = _error != null || s.areas.any((a) => a.status == AreaStatus.failed)
+        ? scheme.error
+        : s.busy
+        ? Colors.lightBlueAccent
+        : s.watching && !s.paused
+        ? Colors.greenAccent
+        : const Color(0xFFB0BEC5);
+    final rect = _rectFor(_Face.ball);
+    final key = '${rect.x},${rect.y},${rect.w},${ring.toARGB32()},${s.areas.length}';
+    if (key == _ballKey) return;
+    _ballKey = key;
+    final rgba = await paintBall(rect.w, fill: const Color(0xFF3949AB), ring: ring, count: s.areas.length);
+    if (_face != _Face.ball) return;
+    await _native.showOverlay(ballOverlayId, rect, rgba, interactive: true);
+  }
+
+  void _onWidget(WidgetEvent e) {
+    if (e.id == ballOverlayId) {
+      _onBall(e);
+    } else if (e.id >= chipOverlayBase && e.id < ballOverlayId) {
+      _onChip(e.id - chipOverlayBase, e);
+    }
+  }
+
+  /// The ball: a click opens the panel, a press held shows the original
+  /// while held, a drag moves it (it sticks to the nearest edge).
+  void _onBall(WidgetEvent e) {
+    final scale = _monitor?.scale ?? 1;
+    final at = Offset(e.x.toDouble(), e.y.toDouble());
+    switch (e.event) {
+      case 'down':
+        _ballDown = at;
+        _ballMoved = false;
+        _peekTimer?.cancel();
+        _peekTimer = Timer(const Duration(milliseconds: 400), () {
+          if (_ballDown == null || _ballMoved || _session == null) return;
+          _peeking = true;
+          unawaited(_session!.showOriginal(true));
+        });
+      case 'move':
+        final down = _ballDown;
+        if (down == null || _peeking || _ballMoved) return;
+        if ((at - down).distance > 5 * scale) {
+          _ballMoved = true;
+          _peekTimer?.cancel();
+          unawaited(_dragBall());
+        }
+      case 'up':
+        _peekTimer?.cancel();
+        final was = _ballDown != null;
+        _ballDown = null;
+        if (_peeking) {
+          _peeking = false;
+          unawaited(_session?.showOriginal(false));
+        } else if (was && !_ballMoved) {
+          unawaited(_show(_Face.panel));
+        }
+      case 'right':
+        unawaited(_show(_Face.panel));
+    }
+  }
+
+  Future<void> _dragBall() async {
     final m = _monitor;
     if (m == null) return;
-    final at = await _native.drag();
+    final at = await _native.dragOverlay(ballOverlayId);
+    _ballDown = null;
+    await _rememberPlace(m, at);
+    _ballKey = null;
+    await _paintBall();
+  }
+
+  /// The ball was moved to [at]: the nearest side and the height are kept.
+  Future<void> _rememberPlace(MonitorInfo m, ScreenRect at) async {
     final right = at.x + at.w / 2 > m.work.x + m.work.w / 2;
     final span = math.max(1, m.work.h - at.h);
     final y = ((at.y - m.work.y) / span).clamp(0.0, 1.0);
     await ref
         .read(settingsProvider.notifier)
         .change((s) => s.screenTool = s.screenTool.copyWith(ballRight: right, ballY: y));
+  }
+
+  /// The buttons over each frame: the eye hides or shows its translation, a
+  /// press held shows the original while held, × or a swipe up removes it.
+  Future<void> _syncChips(ScreenSessionState s) async {
+    final m = _monitor;
+    if (m == null) return;
+    final ids = {for (final a in s.areas) a.id};
+    for (final id in [..._chips.keys]) {
+      if (ids.contains(id)) continue;
+      _chips.remove(id);
+      _hiddenAreas.remove(id);
+      await _native.removeOverlay(chipOverlayBase + id);
+    }
+    for (final a in s.areas) {
+      final hidden = _hiddenAreas.contains(a.id);
+      if (_chips[a.id] == hidden) continue;
+      _chips[a.id] = hidden;
+      final w = (chipWidth * m.scale).round(), h = (chipHeight * m.scale).round();
+      final x = (a.rect.right - w).clamp(m.bounds.x, m.bounds.right - w);
+      var y = a.rect.y - h - (2 * m.scale).round();
+      if (y < m.bounds.y) y = a.rect.y + (2 * m.scale).round();
+      final rgba = await paintChip(w, h, hidden: hidden);
+      await _native.showOverlay(chipOverlayBase + a.id, ScreenRect(x, y, w, h), rgba, interactive: true);
+    }
+  }
+
+  void _onChip(int id, WidgetEvent e) {
+    final scale = _monitor?.scale ?? 1;
+    final at = Offset(e.x.toDouble(), e.y.toDouble());
+    switch (e.event) {
+      case 'down':
+        _chipDown = id;
+        _chipAt = at;
+        _chipSwiped = false;
+        _chipPeek = false;
+        _chipTimer?.cancel();
+        _chipTimer = Timer(const Duration(milliseconds: 350), () {
+          if (_chipDown != id || _chipSwiped) return;
+          _chipPeek = true;
+          unawaited(_native.setOverlayShown(id, false));
+        });
+      case 'move':
+        final from = _chipAt;
+        if (_chipDown != id || _chipSwiped || from == null) return;
+        if (at.dy - from.dy < -18 * scale) {
+          _chipSwiped = true;
+          _chipTimer?.cancel();
+          unawaited(_session?.remove(id));
+        }
+      case 'up':
+        _chipTimer?.cancel();
+        if (_chipDown != id) return;
+        _chipDown = null;
+        if (_chipSwiped) return;
+        if (_chipPeek) {
+          _chipPeek = false;
+          unawaited(_native.setOverlayShown(id, !_hiddenAreas.contains(id)));
+          return;
+        }
+        if (at.dx < chipWidth * scale / 2) {
+          final hide = !_hiddenAreas.contains(id);
+          hide ? _hiddenAreas.add(id) : _hiddenAreas.remove(id);
+          unawaited(_native.setOverlayShown(id, !hide));
+          unawaited(_syncChips(_sessionState));
+        } else {
+          unawaited(_session?.remove(id));
+        }
+    }
+  }
+
+  /// The panel was dragged: stick to the nearest side, remember the height.
+  Future<void> _drag() async {
+    final m = _monitor;
+    if (m == null) return;
+    final at = await _native.drag();
+    await _rememberPlace(m, at);
     await _show(_face == _Face.choosing ? _Face.ball : _face);
   }
 
@@ -175,6 +478,7 @@ class _ScreenShellState extends ConsumerState<ScreenShell> {
       _multi = multi;
       _drawn.clear();
       _from = _to = null;
+      ref.read(screenProgramProvider.notifier).set(false);
       await _native.setShape(WindowShape.cover, m.bounds);
       if (!mounted) return;
       setState(() => _face = _Face.choosing);
@@ -225,6 +529,7 @@ class _ScreenShellState extends ConsumerState<ScreenShell> {
             ),
     ];
     _drawn.clear();
+    _aside = frames.isNotEmpty;
     await _show(_Face.ball);
     if (frames.isEmpty) return;
     if (remember) await _remember(frames);
@@ -258,6 +563,7 @@ class _ScreenShellState extends ConsumerState<ScreenShell> {
     final sets = ref.read(settingsProvider).screenTool.sets;
     if (i >= sets.length) return;
     await _hideOutlines();
+    _aside = true;
     await _session?.showFrames(sets[i].frames);
   }
 
@@ -299,21 +605,27 @@ class _ScreenShellState extends ConsumerState<ScreenShell> {
   Future<void> _whole() async {
     final m = await _native.monitor();
     _monitor = m;
+    _aside = true;
     await _session?.addArea(m.bounds, watch: false);
   }
 
+  /// Turns the Screen Translator off: back to the program alone.
   Future<void> _back() async {
     await _session?.dispose();
     ref.read(screenPipelineProvider).dispose();
     await _native.setHotKeys(false);
+    await _native.removeOverlay(ballOverlayId);
     await _native.setShape(WindowShape.normal, const ScreenRect(0, 0, 0, 0));
+    ref.read(screenProgramProvider.notifier).set(false);
     ref.read(screenModeProvider.notifier).set(false);
   }
 
-  /// Back to the program, its settings open at the Screen Translator.
+  /// The program window opens at the settings of the Screen Translator, which
+  /// keeps working.
   Future<void> _openSettings() async {
     final requests = ref.read(screenRequestProvider.notifier);
-    await _back();
+    _program = _front = true;
+    await _show(_Face.ball);
     requests.ask(ScreenRequest.settings);
   }
 
@@ -547,7 +859,7 @@ class _ScreenShellState extends ConsumerState<ScreenShell> {
                         ),
                         title: Text(
                           switch (a.status) {
-                            AreaStatus.reading => l.screenReading,
+                            AreaStatus.reading => _readingText(l, a),
                             AreaStatus.empty => l.screenNothing,
                             AreaStatus.failed => l.screenFailed(a.error ?? ''),
                             AreaStatus.shown => a.translation,
@@ -618,15 +930,34 @@ class _ScreenShellState extends ConsumerState<ScreenShell> {
               icon: const Icon(Icons.settings_outlined, size: 18),
               label: Text(l.screenSettings),
             ),
-            OutlinedButton.icon(
+            Tooltip(
+              message: _program ? l.screenProgramHide : l.screenProgramOpenHelp,
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  _program = _front = !_program;
+                  unawaited(_show(_Face.ball));
+                },
+                icon: Icon(_program ? Icons.picture_in_picture_alt_outlined : Icons.open_in_new),
+                label: Text(_program ? l.screenProgramHideShort : l.screenProgramOpen),
+              ),
+            ),
+            TextButton.icon(
               onPressed: () => unawaited(_back()),
-              icon: const Icon(Icons.open_in_new),
+              icon: const Icon(Icons.power_settings_new, size: 18),
               label: Text(l.screenBack),
             ),
           ],
         ),
       ),
     );
+  }
+
+  /// "Reading… 12 s", and after a while what is being waited for.
+  String _readingText(AppLocalizations l, ScreenArea a) {
+    final since = a.since;
+    if (since == null) return l.screenReading;
+    final s = DateTime.now().difference(since).inSeconds;
+    return s < 15 ? l.screenReadingFor(s) : l.screenReadingLong(s);
   }
 
   String _translatorName(BuildContext context, String id) {
@@ -637,7 +968,7 @@ class _ScreenShellState extends ConsumerState<ScreenShell> {
   Widget _chooser(BuildContext context) {
     final l = AppLocalizations.of(context);
     final frozen = _frozen;
-    final atBottom = (_pointer?.dy ?? double.infinity) < 110;
+    final atBottom = _multi ? _barAtBottom : (_pointer?.dy ?? double.infinity) < 110;
     final whole = ref.watch(settingsProvider.select((s) => s.screenTool.whole));
     return Material(
       type: MaterialType.transparency,
@@ -738,6 +1069,12 @@ class _ScreenShellState extends ConsumerState<ScreenShell> {
                               TextButton(
                                 onPressed: () => unawaited(_finish(const [])),
                                 child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+                              ),
+                              IconButton(
+                                tooltip: l.screenBarMove,
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => setState(() => _barAtBottom = !_barAtBottom),
+                                icon: Icon(_barAtBottom ? Icons.vertical_align_top : Icons.vertical_align_bottom),
                               ),
                             ],
                           ),

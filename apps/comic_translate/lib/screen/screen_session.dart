@@ -40,6 +40,7 @@ class ScreenArea {
     this.text = '',
     this.translation = '',
     this.error,
+    this.since,
   });
 
   final int id;
@@ -57,12 +58,17 @@ class ScreenArea {
   final String translation;
   final String? error;
 
+  /// When the reading now going on began (the panel counts the seconds: a
+  /// slow server must not look like a hang).
+  final DateTime? since;
+
   ScreenArea copyWith({
     AreaStatus? status,
     String? text,
     String? translation,
     String? error,
     bool clearError = false,
+    DateTime? since,
   }) => ScreenArea(
     id: id,
     rect: rect,
@@ -72,6 +78,7 @@ class ScreenArea {
     text: text ?? this.text,
     translation: translation ?? this.translation,
     error: clearError ? null : error ?? this.error,
+    since: (status ?? this.status) == AreaStatus.reading ? since ?? this.since : null,
   );
 }
 
@@ -98,6 +105,7 @@ class ScreenSession {
     required this.settings,
     required this.onChange,
     this.log,
+    this.onTranslated,
   });
 
   final ScreenNative native;
@@ -106,6 +114,9 @@ class ScreenSession {
   ScreenToolSettings settings;
   final void Function(ScreenSessionState state) onChange;
   final EventLog? log;
+
+  /// A new translation is shown over a frame (the history).
+  final void Function(String text, String translation)? onTranslated;
 
   var _state = const ScreenSessionState();
   ScreenSessionState get state => _state;
@@ -143,7 +154,7 @@ class ScreenSession {
   /// picture changes.
   Future<void> addArea(ScreenRect rect, {required bool watch, bool whole = false}) async {
     if (rect.isEmpty) return;
-    final area = ScreenArea(id: _nextId++, rect: rect, watch: watch, whole: whole);
+    final area = ScreenArea(id: _nextId++, rect: rect, watch: watch, whole: whole, since: DateTime.now());
     if (!watch) {
       final frame = ScreenFrame(rect.x, rect.y, rect.w, rect.h, whole: whole);
       _lastOnce = [..._lastOnce.where((f) => f.x != rect.x || f.y != rect.y || f.w != rect.w || f.h != rect.h), frame];
@@ -207,7 +218,10 @@ class ScreenSession {
     }
     _timers.clear();
     _watch.clear();
-    await native.removeAllOverlays();
+    // Only the frames' translations: the ball and other windows stay.
+    for (final a in _state.areas) {
+      await native.removeOverlay(a.id);
+    }
     _set(ScreenSessionState(paused: _state.paused));
   }
 
@@ -275,7 +289,7 @@ class ScreenSession {
     final area = _area(id);
     if (area == null) return;
     final shown = area.status == AreaStatus.shown;
-    _update(id, (a) => a.copyWith(status: AreaStatus.reading, clearError: true));
+    _update(id, (a) => a.copyWith(status: AreaStatus.reading, clearError: true, since: DateTime.now()));
     final sw = Stopwatch()..start();
     final image = shot.toRgb();
     late final List<TextBlock> blocks;
@@ -315,6 +329,7 @@ class ScreenSession {
       ),
     );
     log?.info('screen_area_read', {'blocks': blocks.length, 'ms': sw.elapsedMilliseconds, 'watch': area.watch});
+    onTranslated?.call(text, translated.map((b) => b.translation).join('\n'));
   }
 
   Future<void> dispose() async {

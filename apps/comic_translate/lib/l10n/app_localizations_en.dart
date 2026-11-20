@@ -5666,7 +5666,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get screenClearHelp => 'Remove every frame and translation (Alt+X).';
 
   @override
-  String get screenBack => 'Back to the program';
+  String get screenBack => 'Turn off';
 
   @override
   String get screenCollapse => 'Fold into the ball';
@@ -5899,4 +5899,150 @@ class AppLocalizationsEn extends AppLocalizations {
   String screenSetFrames(int n, int w) {
     return 'Frames: $n, watched: $w';
   }
+
+  @override
+  String get screenBarMove => 'Move this bar to the other edge of the screen';
+
+  @override
+  String get screenSizeEach => 'A font size for each piece of text';
+
+  @override
+  String get screenSizeEachHelp =>
+      'Each piece of text found gets the biggest size that fits its own place, as other screen translators do. Off: the pieces of one paragraph share a size, so a sentence found in pieces does not jump between sizes.';
+
+  @override
+  String screenReadingFor(int s) {
+    return 'Reading and translating… $s s';
+  }
+
+  @override
+  String screenReadingLong(int s) {
+    return 'Still waiting, $s s: usually the translator\'s server answers slowly. It stops by itself at its time limit (Settings → Translator); × removes the frame.';
+  }
+
+  @override
+  String get screenHistory => 'History';
+
+  @override
+  String get screenHistoryKeep => 'Keep a history';
+
+  @override
+  String get screenHistoryKeepHelp =>
+      'What the Screen Translator read and translated is kept on this computer only (the last 2000).';
+
+  @override
+  String get screenHistorySearch => 'Search the history';
+
+  @override
+  String get screenHistoryEmpty => 'Nothing yet.';
+
+  @override
+  String get screenHistoryClear => 'Clear the history';
+
+  @override
+  String get screenHistoryClearAsk =>
+      'Delete the whole history of the Screen Translator? It cannot be undone.';
+
+  @override
+  String get screenHistoryCopy => 'Copy the original and the translation';
+
+  @override
+  String get screenHistoryCopied => 'Copied';
+
+  @override
+  String get cleanupTitle => 'Clean up data';
+
+  @override
+  String get cleanupHelp =>
+      'Delete, by choice, what the program keeps on this computer: models, logs, history, caches… Before uninstalling, choose everything.';
+
+  @override
+  String get cleanupOpen => 'Clean up data…';
+
+  @override
+  String get cleanupIntro =>
+      'Choose what to delete. Nothing is chosen at first; you will be asked once more.';
+
+  @override
+  String get cleanupModels => 'Models';
+
+  @override
+  String get cleanupLogs => 'Logs';
+
+  @override
+  String get cleanupRuns => 'Folders of the test mode';
+
+  @override
+  String get cleanupReports => 'Bug reports';
+
+  @override
+  String get cleanupCache => 'Cache';
+
+  @override
+  String get cleanupScreenHistory => 'History of the Screen Translator';
+
+  @override
+  String get cleanupTranslatorHistory => 'History of requests to translators';
+
+  @override
+  String get cleanupUsage => 'Counted usage of paid services';
+
+  @override
+  String get cleanupTemplates => 'My settings templates';
+
+  @override
+  String get cleanupFonts => 'My fonts';
+
+  @override
+  String get cleanupIcon => 'My program icon';
+
+  @override
+  String cleanupKeys(int n) {
+    return 'API keys ($n)';
+  }
+
+  @override
+  String get cleanupKeysHelp =>
+      'From the Windows secure storage: they would have to be entered again.';
+
+  @override
+  String get cleanupAll => 'Choose everything (as when uninstalling)';
+
+  @override
+  String cleanupNext(String size) {
+    return 'Delete… ($size)';
+  }
+
+  @override
+  String get cleanupNothing => 'The program keeps nothing to clean up.';
+
+  @override
+  String get cleanupSureTitle => 'Delete for good?';
+
+  @override
+  String cleanupSure(int n, String size) {
+    return '$n parts, $size. This cannot be undone:';
+  }
+
+  @override
+  String get cleanupDelete => 'Delete';
+
+  @override
+  String cleanupDone(String size) {
+    return 'Deleted: $size. Files in use now (today\'s log) stay.';
+  }
+
+  @override
+  String get screenProgramOpen => 'Open the program';
+
+  @override
+  String get screenProgramOpenHelp =>
+      'The program window opens; the Screen Translator keeps working (the ball and the translations stay on the screen).';
+
+  @override
+  String get screenProgramHide =>
+      'Hide the program window (the Screen Translator stays)';
+
+  @override
+  String get screenProgramHideShort => 'Hide the program';
 }

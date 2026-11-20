@@ -1,0 +1,141 @@
+/// Settings → Screen → History: what the Screen Translator read and
+/// translated, newest first, with search, copy and clear (the owner's wish of
+/// 2026-11-20).
+library;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import '../../l10n/app_localizations.dart';
+import '../../screen/screen_history.dart';
+import '../../state/app_state.dart';
+
+class ScreenHistorySection extends ConsumerStatefulWidget {
+  const ScreenHistorySection({super.key});
+
+  @override
+  ConsumerState<ScreenHistorySection> createState() => _ScreenHistorySectionState();
+}
+
+class _ScreenHistorySectionState extends ConsumerState<ScreenHistorySection> {
+  late final _history = ScreenHistory(ref.read(servicesProvider).paths.screenHistoryFile);
+  List<ScreenHistoryEntry>? _entries;
+  var _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final all = await _history.read();
+    if (mounted) setState(() => _entries = all.reversed.toList());
+  }
+
+  Future<void> _clear() async {
+    final l = AppLocalizations.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        content: Text(l.screenHistoryClearAsk),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(MaterialLocalizations.of(c).cancelButtonLabel),
+          ),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(l.screenHistoryClear)),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await _history.clear();
+    await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final keep = ref.watch(settingsProvider.select((s) => s.screenTool.history));
+    final q = _query.trim().toLowerCase();
+    final entries = [
+      for (final e in _entries ?? const <ScreenHistoryEntry>[])
+        if (q.isEmpty || e.text.toLowerCase().contains(q) || e.translation.toLowerCase().contains(q)) e,
+    ];
+    final when = DateFormat('dd.MM HH:mm');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l.screenHistoryKeep),
+          subtitle: Text(l.screenHistoryKeepHelp),
+          value: keep,
+          onChanged: (v) =>
+              ref.read(settingsProvider.notifier).change((s) => s.screenTool = s.screenTool.copyWith(history: v)),
+        ),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: l.screenHistorySearch),
+                onChanged: (v) => setState(() => _query = v),
+              ),
+            ),
+            const SizedBox(width: 8),
+            IconButton(
+              tooltip: MaterialLocalizations.of(context).refreshIndicatorSemanticLabel,
+              onPressed: _load,
+              icon: const Icon(Icons.refresh),
+            ),
+            TextButton.icon(
+              onPressed: (_entries?.isEmpty ?? true) ? null : _clear,
+              icon: const Icon(Icons.delete_outline),
+              label: Text(l.screenHistoryClear),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (_entries != null && entries.isEmpty) Text(l.screenHistoryEmpty, style: theme.textTheme.bodySmall),
+        for (final e in entries.take(300))
+          Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(when.format(e.time), style: theme.textTheme.labelSmall),
+                        if (e.text.isNotEmpty)
+                          SelectableText(e.text, style: theme.textTheme.bodySmall?.copyWith(color: theme.hintColor)),
+                        SelectableText(e.translation),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l.screenHistoryCopy,
+                    onPressed: () async {
+                      await Clipboard.setData(
+                        ClipboardData(text: [if (e.text.isNotEmpty) e.text, e.translation].join('\n')),
+                      );
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.screenHistoryCopied)));
+                      }
+                    },
+                    icon: const Icon(Icons.copy, size: 18),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}

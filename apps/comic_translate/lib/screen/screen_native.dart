@@ -68,6 +68,18 @@ class ScreenShot {
   }
 }
 
+/// A mouse event of an interactive window (the ball, the buttons of a frame):
+/// `down`, `move` (with the button held), `up` or `right`; x, y in its own
+/// physical pixels.
+class WidgetEvent {
+  const WidgetEvent(this.id, this.event, this.x, this.y);
+
+  final int id;
+  final String event;
+  final int x;
+  final int y;
+}
+
 /// What the program window is in the Screen Translator.
 enum WindowShape {
   /// The usual program window.
@@ -83,7 +95,10 @@ enum WindowShape {
 abstract interface class ScreenNative {
   Future<MonitorInfo> monitor({int? x, int? y});
   Future<ScreenShot> capture(ScreenRect rect);
-  Future<ScreenRect> setShape(WindowShape shape, ScreenRect rect, {int radius = 0});
+
+  /// [minimized]: back to [WindowShape.normal] on the taskbar (true), in
+  /// front (false), or as the window was (null).
+  Future<ScreenRect> setShape(WindowShape shape, ScreenRect rect, {int radius = 0, bool? minimized});
   Future<ScreenRect> windowRect();
 
   /// Lets the user drag the program window with the mouse; returns where it
@@ -91,8 +106,21 @@ abstract interface class ScreenNative {
   Future<ScreenRect> drag();
 
   /// Shows overlay [id] at [rect] with the premultiplied RGBA [rgba]; returns
-  /// whether the overlay stays out of screen pictures.
-  Future<bool> showOverlay(int id, ScreenRect rect, Uint8List rgba);
+  /// whether the overlay stays out of screen pictures. [interactive]: it
+  /// takes the mouse ([widgetEvents]) instead of letting it through.
+  Future<bool> showOverlay(int id, ScreenRect rect, Uint8List rgba, {bool interactive = false});
+
+  /// Hides or shows overlay [id] alone (it stays hidden when redrawn).
+  Future<void> setOverlayShown(int id, bool shown);
+
+  /// Lets the user drag interactive overlay [id]; where it ended.
+  Future<ScreenRect> dragOverlay(int id);
+
+  /// The program window away (the ball is an overlay of its own).
+  Future<void> hideMain();
+
+  /// Mouse events of the interactive overlays.
+  Stream<WidgetEvent> get widgetEvents;
   Future<void> removeOverlay(int id);
   Future<void> removeAllOverlays();
   Future<void> setOverlaysVisible(bool visible);
@@ -110,11 +138,21 @@ class ChannelScreenNative implements ScreenNative {
   ChannelScreenNative() {
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'hotKey') _keys.add((call.arguments as num).toInt());
+      if (call.method == 'widget') {
+        final m = call.arguments as Map<Object?, Object?>;
+        _widgets.add(
+          WidgetEvent((m['id'] as num).toInt(), m['event'] as String, (m['x'] as num).toInt(), (m['y'] as num).toInt()),
+        );
+      }
     });
   }
 
   static const _channel = MethodChannel('comic_translate/screen');
   final _keys = StreamController<int>.broadcast();
+  final _widgets = StreamController<WidgetEvent>.broadcast();
+
+  @override
+  Stream<WidgetEvent> get widgetEvents => _widgets.stream;
 
   @override
   Stream<int> get hotKeys => _keys.stream;
@@ -136,11 +174,12 @@ class ChannelScreenNative implements ScreenNative {
   }
 
   @override
-  Future<ScreenRect> setShape(WindowShape shape, ScreenRect rect, {int radius = 0}) async {
+  Future<ScreenRect> setShape(WindowShape shape, ScreenRect rect, {int radius = 0, bool? minimized}) async {
     final m = await _channel.invokeMapMethod<Object?, Object?>('setMode', {
       'mode': shape.name,
       ...rect.toMap(),
       'radius': radius,
+      'minimized': ?minimized,
     });
     return ScreenRect.fromMap(m!);
   }
@@ -153,8 +192,25 @@ class ChannelScreenNative implements ScreenNative {
       ScreenRect.fromMap((await _channel.invokeMapMethod<Object?, Object?>('windowRect'))!);
 
   @override
-  Future<bool> showOverlay(int id, ScreenRect rect, Uint8List rgba) async =>
-      await _channel.invokeMethod<bool>('overlay', {'id': id, ...rect.toMap(), 'rgba': rgba}) ?? false;
+  Future<bool> showOverlay(int id, ScreenRect rect, Uint8List rgba, {bool interactive = false}) async =>
+      await _channel.invokeMethod<bool>('overlay', {
+        'id': id,
+        ...rect.toMap(),
+        'rgba': rgba,
+        'interactive': interactive,
+      }) ??
+      false;
+
+  @override
+  Future<void> setOverlayShown(int id, bool shown) =>
+      _channel.invokeMethod<void>('overlayShown', {'id': id, 'visible': shown});
+
+  @override
+  Future<ScreenRect> dragOverlay(int id) async =>
+      ScreenRect.fromMap((await _channel.invokeMapMethod<Object?, Object?>('dragOverlay', {'id': id}))!);
+
+  @override
+  Future<void> hideMain() => _channel.invokeMethod<void>('hideMain');
 
   @override
   Future<void> removeOverlay(int id) => _channel.invokeMethod<void>('removeOverlay', {'id': id});

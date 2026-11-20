@@ -72,6 +72,8 @@ class ScreenToolSettings {
     this.showInShots = false,
     this.whole = false,
     this.sets = const [],
+    this.sizeEach = false,
+    this.history = true,
   });
 
   /// [translator]: the program's own translator.
@@ -105,6 +107,15 @@ class ScreenToolSettings {
   /// Remembered frames ("sets").
   final List<ScreenFrameSet> sets;
 
+  /// Each piece of text found gets the font size that fits its own place
+  /// (as other screen translators do); off (the default): the pieces of one
+  /// paragraph share a size.
+  final bool sizeEach;
+
+  /// What is read and translated is kept on this computer (Settings → Screen
+  /// → History).
+  final bool history;
+
   ScreenToolSettings copyWith({
     ScreenLook? look,
     String? translator,
@@ -115,6 +126,8 @@ class ScreenToolSettings {
     bool? showInShots,
     bool? whole,
     List<ScreenFrameSet>? sets,
+    bool? sizeEach,
+    bool? history,
   }) => ScreenToolSettings(
     look: look ?? this.look,
     translator: translator ?? this.translator,
@@ -125,6 +138,8 @@ class ScreenToolSettings {
     showInShots: showInShots ?? this.showInShots,
     whole: whole ?? this.whole,
     sets: sets ?? this.sets,
+    sizeEach: sizeEach ?? this.sizeEach,
+    history: history ?? this.history,
   );
 
   Map<String, Object?> toJson() => {
@@ -137,6 +152,8 @@ class ScreenToolSettings {
     'ball_y': ballY,
     'show_in_shots': showInShots,
     'whole': whole,
+    if (sizeEach) 'size_each': true,
+    if (!history) 'history': false,
     if (sets.isNotEmpty) 'sets': [for (final s in sets) s.toJson()],
   };
 
@@ -152,6 +169,8 @@ class ScreenToolSettings {
       ballY: ((json['ball_y'] as num?)?.toDouble() ?? d.ballY).clamp(0.0, 1.0),
       showInShots: json['show_in_shots'] == true,
       whole: json['whole'] == true,
+      sizeEach: json['size_each'] == true,
+      history: json['history'] != false,
       sets: [for (final s in (json['sets'] as List?) ?? const []) ?ScreenFrameSet.fromJson(s)],
     );
   }

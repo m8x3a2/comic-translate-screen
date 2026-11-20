@@ -56,7 +56,9 @@ final screenPipelineProvider = Provider<ScreenPipeline>((ref) {
 /// What the main screen is asked to do for the Screen Translator (from the
 /// settings or the panel, whose widgets go away meanwhile): start it, or open
 /// its settings. A new value each time.
-enum ScreenRequest { start, settings }
+/// [ball]: the program window goes, the Screen Translator stays (the ball);
+/// [program]: the program window opens beside it.
+enum ScreenRequest { start, settings, ball, program }
 
 final screenRequestProvider = NotifierProvider<ScreenRequestNotifier, (ScreenRequest, int)?>(ScreenRequestNotifier.new);
 
@@ -71,11 +73,23 @@ class ScreenRequestNotifier extends Notifier<(ScreenRequest, int)?> {
 
 final screenModeProvider = NotifierProvider<ScreenModeNotifier, bool>(ScreenModeNotifier.new);
 
+/// The program window is open while the Screen Translator keeps working (its
+/// ball and translations stay on the screen; the owner's wish of 2026-11-20).
+final screenProgramProvider = NotifierProvider<ScreenModeNotifier, bool>(ScreenModeNotifier.new);
+
 class ScreenModeNotifier extends Notifier<bool> {
   @override
   bool build() => false;
 
   void set(bool on) => state = on;
+}
+
+/// The translator of the screen was changed in the settings while it works:
+/// one that sends text off the device is asked about (as at the start).
+Future<bool> approveScreenTranslator(BuildContext context, WidgetRef ref) async {
+  if (await ref.read(screenApprovedProvider)()) return true;
+  if (!context.mounted) return false;
+  return ref.read(_approveProvider)(DialogBatchUi(context), screenTranslatorId(ref.read(settingsProvider)));
 }
 
 /// Checks the models and the translator of the screen, then turns the

@@ -190,23 +190,33 @@ class _Home extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final screen = ref.watch(screenModeProvider);
+    // The program window open beside the Screen Translator: the program is
+    // shown, the Screen Translator works on out of sight (ball, translations).
+    final program = screen && ref.watch(screenProgramProvider);
+    final hidden = screen && !program;
     return Stack(
       children: [
         Offstage(
-          offstage: screen,
+          offstage: hidden,
           child: ExcludeFocus(
-            excluding: screen,
+            excluding: hidden,
             child: OverflowBox(
               alignment: Alignment.topLeft,
-              minWidth: screen ? 1280 : null,
-              maxWidth: screen ? 1280 : null,
-              minHeight: screen ? 800 : null,
-              maxHeight: screen ? 800 : null,
+              minWidth: hidden ? 1280 : null,
+              maxWidth: hidden ? 1280 : null,
+              minHeight: hidden ? 800 : null,
+              maxHeight: hidden ? 800 : null,
               child: const MainScreen(),
             ),
           ),
         ),
-        if (screen) const Positioned.fill(child: ScreenShell()),
+        if (screen)
+          Positioned.fill(
+            child: Offstage(
+              offstage: program,
+              child: ExcludeFocus(excluding: program, child: const ScreenShell()),
+            ),
+          ),
       ],
     );
   }

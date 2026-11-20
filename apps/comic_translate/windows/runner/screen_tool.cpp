@@ -1,6 +1,7 @@
 #include "screen_tool.h"
 
 #include <dwmapi.h>
+#include <windowsx.h>
 #include <flutter/standard_method_codec.h>
 
 #include <algorithm>
@@ -13,6 +14,7 @@ using flutter::EncodableMap;
 using flutter::EncodableValue;
 
 constexpr wchar_t kOverlayClass[] = L"COMIC_TRANSLATE_SCREEN_OVERLAY";
+constexpr wchar_t kWidgetClass[] = L"COMIC_TRANSLATE_SCREEN_WIDGET";
 
 // Every 0.7 s, while the Screen Translator is on, its windows go on top again.
 constexpr UINT_PTR kTopTimer = 0x5C7;
@@ -68,6 +70,11 @@ void RegisterOverlayClass() {
   wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
   wc.lpszClassName = kOverlayClass;
   RegisterClassExW(&wc);
+  WNDCLASSEXW widget = wc;
+  widget.lpfnWndProc = ScreenTool::WidgetProc;
+  widget.hCursor = LoadCursor(nullptr, IDC_HAND);
+  widget.lpszClassName = kWidgetClass;
+  RegisterClassExW(&widget);
   done = true;
 }
 
@@ -149,8 +156,11 @@ void ScreenTool::HandleCall(
       result->Error("bad_args", "setMode expects a mode");
       return;
     }
+    const auto* minimized = Get(a, "minimized");
     SetMode(*m == "small" ? Mode::kSmall : *m == "cover" ? Mode::kCover : Mode::kNormal,
-            GetRect(a), GetInt(a, "radius"));
+            GetRect(a), GetInt(a, "radius"),
+            minimized == nullptr || std::get_if<bool>(minimized) == nullptr ? -1
+                                                                             : *std::get_if<bool>(minimized) ? 1 : 0);
     RECT now{};
     GetWindowRect(main_, &now);
     result->Success(EncodableValue(RectMap(now)));
@@ -175,7 +185,29 @@ void ScreenTool::HandleCall(
       result->Error("bad_args", "overlay expects id, x, y, w, h and w*h*4 rgba bytes");
       return;
     }
-    result->Success(EncodableValue(ShowOverlay(GetInt(a, "id"), r, *bytes)));
+    const auto* interactive = Get(a, "interactive");
+    const bool takes_mouse = interactive != nullptr && std::get_if<bool>(interactive) != nullptr &&
+                             *std::get_if<bool>(interactive);
+    result->Success(EncodableValue(ShowOverlay(GetInt(a, "id"), r, *bytes, takes_mouse)));
+  } else if (name == "overlayShown") {
+    const auto* v = Get(a, "visible");
+    SetOverlayVisible(GetInt(a, "id"), v == nullptr || std::get_if<bool>(v) == nullptr || *std::get_if<bool>(v));
+    result->Success();
+  } else if (name == "dragOverlay") {
+    auto it = overlays_.find(GetInt(a, "id"));
+    if (it == overlays_.end() || !IsWindow(it->second)) {
+      result->Error("no_window", "No such window");
+      return;
+    }
+    // Windows moves it with the mouse; the call returns when released.
+    ReleaseCapture();
+    SendMessage(it->second, WM_NCLBUTTONDOWN, HTCAPTION, 0);
+    RECT now{};
+    GetWindowRect(it->second, &now);
+    result->Success(EncodableValue(RectMap(now)));
+  } else if (name == "hideMain") {
+    if (active()) ShowWindow(main_, SW_HIDE);
+    result->Success();
   } else if (name == "removeOverlay") {
     RemoveOverlay(GetInt(a, "id"));
     result->Success();
@@ -258,7 +290,7 @@ std::optional<std::vector<uint8_t>> ScreenTool::Capture(int x, int y, int w, int
   return out;
 }
 
-void ScreenTool::SetMode(Mode mode, const RECT& rect, int corner_radius) {
+void ScreenTool::SetMode(Mode mode, const RECT& rect, int corner_radius, int minimized) {
   if (mode == Mode::kNormal) {
     if (mode_ == Mode::kNormal) return;
     if (mode_ == Mode::kCover) {
@@ -266,7 +298,8 @@ void ScreenTool::SetMode(Mode mode, const RECT& rect, int corner_radius) {
       UnregisterHotKey(main_, kEnterKey);
     }
     mode_ = Mode::kNormal;
-    KillTimer(main_, kTopTimer);
+    // The timer keeps running: the ball and the translations stay above the
+    // program window opened beside the Screen Translator.
     SetWindowRgn(main_, nullptr, FALSE);
     SetWindowDisplayAffinity(main_, WDA_NONE);
     ShowWindow(main_, SW_HIDE);
@@ -275,13 +308,37 @@ void ScreenTool::SetMode(Mode mode, const RECT& rect, int corner_radius) {
     const RECT& r = saved_rect_;
     SetWindowPos(main_, HWND_NOTOPMOST, r.left, r.top, r.right - r.left, r.bottom - r.top,
                  SWP_FRAMECHANGED);
+    if (minimized == 1 || (minimized == -1 && was_minimized_)) {
+      // Frames were just chosen over a game: the program window waits on the
+      // taskbar instead of covering what the frames read.
+      WINDOWPLACEMENT place{};
+      place.length = sizeof(place);
+      GetWindowPlacement(main_, &place);
+      place.showCmd = SW_SHOWMINNOACTIVE;
+      place.flags = was_maximized_ ? WPF_RESTORETOMAXIMIZED : 0;
+      SetWindowPlacement(main_, &place);
+      return;
+    }
     ShowWindow(main_, was_maximized_ ? SW_SHOWMAXIMIZED : SW_SHOW);
     SetForegroundWindow(main_);
     return;
   }
   if (mode_ == Mode::kNormal) {
-    was_maximized_ = IsZoomed(main_) != 0;
-    if (was_maximized_) ShowWindow(main_, SW_RESTORE);
+    // A minimized window reports -32000: its normal place is kept instead.
+    WINDOWPLACEMENT place{};
+    place.length = sizeof(place);
+    GetWindowPlacement(main_, &place);
+    was_minimized_ = IsIconic(main_) != 0;
+    was_maximized_ = was_minimized_ ? (place.flags & WPF_RESTORETOMAXIMIZED) != 0 : IsZoomed(main_) != 0;
+    if (was_maximized_ && !was_minimized_) ShowWindow(main_, SW_RESTORE);
+    if (was_minimized_) {
+      ShowWindow(main_, SW_HIDE);
+      place.showCmd = SW_HIDE;
+      place.flags = 0;
+      SetWindowPlacement(main_, &place);
+      // Still minimized: restored for a moment (it is hidden right after).
+      if (IsIconic(main_)) ShowWindow(main_, SW_SHOWNOACTIVATE);
+    }
     saved_style_ = GetWindowLong(main_, GWL_STYLE);
     saved_ex_style_ = GetWindowLong(main_, GWL_EXSTYLE);
     GetWindowRect(main_, &saved_rect_);
@@ -313,7 +370,7 @@ void ScreenTool::SetMode(Mode mode, const RECT& rect, int corner_radius) {
   if (mode == Mode::kCover) SetForegroundWindow(main_);
 }
 
-bool ScreenTool::ShowOverlay(int id, const RECT& rect, const std::vector<uint8_t>& rgba) {
+bool ScreenTool::ShowOverlay(int id, const RECT& rect, const std::vector<uint8_t>& rgba, bool interactive) {
   RegisterOverlayClass();
   const int w = rect.right - rect.left, h = rect.bottom - rect.top;
   HWND hwnd = nullptr;
@@ -323,12 +380,16 @@ bool ScreenTool::ShowOverlay(int id, const RECT& rect, const std::vector<uint8_t
   } else {
     // See-through for the mouse (WS_EX_TRANSPARENT), never active, not on
     // the taskbar, above other windows.
-    hwnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_TOOLWINDOW |
-                               WS_EX_NOACTIVATE,
-                           kOverlayClass, L"", WS_POPUP, rect.left, rect.top, w, h, nullptr, nullptr,
-                           GetModuleHandle(nullptr), nullptr);
+    hwnd = CreateWindowExW(WS_EX_LAYERED | (interactive ? 0 : WS_EX_TRANSPARENT) | WS_EX_TOPMOST |
+                               WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
+                           interactive ? kWidgetClass : kOverlayClass, L"", WS_POPUP, rect.left, rect.top, w,
+                           h, nullptr, nullptr, GetModuleHandle(nullptr), nullptr);
     if (hwnd == nullptr) return false;
     overlays_[id] = hwnd;
+    if (interactive) {
+      SetWindowLongPtr(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
+      widget_ids_[hwnd] = id;
+    }
     excluded_[id] = exclude_ && SetWindowDisplayAffinity(hwnd, Affinity()) != 0;
   }
   HDC screen = GetDC(nullptr);
@@ -363,7 +424,7 @@ bool ScreenTool::ShowOverlay(int id, const RECT& rect, const std::vector<uint8_t
   }
   DeleteDC(memory);
   ReleaseDC(nullptr, screen);
-  if (overlays_visible_) {
+  if ((overlays_visible_ || widget_ids_.count(hwnd) > 0) && !hidden_[id]) {
     SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0,
                  SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
     // The ball / panel stays above the translations.
@@ -377,9 +438,54 @@ bool ScreenTool::ShowOverlay(int id, const RECT& rect, const std::vector<uint8_t
 void ScreenTool::RemoveOverlay(int id) {
   auto it = overlays_.find(id);
   if (it == overlays_.end()) return;
+  widget_ids_.erase(it->second);
   if (IsWindow(it->second)) DestroyWindow(it->second);
   overlays_.erase(it);
   excluded_.erase(id);
+  hidden_.erase(id);
+}
+
+void ScreenTool::SetOverlayVisible(int id, bool visible) {
+  hidden_[id] = !visible;
+  auto it = overlays_.find(id);
+  if (it == overlays_.end() || !IsWindow(it->second)) return;
+  const bool show = visible && (overlays_visible_ || widget_ids_.count(it->second) > 0);
+  ShowWindow(it->second, show ? SW_SHOWNOACTIVATE : SW_HIDE);
+}
+
+LRESULT CALLBACK ScreenTool::WidgetProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) {
+  auto* self = reinterpret_cast<ScreenTool*>(GetWindowLongPtr(hwnd, GWLP_USERDATA));
+  switch (message) {
+    case WM_MOUSEACTIVATE:
+      // A click on the ball must not take the keyboard from the game.
+      return MA_NOACTIVATE;
+    case WM_LBUTTONDOWN:
+      SetCapture(hwnd);
+      if (self) self->WidgetEvent(hwnd, "down", lparam);
+      return 0;
+    case WM_MOUSEMOVE:
+      if (self && (wparam & MK_LBUTTON) != 0) self->WidgetEvent(hwnd, "move", lparam);
+      return 0;
+    case WM_LBUTTONUP:
+      ReleaseCapture();
+      if (self) self->WidgetEvent(hwnd, "up", lparam);
+      return 0;
+    case WM_RBUTTONUP:
+      if (self) self->WidgetEvent(hwnd, "right", lparam);
+      return 0;
+  }
+  return DefWindowProcW(hwnd, message, wparam, lparam);
+}
+
+void ScreenTool::WidgetEvent(HWND hwnd, const char* kind, LPARAM lparam) {
+  auto it = widget_ids_.find(hwnd);
+  if (it == widget_ids_.end() || !channel_) return;
+  channel_->InvokeMethod(
+      "widget", std::make_unique<EncodableValue>(EncodableMap{
+                    {EncodableValue("id"), EncodableValue(it->second)},
+                    {EncodableValue("event"), EncodableValue(std::string(kind))},
+                    {EncodableValue("x"), EncodableValue(static_cast<int>(GET_X_LPARAM(lparam)))},
+                    {EncodableValue("y"), EncodableValue(static_cast<int>(GET_Y_LPARAM(lparam)))}}));
 }
 
 void ScreenTool::RemoveAllOverlays() {
@@ -388,12 +494,16 @@ void ScreenTool::RemoveAllOverlays() {
   }
   overlays_.clear();
   excluded_.clear();
+  widget_ids_.clear();
+  hidden_.clear();
 }
 
 void ScreenTool::SetOverlaysVisible(bool visible) {
   overlays_visible_ = visible;
   for (auto& [id, hwnd] : overlays_) {
-    if (IsWindow(hwnd)) ShowWindow(hwnd, visible ? SW_SHOWNOACTIVATE : SW_HIDE);
+    // The ball and the buttons of the frames stay; hidden ones stay hidden.
+    if (!IsWindow(hwnd) || widget_ids_.count(hwnd) > 0 || hidden_[id]) continue;
+    ShowWindow(hwnd, visible ? SW_SHOWNOACTIVATE : SW_HIDE);
   }
   // Hidden before the screen is pictured: wait until the screen shows it.
   if (!visible && !overlays_.empty()) DwmFlush();
@@ -412,12 +522,11 @@ void ScreenTool::SetHotKeys(bool on) {
 }
 
 void ScreenTool::KeepOnTop() {
-  if (!active()) return;
   const UINT flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER;
   if (overlays_visible_) {
     for (auto& [id, hwnd] : overlays_) {
       if (IsWindow(hwnd) && IsWindowVisible(hwnd)) SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, flags);
     }
   }
-  SetWindowPos(main_, HWND_TOPMOST, 0, 0, 0, 0, flags);
+  if (active()) SetWindowPos(main_, HWND_TOPMOST, 0, 0, 0, 0, flags);
 }

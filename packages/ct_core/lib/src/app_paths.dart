@@ -34,6 +34,9 @@ class AppPaths {
   File get usageFile => File(p.join(root.path, 'usage.json'));
   File get historyFile => File(p.join(root.path, 'translator_history.json'));
 
+  /// What the Screen Translator read and translated (one JSON line each).
+  File get screenHistoryFile => File(p.join(root.path, 'screen_history.jsonl'));
+
   Directory _dir(String name) => Directory(p.join(root.path, name));
 
   /// Resolution order: explicit [override] (CLI `--data-dir`), the

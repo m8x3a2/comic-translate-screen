@@ -2,10 +2,12 @@
 // laid out, areas read once or watched (with a fake screen and reader).
 
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:comic_translate/screen/frame_diff.dart';
 import 'package:comic_translate/screen/overlay_painter.dart';
+import 'package:comic_translate/screen/screen_history.dart';
 import 'package:comic_translate/screen/screen_native.dart';
 import 'package:comic_translate/screen/screen_pipeline.dart';
 import 'package:comic_translate/screen/screen_session.dart';
@@ -44,7 +46,7 @@ class _FakeScreen implements ScreenNative {
   }
 
   @override
-  Future<bool> showOverlay(int id, ScreenRect rect, Uint8List rgba) async {
+  Future<bool> showOverlay(int id, ScreenRect rect, Uint8List rgba, {bool interactive = false}) async {
     overlays[id] = rect;
     return excluded;
   }
@@ -61,6 +63,20 @@ class _FakeScreen implements ScreenNative {
   @override
   Future<void> setHotKeys(bool on) async {}
 
+  final shown = <int, bool>{};
+
+  @override
+  Future<void> setOverlayShown(int id, bool v) async => shown[id] = v;
+
+  @override
+  Future<ScreenRect> dragOverlay(int id) async => const ScreenRect(0, 0, 56, 56);
+
+  @override
+  Future<void> hideMain() async {}
+
+  @override
+  Stream<WidgetEvent> get widgetEvents => const Stream.empty();
+
   @override
   Future<void> setExcludeFromCapture(bool on) async => excluded = on;
 
@@ -72,7 +88,7 @@ class _FakeScreen implements ScreenNative {
       const MonitorInfo(ScreenRect(0, 0, 1920, 1080), ScreenRect(0, 0, 1920, 1040), 96);
 
   @override
-  Future<ScreenRect> setShape(WindowShape shape, ScreenRect rect, {int radius = 0}) async => rect;
+  Future<ScreenRect> setShape(WindowShape shape, ScreenRect rect, {int radius = 0, bool? minimized}) async => rect;
 
   @override
   Future<ScreenRect> windowRect() async => const ScreenRect(0, 0, 56, 56);
@@ -139,6 +155,42 @@ void main() {
     expect(layoutPlates([TextBlock(xyxy: const BBox(0, 0, 50, 20))], 100, 100, measure), isEmpty);
   });
 
+  test('pieces of one paragraph share a font size; a long word widens the plate, it is never broken', () {
+    double measure(String text, double size, double width) {
+      final perLine = (width / (size * 0.6)).floor().clamp(1, 1 << 20);
+      return ((text.length / perLine).ceil()) * size * 1.2;
+    }
+
+    TextBlock piece(int y1, int y2, String t) =>
+        TextBlock(xyxy: BBox(40, y1, 120, y2), translation: t)..lines = [TextLine.box(BBox(40, y1, 120, y2))];
+    // "STOP / AND / HIDE!" found as three pieces, one under the other.
+    final pieces = [piece(10, 40, 'СТОЙ'), piece(42, 72, 'И'), piece(74, 90, 'прячься!')];
+    final shared = layoutPlates(pieces, 300, 200, measure);
+    expect({for (final p in shared) p.fontSize}, hasLength(1));
+    final each = layoutPlates(pieces, 300, 200, measure, sizeEach: true);
+    expect({for (final p in each) p.fontSize}.length, greaterThan(1));
+    // Far apart: their own sizes.
+    final apart = layoutPlates([piece(10, 40, 'СТОЙ'), piece(150, 166, 'прячься!')], 300, 200, measure);
+    expect(apart.first.fontSize, isNot(apart.last.fontSize));
+    // A piece that does not fit at all (a long text in a one-line box) does not shrink its neighbours.
+    final crowded = layoutPlates(
+      [
+        piece(10, 40, 'Оса атакует'),
+        TextBlock(xyxy: const BBox(40, 42, 120, 56), translation: 'Очень длинный перевод ' * 8)
+          ..lines = [const TextLine.box(BBox(40, 42, 120, 56))],
+      ],
+      300,
+      200,
+      measure,
+    );
+    expect(crowded.first.fontSize, greaterThan(minPlateFont));
+    expect(crowded.last.fits, isFalse);
+    // A word wider than its block: the plate widens instead of breaking it.
+    final narrow = TextBlock(xyxy: const BBox(100, 10, 120, 30), translation: 'Использовать');
+    final plate = layoutPlates([narrow], 300, 200, measure).single;
+    expect(plate.box.width - 2 * plateInset, greaterThanOrEqualTo(roughWidth('Использовать', minPlateFont)));
+  });
+
   test('in place: the paper colour around the block and a text colour that reads on it', () {
     final area = RgbImage.filled(60, 40, 250, 250, 240);
     final (paper, ink) = inPlaceColours(area, const BBox(10, 10, 50, 30));
@@ -194,9 +246,29 @@ void main() {
       await session.showOriginal(false);
       expect(screen.visible, isTrue);
 
+      await screen.showOverlay(ballOverlayId, const ScreenRect(0, 0, 40, 40), Uint8List(40 * 40 * 4));
       await session.clear();
       expect(session.state.areas, isEmpty);
-      expect(screen.overlays, isEmpty);
+      // The ball is not a frame: it stays.
+      expect(screen.overlays.keys, [ballOverlayId]);
+    });
+
+    test('each translation shown is told (the history)', () async {
+      final told = <(String, String)>[];
+      final session2 = ScreenSession(
+        native: screen,
+        reader: (image, cancel, whole) async => [
+          TextBlock(xyxy: const BBox(5, 5, 150, 30), text: 'Hi', translation: 'Привет'),
+          TextBlock(xyxy: const BBox(5, 40, 150, 60), text: 'you', translation: 'ты'),
+        ],
+        painter: (blocks, w, h, look, area) async => Uint8List(w * h * 4),
+        settings: const ScreenToolSettings(),
+        onChange: (_) {},
+        onTranslated: (text, translation) => told.add((text, translation)),
+      );
+      await session2.addArea(const ScreenRect(0, 0, 200, 100), watch: false);
+      expect(told, [('Hi\nyou', 'Привет\nты')]);
+      await session2.dispose();
     });
 
     test('frames on the screen are kept and shown again; "whole" reaches the reader', () async {
@@ -269,6 +341,39 @@ void main() {
       expect(screen.visibleAtCapture, [isTrue, isFalse]);
       expect(screen.visible, isTrue, reason: 'shown again after the picture');
     });
+  });
+
+  test('history: kept in order, the same reading twice in a row once, the oldest go past the limit', () async {
+    final dir = await Directory.systemTemp.createTemp('cts_history');
+    addTearDown(() => dir.delete(recursive: true));
+    final history = ScreenHistory(File('${dir.path}/h/screen_history.jsonl'));
+    expect(await history.read(), isEmpty);
+    final t = DateTime(2026, 11, 20, 12);
+    await history.add(ScreenHistoryEntry(t, 'Hi', 'Привет'));
+    await history.add(ScreenHistoryEntry(t, 'Hi', 'Привет'));
+    await history.add(ScreenHistoryEntry(t, '', '   '));
+    await history.add(ScreenHistoryEntry(t, '', 'Только перевод'));
+    final all = await history.read();
+    expect([for (final e in all) e.translation], ['Привет', 'Только перевод']);
+    expect(all.first.text, 'Hi');
+    expect(all.first.time, t);
+
+    // A broken line (a crash while writing) is skipped.
+    await history.file.writeAsString('{"t": "x"\n', mode: FileMode.append);
+    expect(await history.read(), hasLength(2));
+
+    await history.file.writeAsString(
+      [for (var i = 0; i < ScreenHistory.maxEntries; i++) '{"t":"2026-11-20T12:00:00.000","text":"","tr":"n$i"}']
+          .join('\n'),
+    );
+    await history.add(ScreenHistoryEntry(t, '', 'new'));
+    final trimmed = await history.read();
+    expect(trimmed, hasLength(ScreenHistory.maxEntries));
+    expect(trimmed.first.translation, 'n1');
+    expect(trimmed.last.translation, 'new');
+
+    await history.clear();
+    expect(await history.read(), isEmpty);
   });
 
   test('untranslated text gets no plate; the "(англ.)" of OPUS-MT goes', () {
@@ -348,6 +453,12 @@ void main() {
     expect(back.translator, ScreenToolSettings.sameTranslator);
     expect(back.showInShots, isFalse);
     expect(AppSettings().screenTool.look, ScreenLook.plate);
+    // One size per paragraph and a history by default; both kept when changed.
+    expect(back.sizeEach, isFalse);
+    expect(back.history, isTrue);
+    final changed = ScreenToolSettings.fromJson(const ScreenToolSettings(sizeEach: true, history: false).toJson());
+    expect(changed.sizeEach, isTrue);
+    expect(changed.history, isFalse);
     // The first version saved 'opus_mt' by itself under another key: now as in the program.
     expect(ScreenToolSettings.fromJson({'translator': 'opus_mt'}).translator, ScreenToolSettings.sameTranslator);
     expect(

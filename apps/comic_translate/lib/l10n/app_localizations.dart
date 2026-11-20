@@ -9533,7 +9533,7 @@ abstract class AppLocalizations {
   /// No description provided for @screenBack.
   ///
   /// In en, this message translates to:
-  /// **'Back to the program'**
+  /// **'Turn off'**
   String get screenBack;
 
   /// No description provided for @screenCollapse.
@@ -9931,6 +9931,258 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Frames: {n}, watched: {w}'**
   String screenSetFrames(int n, int w);
+
+  /// No description provided for @screenBarMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move this bar to the other edge of the screen'**
+  String get screenBarMove;
+
+  /// No description provided for @screenSizeEach.
+  ///
+  /// In en, this message translates to:
+  /// **'A font size for each piece of text'**
+  String get screenSizeEach;
+
+  /// No description provided for @screenSizeEachHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Each piece of text found gets the biggest size that fits its own place, as other screen translators do. Off: the pieces of one paragraph share a size, so a sentence found in pieces does not jump between sizes.'**
+  String get screenSizeEachHelp;
+
+  /// No description provided for @screenReadingFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading and translating… {s} s'**
+  String screenReadingFor(int s);
+
+  /// No description provided for @screenReadingLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Still waiting, {s} s: usually the translator\'s server answers slowly. It stops by itself at its time limit (Settings → Translator); × removes the frame.'**
+  String screenReadingLong(int s);
+
+  /// No description provided for @screenHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get screenHistory;
+
+  /// No description provided for @screenHistoryKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep a history'**
+  String get screenHistoryKeep;
+
+  /// No description provided for @screenHistoryKeepHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'What the Screen Translator read and translated is kept on this computer only (the last 2000).'**
+  String get screenHistoryKeepHelp;
+
+  /// No description provided for @screenHistorySearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search the history'**
+  String get screenHistorySearch;
+
+  /// No description provided for @screenHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing yet.'**
+  String get screenHistoryEmpty;
+
+  /// No description provided for @screenHistoryClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the history'**
+  String get screenHistoryClear;
+
+  /// No description provided for @screenHistoryClearAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the whole history of the Screen Translator? It cannot be undone.'**
+  String get screenHistoryClearAsk;
+
+  /// No description provided for @screenHistoryCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the original and the translation'**
+  String get screenHistoryCopy;
+
+  /// No description provided for @screenHistoryCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get screenHistoryCopied;
+
+  /// No description provided for @cleanupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clean up data'**
+  String get cleanupTitle;
+
+  /// No description provided for @cleanupHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete, by choice, what the program keeps on this computer: models, logs, history, caches… Before uninstalling, choose everything.'**
+  String get cleanupHelp;
+
+  /// No description provided for @cleanupOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Clean up data…'**
+  String get cleanupOpen;
+
+  /// No description provided for @cleanupIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what to delete. Nothing is chosen at first; you will be asked once more.'**
+  String get cleanupIntro;
+
+  /// No description provided for @cleanupModels.
+  ///
+  /// In en, this message translates to:
+  /// **'Models'**
+  String get cleanupModels;
+
+  /// No description provided for @cleanupLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs'**
+  String get cleanupLogs;
+
+  /// No description provided for @cleanupRuns.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders of the test mode'**
+  String get cleanupRuns;
+
+  /// No description provided for @cleanupReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Bug reports'**
+  String get cleanupReports;
+
+  /// No description provided for @cleanupCache.
+  ///
+  /// In en, this message translates to:
+  /// **'Cache'**
+  String get cleanupCache;
+
+  /// No description provided for @cleanupScreenHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History of the Screen Translator'**
+  String get cleanupScreenHistory;
+
+  /// No description provided for @cleanupTranslatorHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History of requests to translators'**
+  String get cleanupTranslatorHistory;
+
+  /// No description provided for @cleanupUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted usage of paid services'**
+  String get cleanupUsage;
+
+  /// No description provided for @cleanupTemplates.
+  ///
+  /// In en, this message translates to:
+  /// **'My settings templates'**
+  String get cleanupTemplates;
+
+  /// No description provided for @cleanupFonts.
+  ///
+  /// In en, this message translates to:
+  /// **'My fonts'**
+  String get cleanupFonts;
+
+  /// No description provided for @cleanupIcon.
+  ///
+  /// In en, this message translates to:
+  /// **'My program icon'**
+  String get cleanupIcon;
+
+  /// No description provided for @cleanupKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'API keys ({n})'**
+  String cleanupKeys(int n);
+
+  /// No description provided for @cleanupKeysHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'From the Windows secure storage: they would have to be entered again.'**
+  String get cleanupKeysHelp;
+
+  /// No description provided for @cleanupAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose everything (as when uninstalling)'**
+  String get cleanupAll;
+
+  /// No description provided for @cleanupNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete… ({size})'**
+  String cleanupNext(String size);
+
+  /// No description provided for @cleanupNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'The program keeps nothing to clean up.'**
+  String get cleanupNothing;
+
+  /// No description provided for @cleanupSureTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete for good?'**
+  String get cleanupSureTitle;
+
+  /// No description provided for @cleanupSure.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} parts, {size}. This cannot be undone:'**
+  String cleanupSure(int n, String size);
+
+  /// No description provided for @cleanupDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get cleanupDelete;
+
+  /// No description provided for @cleanupDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted: {size}. Files in use now (today\'s log) stay.'**
+  String cleanupDone(String size);
+
+  /// No description provided for @screenProgramOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the program'**
+  String get screenProgramOpen;
+
+  /// No description provided for @screenProgramOpenHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The program window opens; the Screen Translator keeps working (the ball and the translations stay on the screen).'**
+  String get screenProgramOpenHelp;
+
+  /// No description provided for @screenProgramHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the program window (the Screen Translator stays)'**
+  String get screenProgramHide;
+
+  /// No description provided for @screenProgramHideShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the program'**
+  String get screenProgramHideShort;
 }
 
 class _AppLocalizationsDelegate

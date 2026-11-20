@@ -5660,7 +5660,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get screenClearHelp => 'Убрать все рамки и переводы (Alt+X).';
 
   @override
-  String get screenBack => 'В программу';
+  String get screenBack => 'Выключить';
 
   @override
   String get screenCollapse => 'Свернуть в шарик';
@@ -5893,4 +5893,150 @@ class AppLocalizationsRu extends AppLocalizations {
   String screenSetFrames(int n, int w) {
     return 'Рамок: $n, следящих: $w';
   }
+
+  @override
+  String get screenBarMove => 'Переставить эту полоску к другому краю экрана';
+
+  @override
+  String get screenSizeEach => 'Размер шрифта под каждый кусок отдельно';
+
+  @override
+  String get screenSizeEachHelp =>
+      'Каждый найденный кусок текста получает самый крупный размер, который влезает в его место, — как у других экранных переводчиков. Выключено: у кусков одного абзаца общий размер, и фраза, найденная по частям, не прыгает по размеру.';
+
+  @override
+  String screenReadingFor(int s) {
+    return 'Распознаю и перевожу… $s с';
+  }
+
+  @override
+  String screenReadingLong(int s) {
+    return 'Всё ещё жду, $s с: обычно это медленно отвечает сервер переводчика. Сам остановится по истечении своего времени ожидания (Настройки → Переводчик); × убирает рамку.';
+  }
+
+  @override
+  String get screenHistory => 'История';
+
+  @override
+  String get screenHistoryKeep => 'Вести историю';
+
+  @override
+  String get screenHistoryKeepHelp =>
+      'Что экранный переводчик распознал и перевёл — хранится только на этом компьютере (последние 2000).';
+
+  @override
+  String get screenHistorySearch => 'Поиск по истории';
+
+  @override
+  String get screenHistoryEmpty => 'Пока пусто.';
+
+  @override
+  String get screenHistoryClear => 'Очистить историю';
+
+  @override
+  String get screenHistoryClearAsk =>
+      'Удалить всю историю экранного переводчика? Отменить будет нельзя.';
+
+  @override
+  String get screenHistoryCopy => 'Скопировать оригинал и перевод';
+
+  @override
+  String get screenHistoryCopied => 'Скопировано';
+
+  @override
+  String get cleanupTitle => 'Очистка данных';
+
+  @override
+  String get cleanupHelp =>
+      'Удалить на выбор то, что программа хранит на компьютере: модели, журналы, историю, кэш… Перед удалением программы выберите всё.';
+
+  @override
+  String get cleanupOpen => 'Очистить данные…';
+
+  @override
+  String get cleanupIntro =>
+      'Выберите, что удалить. Сначала ничего не выбрано; перед удалением программа спросит ещё раз.';
+
+  @override
+  String get cleanupModels => 'Модели';
+
+  @override
+  String get cleanupLogs => 'Журналы';
+
+  @override
+  String get cleanupRuns => 'Папки тестового режима';
+
+  @override
+  String get cleanupReports => 'Отчёты об ошибках';
+
+  @override
+  String get cleanupCache => 'Кэш';
+
+  @override
+  String get cleanupScreenHistory => 'История экранного переводчика';
+
+  @override
+  String get cleanupTranslatorHistory => 'История запросов к переводчикам';
+
+  @override
+  String get cleanupUsage => 'Подсчёт расходов на платные сервисы';
+
+  @override
+  String get cleanupTemplates => 'Мои шаблоны настроек';
+
+  @override
+  String get cleanupFonts => 'Мои шрифты';
+
+  @override
+  String get cleanupIcon => 'Мой значок программы';
+
+  @override
+  String cleanupKeys(int n) {
+    return 'Ключи API ($n)';
+  }
+
+  @override
+  String get cleanupKeysHelp =>
+      'Из защищённого хранилища Windows: их придётся вводить заново.';
+
+  @override
+  String get cleanupAll => 'Выбрать всё (как при удалении программы)';
+
+  @override
+  String cleanupNext(String size) {
+    return 'Удалить… ($size)';
+  }
+
+  @override
+  String get cleanupNothing => 'Программа ничего не хранит — чистить нечего.';
+
+  @override
+  String get cleanupSureTitle => 'Удалить насовсем?';
+
+  @override
+  String cleanupSure(int n, String size) {
+    return 'Частей: $n, всего $size. Отменить будет нельзя:';
+  }
+
+  @override
+  String get cleanupDelete => 'Удалить';
+
+  @override
+  String cleanupDone(String size) {
+    return 'Удалено: $size. Файлы, занятые прямо сейчас (сегодняшний журнал), остались.';
+  }
+
+  @override
+  String get screenProgramOpen => 'Открыть программу';
+
+  @override
+  String get screenProgramOpenHelp =>
+      'Откроется окно программы, а экранный переводчик продолжит работать (шарик и переводы останутся на экране).';
+
+  @override
+  String get screenProgramHide =>
+      'Скрыть окно программы (экранный переводчик останется)';
+
+  @override
+  String get screenProgramHideShort => 'Скрыть программу';
 }
