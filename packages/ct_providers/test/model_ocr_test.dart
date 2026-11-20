@@ -211,6 +211,24 @@ void main() {
     expect(used, hasLength(2));
   });
 
+  test('translation only: the model writes just the translation; the original stays empty (⋯)', () async {
+    replies = ['[01-001] Привет' '\n' '[01-002] Я не могу' '\n' '[01-003]', '[01-003] Конец'];
+    final b = blocks();
+    await ocrWith({'only_translation': true}).recognizePages(
+      [OcrPage(page, b)],
+      sourceLanguage: 'English',
+      translation: const ReadingTranslation(targetLanguage: 'Russian'),
+      context: PluginContext(log: EventLog.silent()),
+    );
+    // Nothing after a label: no readable text there (as when reading).
+    expect([for (final x in b) x.translation], ['Привет', 'Я не могу', '']);
+    expect([for (final x in b) x.text], [onlyTranslationText, onlyTranslationText, '']);
+    expect(requests, hasLength(1));
+    final prompt = texts(requests.first.body).single;
+    expect(prompt, contains('only its translation'));
+    expect(prompt, isNot(contains('original text')));
+  });
+
   test('read but left untranslated after asking again: marked as a translator would', () async {
     replies = ['[01-001] HELLO --> Привет\n[01-002] WORLD\n[01-003] END --> Конец', '[01-002] WORLD'];
     final b = blocks();

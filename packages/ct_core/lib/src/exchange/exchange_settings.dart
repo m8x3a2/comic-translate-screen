@@ -400,7 +400,11 @@ enum ExchangePrompt {
   recognize('prompt_recognize'),
   translate('prompt_translate'),
   both('prompt_both'),
-  bothApart('prompt_both_apart');
+  bothApart('prompt_both_apart'),
+
+  /// A model reading the pictures writes the translation only (reading by a
+  /// model by key, "translation only").
+  pictureTranslation('prompt_picture_translation');
 
   const ExchangePrompt(this.key);
 

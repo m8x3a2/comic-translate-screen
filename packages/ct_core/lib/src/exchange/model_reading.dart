@@ -76,7 +76,11 @@ ReadingRequest readingRequest(
   }
   final sheets = buildSheets(pieces, maxPx: sheetPx);
   final prompt = exchangePrompt(
-    translation == null ? ExchangePrompt.recognize : ExchangePrompt.both,
+    translation == null
+        ? ExchangePrompt.recognize
+        : translation.onlyTranslation
+        ? ExchangePrompt.pictureTranslation
+        : ExchangePrompt.both,
     items,
     sourceLanguage: sourceLanguage,
     targetLanguage: translation?.targetLanguage ?? '',
@@ -161,8 +165,10 @@ typedef ReadingMissing = List<({int page, int block})>;
 /// the middle of its last piece: that one counts as missing.
 ReadingMissing applyReadingAnswer(List<OcrPage> pages, ReadingRequest request, String answer, {bool cut = false}) {
   final translation = request.translation;
+  final only = translation?.onlyTranslation ?? false;
   final mode = translation == null ? ExchangeMode.recognize : ExchangeMode.both;
-  final replies = parseExchangeAnswer(answer, mode).replies;
+  // "Translation only": each line after its label is the translation.
+  final replies = parseExchangeAnswer(answer, only ? ExchangeMode.translate : mode).replies;
   final last = cut && replies.isNotEmpty ? replies.keys.last : null;
   if (last != null) replies.remove(last);
   final untranslated = translation == null
@@ -173,6 +179,21 @@ ReadingMissing applyReadingAnswer(List<OcrPage> pages, ReadingRequest request, S
     final page = int.parse(it.pageId);
     final block = pages[page].blocks[it.blockIndex];
     var reply = replies[it.label];
+    if (only) {
+      final t = reply?.translation;
+      if (t == null || untranslated.contains(it.label)) {
+        missing.add((page: page, block: it.blockIndex));
+        continue;
+      }
+      applyExchangeReply(block, reply, ExchangeMode.translate);
+      // Nothing after the label: no readable text there.
+      if (block.translation.trim().isEmpty) {
+        block.text = '';
+      } else if (block.text.trim().isEmpty) {
+        block.text = onlyTranslationText;
+      }
+      continue;
+    }
     // No arrow: the model only read it (asked to read first, it would not
     // write the translation alone); the translation is asked for again.
     if (reply != null && reply.missingArrow) reply = ExchangeReply(original: reply.translation);

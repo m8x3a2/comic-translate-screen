@@ -5763,7 +5763,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get screenHotKeysHelp =>
-      'Alt+Q — один раз, Alt+W — следить, Alt+R — ещё раз, Alt+X — убрать всё. Работают в любой программе, пока включён экранный переводчик.';
+      'Alt+Q — один раз, Alt+W — следить, Alt+E — несколько рамок, Alt+R — ещё раз, Alt+X — убрать всё. Работают в любой программе, пока включён экранный переводчик.';
 
   @override
   String get screenShowInShots => 'Перевод виден на снимках и записи экрана';
@@ -5784,4 +5784,113 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get screenNeedsApproval =>
       'Этот переводчик отправляет текст в интернет, а разрешения «всегда» для него нет. Запустите экранный переводчик заново из программы — она спросит.';
+
+  @override
+  String get screenMulti => 'Несколько рамок';
+
+  @override
+  String get screenMultiHelp =>
+      'Обведите сразу несколько мест, потом «Перевести» (Enter); «Запомнить» сохранит их как набор — потом переводить одной кнопкой (Alt+E).';
+
+  @override
+  String get screenMultiHint =>
+      'Обведите все нужные места. Enter — перевести, Esc — отмена.';
+
+  @override
+  String screenFramesCount(int n) {
+    return 'Рамок: $n';
+  }
+
+  @override
+  String get screenTranslateNow => 'Перевести';
+
+  @override
+  String get screenRemember => 'Запомнить';
+
+  @override
+  String get screenWholeFrame => 'Рамка целиком';
+
+  @override
+  String get screenWholeFrameHelp =>
+      'Всё внутри рамки — один текст с одним переводом на всю рамку (выкл.: каждый найденный кусок текста переводится отдельно).';
+
+  @override
+  String get screenRememberFrames => 'Запомнить рамки';
+
+  @override
+  String get screenRememberFramesHelp =>
+      'Сохранить рамки на экране как набор: потом они переводятся одной кнопкой, там же.';
+
+  @override
+  String get screenSets => 'Наборы рамок';
+
+  @override
+  String screenSetName(int n) {
+    return 'Набор $n';
+  }
+
+  @override
+  String get screenSetTranslate => 'Перевести этот набор сейчас';
+
+  @override
+  String get screenSetShow => 'Показать рамки набора контуром';
+
+  @override
+  String get screenSetDelete => 'Удалить набор';
+
+  @override
+  String get settingsSideComics => 'Комиксы';
+
+  @override
+  String get settingsSideScreen => 'Экран';
+
+  @override
+  String get screenPartMain => 'Основное';
+
+  @override
+  String get screenPartRead => 'Распознавание';
+
+  @override
+  String get screenPartKeys => 'Клавиши и шарик';
+
+  @override
+  String screenSendsTo(String host) {
+    return 'Отправляет текст на $host';
+  }
+
+  @override
+  String get screenReadIntro =>
+      'Как находится и распознаётся текст на экране. Движок распознавания общий с комиксами; поиск текста, качество и подготовка мелкого текста — свои, для экрана.';
+
+  @override
+  String get screenModelReadingHint =>
+      'Читает нейросеть по ключу: с «Распознавать и переводить одним запросом» (и «Только перевод») в её настройках она и переводит на экране — одним запросом на рамку.';
+
+  @override
+  String get screenBallColours => 'Кольцо шарика';
+
+  @override
+  String get screenBallIdle => 'серое — ничего не идёт';
+
+  @override
+  String get screenBallBusy => 'синее — распознаёт или переводит';
+
+  @override
+  String get screenBallWatching => 'зелёное — следит за рамками';
+
+  @override
+  String get screenBallError =>
+      'красное — что-то не получилось (подробности на панели)';
+
+  @override
+  String get screenSetsIntro =>
+      'Рамки, запомненные на панели («Запомнить рамки» или «Запомнить» при выделении нескольких): переводятся заново одной кнопкой, контур показывает, где они.';
+
+  @override
+  String get screenSetsNone => 'Наборов пока нет.';
+
+  @override
+  String screenSetFrames(int n, int w) {
+    return 'Рамок: $n, следящих: $w';
+  }
 }

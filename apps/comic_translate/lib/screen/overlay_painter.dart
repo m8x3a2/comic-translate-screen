@@ -11,6 +11,41 @@ import 'dart:ui' as ui;
 import 'package:ct_core/ct_core.dart';
 import 'package:flutter/painting.dart';
 
+/// Overlay ids of the outlines of a frame set (far from the frames' own).
+const outlineOverlayBase = 1000000;
+
+/// A frame of a remembered set shown as an outline with its [label], so the
+/// user sees where the set will read (premultiplied RGBA, [width] × [height]).
+Future<Uint8List> paintOutline(int width, int height, String label, {bool watch = false}) async {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  final colour = watch ? const Color(0xFF69F0AE) : const Color(0xFF4FC3F7);
+  final rect = Rect.fromLTWH(1, 1, width - 2.0, height - 2.0);
+  canvas.drawRect(rect, Paint()..color = colour.withValues(alpha: 0.08));
+  canvas.drawRect(
+    rect,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = colour,
+  );
+  final tag =
+      (ui.ParagraphBuilder(ui.ParagraphStyle(textAlign: TextAlign.left, fontSize: 12, maxLines: 1, ellipsis: '…'))
+            ..pushStyle(ui.TextStyle(color: const Color(0xFF000000), fontSize: 12))
+            ..addText(label))
+          .build()
+        ..layout(ui.ParagraphConstraints(width: math.max(20, width - 12.0)));
+  final tagWidth = math.min(tag.longestLine + 8, width - 4.0);
+  canvas.drawRect(Rect.fromLTWH(2, 2, tagWidth, tag.height + 2), Paint()..color = colour);
+  canvas.drawParagraph(tag, const Offset(6, 3));
+  final picture = recorder.endRecording();
+  final image = await picture.toImage(width, height);
+  final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+  image.dispose();
+  picture.dispose();
+  return data!.buffer.asUint8List();
+}
+
 /// A translation laid out over the area: its plate and font size.
 class ScreenPlate {
   const ScreenPlate(this.box, this.text, this.fontSize, {this.fits = true});

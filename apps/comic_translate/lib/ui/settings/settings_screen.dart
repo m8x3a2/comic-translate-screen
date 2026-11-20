@@ -52,7 +52,6 @@ enum SettingsSection {
   translator,
   exchange,
   ocr,
-  screen,
   cleaning,
   text,
   upscale,
@@ -60,7 +59,20 @@ enum SettingsSection {
   keys,
   models,
   about,
+  screen,
+  screenRead,
+  screenKeys,
+  screenSets,
 }
+
+/// The sections of the Screen Translator (the owner's wish of 2026-11-20:
+/// its settings apart from the comics', switched at the top).
+const screenSections = {
+  SettingsSection.screen,
+  SettingsSection.screenRead,
+  SettingsSection.screenKeys,
+  SettingsSection.screenSets,
+};
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key, this.initial = SettingsSection.general, this.panel = false});
@@ -131,12 +143,47 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   bool get _searching => _results && _search.text.trim().isNotEmpty;
 
+  /// The Screen Translator's settings are shown (else the comics').
+  bool get _screenSide => screenSections.contains(_section);
+
+  /// "Comics / Screen" at the top of the sections: each has its own list.
+  Widget _sideSwitch(BuildContext context, {bool compact = false}) {
+    final l = context.l10n;
+    void go(bool screen) => setState(() {
+      _section = screen ? SettingsSection.screen : SettingsSection.general;
+      _results = false;
+    });
+    if (compact) {
+      return IconButton(
+        tooltip: _screenSide ? l.settingsSideComics : l.settingsSideScreen,
+        onPressed: () => go(!_screenSide),
+        icon: Icon(_screenSide ? Icons.auto_stories_outlined : Icons.screenshot_monitor_outlined),
+      );
+    }
+    return SegmentedButton<bool>(
+      showSelectedIcon: false,
+      segments: [
+        ButtonSegment(value: false, icon: const Icon(Icons.auto_stories_outlined), label: Text(l.settingsSideComics)),
+        ButtonSegment(
+          value: true,
+          icon: const Icon(Icons.screenshot_monitor_outlined),
+          label: Text(l.settingsSideScreen),
+        ),
+      ],
+      selected: {_screenSide},
+      onSelectionChanged: (v) => go(v.first),
+    );
+  }
+
   Widget _sectionBody(SettingsSection s) => switch (s) {
     SettingsSection.general => const _GeneralSection(),
     SettingsSection.translator => const _TranslatorSection(),
     SettingsSection.exchange => const _ExchangeSection(),
     SettingsSection.ocr => const _OcrSection(),
-    SettingsSection.screen => const _ScreenSection(),
+    SettingsSection.screen => const _ScreenSection(_ScreenPart.main),
+    SettingsSection.screenRead => const _ScreenSection(_ScreenPart.read),
+    SettingsSection.screenKeys => const _ScreenSection(_ScreenPart.keys),
+    SettingsSection.screenSets => const _ScreenSection(_ScreenPart.sets),
     SettingsSection.cleaning => const _CleaningSection(),
     SettingsSection.text => const _TextSection(),
     SettingsSection.upscale => const _UpscaleSection(),
@@ -344,7 +391,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     SettingsSection.translator => SettingsPart.translator,
     SettingsSection.exchange => SettingsPart.exchange,
     SettingsSection.ocr => SettingsPart.ocr,
-    SettingsSection.screen => null,
+    SettingsSection.screen ||
+    SettingsSection.screenRead ||
+    SettingsSection.screenKeys ||
+    SettingsSection.screenSets => null,
     SettingsSection.cleaning => SettingsPart.cleaning,
     SettingsSection.text => SettingsPart.text,
     SettingsSection.upscale => SettingsPart.upscale,
@@ -363,7 +413,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       SettingsSection.translator: (Icons.translate, l.settingsTranslator),
       SettingsSection.exchange: (Icons.forum_outlined, l.chatTitle),
       SettingsSection.ocr: (Icons.document_scanner_outlined, l.settingsOcr),
-      SettingsSection.screen: (Icons.screenshot_monitor_outlined, l.settingsScreen),
+      SettingsSection.screen: (Icons.screenshot_monitor_outlined, l.screenPartMain),
+      SettingsSection.screenRead: (Icons.document_scanner_outlined, l.screenPartRead),
+      SettingsSection.screenKeys: (Icons.keyboard_outlined, l.screenPartKeys),
+      SettingsSection.screenSets: (Icons.bookmarks_outlined, l.screenSets),
       SettingsSection.cleaning: (Icons.cleaning_services_outlined, l.settingsCleaning),
       SettingsSection.text: (Icons.text_fields, l.settingsText),
       SettingsSection.upscale: (Icons.zoom_out_map, l.settingsUpscale),
@@ -490,21 +543,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     child: ListView(
                       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                       children: [
+                        _sideSwitch(context, compact: true),
                         for (final e in titles.entries)
-                          IconButton(
-                            tooltip: e.value.$2,
-                            isSelected: e.key == _section && !_searching,
-                            style: IconButton.styleFrom(
-                              backgroundColor: e.key == _section && !_searching
-                                  ? theme.colorScheme.secondaryContainer
-                                  : null,
+                          if (screenSections.contains(e.key) == _screenSide)
+                            IconButton(
+                              tooltip: e.value.$2,
+                              isSelected: e.key == _section && !_searching,
+                              style: IconButton.styleFrom(
+                                backgroundColor: e.key == _section && !_searching
+                                    ? theme.colorScheme.secondaryContainer
+                                    : null,
+                              ),
+                              onPressed: () => setState(() {
+                                _section = e.key;
+                                _results = false;
+                              }),
+                              icon: Icon(e.value.$1),
                             ),
-                            onPressed: () => setState(() {
-                              _section = e.key;
-                              _results = false;
-                            }),
-                            icon: Icon(e.value.$1),
-                          ),
                       ],
                     ),
                   ),
@@ -535,25 +590,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             width: 270,
             child: Column(
               children: [
+                Padding(padding: const EdgeInsets.fromLTRB(8, 8, 8, 0), child: _sideSwitch(context)),
                 Padding(padding: const EdgeInsets.fromLTRB(8, 8, 8, 0), child: _searchField(context)),
                 Expanded(
                   child: ListView(
                     padding: const EdgeInsets.all(8),
                     children: [
                       for (final e in titles.entries)
-                        ListTile(
-                          leading: Icon(e.value.$1),
-                          title: Text(e.value.$2),
-                          trailing: locked.contains(_partOf(e.key)?.name)
-                              ? Tooltip(message: l.sectionLocked, child: const Icon(Icons.lock, size: 16))
-                              : null,
-                          selected: e.key == _section && !_searching,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                          onTap: () => setState(() {
-                            _section = e.key;
-                            _results = false;
-                          }),
-                        ),
+                        if (screenSections.contains(e.key) == _screenSide)
+                          ListTile(
+                            leading: Icon(e.value.$1),
+                            title: Text(e.value.$2),
+                            trailing: locked.contains(_partOf(e.key)?.name)
+                                ? Tooltip(message: l.sectionLocked, child: const Icon(Icons.lock, size: 16))
+                                : null,
+                            selected: e.key == _section && !_searching,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            onTap: () => setState(() {
+                              _section = e.key;
+                              _results = false;
+                            }),
+                          ),
                     ],
                   ),
                 ),
@@ -1171,11 +1228,14 @@ class _TranslatorSection extends ConsumerWidget {
   }
 }
 
-/// The Screen Translator in one place (the owner's wish of 2026-11-20):
-/// its translator, how text is found and read on screens, how translations
-/// look, watching, hot keys.
+enum _ScreenPart { main, read, keys, sets }
+
+/// The Screen Translator's settings (the owner's wish of 2026-11-20), in four
+/// parts: the main ones, reading, keys and the ball, frame sets.
 class _ScreenSection extends ConsumerWidget {
-  const _ScreenSection();
+  const _ScreenSection(this.part);
+
+  final _ScreenPart part;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1184,6 +1244,26 @@ class _ScreenSection extends ConsumerWidget {
     final s = ref.watch(settingsProvider);
     final t = s.screenTool;
     final registry = ref.watch(servicesProvider).registry;
+    void tool(ScreenToolSettings Function(ScreenToolSettings t) change) =>
+        _change(ref, (s) => s.screenTool = change(s.screenTool));
+    return switch (part) {
+      _ScreenPart.main => _main(context, ref, l, theme, s, t, registry, tool),
+      _ScreenPart.read => _read(context, ref, l, theme, s, registry),
+      _ScreenPart.keys => _keys(context, l, theme, t, tool),
+      _ScreenPart.sets => _sets(context, l, theme, t, tool),
+    };
+  }
+
+  Widget _main(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l,
+    ThemeData theme,
+    AppSettings s,
+    ScreenToolSettings t,
+    PluginRegistry registry,
+    void Function(ScreenToolSettings Function(ScreenToolSettings t)) tool,
+  ) {
     final translators = registry.available(
       PluginKind.translator,
       platform: PlatformId.fromOperatingSystem(Platform.operatingSystem),
@@ -1193,8 +1273,6 @@ class _ScreenSection extends ConsumerWidget {
     final chosen = screen.translator;
     final info = registry.contains(chosen) ? registry.info(chosen) : null;
     final endpoint = info?.endpointFor(PluginConfig.resolve(info.settings, screen.pluginValues(chosen)));
-    void tool(ScreenToolSettings Function(ScreenToolSettings t) change) =>
-        _change(ref, (s) => s.screenTool = change(s.screenTool));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1227,46 +1305,10 @@ class _ScreenSection extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Text(
-                  '${l.screenTranslatorLabel}: ${endpoint.host}',
+                  l.screenSendsTo(endpoint.host),
                   style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
                 ),
               ),
-          ],
-        ),
-        SettingsGroup(
-          children: [
-            _PluginPicker(
-              label: l.detectorScreens,
-              kind: PluginKind.detector,
-              value: s.screenDetector,
-              onChanged: (v) => _change(ref, (s) => s.screenDetector = v),
-            ),
-            if (leveledOcrIds.contains(s.ocr))
-              _Dropdown<ReadLevel>(
-                label: l.readLevelScreens,
-                value: s.screenReadLevel,
-                options: {
-                  ReadLevel.simple: l.readLevelSimple,
-                  ReadLevel.medium: l.readLevelMedium,
-                  for (final level in const [ReadLevel.high, ReadLevel.ultra])
-                    if (s.screenReadLevel == level || registry.contains(vlmReaderId))
-                      level: level == ReadLevel.high ? l.readLevelHigh : l.readLevelUltra,
-                },
-                onChanged: (v) => _change(ref, (s) {
-                  s.levelAuto = false;
-                  s.screenReadLevel = v;
-                }),
-                info: l.readLevelInfo,
-              ),
-            withInfo(
-              _PluginPicker(
-                label: l.textPrepScreens,
-                kind: PluginKind.textPrep,
-                value: s.screenTextPrep,
-                onChanged: (v) => _change(ref, (s) => s.screenTextPrep = v),
-              ),
-              l.textPrepInfo,
-            ),
           ],
         ),
         SettingsGroup(
@@ -1287,7 +1329,13 @@ class _ScreenSection extends ConsumerWidget {
             ),
             const SizedBox(height: 4),
             Text(l.screenLookHelp, style: theme.textTheme.bodySmall),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
+            _switch(
+              l.screenWholeFrame,
+              t.whole,
+              (v) => tool((t) => t.copyWith(whole: v)),
+              help: l.screenWholeFrameHelp,
+            ),
             _Dropdown<int>(
               label: l.screenWatchEvery,
               value: const {300, 500, 1000, 2000}.contains(t.watchMs) ? t.watchMs : 500,
@@ -1295,6 +1343,103 @@ class _ScreenSection extends ConsumerWidget {
               onChanged: (v) => tool((t) => t.copyWith(watchMs: v)),
               help: l.screenWatchHelp2,
             ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _read(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l,
+    ThemeData theme,
+    AppSettings s,
+    PluginRegistry registry,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(l.screenReadIntro, style: theme.textTheme.bodySmall),
+      const SizedBox(height: 12),
+      SettingsGroup(
+        children: [
+          _PluginPicker(
+            label: l.ocr,
+            kind: PluginKind.ocr,
+            value: s.ocr,
+            onChanged: (v) => _change(ref, (s) => s.ocr = v),
+          ),
+          if (registry.contains(s.ocr) && registry.readsWholePage(s.ocr))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(l.screenModelReadingHint, style: theme.textTheme.bodySmall),
+            ),
+          _PluginPicker(
+            label: l.detectorScreens,
+            kind: PluginKind.detector,
+            value: s.screenDetector,
+            onChanged: (v) => _change(ref, (s) => s.screenDetector = v),
+          ),
+          if (leveledOcrIds.contains(s.ocr))
+            _Dropdown<ReadLevel>(
+              label: l.readLevelScreens,
+              value: s.screenReadLevel,
+              options: {
+                ReadLevel.simple: l.readLevelSimple,
+                ReadLevel.medium: l.readLevelMedium,
+                for (final level in const [ReadLevel.high, ReadLevel.ultra])
+                  if (s.screenReadLevel == level || registry.contains(vlmReaderId))
+                    level: level == ReadLevel.high ? l.readLevelHigh : l.readLevelUltra,
+              },
+              onChanged: (v) => _change(ref, (s) {
+                s.levelAuto = false;
+                s.screenReadLevel = v;
+              }),
+              info: l.readLevelInfo,
+            ),
+          withInfo(
+            _PluginPicker(
+              label: l.textPrepScreens,
+              kind: PluginKind.textPrep,
+              value: s.screenTextPrep,
+              onChanged: (v) => _change(ref, (s) => s.screenTextPrep = v),
+            ),
+            l.textPrepInfo,
+          ),
+        ],
+      ),
+    ],
+  );
+
+  Widget _keys(
+    BuildContext context,
+    AppLocalizations l,
+    ThemeData theme,
+    ScreenToolSettings t,
+    void Function(ScreenToolSettings Function(ScreenToolSettings t)) tool,
+  ) {
+    Widget ring(Color c, String text) => Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        children: [
+          Container(
+            width: 18,
+            height: 18,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: c, width: 4),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text)),
+        ],
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingsGroup(
+          children: [
             _switch(l.screenHotKeys, t.hotKeys, (v) => tool((t) => t.copyWith(hotKeys: v)), help: l.screenHotKeysHelp),
             _switch(
               l.screenShowInShots,
@@ -1305,9 +1450,58 @@ class _ScreenSection extends ConsumerWidget {
             _switch(l.screenBallRight, t.ballRight, (v) => tool((t) => t.copyWith(ballRight: v))),
           ],
         ),
+        SettingsGroup(
+          title: l.screenBallColours,
+          children: [
+            ring(theme.colorScheme.outline, l.screenBallIdle),
+            ring(Colors.lightBlueAccent, l.screenBallBusy),
+            ring(Colors.greenAccent, l.screenBallWatching),
+            ring(theme.colorScheme.error, l.screenBallError),
+          ],
+        ),
       ],
     );
   }
+
+  Widget _sets(
+    BuildContext context,
+    AppLocalizations l,
+    ThemeData theme,
+    ScreenToolSettings t,
+    void Function(ScreenToolSettings Function(ScreenToolSettings t)) tool,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(l.screenSetsIntro, style: theme.textTheme.bodySmall),
+      const SizedBox(height: 12),
+      if (t.sets.isEmpty) Text(l.screenSetsNone, style: theme.textTheme.bodySmall),
+      for (final (i, set) in t.sets.indexed)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: DebouncedTextField(
+                  key: ValueKey(('set', i, t.sets.length)),
+                  value: set.name,
+                  label: l.screenSetFrames(set.frames.length, set.frames.where((f) => f.watch).length),
+                  onChanged: (v) => tool((t) {
+                    final sets = [...t.sets];
+                    if (i < sets.length && v.trim().isNotEmpty) sets[i] = ScreenFrameSet(v.trim(), sets[i].frames);
+                    return t.copyWith(sets: sets);
+                  }),
+                ),
+              ),
+              IconButton(
+                tooltip: l.screenSetDelete,
+                onPressed: () => tool((t) => t.copyWith(sets: [...t.sets]..removeAt(i))),
+                icon: const Icon(Icons.delete_outline),
+              ),
+            ],
+          ),
+        ),
+    ],
+  );
 }
 
 class _OcrSection extends ConsumerWidget {

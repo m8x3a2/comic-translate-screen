@@ -53,10 +53,19 @@ class OcrPage {
 }
 
 /// A [PageOcr] translates while it reads (one request instead of two).
+/// The text of a block read with "translation only": the original was not
+/// asked for.
+const onlyTranslationText = '⋯';
+
 class ReadingTranslation {
-  const ReadingTranslation({required this.targetLanguage, this.extraContext = ''});
+  const ReadingTranslation({required this.targetLanguage, this.extraContext = '', this.onlyTranslation = false});
 
   final String targetLanguage;
+
+  /// The model writes the translation alone, not the text it read (the
+  /// owner's idea: a shorter answer, fewer tokens). The block's text is then
+  /// [onlyTranslationText].
+  final bool onlyTranslation;
 
   /// About the comic, the glossary and the style (as a translator gets).
   final String extraContext;

@@ -119,7 +119,6 @@ void main() {
     for (final title in [
       'Переводчик',
       'Распознавание',
-      'Экранный переводчик',
       'Очистка',
       'Текст',
       'Увеличение',
@@ -135,6 +134,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: title);
     }
+    // The Screen Translator's settings: their own list, switched at the top.
+    await tester.tap(find.text('Экран'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ListTile, 'Очистка'), findsNothing);
+    for (final title in ['Распознавание', 'Клавиши и шарик', 'Наборы рамок', 'Основное']) {
+      await tester.tap(find.widgetWithText(ListTile, title));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'screen: $title');
+    }
+    expect(find.text('Запустить экранный переводчик'), findsOneWidget);
+    await tester.tap(find.text('Комиксы'));
+    await tester.pumpAndSettle();
     await tester.runAsync(() async {
       final container = ProviderScope.containerOf(tester.element(find.byType(SettingsScreen)));
       await container.read(settingsProvider.notifier).change((s) => s.uiLanguage = 'en');

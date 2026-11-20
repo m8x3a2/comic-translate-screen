@@ -15,7 +15,8 @@ import 'text_similarity.dart';
 
 /// Reads and translates a picture of an area: blocks with text and
 /// translation, in the picture's coordinates.
-typedef ScreenReader = Future<List<TextBlock>> Function(RgbImage image, CancelToken cancel);
+/// [whole]: everything in the picture is one text.
+typedef ScreenReader = Future<List<TextBlock>> Function(RgbImage image, CancelToken cancel, bool whole);
 
 /// The overlay picture (premultiplied RGBA, [width] × [height]) of the
 /// translated [blocks]; [area] is the screen under it.
@@ -34,6 +35,7 @@ class ScreenArea {
     required this.id,
     required this.rect,
     required this.watch,
+    this.whole = false,
     this.status = AreaStatus.reading,
     this.text = '',
     this.translation = '',
@@ -45,6 +47,9 @@ class ScreenArea {
 
   /// Read again whenever the picture changes (else once).
   final bool watch;
+
+  /// One text for the whole frame.
+  final bool whole;
   final AreaStatus status;
 
   /// What was read and its translation (for the panel's list).
@@ -62,6 +67,7 @@ class ScreenArea {
     id: id,
     rect: rect,
     watch: watch,
+    whole: whole,
     status: status ?? this.status,
     text: text ?? this.text,
     translation: translation ?? this.translation,
@@ -114,8 +120,8 @@ class ScreenSession {
   /// overlays are hidden while the screen is pictured.
   var _overlaysExcluded = true;
 
-  /// The rectangles of the last one-time areas ("Again").
-  var _lastOnce = <ScreenRect>[];
+  /// The last one-time areas ("Again").
+  var _lastOnce = <ScreenFrame>[];
   var _disposed = false;
 
   void _set(ScreenSessionState s) {
@@ -135,10 +141,13 @@ class ScreenSession {
 
   /// Adds an area at [rect]: read now, and when [watch], again whenever its
   /// picture changes.
-  Future<void> addArea(ScreenRect rect, {required bool watch}) async {
+  Future<void> addArea(ScreenRect rect, {required bool watch, bool whole = false}) async {
     if (rect.isEmpty) return;
-    final area = ScreenArea(id: _nextId++, rect: rect, watch: watch);
-    if (!watch) _lastOnce = [..._lastOnce.where((r) => r != rect), rect];
+    final area = ScreenArea(id: _nextId++, rect: rect, watch: watch, whole: whole);
+    if (!watch) {
+      final frame = ScreenFrame(rect.x, rect.y, rect.w, rect.h, whole: whole);
+      _lastOnce = [..._lastOnce.where((f) => f.x != rect.x || f.y != rect.y || f.w != rect.w || f.h != rect.h), frame];
+    }
     final wasOriginal = _state.originalShown;
     _set(ScreenSessionState(areas: [..._state.areas, area], originalShown: false, paused: _state.paused));
     if (wasOriginal) await native.setOverlaysVisible(true);
@@ -151,14 +160,26 @@ class ScreenSession {
 
   /// The one-time areas again, where they were.
   Future<void> again() async {
-    final rects = _lastOnce;
+    final frames = _lastOnce;
     for (final a in [..._state.areas.where((a) => !a.watch)]) {
       await remove(a.id);
     }
     _lastOnce = [];
-    for (final r in rects) {
-      await addArea(r, watch: false);
-    }
+    await Future.wait([for (final f in frames) addArea(ScreenRect(f.x, f.y, f.w, f.h), watch: false, whole: f.whole)]);
+  }
+
+  /// The frames on the screen now (to remember them as a set).
+  List<ScreenFrame> get frames => [
+    for (final a in _state.areas) ScreenFrame(a.rect.x, a.rect.y, a.rect.w, a.rect.h, watch: a.watch, whole: a.whole),
+  ];
+
+  /// Frames of a set: the ones on the screen go, these are read now (all
+  /// at once; the worker takes them in turn).
+  Future<void> showFrames(List<ScreenFrame> frames) async {
+    await clear();
+    await Future.wait([
+      for (final f in frames) addArea(ScreenRect(f.x, f.y, f.w, f.h), watch: f.watch, whole: f.whole),
+    ]);
   }
 
   bool get canRepeat => _lastOnce.isNotEmpty;
@@ -259,7 +280,7 @@ class ScreenSession {
     final image = shot.toRgb();
     late final List<TextBlock> blocks;
     try {
-      blocks = await reader(image, _cancel);
+      blocks = await reader(image, _cancel, area.whole);
     } catch (e) {
       _update(id, (a) => a.copyWith(status: AreaStatus.failed, error: '$e'));
       rethrow;

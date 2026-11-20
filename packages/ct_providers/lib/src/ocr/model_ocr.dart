@@ -51,6 +51,15 @@ const _readingTogether = BoolSetting(
   defaultValue: false,
 );
 
+const _readingOnlyTranslation = BoolSetting(
+  key: 'only_translation',
+  label: 'Translation only',
+  help:
+      'With "one request": the model writes only the translation, not the text it read — a shorter answer, '
+      'fewer tokens. The original of each bubble then stays empty (⋯): no dictionary, no search in it.',
+  defaultValue: false,
+);
+
 const _readingPagePictures = BoolSetting(
   key: 'page_pictures',
   label: 'Send the whole page too',
@@ -79,7 +88,14 @@ const _readingMaxPictures = IntSetting(
 );
 
 /// The settings of reading by a model that tell how the pages go.
-const _readingPlan = [_readingTogether, _readingPagePictures, _readingResend, _readingMaxBlocks, _readingMaxPictures];
+const _readingPlan = [
+  _readingTogether,
+  _readingOnlyTranslation,
+  _readingPagePictures,
+  _readingResend,
+  _readingMaxBlocks,
+  _readingMaxPictures,
+];
 
 const openRouterOcrInfo = PluginInfo(
   id: 'openrouter_ocr',
@@ -165,6 +181,7 @@ class ModelOcr implements PageOcr {
     this.maxBlocks = 40,
     this.maxPictures = 10,
     this.pagePictures = false,
+    this.onlyTranslation = false,
   });
 
   factory ModelOcr.of(PluginConfig config, PluginInfo info, {required String apiUrl}) => ModelOcr(
@@ -186,6 +203,7 @@ class ModelOcr implements PageOcr {
     maxBlocks: config.value<int>('max_blocks'),
     maxPictures: config.value<int>('max_pictures'),
     pagePictures: config.value<bool>('page_pictures'),
+    onlyTranslation: config.value<bool>('only_translation'),
   );
 
   @override
@@ -202,6 +220,9 @@ class ModelOcr implements PageOcr {
 
   /// Whole pages go along when translating.
   final bool pagePictures;
+
+  /// Translating, the model writes the translation alone.
+  final bool onlyTranslation;
 
   @override
   Future<void> recognize(
@@ -227,8 +248,15 @@ class ModelOcr implements PageOcr {
         kind: TranslationErrorKind.config,
       );
     }
+    final asked = translation != null && onlyTranslation && !translation.onlyTranslation
+        ? ReadingTranslation(
+            targetLanguage: translation.targetLanguage,
+            extraContext: translation.extraContext,
+            onlyTranslation: true,
+          )
+        : translation;
     for (final part in parts) {
-      await _readPart(pages, part, sourceLanguage, translation, context, uri);
+      await _readPart(pages, part, sourceLanguage, asked, context, uri);
     }
   }
 

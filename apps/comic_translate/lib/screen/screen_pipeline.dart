@@ -55,8 +55,29 @@ final _englishMark = RegExp(r'\s*\((англ|англ\.)\)', caseSensitive: fals
 String cleanScreenTranslation(String source, String translation) {
   final t = translation.replaceAll(_englishMark, '').trim();
   final from = comparable(source), to = comparable(t);
+  // Read with "translation only": no original to compare with.
+  if (from.isEmpty) return to.isEmpty ? '' : t;
   if (from.length < 2 || to.isEmpty || to == from) return '';
   return t;
+}
+
+/// [blocks] (in reading order) as one block: the text of all of them, over
+/// the box around them all (a frame "as one text").
+List<TextBlock> wholeFrameBlock(List<TextBlock> blocks) {
+  if (blocks.length < 2) return blocks;
+  var x1 = blocks.first.xyxy.x1, y1 = blocks.first.xyxy.y1, x2 = blocks.first.xyxy.x2, y2 = blocks.first.xyxy.y2;
+  for (final b in blocks) {
+    if (b.xyxy.x1 < x1) x1 = b.xyxy.x1;
+    if (b.xyxy.y1 < y1) y1 = b.xyxy.y1;
+    if (b.xyxy.x2 > x2) x2 = b.xyxy.x2;
+    if (b.xyxy.y2 > y2) y2 = b.xyxy.y2;
+  }
+  final one = blocks.first.copy()
+    ..xyxy = BBox(x1, y1, x2, y2)
+    ..lines = [for (final b in blocks) ...b.lines]
+    ..text = blocks.map((b) => b.text.trim()).where((t) => t.isNotEmpty).join(' ')
+    ..translation = '';
+  return [one];
 }
 
 class ScreenPipeline {
@@ -98,17 +119,37 @@ class ScreenPipeline {
   EventLog get _log => ref.read(servicesProvider).appLog.child(stage: 'screen');
 
   /// Blocks of [image] with their text and translation.
-  Future<List<TextBlock>> read(RgbImage image, CancelToken cancel) async {
+  Future<List<TextBlock>> read(RgbImage image, CancelToken cancel, [bool whole = false]) async {
     final worker = await _ready();
     final settings = ref.read(settingsProvider);
     final source = settings.sourceLanguage, target = settings.targetLanguage;
     final found = await worker.detect('screen', image: image, sourceLanguage: source, cancel: cancel);
     if (found.isEmpty) return const [];
+    final plan = readingPlan(ref.read(servicesProvider).registry, screenSettings(settings));
+    if (plan != null && plan.together) {
+      // A model by key reads and translates at once (with "translation only"
+      // it writes just the translation): no translator after it.
+      final read = await worker.readPack(
+        [PackJob('screen', '', 1, whole ? wholeFrameBlock(found) : found, image: image)],
+        sourceLanguage: source,
+        targetLanguage: target,
+        translate: true,
+        cancel: cancel,
+      );
+      return [
+        for (final b in read.single)
+          if ((b..translation = cleanScreenTranslation(b.text == onlyTranslationText ? '' : b.text, b.translation))
+              .translation
+              .isNotEmpty)
+            b,
+      ];
+    }
     final read = await worker.recognize('screen', image: image, blocks: found, sourceLanguage: source, cancel: cancel);
-    final texts = [
+    var texts = [
       for (final b in read)
         if (comparable(b.text).isNotEmpty) b,
     ];
+    if (whole) texts = wholeFrameBlock(texts);
     final todo = [
       for (final b in texts)
         if (!_translations.containsKey(_key(b.text))) b,

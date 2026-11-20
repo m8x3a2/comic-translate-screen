@@ -35,6 +35,15 @@ Keep the tone and the way each character speaks; the translation should read nat
 Write a piece with several lines as one line. If a piece has no readable text, write its label with nothing after it.
 Labels: {labels}
 {glossary}{context}''',
+  ExchangePrompt.pictureTranslation: '''
+The attached pictures show pieces of text cut out of {kind}. Each piece has a label like [01-003] above it.
+{pictures}Translate the {source} text of every labelled piece into {target}. Do not write the {source} text itself, only its translation.
+Keep the tone and the way each character speaks; the translation should read naturally.
+{stress}{speakers}{style}Answer with one line per label and nothing else:
+[01-003] translation
+Write a piece with several lines as one line. If a piece has no readable text, write its label with nothing after it.
+Labels: {labels}
+{glossary}{context}''',
   ExchangePrompt.bothApart: '''
 The attached pictures show pieces of text cut out of {kind}. Each piece has a label like [01-003] above it.
 {pictures}Answer with two lists and nothing else.

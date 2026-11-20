@@ -14,15 +14,23 @@ using flutter::EncodableValue;
 
 constexpr wchar_t kOverlayClass[] = L"COMIC_TRANSLATE_SCREEN_OVERLAY";
 
+// Every 0.7 s, while the Screen Translator is on, its windows go on top again.
+constexpr UINT_PTR kTopTimer = 0x5C7;
+
+// While an area is chosen: Esc and Enter as hot keys (ids for Dart).
+constexpr int kEscKey = 10;
+constexpr int kEnterKey = 11;
+
 #ifndef WDA_EXCLUDEFROMCAPTURE
 #define WDA_EXCLUDEFROMCAPTURE 0x00000011
 #endif
 
-// Hot keys: Alt+Q (once), Alt+W (watch), Alt+R (again), Alt+X (clear all).
+// Hot keys: Alt+Q (once), Alt+W (watch), Alt+R (again), Alt+X (clear all),
+// Alt+E (several frames).
 constexpr struct {
   int id;
   UINT key;
-} kHotKeys[] = {{1, 'Q'}, {2, 'W'}, {3, 'R'}, {4, 'X'}};
+} kHotKeys[] = {{1, 'Q'}, {2, 'W'}, {3, 'R'}, {4, 'X'}, {5, 'E'}};
 
 const EncodableValue* Get(const EncodableMap& map, const char* key) {
   auto it = map.find(EncodableValue(key));
@@ -86,6 +94,12 @@ ScreenTool::~ScreenTool() {
 std::optional<LRESULT> ScreenTool::HandleMessage(HWND hwnd, UINT message,
                                                  WPARAM wparam, LPARAM lparam) {
   switch (message) {
+    case WM_TIMER:
+      if (wparam == kTopTimer) {
+        KeepOnTop();
+        return 0;
+      }
+      break;
     case WM_HOTKEY:
       if (channel_) {
         channel_->InvokeMethod("hotKey", std::make_unique<EncodableValue>(
@@ -247,7 +261,12 @@ std::optional<std::vector<uint8_t>> ScreenTool::Capture(int x, int y, int w, int
 void ScreenTool::SetMode(Mode mode, const RECT& rect, int corner_radius) {
   if (mode == Mode::kNormal) {
     if (mode_ == Mode::kNormal) return;
+    if (mode_ == Mode::kCover) {
+      UnregisterHotKey(main_, kEscKey);
+      UnregisterHotKey(main_, kEnterKey);
+    }
     mode_ = Mode::kNormal;
+    KillTimer(main_, kTopTimer);
     SetWindowRgn(main_, nullptr, FALSE);
     SetWindowDisplayAffinity(main_, WDA_NONE);
     ShowWindow(main_, SW_HIDE);
@@ -273,7 +292,17 @@ void ScreenTool::SetMode(Mode mode, const RECT& rect, int corner_radius) {
     // Our own windows never get into screen pictures.
     SetWindowDisplayAffinity(main_, Affinity());
   }
+  // Choosing: Esc and Enter reach the chooser even when Windows did not give
+  // it the keyboard (it may refuse to bring a window forward).
+  if (mode == Mode::kCover && mode_ != Mode::kCover) {
+    RegisterHotKey(main_, kEscKey, MOD_NOREPEAT, VK_ESCAPE);
+    RegisterHotKey(main_, kEnterKey, MOD_NOREPEAT, VK_RETURN);
+  } else if (mode != Mode::kCover && mode_ == Mode::kCover) {
+    UnregisterHotKey(main_, kEscKey);
+    UnregisterHotKey(main_, kEnterKey);
+  }
   mode_ = mode;
+  SetTimer(main_, kTopTimer, 700, nullptr);
   const int w = rect.right - rect.left, h = rect.bottom - rect.top;
   SetWindowPos(main_, HWND_TOPMOST, rect.left, rect.top, w, h, SWP_FRAMECHANGED | SWP_SHOWWINDOW);
   if (corner_radius > 0) {
@@ -380,4 +409,15 @@ void ScreenTool::SetHotKeys(bool on) {
     }
   }
   hot_keys_ = on;
+}
+
+void ScreenTool::KeepOnTop() {
+  if (!active()) return;
+  const UINT flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER;
+  if (overlays_visible_) {
+    for (auto& [id, hwnd] : overlays_) {
+      if (IsWindow(hwnd) && IsWindowVisible(hwnd)) SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, flags);
+    }
+  }
+  SetWindowPos(main_, HWND_TOPMOST, 0, 0, 0, 0, flags);
 }

@@ -160,7 +160,7 @@ void main() {
       text = 'Hello!';
       session = ScreenSession(
         native: screen,
-        reader: (image, cancel) async {
+        reader: (image, cancel, whole) async {
           reads.add(text);
           if (text.isEmpty) return const [];
           return [TextBlock(xyxy: const BBox(5, 5, 150, 30), text: text, translation: 'Привет: $text')];
@@ -197,6 +197,28 @@ void main() {
       await session.clear();
       expect(session.state.areas, isEmpty);
       expect(screen.overlays, isEmpty);
+    });
+
+    test('frames on the screen are kept and shown again; "whole" reaches the reader', () async {
+      final wholes = <bool>[];
+      final session2 = ScreenSession(
+        native: screen,
+        reader: (image, cancel, whole) async {
+          wholes.add(whole);
+          return [TextBlock(xyxy: const BBox(5, 5, 150, 30), text: 'Hi', translation: 'Привет')];
+        },
+        painter: (blocks, w, h, look, area) async => Uint8List(w * h * 4),
+        settings: const ScreenToolSettings(),
+        onChange: (_) {},
+      );
+      await session2.addArea(const ScreenRect(0, 0, 200, 100), watch: false, whole: true);
+      final frames = session2.frames;
+      expect(frames.single.whole, isTrue);
+      expect(frames.single.w, 200);
+      await session2.showFrames([...frames, const ScreenFrame(300, 0, 100, 50)]);
+      expect(session2.state.areas, hasLength(2));
+      expect(wholes, [true, true, false]);
+      await session2.dispose();
     });
 
     test('no text: nothing over the area', () async {
@@ -272,6 +294,47 @@ void main() {
     expect(screen.plugins['opus_mt'], {'level': 'low', 'quick': true});
     expect(s.translator, 'openrouter', reason: 'the program keeps its own');
     expect(s.plugins['opus_mt'], {'level': 'medium'});
+  });
+
+  test('a frame as one text: every block in reading order, one box around them all', () {
+    final a = TextBlock(xyxy: const BBox(10, 10, 100, 30), text: 'Hello,')
+      ..lines = [const TextLine.box(BBox(10, 10, 100, 30))];
+    final b = TextBlock(xyxy: const BBox(20, 40, 180, 60), text: 'my friend!')
+      ..lines = [const TextLine.box(BBox(20, 40, 180, 60))];
+    final one = wholeFrameBlock([a, b]).single;
+    expect(one.text, 'Hello, my friend!');
+    expect(one.xyxy, const BBox(10, 10, 180, 60));
+    expect(one.lines, hasLength(2));
+    expect(wholeFrameBlock([a]), [a]);
+  });
+
+  test('frame sets are saved with their frames; broken ones are dropped', () {
+    final s = AppSettings()
+      ..screenTool = const ScreenToolSettings(
+        whole: true,
+        sets: [
+          ScreenFrameSet('Game', [ScreenFrame(10, 20, 300, 100, watch: true), ScreenFrame(0, 0, 50, 40, whole: true)]),
+        ],
+      );
+    final back = AppSettings.fromJson(s.toJson()).screenTool;
+    expect(back.whole, isTrue);
+    expect(back.sets.single.name, 'Game');
+    expect(back.sets.single.frames.first.watch, isTrue);
+    expect(back.sets.single.frames.last.whole, isTrue);
+    expect(
+      ScreenToolSettings.fromJson({
+        'sets': [
+          {
+            'name': 'Bad',
+            'frames': [
+              {'x': 1},
+            ],
+          },
+          'nonsense',
+        ],
+      }).sets,
+      isEmpty,
+    );
   });
 
   test('the settings of the Screen Translator are saved and read back', () {

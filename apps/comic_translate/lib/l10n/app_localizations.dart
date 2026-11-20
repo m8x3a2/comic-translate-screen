@@ -9707,7 +9707,7 @@ abstract class AppLocalizations {
   /// No description provided for @screenHotKeysHelp.
   ///
   /// In en, this message translates to:
-  /// **'Alt+Q — once, Alt+W — watch, Alt+R — again, Alt+X — clear all. Work in any program while the Screen Translator is on.'**
+  /// **'Alt+Q — once, Alt+W — watch, Alt+E — several frames, Alt+R — again, Alt+X — clear all. Work in any program while the Screen Translator is on.'**
   String get screenHotKeysHelp;
 
   /// No description provided for @screenShowInShots.
@@ -9745,6 +9745,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This translator sends text to the internet and has not been allowed to always. Start the Screen Translator again from the program: it will ask.'**
   String get screenNeedsApproval;
+
+  /// No description provided for @screenMulti.
+  ///
+  /// In en, this message translates to:
+  /// **'Several frames'**
+  String get screenMulti;
+
+  /// No description provided for @screenMultiHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw frames around several places, then \"Translate\" (Enter); \"Remember\" keeps them as a set to translate with one click later (Alt+E).'**
+  String get screenMultiHelp;
+
+  /// No description provided for @screenMultiHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw every frame you need. Enter — translate, Esc — cancel.'**
+  String get screenMultiHint;
+
+  /// No description provided for @screenFramesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Frames: {n}'**
+  String screenFramesCount(int n);
+
+  /// No description provided for @screenTranslateNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate'**
+  String get screenTranslateNow;
+
+  /// No description provided for @screenRemember.
+  ///
+  /// In en, this message translates to:
+  /// **'Remember'**
+  String get screenRemember;
+
+  /// No description provided for @screenWholeFrame.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame as one text'**
+  String get screenWholeFrame;
+
+  /// No description provided for @screenWholeFrameHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything in a frame is one text with one translation over the whole of it (off: each piece of text found in the frame is translated apart).'**
+  String get screenWholeFrameHelp;
+
+  /// No description provided for @screenRememberFrames.
+  ///
+  /// In en, this message translates to:
+  /// **'Remember the frames'**
+  String get screenRememberFrames;
+
+  /// No description provided for @screenRememberFramesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the frames on the screen as a set: later they are translated with one click, where they were.'**
+  String get screenRememberFramesHelp;
+
+  /// No description provided for @screenSets.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame sets'**
+  String get screenSets;
+
+  /// No description provided for @screenSetName.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {n}'**
+  String screenSetName(int n);
+
+  /// No description provided for @screenSetTranslate.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate this set now'**
+  String get screenSetTranslate;
+
+  /// No description provided for @screenSetShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the set\'s frames as outlines'**
+  String get screenSetShow;
+
+  /// No description provided for @screenSetDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the set'**
+  String get screenSetDelete;
+
+  /// No description provided for @settingsSideComics.
+  ///
+  /// In en, this message translates to:
+  /// **'Comics'**
+  String get settingsSideComics;
+
+  /// No description provided for @settingsSideScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen'**
+  String get settingsSideScreen;
+
+  /// No description provided for @screenPartMain.
+  ///
+  /// In en, this message translates to:
+  /// **'Main'**
+  String get screenPartMain;
+
+  /// No description provided for @screenPartRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading'**
+  String get screenPartRead;
+
+  /// No description provided for @screenPartKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Keys and the ball'**
+  String get screenPartKeys;
+
+  /// No description provided for @screenSendsTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Sends text to {host}'**
+  String screenSendsTo(String host);
+
+  /// No description provided for @screenReadIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'How text is found and read on the screen. The reading engine is shared with comics; finding text, its quality and the preparation of small text are the screen\'s own.'**
+  String get screenReadIntro;
+
+  /// No description provided for @screenModelReadingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A model by key reads: with \"Read and translate in one request\" (and \"Translation only\") in its settings it also translates on the screen, in one request per frame.'**
+  String get screenModelReadingHint;
+
+  /// No description provided for @screenBallColours.
+  ///
+  /// In en, this message translates to:
+  /// **'The ring of the ball'**
+  String get screenBallColours;
+
+  /// No description provided for @screenBallIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'grey — nothing is going on'**
+  String get screenBallIdle;
+
+  /// No description provided for @screenBallBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'blue — reading or translating'**
+  String get screenBallBusy;
+
+  /// No description provided for @screenBallWatching.
+  ///
+  /// In en, this message translates to:
+  /// **'green — watching frames'**
+  String get screenBallWatching;
+
+  /// No description provided for @screenBallError.
+  ///
+  /// In en, this message translates to:
+  /// **'red — something failed (see the panel)'**
+  String get screenBallError;
+
+  /// No description provided for @screenSetsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Frames remembered from the panel (\"Remember the frames\", or \"Remember\" while drawing several): translated again with one click, the outlines show where they are.'**
+  String get screenSetsIntro;
+
+  /// No description provided for @screenSetsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No sets yet.'**
+  String get screenSetsNone;
+
+  /// No description provided for @screenSetFrames.
+  ///
+  /// In en, this message translates to:
+  /// **'Frames: {n}, watched: {w}'**
+  String screenSetFrames(int n, int w);
 }
 
 class _AppLocalizationsDelegate

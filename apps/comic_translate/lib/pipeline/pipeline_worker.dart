@@ -571,10 +571,13 @@ class _Job {
 
 /// One page of several translated (or read) in one request.
 class PackJob {
-  const PackJob(this.name, this.path, this.number, this.blocks, {this.below});
+  const PackJob(this.name, this.path, this.number, this.blocks, {this.below, this.image});
 
   final String name;
   final String path;
+
+  /// The picture itself (the Screen Translator), instead of reading [path].
+  final RgbImage? image;
 
   /// Its place among all pages, from 1 (the labels).
   final int number;
@@ -786,7 +789,7 @@ Future<void> _workerMain((SendPort, WorkerSetup) args) async {
       if (ocr is! PageOcr) throw StateError('${ocr.info.id} does not read whole pages');
       final pages = <OcrPage>[];
       for (final job in m.pack) {
-        final image = await ImageCodec.readFile(job.path);
+        final image = job.image ?? await ImageCodec.readFile(job.path);
         final next = job.below == null ? null : await ImageCodec.readFile(job.below!);
         // The page with the rows of the next one that its blocks reach into.
         final rows = next == null ? 0 : seamRows(job.blocks, image.height, next.height);

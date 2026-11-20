@@ -57,6 +57,10 @@ class ScreenTool {
   void SetOverlaysVisible(bool visible);
   void SetHotKeys(bool on);
 
+  // The ball, the panel and the translations back on top: a full-screen
+  // browser or game made topmost later would hide them.
+  void KeepOnTop();
+
   HWND main_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;
   std::map<int, HWND> overlays_;

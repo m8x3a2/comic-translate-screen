@@ -14,6 +14,53 @@ enum ScreenLook {
   inPlace,
 }
 
+/// A frame of the screen to translate: where it is, and how.
+class ScreenFrame {
+  const ScreenFrame(this.x, this.y, this.w, this.h, {this.watch = false, this.whole = false});
+
+  /// Physical pixels of the screen.
+  final int x;
+  final int y;
+  final int w;
+  final int h;
+
+  /// Read again whenever its picture changes (else once).
+  final bool watch;
+
+  /// Everything in the frame is one text with one translation (else each
+  /// block of text found in it gets its own).
+  final bool whole;
+
+  Map<String, Object?> toJson() => {'x': x, 'y': y, 'w': w, 'h': h, 'watch': watch, 'whole': whole};
+
+  static ScreenFrame? fromJson(Object? json) {
+    if (json is! Map) return null;
+    int? n(String k) => (json[k] as num?)?.toInt();
+    final x = n('x'), y = n('y'), w = n('w'), h = n('h');
+    if (x == null || y == null || w == null || h == null || w <= 0 || h <= 0) return null;
+    return ScreenFrame(x, y, w, h, watch: json['watch'] == true, whole: json['whole'] == true);
+  }
+}
+
+/// Frames remembered under a name, translated again with one click.
+class ScreenFrameSet {
+  const ScreenFrameSet(this.name, this.frames);
+
+  final String name;
+  final List<ScreenFrame> frames;
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'frames': [for (final f in frames) f.toJson()],
+  };
+
+  static ScreenFrameSet? fromJson(Object? json) {
+    if (json is! Map || json['name'] is! String) return null;
+    final frames = [for (final f in (json['frames'] as List?) ?? const []) ?ScreenFrame.fromJson(f)];
+    return frames.isEmpty ? null : ScreenFrameSet(json['name'] as String, frames);
+  }
+}
+
 class ScreenToolSettings {
   const ScreenToolSettings({
     this.look = ScreenLook.plate,
@@ -23,6 +70,8 @@ class ScreenToolSettings {
     this.ballRight = true,
     this.ballY = 0.4,
     this.showInShots = false,
+    this.whole = false,
+    this.sets = const [],
   });
 
   /// [translator]: the program's own translator.
@@ -50,6 +99,12 @@ class ScreenToolSettings {
   /// recordings too; then they hide for a moment while we picture the screen.
   final bool showInShots;
 
+  /// New frames are one text each ([ScreenFrame.whole]).
+  final bool whole;
+
+  /// Remembered frames ("sets").
+  final List<ScreenFrameSet> sets;
+
   ScreenToolSettings copyWith({
     ScreenLook? look,
     String? translator,
@@ -58,6 +113,8 @@ class ScreenToolSettings {
     bool? ballRight,
     double? ballY,
     bool? showInShots,
+    bool? whole,
+    List<ScreenFrameSet>? sets,
   }) => ScreenToolSettings(
     look: look ?? this.look,
     translator: translator ?? this.translator,
@@ -66,6 +123,8 @@ class ScreenToolSettings {
     ballRight: ballRight ?? this.ballRight,
     ballY: ballY ?? this.ballY,
     showInShots: showInShots ?? this.showInShots,
+    whole: whole ?? this.whole,
+    sets: sets ?? this.sets,
   );
 
   Map<String, Object?> toJson() => {
@@ -77,6 +136,8 @@ class ScreenToolSettings {
     'ball_right': ballRight,
     'ball_y': ballY,
     'show_in_shots': showInShots,
+    'whole': whole,
+    if (sets.isNotEmpty) 'sets': [for (final s in sets) s.toJson()],
   };
 
   factory ScreenToolSettings.fromJson(Map<String, Object?> json) {
@@ -90,6 +151,8 @@ class ScreenToolSettings {
       ballRight: json['ball_right'] is bool ? json['ball_right'] as bool : d.ballRight,
       ballY: ((json['ball_y'] as num?)?.toDouble() ?? d.ballY).clamp(0.0, 1.0),
       showInShots: json['show_in_shots'] == true,
+      whole: json['whole'] == true,
+      sets: [for (final s in (json['sets'] as List?) ?? const []) ?ScreenFrameSet.fromJson(s)],
     );
   }
 }

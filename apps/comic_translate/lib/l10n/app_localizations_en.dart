@@ -5768,7 +5768,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get screenHotKeysHelp =>
-      'Alt+Q — once, Alt+W — watch, Alt+R — again, Alt+X — clear all. Work in any program while the Screen Translator is on.';
+      'Alt+Q — once, Alt+W — watch, Alt+E — several frames, Alt+R — again, Alt+X — clear all. Work in any program while the Screen Translator is on.';
 
   @override
   String get screenShowInShots =>
@@ -5791,4 +5791,112 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get screenNeedsApproval =>
       'This translator sends text to the internet and has not been allowed to always. Start the Screen Translator again from the program: it will ask.';
+
+  @override
+  String get screenMulti => 'Several frames';
+
+  @override
+  String get screenMultiHelp =>
+      'Draw frames around several places, then \"Translate\" (Enter); \"Remember\" keeps them as a set to translate with one click later (Alt+E).';
+
+  @override
+  String get screenMultiHint =>
+      'Draw every frame you need. Enter — translate, Esc — cancel.';
+
+  @override
+  String screenFramesCount(int n) {
+    return 'Frames: $n';
+  }
+
+  @override
+  String get screenTranslateNow => 'Translate';
+
+  @override
+  String get screenRemember => 'Remember';
+
+  @override
+  String get screenWholeFrame => 'Frame as one text';
+
+  @override
+  String get screenWholeFrameHelp =>
+      'Everything in a frame is one text with one translation over the whole of it (off: each piece of text found in the frame is translated apart).';
+
+  @override
+  String get screenRememberFrames => 'Remember the frames';
+
+  @override
+  String get screenRememberFramesHelp =>
+      'Keep the frames on the screen as a set: later they are translated with one click, where they were.';
+
+  @override
+  String get screenSets => 'Frame sets';
+
+  @override
+  String screenSetName(int n) {
+    return 'Set $n';
+  }
+
+  @override
+  String get screenSetTranslate => 'Translate this set now';
+
+  @override
+  String get screenSetShow => 'Show the set\'s frames as outlines';
+
+  @override
+  String get screenSetDelete => 'Delete the set';
+
+  @override
+  String get settingsSideComics => 'Comics';
+
+  @override
+  String get settingsSideScreen => 'Screen';
+
+  @override
+  String get screenPartMain => 'Main';
+
+  @override
+  String get screenPartRead => 'Reading';
+
+  @override
+  String get screenPartKeys => 'Keys and the ball';
+
+  @override
+  String screenSendsTo(String host) {
+    return 'Sends text to $host';
+  }
+
+  @override
+  String get screenReadIntro =>
+      'How text is found and read on the screen. The reading engine is shared with comics; finding text, its quality and the preparation of small text are the screen\'s own.';
+
+  @override
+  String get screenModelReadingHint =>
+      'A model by key reads: with \"Read and translate in one request\" (and \"Translation only\") in its settings it also translates on the screen, in one request per frame.';
+
+  @override
+  String get screenBallColours => 'The ring of the ball';
+
+  @override
+  String get screenBallIdle => 'grey — nothing is going on';
+
+  @override
+  String get screenBallBusy => 'blue — reading or translating';
+
+  @override
+  String get screenBallWatching => 'green — watching frames';
+
+  @override
+  String get screenBallError => 'red — something failed (see the panel)';
+
+  @override
+  String get screenSetsIntro =>
+      'Frames remembered from the panel (\"Remember the frames\", or \"Remember\" while drawing several): translated again with one click, the outlines show where they are.';
+
+  @override
+  String get screenSetsNone => 'No sets yet.';
+
+  @override
+  String screenSetFrames(int n, int w) {
+    return 'Frames: $n, watched: $w';
+  }
 }
