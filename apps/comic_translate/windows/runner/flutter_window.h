@@ -9,6 +9,7 @@
 #include <memory>
 #include <string>
 
+#include "screen_tool.h"
 #include "win32_window.h"
 
 // A window that does nothing but host a Flutter view.
@@ -51,6 +52,9 @@ class FlutterWindow : public Win32Window {
   // "comic_translate/window": full screen on and off from Dart.
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
       window_channel_;
+
+  // "comic_translate/screen": the Screen Translator's native half.
+  std::unique_ptr<ScreenTool> screen_tool_;
 
   bool full_screen_ = false;
   bool was_maximized_ = false;

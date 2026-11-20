@@ -19,6 +19,7 @@ import 'package:path/path.dart' as p;
 import '../../app_info.dart';
 import '../../services/file_clipboard.dart';
 import '../../pipeline/pipeline_worker.dart' show GpuFallback, gpuFallbacks;
+import '../../screen/screen_mode.dart';
 import '../../state/app_state.dart';
 import '../../state/batch.dart';
 import '../../state/block_looks.dart';
@@ -260,6 +261,9 @@ class _MainScreenState extends ConsumerState<MainScreen> {
       );
     }
     final inputs = ref.read(initialInputsProvider);
+    if (ref.read(screenOnStartProvider)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(enterScreenMode(context, ref)));
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _offerRecovery();
       if (inputs.isEmpty || !mounted) return;
@@ -1306,6 +1310,11 @@ class _TopBar extends ConsumerWidget {
                 tooltip: l.chatsWorkspace,
                 onPressed: () => showChats(context),
                 icon: const Icon(Icons.chat_bubble_outline),
+              ),
+              IconButton(
+                tooltip: '${l.screenTool}\n${l.screenToolHelp}',
+                onPressed: running ? null : () => unawaited(enterScreenMode(context, ref)),
+                icon: const Icon(Icons.translate),
               ),
               const SizedBox(width: 8),
               _ToolButton(

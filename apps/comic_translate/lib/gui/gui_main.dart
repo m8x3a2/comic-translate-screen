@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app_info.dart';
 import '../bootstrap.dart';
+import '../screen/screen_mode.dart';
 import '../state/app_state.dart';
 import '../ui/app.dart';
 
@@ -43,6 +44,7 @@ Future<void> guiMain(List<String> args) async {
             if (FileSystemEntity.typeSync(a) != FileSystemEntityType.notFound) a,
         ]),
         translateOnStartProvider.overrideWithValue(args.contains('--translate')),
+        screenOnStartProvider.overrideWithValue(args.contains('--screen')),
         settingsOnStartProvider.overrideWithValue(
           args.where((a) => a.startsWith('--settings=')).map((a) => a.substring(11)).firstOrNull,
         ),

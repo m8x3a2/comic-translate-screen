@@ -47,6 +47,14 @@ const opusMtInfo = PluginInfo(
       help: 'Medium and up: the glossary, who speaks and the notes of the comic go to the model.',
       defaultValue: true,
     ),
+    BoolSetting(
+      key: 'quick',
+      label: 'Quicker (Low)',
+      help:
+          'Low: one variant of each sentence instead of four, about three times quicker, a little less exact. '
+          'The Screen Translator always works so.',
+      defaultValue: false,
+    ),
   ],
   models: ['opus-mt-tc-big-en-ru'],
   modelsForLanguage: opusMtModelsFor,
@@ -55,7 +63,9 @@ const opusMtInfo = PluginInfo(
 
 final opusMtFactory = PluginFactory<Translator>(opusMtInfo, (config, env) async {
   final spec = offlineLevelModels[resolveOfflineLevel(config.value<String>('level'))];
-  if (spec == null) return OpusMtTranslator(env.models, big: true, log: env.log);
+  if (spec == null) {
+    return OpusMtTranslator(env.models, big: true, beams: config.value<bool>('quick') ? 1 : 4, log: env.log);
+  }
   return OfflineLlmTranslator(
     env.models,
     spec,

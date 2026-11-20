@@ -89,6 +89,8 @@ bool FlutterWindow::OnCreate() {
           result->NotImplemented();
         }
       });
+  screen_tool_ = std::make_unique<ScreenTool>(
+      GetHandle(), flutter_controller_->engine()->messenger());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   if (!visible_) {
@@ -191,6 +193,7 @@ bool FlutterWindow::SetIcon(const std::wstring& which) {
 }
 
 void FlutterWindow::OnDestroy() {
+  screen_tool_ = nullptr;
   window_channel_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
@@ -210,6 +213,12 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                                                       lparam);
     if (result) {
       return *result;
+    }
+  }
+
+  if (screen_tool_) {
+    if (auto handled = screen_tool_->HandleMessage(hwnd, message, wparam, lparam)) {
+      return *handled;
     }
   }
 

@@ -1,0 +1,383 @@
+#include "screen_tool.h"
+
+#include <dwmapi.h>
+#include <flutter/standard_method_codec.h>
+
+#include <algorithm>
+#include <string>
+#include <vector>
+
+namespace {
+
+using flutter::EncodableMap;
+using flutter::EncodableValue;
+
+constexpr wchar_t kOverlayClass[] = L"COMIC_TRANSLATE_SCREEN_OVERLAY";
+
+#ifndef WDA_EXCLUDEFROMCAPTURE
+#define WDA_EXCLUDEFROMCAPTURE 0x00000011
+#endif
+
+// Hot keys: Alt+Q (once), Alt+W (watch), Alt+R (again), Alt+X (clear all).
+constexpr struct {
+  int id;
+  UINT key;
+} kHotKeys[] = {{1, 'Q'}, {2, 'W'}, {3, 'R'}, {4, 'X'}};
+
+const EncodableValue* Get(const EncodableMap& map, const char* key) {
+  auto it = map.find(EncodableValue(key));
+  return it == map.end() ? nullptr : &it->second;
+}
+
+int GetInt(const EncodableMap& map, const char* key, int fallback = 0) {
+  const EncodableValue* v = Get(map, key);
+  if (v == nullptr) return fallback;
+  if (const auto* i = std::get_if<int32_t>(v)) return *i;
+  if (const auto* l = std::get_if<int64_t>(v)) return static_cast<int>(*l);
+  if (const auto* d = std::get_if<double>(v)) return static_cast<int>(*d);
+  return fallback;
+}
+
+RECT GetRect(const EncodableMap& map) {
+  const int x = GetInt(map, "x"), y = GetInt(map, "y");
+  return RECT{x, y, x + GetInt(map, "w"), y + GetInt(map, "h")};
+}
+
+EncodableMap RectMap(const RECT& r) {
+  return EncodableMap{{EncodableValue("x"), EncodableValue(static_cast<int>(r.left))},
+                      {EncodableValue("y"), EncodableValue(static_cast<int>(r.top))},
+                      {EncodableValue("w"), EncodableValue(static_cast<int>(r.right - r.left))},
+                      {EncodableValue("h"), EncodableValue(static_cast<int>(r.bottom - r.top))}};
+}
+
+void RegisterOverlayClass() {
+  static bool done = false;
+  if (done) return;
+  WNDCLASSEXW wc{};
+  wc.cbSize = sizeof(wc);
+  wc.lpfnWndProc = DefWindowProcW;
+  wc.hInstance = GetModuleHandle(nullptr);
+  wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
+  wc.lpszClassName = kOverlayClass;
+  RegisterClassExW(&wc);
+  done = true;
+}
+
+}  // namespace
+
+ScreenTool::ScreenTool(HWND main_window, flutter::BinaryMessenger* messenger)
+    : main_(main_window) {
+  channel_ = std::make_unique<flutter::MethodChannel<EncodableValue>>(
+      messenger, "comic_translate/screen",
+      &flutter::StandardMethodCodec::GetInstance());
+  channel_->SetMethodCallHandler(
+      [this](const flutter::MethodCall<EncodableValue>& call,
+             std::unique_ptr<flutter::MethodResult<EncodableValue>> result) {
+        HandleCall(call, std::move(result));
+      });
+}
+
+ScreenTool::~ScreenTool() {
+  SetHotKeys(false);
+  RemoveAllOverlays();
+  channel_ = nullptr;
+}
+
+std::optional<LRESULT> ScreenTool::HandleMessage(HWND hwnd, UINT message,
+                                                 WPARAM wparam, LPARAM lparam) {
+  switch (message) {
+    case WM_HOTKEY:
+      if (channel_) {
+        channel_->InvokeMethod("hotKey", std::make_unique<EncodableValue>(
+                                             static_cast<int>(wparam)));
+      }
+      return 0;
+    case WM_GETMINMAXINFO:
+      if (active()) {
+        // The ball is small: no minimum size of the program window.
+        auto* info = reinterpret_cast<MINMAXINFO*>(lparam);
+        info->ptMinTrackSize.x = 1;
+        info->ptMinTrackSize.y = 1;
+        return 0;
+      }
+      break;
+  }
+  return std::nullopt;
+}
+
+void ScreenTool::HandleCall(
+    const flutter::MethodCall<EncodableValue>& call,
+    std::unique_ptr<flutter::MethodResult<EncodableValue>> result) {
+  const auto& name = call.method_name();
+  const auto* args = std::get_if<EncodableMap>(call.arguments());
+  static const EncodableMap kEmpty;
+  const EncodableMap& a = args != nullptr ? *args : kEmpty;
+
+  if (name == "monitor") {
+    std::optional<POINT> point;
+    if (Get(a, "x") != nullptr) point = POINT{GetInt(a, "x"), GetInt(a, "y")};
+    result->Success(MonitorAt(point));
+  } else if (name == "capture") {
+    const RECT r = GetRect(a);
+    auto pixels = Capture(r.left, r.top, r.right - r.left, r.bottom - r.top);
+    if (!pixels) {
+      result->Error("capture_failed", "The screen could not be read.");
+      return;
+    }
+    result->Success(EncodableValue(EncodableMap{
+        {EncodableValue("w"), EncodableValue(static_cast<int>(r.right - r.left))},
+        {EncodableValue("h"), EncodableValue(static_cast<int>(r.bottom - r.top))},
+        {EncodableValue("bgra"), EncodableValue(std::move(*pixels))}}));
+  } else if (name == "setMode") {
+    const auto* mode = Get(a, "mode");
+    const std::string* m = mode ? std::get_if<std::string>(mode) : nullptr;
+    if (m == nullptr) {
+      result->Error("bad_args", "setMode expects a mode");
+      return;
+    }
+    SetMode(*m == "small" ? Mode::kSmall : *m == "cover" ? Mode::kCover : Mode::kNormal,
+            GetRect(a), GetInt(a, "radius"));
+    RECT now{};
+    GetWindowRect(main_, &now);
+    result->Success(EncodableValue(RectMap(now)));
+  } else if (name == "drag") {
+    // Windows moves the window with the mouse (the ball is dragged); the
+    // call returns when the button is released.
+    ReleaseCapture();
+    SendMessage(main_, WM_NCLBUTTONDOWN, HTCAPTION, 0);
+    RECT now{};
+    GetWindowRect(main_, &now);
+    result->Success(EncodableValue(RectMap(now)));
+  } else if (name == "windowRect") {
+    RECT now{};
+    GetWindowRect(main_, &now);
+    result->Success(EncodableValue(RectMap(now)));
+  } else if (name == "overlay") {
+    const auto* pixels = Get(a, "rgba");
+    const auto* bytes = pixels ? std::get_if<std::vector<uint8_t>>(pixels) : nullptr;
+    const RECT r = GetRect(a);
+    if (bytes == nullptr || r.right <= r.left || r.bottom <= r.top ||
+        bytes->size() != static_cast<size_t>(r.right - r.left) * (r.bottom - r.top) * 4) {
+      result->Error("bad_args", "overlay expects id, x, y, w, h and w*h*4 rgba bytes");
+      return;
+    }
+    result->Success(EncodableValue(ShowOverlay(GetInt(a, "id"), r, *bytes)));
+  } else if (name == "removeOverlay") {
+    RemoveOverlay(GetInt(a, "id"));
+    result->Success();
+  } else if (name == "removeAllOverlays") {
+    RemoveAllOverlays();
+    result->Success();
+  } else if (name == "overlaysVisible") {
+    const auto* v = std::get_if<bool>(call.arguments());
+    SetOverlaysVisible(v == nullptr || *v);
+    result->Success();
+  } else if (name == "excludeFromCapture") {
+    const auto* v = std::get_if<bool>(call.arguments());
+    exclude_ = v == nullptr || *v;
+    if (active()) SetWindowDisplayAffinity(main_, Affinity());
+    for (auto& [id, hwnd] : overlays_) {
+      excluded_[id] = exclude_ && SetWindowDisplayAffinity(hwnd, Affinity()) != 0;
+      if (!exclude_) SetWindowDisplayAffinity(hwnd, WDA_NONE);
+    }
+    result->Success();
+  } else if (name == "hotKeys") {
+    const auto* v = std::get_if<bool>(call.arguments());
+    SetHotKeys(v != nullptr && *v);
+    result->Success(EncodableValue(hot_keys_));
+  } else {
+    result->NotImplemented();
+  }
+}
+
+EncodableValue ScreenTool::MonitorAt(std::optional<POINT> point) const {
+  HMONITOR monitor = point ? MonitorFromPoint(*point, MONITOR_DEFAULTTONEAREST)
+                           : MonitorFromWindow(main_, MONITOR_DEFAULTTONEAREST);
+  MONITORINFO info{};
+  info.cbSize = sizeof(info);
+  GetMonitorInfo(monitor, &info);
+  UINT dpi_x = 96, dpi_y = 96;
+  // GetDpiForMonitor lives in shcore; the window's dpi is the same for the
+  // monitor it is on, and per-monitor awareness makes the rest physical.
+  HMODULE shcore = LoadLibraryW(L"shcore.dll");
+  if (shcore != nullptr) {
+    using GetDpiForMonitorFn = HRESULT(WINAPI*)(HMONITOR, int, UINT*, UINT*);
+    auto fn = reinterpret_cast<GetDpiForMonitorFn>(GetProcAddress(shcore, "GetDpiForMonitor"));
+    if (fn != nullptr) fn(monitor, 0, &dpi_x, &dpi_y);
+    FreeLibrary(shcore);
+  }
+  EncodableMap map = RectMap(info.rcMonitor);
+  map[EncodableValue("work")] = EncodableValue(RectMap(info.rcWork));
+  map[EncodableValue("dpi")] = EncodableValue(static_cast<int>(dpi_x));
+  return EncodableValue(map);
+}
+
+std::optional<std::vector<uint8_t>> ScreenTool::Capture(int x, int y, int w, int h) const {
+  if (w <= 0 || h <= 0) return std::nullopt;
+  HDC screen = GetDC(nullptr);
+  if (screen == nullptr) return std::nullopt;
+  HDC memory = CreateCompatibleDC(screen);
+  BITMAPINFO bi{};
+  bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+  bi.bmiHeader.biWidth = w;
+  bi.bmiHeader.biHeight = -h;  // top row first
+  bi.bmiHeader.biPlanes = 1;
+  bi.bmiHeader.biBitCount = 32;
+  bi.bmiHeader.biCompression = BI_RGB;
+  void* bits = nullptr;
+  HBITMAP bitmap = CreateDIBSection(screen, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+  std::optional<std::vector<uint8_t>> out;
+  if (bitmap != nullptr && bits != nullptr) {
+    HGDIOBJ old = SelectObject(memory, bitmap);
+    // CAPTUREBLT: layered windows of other programs are in the picture; ours
+    // are kept out by their display affinity.
+    if (BitBlt(memory, 0, 0, w, h, screen, x, y, SRCCOPY | CAPTUREBLT)) {
+      GdiFlush();
+      const auto* p = static_cast<const uint8_t*>(bits);
+      out = std::vector<uint8_t>(p, p + static_cast<size_t>(w) * h * 4);
+    }
+    SelectObject(memory, old);
+    DeleteObject(bitmap);
+  }
+  DeleteDC(memory);
+  ReleaseDC(nullptr, screen);
+  return out;
+}
+
+void ScreenTool::SetMode(Mode mode, const RECT& rect, int corner_radius) {
+  if (mode == Mode::kNormal) {
+    if (mode_ == Mode::kNormal) return;
+    mode_ = Mode::kNormal;
+    SetWindowRgn(main_, nullptr, FALSE);
+    SetWindowDisplayAffinity(main_, WDA_NONE);
+    ShowWindow(main_, SW_HIDE);
+    SetWindowLong(main_, GWL_STYLE, saved_style_);
+    SetWindowLong(main_, GWL_EXSTYLE, saved_ex_style_);
+    const RECT& r = saved_rect_;
+    SetWindowPos(main_, HWND_NOTOPMOST, r.left, r.top, r.right - r.left, r.bottom - r.top,
+                 SWP_FRAMECHANGED);
+    ShowWindow(main_, was_maximized_ ? SW_SHOWMAXIMIZED : SW_SHOW);
+    SetForegroundWindow(main_);
+    return;
+  }
+  if (mode_ == Mode::kNormal) {
+    was_maximized_ = IsZoomed(main_) != 0;
+    if (was_maximized_) ShowWindow(main_, SW_RESTORE);
+    saved_style_ = GetWindowLong(main_, GWL_STYLE);
+    saved_ex_style_ = GetWindowLong(main_, GWL_EXSTYLE);
+    GetWindowRect(main_, &saved_rect_);
+    // Off the taskbar (a tool window), no frame, above everything.
+    ShowWindow(main_, SW_HIDE);
+    SetWindowLong(main_, GWL_STYLE, (saved_style_ & ~(WS_OVERLAPPEDWINDOW)) | WS_POPUP);
+    SetWindowLong(main_, GWL_EXSTYLE, (saved_ex_style_ & ~WS_EX_APPWINDOW) | WS_EX_TOOLWINDOW);
+    // Our own windows never get into screen pictures.
+    SetWindowDisplayAffinity(main_, Affinity());
+  }
+  mode_ = mode;
+  const int w = rect.right - rect.left, h = rect.bottom - rect.top;
+  SetWindowPos(main_, HWND_TOPMOST, rect.left, rect.top, w, h, SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+  if (corner_radius > 0) {
+    SetWindowRgn(main_, CreateRoundRectRgn(0, 0, w + 1, h + 1, corner_radius * 2, corner_radius * 2), TRUE);
+  } else {
+    SetWindowRgn(main_, nullptr, TRUE);
+  }
+  if (mode == Mode::kCover) SetForegroundWindow(main_);
+}
+
+bool ScreenTool::ShowOverlay(int id, const RECT& rect, const std::vector<uint8_t>& rgba) {
+  RegisterOverlayClass();
+  const int w = rect.right - rect.left, h = rect.bottom - rect.top;
+  HWND hwnd = nullptr;
+  auto it = overlays_.find(id);
+  if (it != overlays_.end() && IsWindow(it->second)) {
+    hwnd = it->second;
+  } else {
+    // See-through for the mouse (WS_EX_TRANSPARENT), never active, not on
+    // the taskbar, above other windows.
+    hwnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_TOOLWINDOW |
+                               WS_EX_NOACTIVATE,
+                           kOverlayClass, L"", WS_POPUP, rect.left, rect.top, w, h, nullptr, nullptr,
+                           GetModuleHandle(nullptr), nullptr);
+    if (hwnd == nullptr) return false;
+    overlays_[id] = hwnd;
+    excluded_[id] = exclude_ && SetWindowDisplayAffinity(hwnd, Affinity()) != 0;
+  }
+  HDC screen = GetDC(nullptr);
+  HDC memory = CreateCompatibleDC(screen);
+  BITMAPINFO bi{};
+  bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+  bi.bmiHeader.biWidth = w;
+  bi.bmiHeader.biHeight = -h;
+  bi.bmiHeader.biPlanes = 1;
+  bi.bmiHeader.biBitCount = 32;
+  bi.bmiHeader.biCompression = BI_RGB;
+  void* bits = nullptr;
+  HBITMAP bitmap = CreateDIBSection(screen, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+  if (bitmap != nullptr && bits != nullptr) {
+    // Premultiplied RGBA from Dart to the BGRA layered windows want.
+    auto* dst = static_cast<uint8_t*>(bits);
+    const size_t n = static_cast<size_t>(w) * h;
+    for (size_t i = 0; i < n; ++i) {
+      dst[i * 4 + 0] = rgba[i * 4 + 2];
+      dst[i * 4 + 1] = rgba[i * 4 + 1];
+      dst[i * 4 + 2] = rgba[i * 4 + 0];
+      dst[i * 4 + 3] = rgba[i * 4 + 3];
+    }
+    HGDIOBJ old = SelectObject(memory, bitmap);
+    POINT position{rect.left, rect.top};
+    SIZE size{w, h};
+    POINT source{0, 0};
+    BLENDFUNCTION blend{AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+    UpdateLayeredWindow(hwnd, screen, &position, &size, memory, &source, 0, &blend, ULW_ALPHA);
+    SelectObject(memory, old);
+    DeleteObject(bitmap);
+  }
+  DeleteDC(memory);
+  ReleaseDC(nullptr, screen);
+  if (overlays_visible_) {
+    SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0,
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    // The ball / panel stays above the translations.
+    if (active()) {
+      SetWindowPos(main_, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
+  }
+  return excluded_[id];
+}
+
+void ScreenTool::RemoveOverlay(int id) {
+  auto it = overlays_.find(id);
+  if (it == overlays_.end()) return;
+  if (IsWindow(it->second)) DestroyWindow(it->second);
+  overlays_.erase(it);
+  excluded_.erase(id);
+}
+
+void ScreenTool::RemoveAllOverlays() {
+  for (auto& [id, hwnd] : overlays_) {
+    if (IsWindow(hwnd)) DestroyWindow(hwnd);
+  }
+  overlays_.clear();
+  excluded_.clear();
+}
+
+void ScreenTool::SetOverlaysVisible(bool visible) {
+  overlays_visible_ = visible;
+  for (auto& [id, hwnd] : overlays_) {
+    if (IsWindow(hwnd)) ShowWindow(hwnd, visible ? SW_SHOWNOACTIVATE : SW_HIDE);
+  }
+  // Hidden before the screen is pictured: wait until the screen shows it.
+  if (!visible && !overlays_.empty()) DwmFlush();
+}
+
+void ScreenTool::SetHotKeys(bool on) {
+  if (on == hot_keys_) return;
+  for (const auto& k : kHotKeys) {
+    if (on) {
+      RegisterHotKey(main_, k.id, MOD_ALT | MOD_NOREPEAT, k.key);
+    } else {
+      UnregisterHotKey(main_, k.id);
+    }
+  }
+  hot_keys_ = on;
+}

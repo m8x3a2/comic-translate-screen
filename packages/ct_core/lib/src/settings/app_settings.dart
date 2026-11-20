@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../export/export_pages.dart';
 import '../exchange/exchange_settings.dart';
+import 'screen_tool_settings.dart';
 import '../ocr/read_level.dart';
 import '../ocr/text_prep.dart';
 import '../export/strip_export.dart';
@@ -78,6 +79,7 @@ class AppSettings {
     this.upscale = const UpscaleSettings(),
     this.export = const ExportSettings(),
     this.exchange = const ExchangeSettings(),
+    this.screenTool = const ScreenToolSettings(),
     this.modelsDir = '',
     this.theme = 'dark',
     this.uiLanguage = 'ru',
@@ -247,6 +249,9 @@ class AppSettings {
 
   /// The exchange with a chat AI by hand (new in this project).
   ExchangeSettings exchange;
+
+  /// The Screen Translator (step 12).
+  ScreenToolSettings screenTool;
 
   /// Folder with downloaded models; empty = `models` in the data folder.
   String modelsDir;
@@ -482,6 +487,7 @@ class AppSettings {
     'upscale': upscale.toJson(),
     'export': export.toJson(),
     'exchange': exchange.toJson(),
+    'screen_tool': screenTool.toJson(),
     'models': {'dir': modelsDir},
     'ui': {
       'theme': theme,
@@ -540,6 +546,7 @@ class AppSettings {
     final upscale = group('upscale');
     final export = group('export');
     final exchange = group('exchange');
+    final screenTool = group('screen_tool');
     final models = group('models');
     final projects = group('projects');
     final ownServers = group('own_servers');
@@ -553,6 +560,7 @@ class AppSettings {
       'upscale',
       'export',
       'exchange',
+      'screen_tool',
       'models',
       'ui',
       'test_mode',
@@ -611,6 +619,7 @@ class AppSettings {
       upscale: UpscaleSettings.fromJson(upscale),
       export: ExportSettings.fromJson(export),
       exchange: ExchangeSettings.fromJson(exchange),
+      screenTool: ScreenToolSettings.fromJson(screenTool),
       modelsDir: pick(models, 'dir', defaults.modelsDir),
       theme: pick(ui, 'theme', defaults.theme),
       uiLanguage: pick(ui, 'language', defaults.uiLanguage),

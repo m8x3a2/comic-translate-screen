@@ -9433,6 +9433,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Empty. Add lines in \"As text\" or from the dictionary.'**
   String get glossaryEmptyList;
+
+  /// No description provided for @screenTool.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen Translator'**
+  String get screenTool;
+
+  /// No description provided for @screenToolHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Translates games, sites and programs right over the screen: a ball at the screen\'s edge, areas to translate once or to watch.'**
+  String get screenToolHelp;
+
+  /// No description provided for @screenOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Once'**
+  String get screenOnce;
+
+  /// No description provided for @screenOnceHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw a frame around text: its translation appears over it (Alt+Q). Esc cancels.'**
+  String get screenOnceHelp;
+
+  /// No description provided for @screenWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch'**
+  String get screenWatch;
+
+  /// No description provided for @screenWatchHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw a frame: the translation is renewed whenever the text in it changes (Alt+W).'**
+  String get screenWatchHelp;
+
+  /// No description provided for @screenWhole.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole screen'**
+  String get screenWhole;
+
+  /// No description provided for @screenWholeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate everything on this monitor once.'**
+  String get screenWholeHelp;
+
+  /// No description provided for @screenAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Again'**
+  String get screenAgain;
+
+  /// No description provided for @screenAgainHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The one-time frames again, where they were (Alt+R).'**
+  String get screenAgainHelp;
+
+  /// No description provided for @screenOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Original'**
+  String get screenOriginal;
+
+  /// No description provided for @screenOriginalHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the translations to see the original; press again to show them.'**
+  String get screenOriginalHelp;
+
+  /// No description provided for @screenPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get screenPause;
+
+  /// No description provided for @screenResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get screenResume;
+
+  /// No description provided for @screenClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get screenClear;
+
+  /// No description provided for @screenClearHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove every frame and translation (Alt+X).'**
+  String get screenClearHelp;
+
+  /// No description provided for @screenBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the program'**
+  String get screenBack;
+
+  /// No description provided for @screenCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Fold into the ball'**
+  String get screenCollapse;
+
+  /// No description provided for @screenLookPlate.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark plate'**
+  String get screenLookPlate;
+
+  /// No description provided for @screenLookInPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'In place'**
+  String get screenLookInPlace;
+
+  /// No description provided for @screenLookHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark plate: white text on a dark plate over the original. In place: a plate of the background\'s colour.'**
+  String get screenLookHelp;
+
+  /// No description provided for @screenChooseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw a frame around the text with the mouse. Esc or right click cancels.'**
+  String get screenChooseHint;
+
+  /// No description provided for @screenNoAreas.
+  ///
+  /// In en, this message translates to:
+  /// **'No frames yet. Press \"Once\" or \"Watch\".'**
+  String get screenNoAreas;
+
+  /// No description provided for @screenReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading…'**
+  String get screenReading;
+
+  /// No description provided for @screenNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No text found'**
+  String get screenNothing;
+
+  /// No description provided for @screenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed: {error}'**
+  String screenFailed(String error);
+
+  /// No description provided for @screenTranslator.
+  ///
+  /// In en, this message translates to:
+  /// **'Translator: {name}'**
+  String screenTranslator(String name);
+
+  /// No description provided for @screenWatching.
+  ///
+  /// In en, this message translates to:
+  /// **'Watching'**
+  String get screenWatching;
+
+  /// No description provided for @screenRemoveArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this frame'**
+  String get screenRemoveArea;
+
+  /// No description provided for @screenOnlyWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'The Screen Translator works on Windows only for now.'**
+  String get screenOnlyWindows;
+
+  /// No description provided for @screenStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The Screen Translator could not start: {error}'**
+  String screenStartFailed(String error);
 }
 
 class _AppLocalizationsDelegate

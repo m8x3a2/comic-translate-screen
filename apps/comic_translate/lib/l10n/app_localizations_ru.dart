@@ -5606,4 +5606,111 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get glossaryEmptyList =>
       'Пусто. Добавьте строки во вкладке «Текстом» или из словаря.';
+
+  @override
+  String get screenTool => 'Экранный переводчик';
+
+  @override
+  String get screenToolHelp =>
+      'Переводит игры, сайты и программы прямо поверх экрана: шарик у края экрана, области — перевести один раз или следить.';
+
+  @override
+  String get screenOnce => 'Один раз';
+
+  @override
+  String get screenOnceHelp =>
+      'Обведите текст рамкой — перевод появится поверх него (Alt+Q). Esc — отмена.';
+
+  @override
+  String get screenWatch => 'Следить';
+
+  @override
+  String get screenWatchHelp =>
+      'Обведите рамкой — перевод обновляется, когда текст в ней меняется (Alt+W).';
+
+  @override
+  String get screenWhole => 'Весь экран';
+
+  @override
+  String get screenWholeHelp => 'Перевести всё на этом мониторе один раз.';
+
+  @override
+  String get screenAgain => 'Ещё раз';
+
+  @override
+  String get screenAgainHelp => 'Разовые рамки ещё раз, там же (Alt+R).';
+
+  @override
+  String get screenOriginal => 'Оригинал';
+
+  @override
+  String get screenOriginalHelp =>
+      'Спрятать переводы и посмотреть оригинал; нажмите ещё раз — переводы вернутся.';
+
+  @override
+  String get screenPause => 'Пауза';
+
+  @override
+  String get screenResume => 'Продолжить';
+
+  @override
+  String get screenClear => 'Убрать всё';
+
+  @override
+  String get screenClearHelp => 'Убрать все рамки и переводы (Alt+X).';
+
+  @override
+  String get screenBack => 'В программу';
+
+  @override
+  String get screenCollapse => 'Свернуть в шарик';
+
+  @override
+  String get screenLookPlate => 'Тёмная плашка';
+
+  @override
+  String get screenLookInPlace => 'На месте';
+
+  @override
+  String get screenLookHelp =>
+      'Тёмная плашка — белый текст на тёмной плашке поверх оригинала. На месте — плашка цвета фона.';
+
+  @override
+  String get screenChooseHint =>
+      'Обведите текст мышью. Esc или правая кнопка — отмена.';
+
+  @override
+  String get screenNoAreas =>
+      'Рамок пока нет. Нажмите «Один раз» или «Следить».';
+
+  @override
+  String get screenReading => 'Распознаю…';
+
+  @override
+  String get screenNothing => 'Текст не найден';
+
+  @override
+  String screenFailed(String error) {
+    return 'Ошибка: $error';
+  }
+
+  @override
+  String screenTranslator(String name) {
+    return 'Переводчик: $name';
+  }
+
+  @override
+  String get screenWatching => 'Следит';
+
+  @override
+  String get screenRemoveArea => 'Убрать эту рамку';
+
+  @override
+  String get screenOnlyWindows =>
+      'Экранный переводчик пока работает только на Windows.';
+
+  @override
+  String screenStartFailed(String error) {
+    return 'Экранный переводчик не запустился: $error';
+  }
 }

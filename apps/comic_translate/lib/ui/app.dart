@@ -15,6 +15,8 @@ import '../state/app_state.dart';
 import '../state/gpu_check.dart' show shortGpuReason;
 import '../state/window_mode.dart';
 import 'common/key_bindings.dart';
+import '../screen/screen_mode.dart';
+import 'screen/screen_shell.dart';
 import 'shell_full/main_screen.dart' show MainScreen, showInExplorer;
 
 /// Shows messages from outside the widget tree (unexpected errors).
@@ -174,7 +176,38 @@ class _ComicTranslateAppState extends ConsumerState<ComicTranslateApp> {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: const MainScreen(),
+      home: const _Home(),
+    );
+  }
+}
+
+/// The program window, or the Screen Translator (ball, panel, area chooser)
+/// in the same window. The main screen stays alive meanwhile, laid out at a
+/// normal size out of sight, so nothing of the open project is lost.
+class _Home extends ConsumerWidget {
+  const _Home();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final screen = ref.watch(screenModeProvider);
+    return Stack(
+      children: [
+        Offstage(
+          offstage: screen,
+          child: ExcludeFocus(
+            excluding: screen,
+            child: OverflowBox(
+              alignment: Alignment.topLeft,
+              minWidth: screen ? 1280 : null,
+              maxWidth: screen ? 1280 : null,
+              minHeight: screen ? 800 : null,
+              maxHeight: screen ? 800 : null,
+              child: const MainScreen(),
+            ),
+          ),
+        ),
+        if (screen) const Positioned.fill(child: ScreenShell()),
+      ],
     );
   }
 }

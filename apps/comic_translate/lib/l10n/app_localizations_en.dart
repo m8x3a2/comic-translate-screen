@@ -5611,4 +5611,111 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get glossaryEmptyList =>
       'Empty. Add lines in \"As text\" or from the dictionary.';
+
+  @override
+  String get screenTool => 'Screen Translator';
+
+  @override
+  String get screenToolHelp =>
+      'Translates games, sites and programs right over the screen: a ball at the screen\'s edge, areas to translate once or to watch.';
+
+  @override
+  String get screenOnce => 'Once';
+
+  @override
+  String get screenOnceHelp =>
+      'Draw a frame around text: its translation appears over it (Alt+Q). Esc cancels.';
+
+  @override
+  String get screenWatch => 'Watch';
+
+  @override
+  String get screenWatchHelp =>
+      'Draw a frame: the translation is renewed whenever the text in it changes (Alt+W).';
+
+  @override
+  String get screenWhole => 'Whole screen';
+
+  @override
+  String get screenWholeHelp => 'Translate everything on this monitor once.';
+
+  @override
+  String get screenAgain => 'Again';
+
+  @override
+  String get screenAgainHelp =>
+      'The one-time frames again, where they were (Alt+R).';
+
+  @override
+  String get screenOriginal => 'Original';
+
+  @override
+  String get screenOriginalHelp =>
+      'Hide the translations to see the original; press again to show them.';
+
+  @override
+  String get screenPause => 'Pause';
+
+  @override
+  String get screenResume => 'Resume';
+
+  @override
+  String get screenClear => 'Clear all';
+
+  @override
+  String get screenClearHelp => 'Remove every frame and translation (Alt+X).';
+
+  @override
+  String get screenBack => 'Back to the program';
+
+  @override
+  String get screenCollapse => 'Fold into the ball';
+
+  @override
+  String get screenLookPlate => 'Dark plate';
+
+  @override
+  String get screenLookInPlace => 'In place';
+
+  @override
+  String get screenLookHelp =>
+      'Dark plate: white text on a dark plate over the original. In place: a plate of the background\'s colour.';
+
+  @override
+  String get screenChooseHint =>
+      'Draw a frame around the text with the mouse. Esc or right click cancels.';
+
+  @override
+  String get screenNoAreas => 'No frames yet. Press \"Once\" or \"Watch\".';
+
+  @override
+  String get screenReading => 'Reading…';
+
+  @override
+  String get screenNothing => 'No text found';
+
+  @override
+  String screenFailed(String error) {
+    return 'Failed: $error';
+  }
+
+  @override
+  String screenTranslator(String name) {
+    return 'Translator: $name';
+  }
+
+  @override
+  String get screenWatching => 'Watching';
+
+  @override
+  String get screenRemoveArea => 'Remove this frame';
+
+  @override
+  String get screenOnlyWindows =>
+      'The Screen Translator works on Windows only for now.';
+
+  @override
+  String screenStartFailed(String error) {
+    return 'The Screen Translator could not start: $error';
+  }
 }
