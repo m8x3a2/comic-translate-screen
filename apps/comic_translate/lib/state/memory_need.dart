@@ -45,12 +45,39 @@ int levelMemoryMb(PluginRegistry registry, AppSettings settings, ReadLevel level
     [for (final kind in ContentKind.values) settingsMemoryMb(registry, levelSettings(settings, level, kind))]
         .reduce((a, b) => a > b ? a : b);
 
+/// The part of the memory of [ids] that is a llama.cpp model file (GGUF):
+/// llama.cpp maps it, so Windows reads it back from disk when memory runs
+/// short. Slow, but it works: "High" (Index-Translate-9B, 4.5 GB) translated
+/// a whole page on the 8 GB laptop with a 4.4 GB peak (night 2026-11-20).
+int pageableMemoryMb(Iterable<String> ids) {
+  var mb = 0;
+  for (final id in ids) {
+    final spec = ModelCatalog.byId(id);
+    if (spec == null) continue;
+    for (final f in spec.files) {
+      if (f.name.endsWith('.gguf')) mb += f.size >> 20;
+    }
+  }
+  return mb;
+}
+
+/// [pageableMemoryMb] of the models [settings] choose.
+int settingsPageableMb(PluginRegistry registry, AppSettings settings) =>
+    pageableMemoryMb(chosenModelIds(registry, settings));
+
+/// [pageableMemoryMb] of working at [level] (the bigger of comics and screens).
+int levelPageableMb(PluginRegistry registry, AppSettings settings, ReadLevel level) =>
+    [for (final kind in ContentKind.values) settingsPageableMb(registry, levelSettings(settings, level, kind))]
+        .reduce((a, b) => a > b ? a : b);
+
 /// How [needMb] sits against [freeMb]: fits with room, fits tightly (other
-/// programs may be pushed into the page file), or does not fit.
+/// programs may be pushed into the page file, model files read from disk),
+/// or does not fit. [pageableMb] of the need can stay on disk
+/// ([pageableMemoryMb]), so only the rest must fit the device.
 enum MemoryFit { ok, tight, short }
 
-MemoryFit memoryFit(int needMb, int freeMb, int totalMb) {
-  if (needMb > totalMb * 0.85) return MemoryFit.short;
+MemoryFit memoryFit(int needMb, int freeMb, int totalMb, {int pageableMb = 0}) {
+  if (needMb - pageableMb > totalMb * 0.85) return MemoryFit.short;
   if (needMb > freeMb) return MemoryFit.tight;
   return MemoryFit.ok;
 }

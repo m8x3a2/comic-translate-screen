@@ -75,8 +75,11 @@ class _MemoryPanelState extends ConsumerState<MemoryPanel> {
     final small = theme.textTheme.bodySmall;
     final settings = ref.watch(settingsProvider);
     final have = _have;
-    final need = settingsMemoryMb(ref.read(servicesProvider).registry, settings);
-    final fit = have == null ? MemoryFit.ok : memoryFit(need, have.freeMb, have.totalMb);
+    final registry = ref.read(servicesProvider).registry;
+    final need = settingsMemoryMb(registry, settings);
+    final fit = have == null
+        ? MemoryFit.ok
+        : memoryFit(need, have.freeMb, have.totalMb, pageableMb: settingsPageableMb(registry, settings));
     final color = memoryFitColor(fit, theme);
     final loaded = ref.read(workerPoolProvider).isRunning;
     return Column(

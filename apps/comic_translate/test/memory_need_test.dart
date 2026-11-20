@@ -41,6 +41,9 @@ void main() {
     expect(memoryFit(2000, 4000, 8000), MemoryFit.ok);
     expect(memoryFit(5000, 4000, 8000), MemoryFit.tight);
     expect(memoryFit(7500, 4000, 8000), MemoryFit.short);
+    // A GGUF model file can stay on disk: slow (amber), not short (red).
+    expect(memoryFit(7500, 4000, 8000, pageableMb: 4500), MemoryFit.tight);
+    expect(memoryFit(12000, 4000, 8000, pageableMb: 4500), MemoryFit.short);
   });
 
   test('this device tells its memory', () {
@@ -86,5 +89,10 @@ void main() {
       settingsMemoryMb(registry, s) - low,
       closeTo(ModelCatalog.indexTranslate9b.memoryMb! - modelsMemoryMb([ModelCatalog.opusMtBigEnRu.id]), 1),
     );
+  });
+
+  test('a GGUF model file counts as able to stay on disk, ONNX models do not', () {
+    expect(pageableMemoryMb([ModelCatalog.indexTranslate9b.id]), ModelCatalog.indexTranslate9b.totalSize >> 20);
+    expect(pageableMemoryMb([ModelCatalog.opusMtBigEnRu.id, 'unknown']), 0);
   });
 }

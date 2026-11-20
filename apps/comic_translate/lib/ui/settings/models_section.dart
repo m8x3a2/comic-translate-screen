@@ -344,9 +344,13 @@ class _ModelsSectionState extends ConsumerState<ModelsSection> {
   /// A level of the "Download for a level" menu with what it needs, amber or
   /// red when the device's memory is short for it.
   Widget _levelItem(ReadLevel level, String label, AppSettings settings, ThemeData theme) {
-    final need = levelMemoryMb(ref.read(servicesProvider).registry, settings, level);
+    final registry = ref.read(servicesProvider).registry;
+    final need = levelMemoryMb(registry, settings, level);
     final have = SystemMemory.read();
-    final color = have == null ? null : memoryFitColor(memoryFit(need, have.freeMb, have.totalMb), theme);
+    final pageable = levelPageableMb(registry, settings, level);
+    final color = have == null
+        ? null
+        : memoryFitColor(memoryFit(need, have.freeMb, have.totalMb, pageableMb: pageable), theme);
     return MenuItemButton(
       onPressed: () => _downloadLevel(level),
       child: Text(context.l10n.modelsLevelMemory(label, formatMb(need)), style: TextStyle(color: color)),
