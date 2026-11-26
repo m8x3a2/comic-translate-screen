@@ -727,10 +727,6 @@ class _MainScreenState extends ConsumerState<MainScreen> {
         case ScreenRequest.settings:
           Navigator.of(context).popUntil((r) => r.isFirst);
           _openSettings(SettingsSection.screen);
-        case ScreenRequest.ball:
-          Navigator.of(context).popUntil((r) => r.isFirst);
-        case ScreenRequest.program:
-          break;
       }
     });
     final l = context.l10n;
@@ -1330,11 +1326,12 @@ class _TopBar extends ConsumerWidget {
                 icon: const Icon(Icons.chat_bubble_outline),
               ),
               if (ref.watch(screenModeProvider))
-                // The Screen Translator works beside the program: back to the ball.
+                // The Screen Translator works beside the program: off.
                 IconButton(
-                  tooltip: l.screenProgramHide,
-                  onPressed: () => ref.read(screenRequestProvider.notifier).ask(ScreenRequest.ball),
-                  icon: const Icon(Icons.picture_in_picture_alt_outlined),
+                  tooltip: '${l.screenTurnOff}\n${l.screenTurnOffHelp}',
+                  isSelected: true,
+                  onPressed: () => ref.read(screenModeProvider.notifier).set(false),
+                  icon: const Icon(Icons.translate),
                 )
               else
                 IconButton(

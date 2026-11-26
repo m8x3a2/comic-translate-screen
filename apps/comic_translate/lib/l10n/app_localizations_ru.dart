@@ -6119,4 +6119,29 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get screenProgramHideShort => 'Скрыть программу';
+
+  @override
+  String get screenArea => 'Область';
+
+  @override
+  String get screenProgram => 'Программа';
+
+  @override
+  String get screenTurnOff => 'Выключить экранный переводчик';
+
+  @override
+  String get screenTurnOffHelp =>
+      'Шарик и переводы уберутся; окно программы останется как есть.';
+
+  @override
+  String get screenBallTips =>
+      'Щелчок по шарику — это меню; двойной щелчок — весь экран; удерживать — оригинал, пока держите; тянуть — переставить.';
+
+  @override
+  String get screenTranslatorSwitch =>
+      'Нажмите, чтобы сменить переводчик экрана.';
+
+  @override
+  String get screenLookSwitch =>
+      'Нажмите, чтобы сменить: тёмная плашка или плашка цвета фона.';
 }

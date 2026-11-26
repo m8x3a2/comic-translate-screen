@@ -3705,5 +3705,12 @@
   "screenProgramOpen": "Open the program",
   "screenProgramOpenHelp": "The program window opens; the Screen Translator keeps working (the ball and the translations stay on the screen).",
   "screenProgramHide": "Hide the program window (the Screen Translator stays)",
-  "screenProgramHideShort": "Hide the program"
+  "screenProgramHideShort": "Hide the program",
+  "screenArea": "Area",
+  "screenProgram": "Program",
+  "screenTurnOff": "Turn the Screen Translator off",
+  "screenTurnOffHelp": "The ball and the translations go away; the program window stays as it is.",
+  "screenBallTips": "Click the ball — this menu; double click — the whole screen; hold — the original while held; drag — move it.",
+  "screenTranslatorSwitch": "Click to switch the screen's translator.",
+  "screenLookSwitch": "Click to switch: dark plate or a plate of the background's colour."
 }

@@ -1,5 +1,5 @@
-/// Whether the program is the Screen Translator now (the ball at the
-/// screen's edge) and how it gets there: from the main window's button or
+/// Whether the Screen Translator is on (the ball at the screen's edge, beside
+/// the program window) and how it starts: from the main window's button or
 /// `comic_translate.exe --screen`. Before starting, the models of the
 /// screen are offered for download and a translator over the network is
 /// asked about, as for pages.
@@ -54,11 +54,9 @@ final screenPipelineProvider = Provider<ScreenPipeline>((ref) {
 });
 
 /// What the main screen is asked to do for the Screen Translator (from the
-/// settings or the panel, whose widgets go away meanwhile): start it, or open
-/// its settings. A new value each time.
-/// [ball]: the program window goes, the Screen Translator stays (the ball);
-/// [program]: the program window opens beside it.
-enum ScreenRequest { start, settings, ball, program }
+/// settings or its menu): start it, or open its settings. A new value each
+/// time.
+enum ScreenRequest { start, settings }
 
 final screenRequestProvider = NotifierProvider<ScreenRequestNotifier, (ScreenRequest, int)?>(ScreenRequestNotifier.new);
 
@@ -72,10 +70,6 @@ class ScreenRequestNotifier extends Notifier<(ScreenRequest, int)?> {
 }
 
 final screenModeProvider = NotifierProvider<ScreenModeNotifier, bool>(ScreenModeNotifier.new);
-
-/// The program window is open while the Screen Translator keeps working (its
-/// ball and translations stay on the screen; the owner's wish of 2026-11-20).
-final screenProgramProvider = NotifierProvider<ScreenModeNotifier, bool>(ScreenModeNotifier.new);
 
 class ScreenModeNotifier extends Notifier<bool> {
   @override
@@ -93,7 +87,7 @@ Future<bool> approveScreenTranslator(BuildContext context, WidgetRef ref) async 
 }
 
 /// Checks the models and the translator of the screen, then turns the
-/// program into the Screen Translator. Returns whether it did.
+/// Screen Translator on. Returns whether it did.
 Future<bool> enterScreenMode(BuildContext context, WidgetRef ref) async {
   final l = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
@@ -110,6 +104,11 @@ Future<bool> enterScreenMode(BuildContext context, WidgetRef ref) async {
       screenSettings(ref.read(settingsProvider)),
       parts: screenParts,
     );
+    // Something to ask: the program window comes forward (with `--screen` it
+    // starts on the taskbar).
+    if (missing.isNotEmpty || !await ref.read(screenApprovedProvider)()) {
+      await ref.read(screenNativeProvider).showProgram(true);
+    }
     if (missing.isNotEmpty) {
       if (!context.mounted || !await ui.confirmDownload(missing) || !context.mounted) return false;
       final progress = ValueNotifier<double>(0);

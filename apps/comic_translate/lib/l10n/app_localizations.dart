@@ -10315,6 +10315,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hide the program'**
   String get screenProgramHideShort;
+
+  /// No description provided for @screenArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Area'**
+  String get screenArea;
+
+  /// No description provided for @screenProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'Program'**
+  String get screenProgram;
+
+  /// No description provided for @screenTurnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the Screen Translator off'**
+  String get screenTurnOff;
+
+  /// No description provided for @screenTurnOffHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The ball and the translations go away; the program window stays as it is.'**
+  String get screenTurnOffHelp;
+
+  /// No description provided for @screenBallTips.
+  ///
+  /// In en, this message translates to:
+  /// **'Click the ball — this menu; double click — the whole screen; hold — the original while held; drag — move it.'**
+  String get screenBallTips;
+
+  /// No description provided for @screenTranslatorSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Click to switch the screen\'s translator.'**
+  String get screenTranslatorSwitch;
+
+  /// No description provided for @screenLookSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Click to switch: dark plate or a plate of the background\'s colour.'**
+  String get screenLookSwitch;
 }
 
 class _AppLocalizationsDelegate

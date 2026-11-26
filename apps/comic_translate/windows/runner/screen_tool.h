@@ -13,33 +13,35 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <string>
+#include <vector>
 
 // The native half of the Screen Translator ("comic_translate/screen"):
-// pictures of the screen, the see-through windows that show translations
-// over other programs, and the main window as a ball / panel at the screen's
-// edge or covering a monitor (choosing an area). Everything runs on the
-// platform thread, which pumps the messages of these windows.
+// pictures of the screen, and its own windows above everything — the
+// translations, the ball, its menu (layered windows that get a finished
+// picture before they are shown, so an empty window is never on the screen)
+// and the area chooser (the monitor frozen, frames drawn with the mouse).
+// The program window is never changed by it (only shown or minimized).
+// Everything runs on the platform thread, which pumps the messages of these
+// windows.
 class ScreenTool {
  public:
   ScreenTool(HWND main_window, flutter::BinaryMessenger* messenger);
   ~ScreenTool();
 
-  // Handles messages of the main window it needs (hot keys, minimum size);
+  // Handles messages of the main window it needs (hot keys, the timer);
   // returns a result when the message is done.
   std::optional<LRESULT> HandleMessage(HWND hwnd, UINT message, WPARAM wparam,
                                        LPARAM lparam);
 
-  // Whether the main window is the ball, the panel or the area chooser
-  // (not the normal program window).
-  bool active() const { return mode_ != Mode::kNormal; }
-
-  // Mouse events of the interactive windows (the ball, the buttons of the
-  // frames), to Dart.
+  // Mouse events of the interactive windows (the ball, the menu, the buttons
+  // of the frames), to Dart.
   static LRESULT CALLBACK WidgetProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam);
 
- private:
-  enum class Mode { kNormal, kSmall, kCover };
+  // The area chooser's window.
+  static LRESULT CALLBACK ChooserProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam);
 
+ private:
   void HandleCall(
       const flutter::MethodCall<flutter::EncodableValue>& call,
       std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
@@ -50,26 +52,53 @@ class ScreenTool {
   // The screen at x, y, w, h (physical pixels) as BGRA, top row first.
   std::optional<std::vector<uint8_t>> Capture(int x, int y, int w, int h) const;
 
-  // minimized: 1 on the taskbar, 0 in front, -1 as it was.
-  void SetMode(Mode mode, const RECT& rect, int corner_radius, int minimized = -1);
-
   // Shows (creating when needed) overlay `id` at the rectangle with the
   // premultiplied RGBA picture. Returns whether it is kept out of screen
   // pictures.
-  // [interactive]: the window takes the mouse (the ball, the buttons of a
-  // frame) and tells Dart ("widget" events); else the mouse passes through.
+  // [interactive]: the window takes the mouse (the ball, the menu, the
+  // buttons of a frame) and tells Dart ("widget" events); else the mouse
+  // passes through.
   bool ShowOverlay(int id, const RECT& rect, const std::vector<uint8_t>& rgba, bool interactive = false);
   void RemoveOverlay(int id);
   void SetOverlayVisible(int id, bool visible);
 
-  void WidgetEvent(HWND hwnd, const char* kind, LPARAM lparam);
+  void WidgetEvent(HWND hwnd, const char* kind, int x, int y, int delta = 0);
   void RemoveAllOverlays();
   void SetOverlaysVisible(bool visible);
   void SetHotKeys(bool on);
 
-  // The ball, the panel and the translations back on top: a full-screen
-  // browser or game made topmost later would hide them.
+  // The Screen Translator is on: its windows go back on top every 0.7 s.
+  void SetActive(bool on);
+
+  // The program window shown in front (or minimized).
+  void ShowProgram(bool show);
+
+  // A press of a mouse button outside overlay `id` (the menu) and outside
+  // our other interactive windows is told to Dart ("outside"); -1 stops.
+  void WatchOutside(int id);
+  static LRESULT CALLBACK OutsideHook(int code, WPARAM wparam, LPARAM lparam);
+
+  // Esc as a hot key for Dart (the menu is open), id kEscKey.
+  void SetEscape(bool on);
+  void UpdateKeys();
+
+  // The area chooser over the monitor under the mouse. [multi]: several
+  // frames, each told to Dart ("rect"), Enter ends; else one frame ends it.
+  // [bar]: the overlay that stays above it (the bar of several frames).
+  // Returns the monitor's bounds.
+  std::optional<RECT> OpenChooser(bool multi, const std::wstring& hint, int bar);
+  void CloseChooser();
+  void ChooserEvent(const char* kind);
+  void PaintChooser(HDC dc, const RECT& clip);
+  void ChooserInvalidate();
+
+  // The ball, the menu, the translations (and the chooser) back on top: a
+  // full-screen browser or game made topmost later would hide them.
   void KeepOnTop();
+
+  // Puts an overlay below the chooser while frames are chosen (all but the
+  // bar).
+  void UnderChooser(int id, HWND hwnd);
 
   HWND main_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;
@@ -77,20 +106,47 @@ class ScreenTool {
   std::map<int, bool> excluded_;
   std::map<HWND, int> widget_ids_;
   std::map<int, bool> hidden_;
+  std::map<HWND, bool> tracking_;
   bool overlays_visible_ = true;
   bool hot_keys_ = false;
+  bool active_ = false;
 
   // Our windows stay out of screen pictures (off: screen recordings and
   // checks see them; the overlays are hidden while we picture the screen).
   bool exclude_ = true;
   DWORD Affinity() const { return exclude_ ? WDA_EXCLUDEFROMCAPTURE : WDA_NONE; }
 
-  Mode mode_ = Mode::kNormal;
-  LONG saved_style_ = 0;
-  LONG saved_ex_style_ = 0;
-  RECT saved_rect_{};
-  bool was_maximized_ = false;
-  bool was_minimized_ = false;
+  // Clicks outside the menu.
+  int outside_id_ = -1;
+  HHOOK outside_hook_ = nullptr;
+
+  // Esc / Enter hot keys registered now.
+  bool escape_for_dart_ = false;
+  bool keys_registered_ = false;
+
+  // The area chooser.
+  struct Chooser {
+    HWND hwnd = nullptr;
+    RECT bounds{};
+    int w = 0;
+    int h = 0;
+    double scale = 1;
+    bool multi = false;
+    std::wstring hint;
+    int bar = -1;
+    HDC shot_dc = nullptr;
+    HBITMAP shot = nullptr;
+    HDC dim_dc = nullptr;
+    HBITMAP dim = nullptr;
+    HDC back_dc = nullptr;
+    HBITMAP back = nullptr;
+    std::vector<RECT> rects;
+    bool drawing = false;
+    POINT from{};
+    POINT to{};
+    POINT pointer{-1, -1};
+  };
+  Chooser chooser_;
 };
 
 #endif  // RUNNER_SCREEN_TOOL_H_

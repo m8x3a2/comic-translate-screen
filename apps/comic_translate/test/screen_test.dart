@@ -6,7 +6,9 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:comic_translate/screen/frame_diff.dart';
+import 'package:comic_translate/l10n/app_localizations.dart';
 import 'package:comic_translate/screen/overlay_painter.dart';
+import 'package:comic_translate/screen/screen_controller.dart';
 import 'package:comic_translate/screen/screen_history.dart';
 import 'package:comic_translate/screen/screen_native.dart';
 import 'package:comic_translate/screen/screen_pipeline.dart';
@@ -14,6 +16,7 @@ import 'package:comic_translate/screen/screen_session.dart';
 import 'package:comic_translate/screen/text_similarity.dart';
 import 'package:ct_core/ct_core.dart';
 import 'package:fake_async/fake_async.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 
 /// A BGRA picture of [w] × [h] filled with [v], with a bright bar of [bar]
@@ -48,6 +51,7 @@ class _FakeScreen implements ScreenNative {
   @override
   Future<bool> showOverlay(int id, ScreenRect rect, Uint8List rgba, {bool interactive = false}) async {
     overlays[id] = rect;
+    if (interactive) this.interactive.add(id);
     return excluded;
   }
 
@@ -71,30 +75,100 @@ class _FakeScreen implements ScreenNative {
   @override
   Future<ScreenRect> dragOverlay(int id) async => const ScreenRect(0, 0, 56, 56);
 
-  @override
-  Future<void> hideMain() async {}
+  final widgets = StreamController<WidgetEvent>.broadcast();
+  final chooser = StreamController<ChooserEvent>.broadcast();
+  final keys = StreamController<int>.broadcast();
+  final calls = <String>[];
+  int? outside;
+  var escape = false;
+  var active = false;
+  var chooserOpen = false;
+  final interactive = <int>{};
 
   @override
-  Stream<WidgetEvent> get widgetEvents => const Stream.empty();
+  Stream<WidgetEvent> get widgetEvents => widgets.stream;
+
+  @override
+  Stream<ChooserEvent> get chooserEvents => chooser.stream;
+
+  @override
+  Future<void> setActive(bool on) async => active = on;
+
+  @override
+  Future<void> showProgram(bool show) async => calls.add('program $show');
+
+  @override
+  Future<void> watchOutside(int? id) async => outside = id;
+
+  @override
+  Future<void> setEscape(bool on) async => escape = on;
+
+  @override
+  Future<ScreenRect> openChooser({required bool multi, String hint = '', int? bar}) async {
+    calls.add('chooser multi=$multi');
+    chooserOpen = true;
+    return const ScreenRect(0, 0, 1920, 1080);
+  }
+
+  @override
+  Future<void> closeChooser() async => chooserOpen = false;
 
   @override
   Future<void> setExcludeFromCapture(bool on) async => excluded = on;
 
   @override
-  Stream<int> get hotKeys => const Stream.empty();
+  Stream<int> get hotKeys => keys.stream;
 
   @override
   Future<MonitorInfo> monitor({int? x, int? y}) async =>
       const MonitorInfo(ScreenRect(0, 0, 1920, 1080), ScreenRect(0, 0, 1920, 1040), 96);
+}
+
+class _FakeHost implements ScreenHost {
+  _FakeHost(this.screen);
+
+  final _FakeScreen screen;
+  var tool = const ScreenToolSettings(watchMs: 200);
+  final opened = <bool>[];
+  var off = false;
 
   @override
-  Future<ScreenRect> setShape(WindowShape shape, ScreenRect rect, {int radius = 0, bool? minimized}) async => rect;
+  AppLocalizations get l => lookupAppLocalizations(const Locale('en'));
 
   @override
-  Future<ScreenRect> windowRect() async => const ScreenRect(0, 0, 56, 56);
+  ScreenToolSettings get settings => tool;
 
   @override
-  Future<ScreenRect> drag() async => const ScreenRect(0, 0, 56, 56);
+  Future<void> change(ScreenToolSettings Function(ScreenToolSettings s) change) async => tool = change(tool);
+
+  @override
+  String translatorName(String id) => id;
+
+  @override
+  String get programTranslator => 'google';
+
+  @override
+  Future<bool> translatorApproved() async => true;
+
+  @override
+  void resetPipeline() {}
+
+  @override
+  ScreenSession newSession(void Function(ScreenSessionState state) onChange) => ScreenSession(
+    native: screen,
+    reader: (image, cancel, whole) async => [
+      TextBlock(xyxy: const BBox(5, 5, 50, 30), text: 'Hi', translation: 'Привет'),
+    ],
+    painter: (blocks, w, h, look, area) async => Uint8List(w * h * 4),
+    settings: tool,
+    onChange: onChange,
+  );
+
+  @override
+  void openProgram({required bool settings}) => opened.add(settings);
+
+  @override
+  void turnOff() => off = true;
 }
 
 void main() {
@@ -466,5 +540,137 @@ void main() {
           .showInShots,
       isTrue,
     );
+  });
+
+  group('controller', () {
+    late _FakeScreen screen;
+    late _FakeHost host;
+    late ScreenController c;
+
+    Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 30));
+
+    Future<void> click(int id, double x, double y) async {
+      screen.widgets.add(WidgetEvent(id, 'down', x.round(), y.round()));
+      screen.widgets.add(WidgetEvent(id, 'up', x.round(), y.round()));
+      await settle();
+    }
+
+    Future<void> tap(String item) async {
+      final r = c.menuLayout.byId(item)!.rect;
+      await click(menuOverlayId, r.center.dx, r.center.dy);
+    }
+
+    Future<void> start() async {
+      screen = _FakeScreen();
+      host = _FakeHost(screen);
+      c = ScreenController(screen, host);
+      await c.start();
+      await settle();
+    }
+
+    testWidgets('the ball: a click opens the menu, a press outside or Esc closes it; the program window untouched', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await start();
+        expect(screen.active, isTrue);
+        expect(screen.interactive, contains(ballOverlayId));
+        await click(ballOverlayId, 20, 20);
+        await Future<void>.delayed(doubleClickTime * 2);
+        expect(c.menuOpen, isTrue);
+        expect(screen.overlays, contains(menuOverlayId));
+        expect(screen.outside, menuOverlayId);
+        expect(screen.escape, isTrue);
+        // Beside the ball (at the right edge: to its left), inside the work area.
+        final menu = screen.overlays[menuOverlayId]!;
+        expect(menu.right, lessThanOrEqualTo(screen.overlays[ballOverlayId]!.x));
+        expect(menu.bottom, lessThanOrEqualTo(1040));
+
+        screen.widgets.add(const WidgetEvent(menuOverlayId, 'outside', 0, 0));
+        await settle();
+        expect(c.menuOpen, isFalse);
+        expect(screen.shown[menuOverlayId], isFalse);
+        expect(screen.outside, isNull);
+
+        await c.openMenu();
+        screen.keys.add(10);
+        await settle();
+        expect(c.menuOpen, isFalse);
+        expect(screen.calls.where((x) => x.startsWith('program')), isEmpty);
+        await c.dispose();
+        expect(screen.active, isFalse);
+        expect(screen.overlays, isEmpty);
+      });
+    });
+
+    testWidgets('a double click on the ball translates the whole screen', (tester) async {
+      await tester.runAsync(() async {
+        await start();
+        await click(ballOverlayId, 20, 20);
+        await click(ballOverlayId, 20, 20);
+        await Future<void>.delayed(doubleClickTime * 2);
+        expect(c.menuOpen, isFalse);
+        expect(c.state.areas.single.rect, const ScreenRect(0, 0, 1920, 1080));
+        await c.dispose();
+      });
+    });
+
+    testWidgets('menu, Area: the chooser opens, the frame drawn is read', (tester) async {
+      await tester.runAsync(() async {
+        await start();
+        await c.openMenu();
+        await tap('once');
+        expect(c.menuOpen, isFalse);
+        expect(c.choosing, isTrue);
+        expect(screen.calls, contains('chooser multi=false'));
+        screen.chooser.add(const ChooserEvent('done', [ScreenRect(100, 100, 200, 80)]));
+        await settle();
+        expect(c.choosing, isFalse);
+        expect(c.state.areas.single.rect, const ScreenRect(100, 100, 200, 80));
+        expect(c.state.areas.single.watch, isFalse);
+        // Its buttons over the frame.
+        expect(screen.interactive, contains(chipOverlayBase + c.state.areas.single.id));
+        await c.dispose();
+      });
+    });
+
+    testWidgets('several frames: the bar counts them, "Remember" reads them all and keeps a set', (tester) async {
+      await tester.runAsync(() async {
+        await start();
+        await c.choose(watch: false, multi: true);
+        expect(screen.overlays, contains(barOverlayId));
+        const a = ScreenRect(10, 10, 100, 40), b = ScreenRect(300, 300, 120, 50);
+        screen.chooser.add(const ChooserEvent('rect', [a]));
+        screen.chooser.add(const ChooserEvent('rect', [a, b]));
+        await settle();
+        final remember = c.barLayout!.byId('bar:remember')!.rect;
+        await click(barOverlayId, remember.center.dx, remember.center.dy);
+        expect(screen.chooserOpen, isFalse);
+        expect(screen.overlays, isNot(contains(barOverlayId)));
+        expect([for (final x in c.state.areas) x.rect], unorderedEquals([a, b]));
+        expect(host.tool.sets.single.frames, hasLength(2));
+        await c.dispose();
+      });
+    });
+
+    testWidgets('menu: plate, translator, settings, off', (tester) async {
+      await tester.runAsync(() async {
+        await start();
+        await c.openMenu();
+        await tap('look');
+        expect(host.tool.look, ScreenLook.inPlace);
+        await tap('translator');
+        expect(host.tool.translator, 'opus_mt');
+        await tap('translator');
+        expect(host.tool.translator, ScreenToolSettings.sameTranslator);
+        await tap('settings');
+        expect(host.opened, [true]);
+        expect(c.menuOpen, isFalse);
+        await c.openMenu();
+        await tap('off');
+        expect(host.off, isTrue);
+        await c.dispose();
+      });
+    });
   });
 }

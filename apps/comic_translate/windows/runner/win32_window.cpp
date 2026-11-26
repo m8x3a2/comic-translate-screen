@@ -1,6 +1,7 @@
 #include "win32_window.h"
 
 #include <dwmapi.h>
+#include <shellapi.h>
 #include <flutter_windows.h>
 
 #include "resource.h"
@@ -150,6 +151,23 @@ bool Win32Window::Create(const std::wstring& title,
 }
 
 bool Win32Window::Show() {
+  // `--screen`: the Screen Translator starts (its ball); the program window
+  // waits on the taskbar, opening maximized when clicked.
+  int argc = 0;
+  wchar_t** argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+  bool screen = false;
+  for (int i = 1; argv != nullptr && i < argc; ++i) {
+    if (wcscmp(argv[i], L"--screen") == 0) screen = true;
+  }
+  if (argv != nullptr) LocalFree(argv);
+  if (screen) {
+    WINDOWPLACEMENT place{};
+    place.length = sizeof(place);
+    GetWindowPlacement(window_handle_, &place);
+    place.showCmd = SW_SHOWMINNOACTIVE;
+    place.flags = WPF_RESTORETOMAXIMIZED;
+    return SetWindowPlacement(window_handle_, &place);
+  }
   // Pages need room; the default size can exceed small laptop screens.
   return ShowWindow(window_handle_, SW_SHOWMAXIMIZED);
 }

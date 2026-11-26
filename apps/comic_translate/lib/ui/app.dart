@@ -16,7 +16,7 @@ import '../state/gpu_check.dart' show shortGpuReason;
 import '../state/window_mode.dart';
 import 'common/key_bindings.dart';
 import '../screen/screen_mode.dart';
-import 'screen/screen_shell.dart';
+import 'screen/screen_host.dart';
 import 'shell_full/main_screen.dart' show MainScreen, showInExplorer;
 
 /// Shows messages from outside the widget tree (unexpected errors).
@@ -183,43 +183,15 @@ class _ComicTranslateAppState extends ConsumerState<ComicTranslateApp> {
   }
 }
 
-/// The program window, or the Screen Translator (ball, panel, area chooser)
-/// in the same window. The main screen stays alive meanwhile, laid out at a
-/// normal size out of sight, so nothing of the open project is lost.
+/// The program window; while the Screen Translator is on, its invisible host
+/// lives beside it (the ball, the menu and the chooser are windows of their
+/// own, the program window stays as it is).
 class _Home extends ConsumerWidget {
   const _Home();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final screen = ref.watch(screenModeProvider);
-    // The program window open beside the Screen Translator: the program is
-    // shown, the Screen Translator works on out of sight (ball, translations).
-    final program = screen && ref.watch(screenProgramProvider);
-    final hidden = screen && !program;
-    return Stack(
-      children: [
-        Offstage(
-          offstage: hidden,
-          child: ExcludeFocus(
-            excluding: hidden,
-            child: OverflowBox(
-              alignment: Alignment.topLeft,
-              minWidth: hidden ? 1280 : null,
-              maxWidth: hidden ? 1280 : null,
-              minHeight: hidden ? 800 : null,
-              maxHeight: hidden ? 800 : null,
-              child: const MainScreen(),
-            ),
-          ),
-        ),
-        if (screen)
-          Positioned.fill(
-            child: Offstage(
-              offstage: program,
-              child: ExcludeFocus(excluding: program, child: const ScreenShell()),
-            ),
-          ),
-      ],
-    );
+    return Stack(children: [const MainScreen(), if (screen) const ScreenHostWidget()]);
   }
 }

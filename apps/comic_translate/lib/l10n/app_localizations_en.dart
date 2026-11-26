@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -13,23 +12,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatContinueReply => 'Continue from the interruption';
 
   @override
-  String get chatContinuePrompt =>
-      'Continue from where the reply was interrupted without repeating the text already received.';
+  String get chatContinuePrompt => 'Continue from where the reply was interrupted without repeating the text already received.';
 
   @override
-  String get chatContinueHelp =>
-      'Includes the incomplete reply in the new request. Regular messages skip that fragment.';
+  String get chatContinueHelp => 'Includes the incomplete reply in the new request. Regular messages skip that fragment.';
 
   @override
   String get chatResendAttachments => 'Resend attachments from chat history';
 
   @override
-  String get chatResendAttachmentsNotice =>
-      'This request also includes attachments from earlier messages.';
+  String get chatResendAttachmentsNotice => 'This request also includes attachments from earlier messages.';
 
   @override
-  String get trErrInterrupted =>
-      'the response stream closed without a completion signal';
+  String get trErrInterrupted => 'the response stream closed without a completion signal';
 
   @override
   String get chatIncompleteResponse => 'Incomplete response';
@@ -38,23 +33,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get translatorStream => 'Stream response (SSE)';
 
   @override
-  String get translatorStreamHelp =>
-      'The test chat shows text as it arrives if the server supports OpenAI Chat Completions streaming.';
+  String get translatorStreamHelp => 'The test chat shows text as it arrives if the server supports OpenAI Chat Completions streaming.';
 
   @override
-  String get translatorStreamTemplateHelp =>
-      'Configure streaming in the template when a full Chat and translation HTTP request is active.';
+  String get translatorStreamTemplateHelp => 'Configure streaming in the template when a full Chat and translation HTTP request is active.';
 
   @override
-  String get httpEditorFormatsHelp =>
-      'For SSE chat responses, set format to sse and text to the path of a text chunk. For multipart, use Content-Type: multipart/form-data and put files in the file field of the JSON body.';
+  String get httpEditorFormatsHelp => 'For SSE chat responses, set format to sse and text to the path of a text chunk. For multipart, use Content-Type: multipart/form-data and put files in the file field of the JSON body.';
 
   @override
   String get httpEditorCheckResponse => 'Check pasted SSE';
 
   @override
-  String get httpEditorSampleSse =>
-      'Paste the SSE events, including blank lines';
+  String get httpEditorSampleSse => 'Paste the SSE events, including blank lines';
 
   @override
   String get httpEditorAttachFile => 'Attach file';
@@ -66,8 +57,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get httpEditorFileTooLarge => 'The file exceeds 10 MB.';
 
   @override
-  String get httpEditorFileNeedsTemplate =>
-      'An attachment requires a multipart template with a file field set to files.';
+  String get httpEditorFileNeedsTemplate => 'An attachment requires a multipart template with a file field set to files.';
 
   @override
   String httpEditorFileConfirm(String name) {
@@ -104,8 +94,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modelPromptPresetTextRequired => 'Enter the instructions.';
 
   @override
-  String get modelPromptPresetHelp =>
-      'Selecting a preset copies its text into the editor. Save to apply the text and keep changes to the preset list.';
+  String get modelPromptPresetHelp => 'Selecting a preset copies its text into the editor. Save to apply the text and keep changes to the preset list.';
 
   @override
   String get ownServerAiGuide => 'Setup prompt for an AI assistant';
@@ -141,8 +130,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatFolderName => 'Folder name';
 
   @override
-  String get chatPasswordHelp =>
-      'Chats and images in this folder will be encrypted. Keep the password. It cannot be recovered.';
+  String get chatPasswordHelp => 'Chats and images in this folder will be encrypted. Keep the password. It cannot be recovered.';
 
   @override
   String get chatPassword => 'Password';
@@ -166,19 +154,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatProtect => 'Set folder password';
 
   @override
-  String get chatUnlockError =>
-      'Could not unlock the folder. Check the password.';
+  String get chatUnlockError => 'Could not unlock the folder. Check the password.';
 
   @override
-  String get chatStorageError =>
-      'Could not read or save the chat library. Check the folder and close any other instance using it.';
+  String get chatStorageError => 'Could not read or save the chat library. Check the folder and close any other instance using it.';
 
   @override
   String get chatStorageSettings => 'Chat storage settings';
 
   @override
-  String get chatStorageHelp =>
-      'Choose where to keep the chat library. Changing the location opens the library in the selected folder. The previous library stays in its folder.';
+  String get chatStorageHelp => 'Choose where to keep the chat library. Changing the location opens the library in the selected folder. The previous library stays in its folder.';
 
   @override
   String get chatChooseLocation => 'Choose folder';
@@ -208,8 +193,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatMove => 'Move to folder';
 
   @override
-  String get chatMovePrivacy =>
-      'After moving, the chat uses the protection settings of its destination.';
+  String get chatMovePrivacy => 'After moving, the chat uses the protection settings of its destination.';
 
   @override
   String get chatDelete => 'Delete chat';
@@ -218,8 +202,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatNoFolder => 'Outside folders';
 
   @override
-  String get chatUnlockToMove =>
-      'Unlock a protected folder before moving a chat into it.';
+  String get chatUnlockToMove => 'Unlock a protected folder before moving a chat into it.';
 
   @override
   String get chatAll => 'All chats';
@@ -275,12 +258,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get requestTemplateImported => 'Template imported and selected.';
 
   @override
-  String get requestTemplateTransferError =>
-      'Could not transfer the template. Check the JSON format, paths and credentials.';
+  String get requestTemplateTransferError => 'Could not transfer the template. Check the JSON format, paths and credentials.';
 
   @override
-  String get openRouterTemplateHelp =>
-      'Applies to OpenRouter translation, test chat and network OCR. Select “Profile settings” to restore the built-in requests.';
+  String get openRouterTemplateHelp => 'Applies to OpenRouter translation, test chat and network OCR. Select “Profile settings” to restore the built-in requests.';
 
   @override
   String get modelPromptEditor => 'Prompt editor';
@@ -289,8 +270,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modelPromptInstructions => 'Custom instructions';
 
   @override
-  String get modelPromptHelp =>
-      'These instructions are added to the built-in prompt. Leave them empty to use the built-in prompt alone. Keep the response format so the app can match the text to its frames.';
+  String get modelPromptHelp => 'These instructions are added to the built-in prompt. Leave them empty to use the built-in prompt alone. Keep the response format so the app can match the text to its frames.';
 
   @override
   String get modelPromptExample => 'Expected response for two sample frames';
@@ -379,12 +359,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get httpEditorSampleMessage => 'Reply with OK.';
 
   @override
-  String get httpEditorHelp =>
-      'The path is relative to the profile’s base address. Leave a blank line between headers and the JSON body. Use the variables shown in the example to insert the active key or chat data.';
+  String get httpEditorHelp => 'The path is relative to the profile’s base address. Leave a blank line between headers and the JSON body. Use the variables shown in the example to insert the active key or chat data.';
 
   @override
-  String get httpEditorTips =>
-      'By default, HTTP 2xx is accepted. Set statuses to a list of specific codes. On 401, check the authorization header. On 404, check the path. If HTTP succeeds but extraction fails, compare the response rules to the returned JSON.';
+  String get httpEditorTips => 'By default, HTTP 2xx is accepted. Set statuses to a list of specific codes. On 401, check the authorization header. On 404, check the path. If HTTP succeeds but extraction fails, compare the response rules to the returned JSON.';
 
   @override
   String get httpEditorPreview => 'Preview';
@@ -413,8 +391,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get requestTemplateNone => 'Profile settings';
 
   @override
-  String get requestTemplateHelp =>
-      'Blank template fields use the profile settings. Edits apply to every connection using this template.';
+  String get requestTemplateHelp => 'Blank template fields use the profile settings. Edits apply to every connection using this template.';
 
   @override
   String get requestTemplateAdd => 'Create request template';
@@ -431,8 +408,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get requestTemplateEditorHelp =>
-      'A template can be shared by several profiles. Enter the address, model and API key in each profile. Blank fields inherit profile settings. The grey examples are hints.';
+  String get requestTemplateEditorHelp => 'A template can be shared by several profiles. Enter the address, model and API key in each profile. Blank fields inherit profile settings. The grey examples are hints.';
 
   @override
   String get requestTemplateName => 'Template name';
@@ -441,8 +417,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get requestTemplateNameRequired => 'Enter a template name.';
 
   @override
-  String get requestTemplateNameTaken =>
-      'A template with this name already exists.';
+  String get requestTemplateNameTaken => 'A template with this name already exists.';
 
   @override
   String get requestTemplateChatPath => 'Chat path';
@@ -457,28 +432,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get requestTemplateStatusPath => 'Key details path';
 
   @override
-  String get requestTemplateStatusPathHelp =>
-      'Optional GET request. The program uses the selected profile’s API key.';
+  String get requestTemplateStatusPathHelp => 'Optional GET request. The program uses the selected profile’s API key.';
 
   @override
-  String get requestTemplateStatusFields =>
-      'Key details response fields (JSON)';
+  String get requestTemplateStatusFields => 'Key details response fields (JSON)';
 
   @override
-  String get requestTemplatePathError =>
-      'Enter paths relative to the profile’s API address, without a host or query parameters.';
+  String get requestTemplatePathError => 'Enter paths relative to the profile’s API address, without a host or query parameters.';
 
   @override
-  String get requestTemplateOptionsError =>
-      'Enter a JSON object without model, messages or stream.';
+  String get requestTemplateOptionsError => 'Enter a JSON object without model, messages or stream.';
 
   @override
-  String get requestTemplateCredentialsError =>
-      'Keep authorization fields and API keys in the profile’s API key field.';
+  String get requestTemplateCredentialsError => 'Keep authorization fields and API keys in the profile’s API key field.';
 
   @override
-  String get requestTemplateStatusError =>
-      'For key details, provide both a path and a JSON object that maps display labels to response fields.';
+  String get requestTemplateStatusError => 'For key details, provide both a path and a JSON object that maps display labels to response fields.';
 
   @override
   String requestTemplateStatusConsent(String host) {
@@ -515,33 +484,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ownServerKeyNote => 'Key note';
 
   @override
-  String get ownServerKeyNoteHelp =>
-      'Optional. A label to help identify this key.';
+  String get ownServerKeyNoteHelp => 'Optional. A label to help identify this key.';
 
   @override
   String get ownServerKeyRequired => 'Enter an API key.';
 
   @override
-  String get ownServerKeyNoteSecret =>
-      'Enter the key in the API key field. Use the note to describe it.';
+  String get ownServerKeyNoteSecret => 'Enter the key in the API key field. Use the note to describe it.';
 
   @override
   String get ownServerKeySaveFailed => 'Could not save the key or note.';
 
   @override
-  String get ownServerKeyRemoveBody =>
-      'The selected key and its note will be removed from this app. You can choose another saved key manually.';
+  String get ownServerKeyRemoveBody => 'The selected key and its note will be removed from this app. You can choose another saved key manually.';
 
   @override
-  String get ownServerKeysSecureHelp =>
-      'Key values are stored in Windows secure storage. Requests use the key selected below.';
+  String get ownServerKeysSecureHelp => 'Key values are stored in Windows secure storage. Requests use the key selected below.';
 
   @override
   String get ownServerLoadModels => 'Load models';
 
   @override
-  String get ownServerModelsNeedUrl =>
-      'Enter a valid API base URL and relative models path in the settings.';
+  String get ownServerModelsNeedUrl => 'Enter a valid API base URL and relative models path in the settings.';
 
   @override
   String ownServerModelsHelp(String host) {
@@ -558,8 +522,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ownServerGuideCopied => 'Instructions copied';
 
   @override
-  String get ownServerSetupGuide =>
-      '1. In Settings → Translator → Own server, add a profile with + and name it.\n2. Enter the base URL from your provider’s documentation. The app appends /chat/completions and /models to it. Include /v1 only if it is part of that base URL. For example, RelayModels documents https://api.relaymodels.com/v1. Use HTTP for localhost or your LAN only if the server calls for it.\n3. Save the API key in the API key field. Local servers can often work without a key. Press Load models to pick a model ID, or type it. Leave Model blank if your server can pick its own default.\n4. Send a short message in Test chat. Open Logs to see the request, HTTP status and response. Review any message text before sharing the logs. Share the service documentation and the redacted report when asking for help. Keep your key in the API key field.\n5. In More settings, you can change the relative endpoint paths and add or omit JSON fields. The expected response uses choices[].message.content for chat and data[].id for the model list.';
+  String get ownServerSetupGuide => '1. In Settings → Translator → Own server, add a profile with + and name it.\n2. Enter the base URL from your provider’s documentation. The app appends /chat/completions and /models to it. Include /v1 only if it is part of that base URL. For example, RelayModels documents https://api.relaymodels.com/v1. Use HTTP for localhost or your LAN only if the server calls for it.\n3. Save the API key in the API key field. Local servers can often work without a key. Press Load models to pick a model ID, or type it. Leave Model blank if your server can pick its own default.\n4. Send a short message in Test chat. Open Logs to see the request, HTTP status and response. Review any message text before sharing the logs. Share the service documentation and the redacted report when asking for help. Keep your key in the API key field.\n5. In More settings, you can change the relative endpoint paths and add or omit JSON fields. The expected response uses choices[].message.content for chat and data[].id for the model list.';
 
   @override
   String get ownServerOcrConnection => 'Server connection for recognition';
@@ -571,34 +534,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ownServerOcrManual => 'Separate address (previous settings)';
 
   @override
-  String get ownServerOcrMissing =>
-      'Profile deleted. Select another connection.';
+  String get ownServerOcrMissing => 'Profile deleted. Select another connection.';
 
   @override
-  String get ownServerOcrConnectionHelp =>
-      'Profiles are shared with Translator. Choose the recognition connection and vision model here.';
+  String get ownServerOcrConnectionHelp => 'Profiles are shared with Translator. Choose the recognition connection and vision model here.';
 
   @override
   String get ownServerOcrSharedSettings => 'Shared connection settings';
 
   @override
-  String get ownServerOcrSharedSettingsHelp =>
-      'Changes to the address, active key or template also apply in Translator when it uses this profile.';
+  String get ownServerOcrSharedSettingsHelp => 'Changes to the address, active key or template also apply in Translator when it uses this profile.';
 
   @override
-  String get revokeNetworkInfo =>
-      'Remove this app’s saved permission for the server. The app will ask again before sending data. The API key stays saved.';
+  String get revokeNetworkInfo => 'Remove this app’s saved permission for the server. The app will ask again before sending data. The API key stays saved.';
 
   @override
   String get translatorTestDiagnostics => 'Logs';
 
   @override
-  String get translatorTestDiagnosticsHelp =>
-      'Latest attempt in this chat. Authentication headers and image data are hidden. Check the message text before sharing.';
+  String get translatorTestDiagnosticsHelp => 'Latest attempt in this chat. Authentication headers and image data are hidden. Check the message text before sharing.';
 
   @override
-  String get translatorTestDiagnosticsEmpty =>
-      'Send a message to see the request and the server response.';
+  String get translatorTestDiagnosticsEmpty => 'Send a message to see the request and the server response.';
 
   @override
   String get translatorTestRequest => 'Request';
@@ -629,8 +586,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ownServerName => 'Connection name';
 
   @override
-  String get ownServerNameTaken =>
-      'A connection with this name already exists.';
+  String get ownServerNameTaken => 'A connection with this name already exists.';
 
   @override
   String get ownServerSearch => 'Search by name, address or model';
@@ -648,12 +604,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ownServerRemoveTitle => 'Delete this connection?';
 
   @override
-  String get ownServerRemoveBody =>
-      'The profile, its settings and all its saved keys and notes will be deleted.';
+  String get ownServerRemoveBody => 'The profile, its settings and all its saved keys and notes will be deleted.';
 
   @override
-  String get blockOrderTooltip =>
-      'The bubble\'s number in the reading order: click to put it in another place';
+  String get blockOrderTooltip => 'The bubble\'s number in the reading order: click to put it in another place';
 
   @override
   String blockOrderHere(int n) {
@@ -666,15 +620,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get rememberPages =>
-      'Remember earlier pages of the chapter (experimental)';
+  String get rememberPages => 'Remember earlier pages of the chapter (experimental)';
 
   @override
   String get rememberPagesOff => 'Off (default)';
 
   @override
-  String get rememberPagesInfo =>
-      'An idea of Koharu, one conversation per chapter. With each page the translator gets the source and translation of a few earlier pages of the same chapter (folder or archive), so names, terms and tone stay the same from page to page. For networks: OpenRouter, your own server, offline Medium and up; OPUS-MT (Low) does not use it. Paid translators charge for these lines too, the request is longer; the offline network gets slower. Pages translated in this working session, at most 1500 characters.';
+  String get rememberPagesInfo => 'An idea of Koharu, one conversation per chapter. With each page the translator gets the source and translation of a few earlier pages of the same chapter (folder or archive), so names, terms and tone stay the same from page to page. For networks: OpenRouter, your own server, offline Medium and up; OPUS-MT (Low) does not use it. Paid translators charge for these lines too, the request is longer; the offline network gets slower. Pages translated in this working session, at most 1500 characters.';
 
   @override
   String get offlineCheck => 'Try a translation';
@@ -683,8 +635,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get offlineCheckTitle => 'Offline translation check';
 
   @override
-  String get offlineCheckHelp =>
-      'Type or paste a phrase to see how the offline translator puts it. Nothing goes to the internet.';
+  String get offlineCheckHelp => 'Type or paste a phrase to see how the offline translator puts it. Nothing goes to the internet.';
 
   @override
   String offlineCheckLevel(String level) {
@@ -728,8 +679,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get translatorTestChat => 'Test chat';
 
   @override
-  String get translatorTestHelp =>
-      'Send a short message to check the connection. The provider may charge for the request.';
+  String get translatorTestHelp => 'Send a short message to check the connection. The provider may charge for the request.';
 
   @override
   String get translatorTestMessage => 'Message';
@@ -747,20 +697,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get translatorTestRemoveImage => 'Remove attachment';
 
   @override
-  String get translatorTestImageHint =>
-      'Leave the message empty to transcribe the image.';
+  String get translatorTestImageHint => 'Leave the message empty to transcribe the image.';
 
   @override
-  String get translatorTestOcrPrompt =>
-      'Transcribe the text in the image exactly as written.';
+  String get translatorTestOcrPrompt => 'Transcribe the text in the image exactly as written.';
 
   @override
-  String get translatorTestInvalidImage =>
-      'Could not read the image. Use PNG, JPEG or WebP.';
+  String get translatorTestInvalidImage => 'Could not read the image. Use PNG, JPEG or WebP.';
 
   @override
-  String get translatorTestImageTooLarge =>
-      'The image exceeds 10 MB or 24 megapixels.';
+  String get translatorTestImageTooLarge => 'The image exceeds 10 MB or 24 megapixels.';
 
   @override
   String get translatorTestImageConfirm => 'Send the image?';
@@ -794,12 +740,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dropHint => 'or drag files into this window';
 
   @override
-  String get supportedFormats =>
-      'Images (PNG, JPG, WEBP, BMP), comic archives (CBZ, ZIP, EPUB, CBR, CB7, CBT), PDF, Photoshop files (PSD) and projects (.ctsproj)';
+  String get supportedFormats => 'Images (PNG, JPG, WEBP, BMP), comic archives (CBZ, ZIP, EPUB, CBR, CB7, CBT), PDF, Photoshop files (PSD) and projects (.ctsproj)';
 
   @override
-  String get privacyLocal =>
-      'Everything runs on this computer; nothing is sent anywhere.';
+  String get privacyLocal => 'Everything runs on this computer; nothing is sent anywhere.';
 
   @override
   String privacySends(String host) {
@@ -871,8 +815,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageAuto => 'Auto';
 
   @override
-  String get languageAutoHint =>
-      'Source language: found by the letters of each bubble (Latin, Cyrillic, Japanese, Korean, Chinese). For English pages, choosing English reads more accurately.';
+  String get languageAutoHint => 'Source language: found by the letters of each bubble (Latin, Cyrillic, Japanese, Korean, Chinese). For English pages, choosing English reads more accurately.';
 
   @override
   String get viewOriginal => 'Original';
@@ -884,12 +827,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get viewMask => 'Mask';
 
   @override
-  String get viewMaskHelp =>
-      'What will be cleaned: in red over the picture, without the translation. Bright red goes to the network, light red is only filled with plain background. Opens by itself with the brush, the eraser and \"Fit\"';
+  String get viewMaskHelp => 'What will be cleaned: in red over the picture, without the translation. Bright red goes to the network, light red is only filled with plain background. Opens by itself with the brush, the eraser and \"Fit\"';
 
   @override
-  String get maskOnly =>
-      'Mask only: white on black, without the picture (small holes and forgotten bits show)';
+  String get maskOnly => 'Mask only: white on black, without the picture (small holes and forgotten bits show)';
 
   @override
   String get showBoxes => 'Text boxes';
@@ -987,8 +928,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportCancelled => 'Stopped before the end';
 
   @override
-  String get reportsPrivacyNote =>
-      'What goes into a bug report: the log (which steps ran, how long they took, the file names of the pages, errors) and the settings. API keys are masked; there are no page pictures. Recognized and translated text is in it only while the test mode is on, plus up to 300 characters of an online translator\'s reply when that reply was broken. Reports stay on this computer and are never sent anywhere by themselves.';
+  String get reportsPrivacyNote => 'What goes into a bug report: the log (which steps ran, how long they took, the file names of the pages, errors) and the settings. API keys are masked; there are no page pictures. Recognized and translated text is in it only while the test mode is on, plus up to 300 characters of an online translator\'s reply when that reply was broken. Reports stay on this computer and are never sent anywhere by themselves.';
 
   @override
   String reportTotalPerPage(String time) {
@@ -1080,12 +1020,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get emptyFramesBody =>
-      'These frames have no recognized text yet. Maybe they were left empty on purpose (a sound, a picture). Recognize them before translating, or translate without them? Empty frames are not sent to the translator.';
+  String get emptyFramesBody => 'These frames have no recognized text yet. Maybe they were left empty on purpose (a sound, a picture). Recognize them before translating, or translate without them? Empty frames are not sent to the translator.';
 
   @override
-  String get emptyFramesRemember =>
-      'Remember my choice (it can be changed in the settings, \"Translator\")';
+  String get emptyFramesRemember => 'Remember my choice (it can be changed in the settings, \"Translator\")';
 
   @override
   String get emptyFramesRead => 'Recognize them';
@@ -1097,8 +1035,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emptyFrames => 'Frames without text before translating';
 
   @override
-  String get emptyFramesHelp =>
-      'What \"Translate\" does when frames on the page have no text yet.';
+  String get emptyFramesHelp => 'What \"Translate\" does when frames on the page have no text yet.';
 
   @override
   String get emptyFramesAsk => 'Ask every time';
@@ -1148,8 +1085,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reasonImage => 'the image could not be read';
 
   @override
-  String get reasonWorkerStopped =>
-      'page processing stopped unexpectedly (details are in the log; you can create a bug report in Settings)';
+  String get reasonWorkerStopped => 'page processing stopped unexpectedly (details are in the log; you can create a bug report in Settings)';
 
   @override
   String withDetails(String text, String details) {
@@ -1157,52 +1093,43 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get trErrConfig =>
-      'the connection is not set up: check its address, model and request settings';
+  String get trErrConfig => 'the connection is not set up: check its address, model and request settings';
 
   @override
-  String get trErrAuth =>
-      'the server did not accept the API key; check the key in Settings';
+  String get trErrAuth => 'the server did not accept the API key; check the key in Settings';
 
   @override
-  String get trErrCredits =>
-      'the translator account has run out of money or credits';
+  String get trErrCredits => 'the translator account has run out of money or credits';
 
   @override
   String get trErrNotFound => 'wrong server address or model name';
 
   @override
-  String get trErrRateLimit =>
-      'the server is busy with too many requests and asks to wait; try again later';
+  String get trErrRateLimit => 'the server is busy with too many requests and asks to wait; try again later';
 
   @override
   String get trErrServer => 'the translator\'s server failed; try again later';
 
   @override
-  String get trErrNetwork =>
-      'no connection to the translator\'s server; check the internet connection';
+  String get trErrNetwork => 'no connection to the translator\'s server; check the internet connection';
 
   @override
   String get trErrTimeout => 'the translator\'s server did not answer in time';
 
   @override
-  String get trErrBadReply =>
-      'the translator answered in a form the program cannot read';
+  String get trErrBadReply => 'the translator answered in a form the program cannot read';
 
   @override
-  String get trErrCutOff =>
-      'the answer was cut off: the model ran out of \"Maximum answer length\" (translator settings → \"More settings\"). Raise it or lower \"Pages in one request\"; models that think first spend the length on thinking too';
+  String get trErrCutOff => 'the answer was cut off: the model ran out of \"Maximum answer length\" (translator settings → \"More settings\"). Raise it or lower \"Pages in one request\"; models that think first spend the length on thinking too';
 
   @override
   String get trErrOther => 'translation failed';
 
   @override
-  String get needsArchiveTool =>
-      'CBR, RAR, CB7 and 7Z need 7-Zip (7-zip.org) or WinRAR installed';
+  String get needsArchiveTool => 'CBR, RAR, CB7 and 7Z need 7-Zip (7-zip.org) or WinRAR installed';
 
   @override
-  String get archivePassword =>
-      'the archive is protected by a password: unpack it with 7-Zip or WinRAR and open the folder';
+  String get archivePassword => 'the archive is protected by a password: unpack it with 7-Zip or WinRAR and open the folder';
 
   @override
   String exportFailed(String error) {
@@ -1218,8 +1145,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notAModelFile => 'not a known model file';
 
   @override
-  String get unexpectedError =>
-      'Something went wrong. Details are in the log; a bug report helps fix it.';
+  String get unexpectedError => 'Something went wrong. Details are in the log; a bug report helps fix it.';
 
   @override
   String runFailed(String error) {
@@ -1241,8 +1167,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get networkWhereCloud => 'an internet service';
 
   @override
-  String get networkBodyImage =>
-      'Page images are sent too (setting \"Send page image\").';
+  String get networkBodyImage => 'Page images are sent too (setting \"Send page image\").';
 
   @override
   String networkBodyReading(String name, String host, String where) {
@@ -1250,8 +1175,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get networkOffline =>
-      'To work fully offline, choose a local translator in Settings.';
+  String get networkOffline => 'To work fully offline, choose a local translator in Settings.';
 
   @override
   String get allowOnce => 'Allow this time';
@@ -1337,15 +1261,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get useGpu => 'Use the graphics card (DirectML)';
 
   @override
-  String get useGpuHelp =>
-      'Faster on some computers; if something does not work, the processor is used automatically.';
+  String get useGpuHelp => 'Faster on some computers; if something does not work, the processor is used automatically.';
 
   @override
   String get testMode => 'Test mode';
 
   @override
-  String get testModeHelp =>
-      'Saves every step of each run for bug reports (uses disk space).';
+  String get testModeHelp => 'Saves every step of each run for bug reports (uses disk space).';
 
   @override
   String get openLogs => 'Open logs folder';
@@ -1354,8 +1276,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bugReport => 'Create bug report';
 
   @override
-  String get bugReportHelp =>
-      'A zip with logs and settings, without keys and without pictures.';
+  String get bugReportHelp => 'A zip with logs and settings, without keys and without pictures.';
 
   @override
   String bugReportDone(String path) {
@@ -1371,26 +1292,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get autoBugReport => 'Build a bug report automatically';
 
   @override
-  String get autoBugReportHelp =>
-      'After an unexpected error the program saves a report by itself and shows where it is. It stays on this computer.';
+  String get autoBugReportHelp => 'After an unexpected error the program saves a report by itself and shows where it is. It stays on this computer.';
 
   @override
   String get autoBugReportOffTitle => 'Turn off automatic bug reports?';
 
   @override
-  String get autoBugReportOffText =>
-      'This is an important feature: the report keeps what happened right at the moment of the error, so the problem can be found and fixed. It stays only on your computer and is never sent anywhere; it has no API keys and no page images.\n\nWithout it, a report has to be built by hand after an error, and details may already be lost.';
+  String get autoBugReportOffText => 'This is an important feature: the report keeps what happened right at the moment of the error, so the problem can be found and fixed. It stays only on your computer and is never sent anywhere; it has no API keys and no page images.\n\nWithout it, a report has to be built by hand after an error, and details may already be lost.';
 
   @override
   String get autoBugReportKeepOn => 'Keep it on';
 
   @override
-  String get allowAccessibility =>
-      'Let the Narrator and other programs read the window';
+  String get allowAccessibility => 'Let the Narrator and other programs read the window';
 
   @override
-  String get allowAccessibilityHelp =>
-      'Off by default: the window engine (Flutter) can close the program with an error when such a program reads the window while it changes. Turn it on if you use the Narrator or voice access. Works at once.';
+  String get allowAccessibilityHelp => 'Off by default: the window engine (Flutter) can close the program with an error when such a program reads the window while it changes. Turn it on if you use the Narrator or voice access. Works at once.';
 
   @override
   String get lastCrashTitle => 'The program closed last time';
@@ -1411,8 +1328,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get lastCrashAccessibilityHint =>
-      'Such an error of the window engine happens when another program reads the window. That reading is now off by default (Settings → General).';
+  String get lastCrashAccessibilityHint => 'Such an error of the window engine happens when another program reads the window. That reading is now off by default (Settings → General).';
 
   @override
   String get lastCrashDetails => 'Details';
@@ -1444,12 +1360,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get crashPlaceWindowEngine => 'in the window engine (Flutter)';
 
   @override
-  String get crashPlaceNeuralEngine =>
-      'in the neural network engine (ONNX Runtime)';
+  String get crashPlaceNeuralEngine => 'in the neural network engine (ONNX Runtime)';
 
   @override
-  String get crashPlaceLanguageModels =>
-      'in the language model engine (llama.cpp)';
+  String get crashPlaceLanguageModels => 'in the language model engine (llama.cpp)';
 
   @override
   String get crashPlacePictures => 'in picture processing (OpenCV)';
@@ -1481,8 +1395,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get privacyCloudBadge => 'Internet';
 
   @override
-  String get sendsDataNoAddress =>
-      'No server address yet. The text will go to the server whose address you enter.';
+  String get sendsDataNoAddress => 'No server address yet. The text will go to the server whose address you enter.';
 
   @override
   String sendsDataWarning(String host) {
@@ -1490,8 +1403,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get savedSecurely =>
-      'Stored in Windows secure storage, never in files or logs. Each translator (and later each online text recognizer) keeps its own key. A saved key is never shown in full, only its last 4 characters.';
+  String get savedSecurely => 'Stored in Windows secure storage, never in files or logs. Each translator (and later each online text recognizer) keeps its own key. A saved key is never shown in full, only its last 4 characters.';
 
   @override
   String get secretSet => 'Saved';
@@ -1515,15 +1427,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get extraContext => 'Extra context for the translator';
 
   @override
-  String get extraContextHelp =>
-      'For example names, setting or tone of the comic.';
+  String get extraContextHelp => 'For example names, setting or tone of the comic.';
 
   @override
   String get sendPageImage => 'Send page image';
 
   @override
-  String get sendPageImageHelp =>
-      'Helps some models understand the scene; the whole page is sent to the translator.';
+  String get sendPageImageHelp => 'Helps some models understand the scene; the whole page is sent to the translator.';
 
   @override
   String get detector => 'Text detection';
@@ -1535,8 +1445,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readLevel => 'Recognition quality (English)';
 
   @override
-  String get readLevelScreens =>
-      'Recognition quality for sites and games (English)';
+  String get readLevelScreens => 'Recognition quality for sites and games (English)';
 
   @override
   String get readLevelSimple => 'Simple — as before';
@@ -1564,12 +1473,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get levelAutoInfo =>
-      'The app takes the highest of the levels Simple, Medium and High that fits this device\'s memory (chosen at start). On a computer the networks may take all memory but 4 GB and at most 60%; on a phone 45% (12 GB → 5.4 GB). Ultra is very slow, so only by hand. Choosing a level yourself turns the automatic choice off.';
+  String get levelAutoInfo => 'The app takes the highest of the levels Simple, Medium and High that fits this device\'s memory (chosen at start). On a computer the networks may take all memory but 4 GB and at most 60%; on a phone 45% (12 GB → 5.4 GB). Ultra is very slow, so only by hand. Choosing a level yourself turns the automatic choice off.';
 
   @override
-  String get readLevelInfo =>
-      'How many networks read each block of English text (times on a slow laptop without a graphics card, the reading of a page alone; finding the text and preparing small text come on top):\n• Simple — as before: PP-OCRv5. About 1 s.\n• Medium — PP-OCRv6 small reads too (21 MB, already there for Chinese and Japanese); of the two readings of a block, the one with more real English words is kept. About 2 s.\n• High — after Medium, the PaddleOCR-VL network reads again the blocks where either fast reader found a word missing from the dictionary (about half). Nearly Ultra, faster: about 7 s per such block, 30 s per page on average (about 1 min for a manga screenshot).\n• Ultra — PaddleOCR-VL reads every block: best of all on full comic pages. About 7 s per block, 1 min per page on average (up to 3 min).\nPaddleOCR-VL is a separate download (1.8 GB, Apache-2.0 licence) and takes about 2.5 GB of memory; the first block after starting takes 10–20 s longer, a huge block of a wall of text up to 2 min. Until it is there, High and Ultra work as Medium.\nOther languages are read as on Simple.';
+  String get readLevelInfo => 'How many networks read each block of English text (times on a slow laptop without a graphics card, the reading of a page alone; finding the text and preparing small text come on top):\n• Simple — as before: PP-OCRv5. About 1 s.\n• Medium — PP-OCRv6 small reads too (21 MB, already there for Chinese and Japanese); of the two readings of a block, the one with more real English words is kept. About 2 s.\n• High — after Medium, the PaddleOCR-VL network reads again the blocks where either fast reader found a word missing from the dictionary (about half). Nearly Ultra, faster: about 7 s per such block, 30 s per page on average (about 1 min for a manga screenshot).\n• Ultra — PaddleOCR-VL reads every block: best of all on full comic pages. About 7 s per block, 1 min per page on average (up to 3 min).\nPaddleOCR-VL is a separate download (1.8 GB, Apache-2.0 licence) and takes about 2.5 GB of memory; the first block after starting takes 10–20 s longer, a huge block of a wall of text up to 2 min. Until it is there, High and Ultra work as Medium.\nOther languages are read as on Simple.';
 
   @override
   String get inpainter => 'Text removal';
@@ -1590,16 +1497,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cleanLevelCustom => 'Custom combination';
 
   @override
-  String get cleanLevelInfo =>
-      'How text is removed from the page (times on a slow laptop without a graphics card, per page on average):\n• Simple — as before: a mask by the algorithm with a margin around the letters, repainted by the AOT network. About 4 s.\n• Medium — the comic-text-detector network finds the letters themselves and AOT repaints only them: the drawing next to the text is hardly touched, 2–4 times fewer letter remains. About 6 s.\n• High — the same, repainted by LaMa: best on grey screentone and drawings. About 7 s, plus 8 s on the first run. Large pages take longer (up to 15–20 s).\nWhite bubbles are filled at once, without a network, on every level. comic-text-detector is a separate download (82 MB, GPL-3.0 licence); until it is there, the mask of Simple is used.';
+  String get cleanLevelInfo => 'How text is removed from the page (times on a slow laptop without a graphics card, per page on average):\n• Simple — as before: a mask by the algorithm with a margin around the letters, repainted by the AOT network. About 4 s.\n• Medium — the comic-text-detector network finds the letters themselves and AOT repaints only them: the drawing next to the text is hardly touched, 2–4 times fewer letter remains. About 6 s.\n• High — the same, repainted by LaMa: best on grey screentone and drawings. About 7 s, plus 8 s on the first run. Large pages take longer (up to 15–20 s).\nWhite bubbles are filled at once, without a network, on every level. comic-text-detector is a separate download (82 MB, GPL-3.0 licence); until it is there, the mask of Simple is used.';
 
   @override
-  String get colourLetters =>
-      'Find coloured letters over the drawing by their colour';
+  String get colourLetters => 'Find coloured letters over the drawing by their colour';
 
   @override
-  String get colourLettersInfo =>
-      'Medium and High: comic-text-detector sees coloured letters on plain background but often misses them over hatching or screentone. Then the colour of the letters it found is looked for in the whole text block, and the rest of the letters are removed too. It works only when almost all the found letters are of one bright colour and there is no such colour in the drawing around the text; black, white and grey text is not affected. Turn it off if a piece of the drawing of the same colour inside the text gets removed.';
+  String get colourLettersInfo => 'Medium and High: comic-text-detector sees coloured letters on plain background but often misses them over hatching or screentone. Then the colour of the letters it found is looked for in the whole text block, and the rest of the letters are removed too. It works only when almost all the found letters are of one bright colour and there is no such colour in the drawing around the text; black, white and grey text is not affected. Turn it off if a piece of the drawing of the same colour inside the text gets removed.';
 
   @override
   String get hdStrategy => 'Cleaning large pages';
@@ -1626,15 +1530,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get textPrep => 'Preparing small text for reading';
 
   @override
-  String get textPrepScreens =>
-      'Preparing small text for reading (sites and games)';
+  String get textPrepScreens => 'Preparing small text for reading (sites and games)';
 
   @override
   String get fixCyrillic => 'Fix Latin look-alikes in Cyrillic text';
 
   @override
-  String get fixCyrillicHelp =>
-      '\"HET\" becomes \"НЕТ\"; may also change Latin words.';
+  String get fixCyrillicHelp => '\"HET\" becomes \"НЕТ\"; may also change Latin words.';
 
   @override
   String get font => 'Font';
@@ -1691,8 +1593,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get underline => 'Underline';
 
   @override
-  String get upscaleHelp =>
-      'On small pages the translation is drawn on an enlarged copy, so the letters stay sharp. The method only affects the picture.';
+  String get upscaleHelp => 'On small pages the translation is drawn on an enlarged copy, so the letters stay sharp. The method only affects the picture.';
 
   @override
   String get upscaleMode => 'When to enlarge';
@@ -1731,8 +1632,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get autoExport => 'After \"Translate all\", also save';
 
   @override
-  String get autoExportHelp =>
-      'Into a comic_translate_<date> folder next to the original files.';
+  String get autoExportHelp => 'Into a comic_translate_<date> folder next to the original files.';
 
   @override
   String get exportRawText => 'Recognized text';
@@ -1747,8 +1647,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modelsFolder => 'Models folder';
 
   @override
-  String get modelsFolderHelp =>
-      'Models already downloaded are not moved; copy them or use Import.';
+  String get modelsFolderHelp => 'Models already downloaded are not moved; copy them or use Import.';
 
   @override
   String get changeFolder => 'Change…';
@@ -1763,8 +1662,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importModels => 'Import from disk…';
 
   @override
-  String get importModelsHelp =>
-      'Model files or zip archives copied from another computer; they are recognized by checksum.';
+  String get importModelsHelp => 'Model files or zip archives copied from another computer; they are recognized by checksum.';
 
   @override
   String importModelsDone(String count) {
@@ -1800,12 +1698,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get aboutIndependent =>
-      'An independent project based on ogkalu2/comic-translate; not the official version.';
+  String get aboutIndependent => 'An independent project based on ogkalu2/comic-translate; not the official version.';
 
   @override
-  String get aboutPrivacy =>
-      'No accounts, no telemetry. Data leaves this computer only for a translator you choose, and the app asks first.';
+  String get aboutPrivacy => 'No accounts, no telemetry. Data leaves this computer only for a translator you choose, and the app asks first.';
 
   @override
   String get license => 'License: Apache 2.0';
@@ -1833,37 +1729,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get toolPan => 'Hand: move the page, click a bubble to select it (H)';
 
   @override
-  String get toolBoxes =>
-      'Boxes: draw a box around text, move or resize it (R)';
+  String get toolBoxes => 'Boxes: draw a box around text, move or resize it (R)';
 
   @override
   String get toolText => 'Translation: move, resize and turn the text (T)';
 
   @override
-  String get toolBrush =>
-      'Brush: paint what to clean (B). Shift + click: a straight line from the last point';
+  String get toolBrush => 'Brush: paint what to clean (B). Shift + click: a straight line from the last point';
 
   @override
-  String get toolEraser =>
-      'Eraser: remove parts of the mask (E). Shift + click: a straight line from the last point';
+  String get toolEraser => 'Eraser: remove parts of the mask (E). Shift + click: a straight line from the last point';
 
   @override
   String get brushSize => 'Brush size ([ and ])';
 
   @override
-  String get toolFitMask =>
-      'Fit to letters (G): a click on a red piece of the mask shrinks it around the letters. Shift + click picks several pieces for the \"Fit\" button';
+  String get toolFitMask => 'Fit to letters (G): a click on a red piece of the mask shrinks it around the letters. Shift + click picks several pieces for the \"Fit\" button';
 
   @override
   String get fitMargin => 'Margin around the letters';
 
   @override
-  String get toolPipette =>
-      'Mask pipette (I): a click on a letter adds its colour; the mask takes that colour inside the text boxes at once';
+  String get toolPipette => 'Mask pipette (I): a click on a letter adds its colour; the mask takes that colour inside the text boxes at once';
 
   @override
-  String get colourModeHelp =>
-      'The mask by the colour of the letters. The pipette looks in the selected box, else in all boxes of the page, else over the whole page (the choice is next to the colours). Auto: coloured letters over the drawing are looked for by the Mask step (as in the settings, Text removal). Pipette: click letters to add their colour to the mask. Off: no colour search';
+  String get colourModeHelp => 'The mask by the colour of the letters. The pipette looks in the selected box, else in all boxes of the page, else over the whole page (the choice is next to the colours). Auto: coloured letters over the drawing are looked for by the Mask step (as in the settings, Text removal). Pipette: click letters to add their colour to the mask. Off: no colour search';
 
   @override
   String get colourAuto => 'Auto';
@@ -1883,8 +1773,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get pipetteTolerance =>
-      'Colour precision: to the right wider (the faint edges of the letters too), to the left the colour itself only. A drawing of another colour is never taken';
+  String get pipetteTolerance => 'Colour precision: to the right wider (the faint edges of the letters too), to the left the colour itself only. A drawing of another colour is never taken';
 
   @override
   String pipetteWhereBlock(int n) {
@@ -1922,8 +1811,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pipetteScopePage => 'Whole page';
 
   @override
-  String get pipetteScopeHelp =>
-      'Where to look for the colour. Letters in the boxes: only pieces of the colour lying whole inside a box; the drawing of the same colour around a bubble runs off the box and is not taken. Everything in the boxes: all of the colour in a box (with a small margin). Whole page: everywhere. Without boxes, the whole page';
+  String get pipetteScopeHelp => 'Where to look for the colour. Letters in the boxes: only pieces of the colour lying whole inside a box; the drawing of the same colour around a bubble runs off the box and is not taken. Everything in the boxes: all of the colour in a box (with a small margin). Whole page: everywhere. Without boxes, the whole page';
 
   @override
   String get fitAll => 'Fit all';
@@ -1934,8 +1822,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get fitButtonHelp =>
-      'Fits the picked pieces of the mask to the letters. Shift + click on a piece picks it or unpicks it. With none picked: every piece of the mask on the page';
+  String get fitButtonHelp => 'Fits the picked pieces of the mask to the letters. Shift + click on a piece picks it or unpicks it. With none picked: every piece of the mask on the page';
 
   @override
   String get fitNoPiece => 'No mask here: click a red piece';
@@ -1963,8 +1850,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stepDetect => 'Find text';
 
   @override
-  String get stepDetectHelp =>
-      'finds the text on this page and puts boxes around it';
+  String get stepDetectHelp => 'finds the text on this page and puts boxes around it';
 
   @override
   String get stepRecognize => 'Recognize';
@@ -1976,8 +1862,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stepTranslate => 'Translate';
 
   @override
-  String get stepTranslateHelp =>
-      'translates the recognized text of this page (finds and reads it first if needed)';
+  String get stepTranslateHelp => 'translates the recognized text of this page (finds and reads it first if needed)';
 
   @override
   String get stepTranslateMore => 'Read, translate or both';
@@ -1986,23 +1871,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stepReadAndTranslate => 'Read and translate';
 
   @override
-  String get stepReadAndTranslateHelp =>
-      'Reads every box again with the selected OCR engine, then passes the text to the selected translator.';
+  String get stepReadAndTranslateHelp => 'Reads every box again with the selected OCR engine, then passes the text to the selected translator.';
 
   @override
-  String get stepReadAndTranslateTogether =>
-      'Read and translate in one request';
+  String get stepReadAndTranslateTogether => 'Read and translate in one request';
 
   @override
-  String get stepReadAndTranslateTogetherHelp =>
-      'The model by key reads every box again and translates it in the same requests.';
+  String get stepReadAndTranslateTogetherHelp => 'The model by key reads every box again and translates it in the same requests.';
 
   @override
   String get stepMask => 'Mask';
 
   @override
-  String get stepMaskHelp =>
-      'marks the letters to remove in red; correct it with the brush and the eraser';
+  String get stepMaskHelp => 'marks the letters to remove in red; correct it with the brush and the eraser';
 
   @override
   String get stepClean => 'Clean';
@@ -2020,8 +1901,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sizeAuto => 'Auto';
 
   @override
-  String get sizeUnknown =>
-      'The size is chosen once the bubble has a translation';
+  String get sizeUnknown => 'The size is chosen once the bubble has a translation';
 
   @override
   String get colorAuto => 'As in the original';
@@ -2045,8 +1925,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get findReplace => 'Find and replace (Ctrl+F)';
 
   @override
-  String get noBlocksHint =>
-      'No text boxes on this page yet. Use “Find text” above the page, “Translate all”, or draw boxes with the Boxes tool.';
+  String get noBlocksHint => 'No text boxes on this page yet. Use “Find text” above the page, “Translate all”, or draw boxes with the Boxes tool.';
 
   @override
   String get recognizeBlock => 'Recognize this box again';
@@ -2082,8 +1961,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get useRegex => 'Regular expression';
 
   @override
-  String get preserveCase =>
-      'Preserve case: the replacement takes the case of the found text (hello → world, HELLO → WORLD, Hello → World)';
+  String get preserveCase => 'Preserve case: the replacement takes the case of the found text (hello → world, HELLO → WORLD, Hello → World)';
 
   @override
   String get previousMatch => 'Previous (Shift+Enter)';
@@ -2206,12 +2084,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mouseDouble => 'Double click on a translation';
 
   @override
-  String get mouseDoubleHelp =>
-      'Edit its text in the right panel (Translation tool)';
+  String get mouseDoubleHelp => 'Edit its text in the right panel (Translation tool)';
 
   @override
-  String get keysNote =>
-      'Keys without Ctrl or Alt do nothing while you type in a text field. They work with any keyboard layout. To change them: Settings → Keys.';
+  String get keysNote => 'Keys without Ctrl or Alt do nothing while you type in a text field. They work with any keyboard layout. To change them: Settings → Keys.';
 
   @override
   String get keysGroupWindow => 'Window';
@@ -2238,8 +2114,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsKeys => 'Keys';
 
   @override
-  String get keysSettingsHelp =>
-      'Click an action to give it another key or combination. Keys without Ctrl or Alt do nothing while you type in a text field.';
+  String get keysSettingsHelp => 'Click an action to give it another key or combination. Keys without Ctrl or Alt do nothing while you type in a text field.';
 
   @override
   String get keysNone => 'no key';
@@ -2256,8 +2131,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get keysCaptureBody =>
-      'Press a key or a combination with Ctrl, Shift or Alt.';
+  String get keysCaptureBody => 'Press a key or a combination with Ctrl, Shift or Alt.';
 
   @override
   String keysCaptureTaken(String action) {
@@ -2265,8 +2139,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get keysCaptureReserved =>
-      'Text fields and windows need this key; choose another one.';
+  String get keysCaptureReserved => 'Text fields and windows need this key; choose another one.';
 
   @override
   String get keysCaptureNoKey => 'No key';
@@ -2295,8 +2168,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get secretRemoveTitle => 'Delete the key?';
 
   @override
-  String get secretRemoveBody =>
-      'The saved key is removed from Windows secure storage. To translate with this service again, paste the key anew. The key itself stays valid on the service\'s site: revoke it there if you no longer need it.';
+  String get secretRemoveBody => 'The saved key is removed from Windows secure storage. To translate with this service again, paste the key anew. The key itself stays valid on the service\'s site: revoke it there if you no longer need it.';
 
   @override
   String get keyStatusCheck => 'Key details';
@@ -2331,8 +2203,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get keyStatusDelay =>
-      'The service updates these numbers a few minutes late; the usage below is counted at once.';
+  String get keyStatusDelay => 'The service updates these numbers a few minutes late; the usage below is counted at once.';
 
   @override
   String get keyStatusResetDaily => 'The limit starts again every day.';
@@ -2349,8 +2220,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get keyStatusFreeNote =>
-      'Free models also allow about 20 requests per minute; the server does not report that limit in advance.';
+  String get keyStatusFreeNote => 'Free models also allow about 20 requests per minute; the server does not report that limit in advance.';
 
   @override
   String keyStatusLabel(String label) {
@@ -2363,12 +2233,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get keyStatusFreeTier =>
-      'Free account: no credits were ever bought, so free models allow fewer requests a day.';
+  String get keyStatusFreeTier => 'Free account: no credits were ever bought, so free models allow fewer requests a day.';
 
   @override
-  String get keyStatusPaidTier =>
-      'Credits were bought for this account: free models allow more requests a day.';
+  String get keyStatusPaidTier => 'Credits were bought for this account: free models allow more requests a day.';
 
   @override
   String get modelsChoose => 'Choose…';
@@ -2410,12 +2278,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modelsVisionOnly => 'Takes pictures';
 
   @override
-  String get modelsVisionHelp =>
-      'Needed when the page image goes to the translator (\"Send the page image\")';
+  String get modelsVisionHelp => 'Needed when the page image goes to the translator (\"Send the page image\")';
 
   @override
-  String get modelsVisionUnknown =>
-      'The server does not tell which models take pictures: pick one by the service\'s documentation.';
+  String get modelsVisionUnknown => 'The server does not tell which models take pictures: pick one by the service\'s documentation.';
 
   @override
   String modelsCount(int shown, int total) {
@@ -2477,12 +2343,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get historyNone =>
-      'No requests yet. They appear here after a translation through OpenRouter or your own server.';
+  String get historyNone => 'No requests yet. They appear here after a translation through OpenRouter or your own server.';
 
   @override
-  String get historyNoneForPage =>
-      'No requests for this page. Turn the filter off to see all.';
+  String get historyNoneForPage => 'No requests for this page. Turn the filter off to see all.';
 
   @override
   String historyOk(int count) {
@@ -2542,16 +2406,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get untranslatedMark => 'no translation';
 
   @override
-  String get untranslatedHelp =>
-      'The translator\'s answer had nothing for this bubble: it keeps its original lettering. Type a translation, or press \"Translate\" on the bubble.';
+  String get untranslatedHelp => 'The translator\'s answer had nothing for this bubble: it keeps its original lettering. Type a translation, or press \"Translate\" on the bubble.';
 
   @override
-  String get reportUntranslated =>
-      'Bubbles without a translation (their lettering stays):';
+  String get reportUntranslated => 'Bubbles without a translation (their lettering stays):';
 
   @override
-  String get reportUnread =>
-      'Bubbles the model left unread (they have no text; \"Recognize\" on the bubble reads it again):';
+  String get reportUnread => 'Bubbles the model left unread (they have no text; \"Recognize\" on the bubble reads it again):';
 
   @override
   String reportUntranslatedCount(int count) {
@@ -2572,8 +2433,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usageTitle => 'Usage on this computer';
 
   @override
-  String get usageHelp =>
-      'The program counts the requests from the servers\' replies. The counter is kept only on this computer and is never sent anywhere. Tokens marked ≈ are estimated: that server does not report them.';
+  String get usageHelp => 'The program counts the requests from the servers\' replies. The counter is kept only on this computer and is never sent anywhere. Tokens marked ≈ are estimated: that server does not report them.';
 
   @override
   String get usageNone => 'No requests to translation servers yet.';
@@ -2614,8 +2474,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usageResetTitle => 'Reset the counter?';
 
   @override
-  String get usageResetBody =>
-      'The local counter starts from zero. Nothing changes on the servers or in your account.';
+  String get usageResetBody => 'The local counter starts from zero. Nothing changes on the servers or in your account.';
 
   @override
   String get reset => 'Reset';
@@ -2663,12 +2522,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get projectNewer =>
-      'it was saved by a newer version of the program; please update it';
+  String get projectNewer => 'it was saved by a newer version of the program; please update it';
 
   @override
-  String get projectNotProject =>
-      'this is not a Comic Translate Screen project';
+  String get projectNotProject => 'this is not a Comic Translate Screen project';
 
   @override
   String get projectDamaged => 'the file is damaged';
@@ -2677,8 +2534,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unsavedTitle => 'Save the changes?';
 
   @override
-  String get unsavedNew =>
-      'The pages and edits are not saved in a project yet. Unless you save them, they will be lost.';
+  String get unsavedNew => 'The pages and edits are not saved in a project yet. Unless you save them, they will be lost.';
 
   @override
   String unsavedProject(String name) {
@@ -2706,8 +2562,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recoveryDiscard => 'Delete the copy';
 
   @override
-  String get recoveryRestored =>
-      'Your previous work is back. Save it as a project to keep it.';
+  String get recoveryRestored => 'Your previous work is back. Save it as a project to keep it.';
 
   @override
   String get fileNotFound => 'File not found';
@@ -2722,8 +2577,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get projectAutosave => 'Save projects automatically';
 
   @override
-  String get projectAutosaveHelp =>
-      'A project that has a file saves itself a couple of seconds after every change and after every page of “Translate all”. Work that is not saved in a project yet is copied every 2 minutes, so it can be restored after a crash.';
+  String get projectAutosaveHelp => 'A project that has a file saves itself a couple of seconds after every change and after every page of “Translate all”. Work that is not saved in a project yet is copied every 2 minutes, so it can be restored after a crash.';
 
   @override
   String get openingProject => 'Opening the project…';
@@ -2756,15 +2610,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportFolder => 'Folder';
 
   @override
-  String get exportReaderNote =>
-      'CBZ, CB7 and PDF are for comic readers: they hold pictures of one kind (with the translation if it is chosen), without texts.';
+  String get exportReaderNote => 'CBZ, CB7 and PDF are for comic readers: they hold pictures of one kind (with the translation if it is chosen), without texts.';
 
   @override
   String get exportNeeds7zip => 'CB7 needs 7-Zip installed';
 
   @override
-  String get exportPdfFormat =>
-      'In a PDF, PNG keeps every pixel; the other formats become JPEG.';
+  String get exportPdfFormat => 'In a PDF, PNG keeps every pixel; the other formats become JPEG.';
 
   @override
   String get exportWhich => 'Pages';
@@ -2797,8 +2649,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fontAdd => 'Add a font…';
 
   @override
-  String get fontAddHelp =>
-      'Fonts are copied into the program\'s folder and appear in every font list. A project keeps the fonts its bubbles use.';
+  String get fontAddHelp => 'Fonts are copied into the program\'s folder and appear in every font list. A project keeps the fonts its bubbles use.';
 
   @override
   String fontsAdded(String count) {
@@ -2850,8 +2701,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mousePickBubbles => 'Ctrl / Shift + click on a bubble';
 
   @override
-  String get keyPickBubbles =>
-      'Pick several bubbles (on the page and in the Text panel): the look, who speaks, the steps and delete go to all of them; the picked boxes are dragged together';
+  String get keyPickBubbles => 'Pick several bubbles (on the page and in the Text panel): the look, who speaks, the steps and delete go to all of them; the picked boxes are dragged together';
 
   @override
   String get settingsReset => 'Reset this section';
@@ -2868,8 +2718,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get settingsResetAllBody =>
-      'Every setting goes back to how it was at first, including the translator\'s server and model and the approved servers. API keys, the recent projects and downloaded models stay. If the models were in another folder, the program looks in the usual folder again (the files stay where they are).';
+  String get settingsResetAllBody => 'Every setting goes back to how it was at first, including the translator\'s server and model and the approved servers. API keys, the recent projects and downloaded models stay. If the models were in another folder, the program looks in the usual folder again (the files stay where they are).';
 
   @override
   String get settingsResetDone => 'Settings reset';
@@ -2881,86 +2730,73 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modelDetector => 'Text and bubble finder (RT-DETR)';
 
   @override
-  String get modelDetectorInfo =>
-      'Finds the text and the speech bubbles on a page. Needed always, for every language. Small and fast.';
+  String get modelDetectorInfo => 'Finds the text and the speech bubbles on a page. Needed always, for every language. Small and fast.';
 
   @override
   String get modelAot => 'Text removal (AOT)';
 
   @override
-  String get modelAotInfo =>
-      'Erases the original text and paints the background under it. The default: fast, fine for weak computers.';
+  String get modelAotInfo => 'Erases the original text and paints the background under it. The default: fast, fine for weak computers.';
 
   @override
   String get modelLama => 'Better text removal (LaMa)';
 
   @override
-  String get modelLamaInfo =>
-      'Restores the drawing under the text more neatly, especially on grey screentone and under sound effects. Slower and larger than AOT. Used by the High text removal level (Settings → Tools → Text removal quality).';
+  String get modelLamaInfo => 'Restores the drawing under the text more neatly, especially on grey screentone and under sound effects. Slower and larger than AOT. Used by the High text removal level (Settings → Tools → Text removal quality).';
 
   @override
   String get modelCtd => 'Letters for text removal (comic-text-detector)';
 
   @override
-  String get modelCtdInfo =>
-      'Finds the letters themselves, so that text removal repaints them and not the drawing around them. Used by the Medium and High text removal levels. About 2 s per page. By dmMaze, licence GPL-3.0; file from EarthWL/hiyori-onnx.';
+  String get modelCtdInfo => 'Finds the letters themselves, so that text removal repaints them and not the drawing around them. Used by the Medium and High text removal levels. About 2 s per page. By dmMaze, licence GPL-3.0; file from EarthWL/hiyori-onnx.';
 
   @override
   String get modelVlm => 'Slow accurate reader (PaddleOCR-VL 1.6)';
 
   @override
-  String get modelVlmInfo =>
-      'A picture-to-text network: reads an English block as a whole and makes the fewest mistakes. Needed by recognition quality High and Ultra. About 7 s per block on a slow laptop, about 2.5 GB of memory. By PaddlePaddle (Baidu), Apache-2.0 licence.';
+  String get modelVlmInfo => 'A picture-to-text network: reads an English block as a whole and makes the fewest mistakes. Needed by recognition quality High and Ultra. About 7 s per block on a slow laptop, about 2.5 GB of memory. By PaddlePaddle (Baidu), Apache-2.0 licence.';
 
   @override
   String get modelOcrEn => 'English';
 
   @override
-  String get modelOcrEnInfo =>
-      'Reads English text (PaddleOCR). Needed when the original is in English.';
+  String get modelOcrEnInfo => 'Reads English text (PaddleOCR). Needed when the original is in English.';
 
   @override
   String get modelOcrLatin => 'French, German, Spanish, Italian, Dutch';
 
   @override
-  String get modelOcrLatinInfo =>
-      'Reads text in these languages: Latin letters with accents (PaddleOCR).';
+  String get modelOcrLatinInfo => 'Reads text in these languages: Latin letters with accents (PaddleOCR).';
 
   @override
   String get modelOcrEslav => 'Russian';
 
   @override
-  String get modelOcrEslavInfo =>
-      'Reads Russian text (PaddleOCR, Cyrillic). Needed when the original is in Russian.';
+  String get modelOcrEslavInfo => 'Reads Russian text (PaddleOCR, Cyrillic). Needed when the original is in Russian.';
 
   @override
   String get modelOcrKorean => 'Korean';
 
   @override
-  String get modelOcrKoreanInfo =>
-      'Reads Korean text (PaddleOCR): manhwa and webtoons.';
+  String get modelOcrKoreanInfo => 'Reads Korean text (PaddleOCR): manhwa and webtoons.';
 
   @override
-  String get modelOcrChinese =>
-      'Chinese (and large Japanese text; second English reader)';
+  String get modelOcrChinese => 'Chinese (and large Japanese text; second English reader)';
 
   @override
-  String get modelOcrChineseInfo =>
-      'Reads Chinese text (PaddleOCR). For Japanese it is needed too, with manga-ocr: it reads large titles and captions. For English at recognition quality Medium and High it reads every block a second time.';
+  String get modelOcrChineseInfo => 'Reads Chinese text (PaddleOCR). For Japanese it is needed too, with manga-ocr: it reads large titles and captions. For English at recognition quality Medium and High it reads every block a second time.';
 
   @override
   String get modelOcrJapanese => 'Japanese (manga-ocr)';
 
   @override
-  String get modelOcrJapaneseInfo =>
-      'Reads Japanese text, also vertical; trained on manga. Works together with the Chinese model.';
+  String get modelOcrJapaneseInfo => 'Reads Japanese text, also vertical; trained on manga. Works together with the Chinese model.';
 
   @override
   String get modelOsd => 'Language detection';
 
   @override
-  String get modelOsdInfo =>
-      'Tells the language of the original by its letters, for the source language \"Auto\". Small (3.7 MB), runs on the processor.';
+  String get modelOsdInfo => 'Tells the language of the original by its letters, for the source language \"Auto\". Small (3.7 MB), runs on the processor.';
 
   @override
   String get modelsCore => 'Main (always needed)';
@@ -2969,8 +2805,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modelsLanguages => 'Text recognition by language';
 
   @override
-  String get modelsLanguagesHelp =>
-      'Download only the languages you translate from. When a model is missing, the program offers to download it before translating.';
+  String get modelsLanguagesHelp => 'Download only the languages you translate from. When a model is missing, the program offers to download it before translating.';
 
   @override
   String get modelsExtra => 'Extra';
@@ -2979,8 +2814,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modelsTextPrep => 'Text preparation';
 
   @override
-  String get modelsTextPrepHelp =>
-      'Neural networks that enlarge small text before recognition. Only the one chosen in \"Recognition → Preparing small text\" is needed.';
+  String get modelsTextPrepHelp => 'Neural networks that enlarge small text before recognition. Only the one chosen in \"Recognition → Preparing small text\" is needed.';
 
   @override
   String modelsNeeded(String language) {
@@ -3006,8 +2840,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modelsLevelUltra => 'Ultra';
 
   @override
-  String get modelsLevelInfo =>
-      'Includes the models for the selected levels of recognition, small text preparation and cleaning, for comics and screens. The list and total size appear before the download. Set the levels in the Recognition and Cleaning sections.';
+  String get modelsLevelInfo => 'Includes the models for the selected levels of recognition, small text preparation and cleaning, for comics and screens. The list and total size appear before the download. Set the levels in the Recognition and Cleaning sections.';
 
   @override
   String get modelsVerifyAll => 'Check all';
@@ -3026,16 +2859,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get memoryTight =>
-      'It needs more than is free now. What may happen: Windows starts moving other programs from memory to disk, so everything slows down, the browser and games may stutter, the first page takes longer. Close other programs or choose a simpler level.';
+  String get memoryTight => 'It needs more than is free now. What may happen: Windows starts moving other programs from memory to disk, so everything slows down, the browser and games may stutter, the first page takes longer. Close other programs or choose a simpler level.';
 
   @override
-  String get memoryShort =>
-      'Almost all of the device\'s memory. What may happen: the work goes very slowly (disk instead of memory), the computer may freeze for a while, and the app may close with an out-of-memory error. Choose a simpler level or networks.';
+  String get memoryShort => 'Almost all of the device\'s memory. What may happen: the work goes very slowly (disk instead of memory), the computer may freeze for a while, and the app may close with an out-of-memory error. Choose a simpler level or networks.';
 
   @override
-  String get memoryInfo =>
-      'Each step (finding text, reading, preparing small text, cleaning, translating) keeps its network in memory while the app works, so their memory adds up. The numbers were measured on a big page on the processor; on a video card part of it is taken there.';
+  String get memoryInfo => 'Each step (finding text, reading, preparing small text, cleaning, translating) keeps its network in memory while the app works, so their memory adds up. The numbers were measured on a big page on the processor; on a video card part of it is taken there.';
 
   @override
   String modelMemory(String size) {
@@ -3065,20 +2895,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get memoryUnload => 'Unload models';
 
   @override
-  String get memoryUnloaded =>
-      'Models unloaded, memory freed. The next step loads them again (the first page takes a little longer).';
+  String get memoryUnloaded => 'Models unloaded, memory freed. The next step loads them again (the first page takes a little longer).';
 
   @override
-  String get memoryUnloadBusy =>
-      'Work is running and needs the models. They are freed by themselves 3 minutes after it ends.';
+  String get memoryUnloadBusy => 'Work is running and needs the models. They are freed by themselves 3 minutes after it ends.';
 
   @override
-  String get memoryUnloadInfo =>
-      'While the app works, the networks of all steps (finding text, reading, preparing small text, cleaning, offline translation) stay in memory together, so the next page starts at once. A new model does not unload the previous one. After 3 minutes without work the app frees them by itself. This button frees them at once, for example before a game or another heavy program.';
+  String get memoryUnloadInfo => 'While the app works, the networks of all steps (finding text, reading, preparing small text, cleaning, offline translation) stay in memory together, so the next page starts at once. A new model does not unload the previous one. After 3 minutes without work the app frees them by itself. This button frees them at once, for example before a game or another heavy program.';
 
   @override
-  String get memoryCriteria =>
-      'How it is judged: usual colour, it needs less than is free now; amber, more than is free (other programs get cramped); red, more than 85% of all the device\'s memory.';
+  String get memoryCriteria => 'How it is judged: usual colour, it needs less than is free now; amber, more than is free (other programs get cramped); red, more than 85% of all the device\'s memory.';
 
   @override
   String modelsSummary(String count, String total, String size) {
@@ -3094,8 +2920,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get useGpuInfo =>
-      'Text finding, recognition and cleaning run on the graphics card through DirectML, which is part of Windows and works with NVIDIA, AMD and Intel. On a weak or old card it may be no faster than the processor. Translation is not sped up: it runs on the translator\'s server.';
+  String get useGpuInfo => 'Text finding, recognition and cleaning run on the graphics card through DirectML, which is part of Windows and works with NVIDIA, AMD and Intel. On a weak or old card it may be no faster than the processor. Translation is not sped up: it runs on the translator\'s server.';
 
   @override
   String get gpuChecking => 'Checking the graphics card…';
@@ -3148,12 +2973,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get speedTestGpuFaster =>
-      'The graphics card is faster: it is better to use it.';
+  String get speedTestGpuFaster => 'The graphics card is faster: it is better to use it.';
 
   @override
-  String get speedTestCpuBetter =>
-      'The processor is as fast or faster: there is no need to switch the graphics card on.';
+  String get speedTestCpuBetter => 'The processor is as fast or faster: there is no need to switch the graphics card on.';
 
   @override
   String speedTestSmallGain(String percent) {
@@ -3161,8 +2984,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get speedTestGpuFailedVerdict =>
-      'These models do not run properly on this graphics card: the program will use the processor.';
+  String get speedTestGpuFailedVerdict => 'These models do not run properly on this graphics card: the program will use the processor.';
 
   @override
   String speedTestReport(String path) {
@@ -3184,8 +3006,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get speedTestLastFailed =>
-      'Last test: the graphics card failed; the processor is used.';
+  String get speedTestLastFailed => 'Last test: the graphics card failed; the processor is used.';
 
   @override
   String gpuFallback(String models) {
@@ -3193,8 +3014,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get gpuFallbackHint =>
-      'If this happens again, switch the graphics card off. To help fix it, build a bug report and send it to the developer.';
+  String get gpuFallbackHint => 'If this happens again, switch the graphics card off. To help fix it, build a bug report and send it to the developer.';
 
   @override
   String speedTestPartial(String models) {
@@ -3223,8 +3043,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get gpuOnlyIntegrated =>
-      'This graphics is built into the processor: it is rarely faster than the processor itself.';
+  String get gpuOnlyIntegrated => 'This graphics is built into the processor: it is rarely faster than the processor itself.';
 
   @override
   String gpuOldDrivers(String cards) {
@@ -3245,70 +3064,55 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get gpuNotUsableTail =>
-      'The work stays on the processor: it runs on any computer, only slower. If there is a graphics card, update its driver and try again.';
+  String get gpuNotUsableTail => 'The work stays on the processor: it runs on any computer, only slower. If there is a graphics card, update its driver and try again.';
 
   @override
-  String get testModeInfo =>
-      'While it is on, the steps of every processed page are saved: the boxes found, the recognized text, the request to the translator (without the key), the mask, the cleaning and the result. Clicks and edits (font, spacing) are not recorded. A short log is always kept.\n\nWhen something goes wrong:\n1. Turn test mode on.\n2. Do the same thing again.\n3. Press “Make a bug report”.\n4. Send the archive to the developer. Then test mode can be turned off.';
+  String get testModeInfo => 'While it is on, the steps of every processed page are saved: the boxes found, the recognized text, the request to the translator (without the key), the mask, the cleaning and the result. Clicks and edits (font, spacing) are not recorded. A short log is always kept.\n\nWhen something goes wrong:\n1. Turn test mode on.\n2. Do the same thing again.\n3. Press “Make a bug report”.\n4. Send the archive to the developer. Then test mode can be turned off.';
 
   @override
-  String get bugReportInfo =>
-      'A report can be made without test mode too: it holds the log and the settings (without API keys). If test mode was on, it also holds the steps of the last run as text (recognized text and translation included), without pictures.';
+  String get bugReportInfo => 'A report can be made without test mode too: it holds the log and the settings (without API keys). If test mode was on, it also holds the steps of the last run as text (recognized text and translation included), without pictures.';
 
   @override
-  String get extraContextInfo =>
-      'Written once and sent to the translator with every page. For example: “Characters: Maya (a girl), Timothy the cat. A comedy. Friends speak informally.” Helps with names, gender and forms of address.';
+  String get extraContextInfo => 'Written once and sent to the translator with every page. For example: “Characters: Maya (a girl), Timothy the cat. A comedy. Friends speak informally.” Helps with names, gender and forms of address.';
 
   @override
-  String get sendPageImageInfo =>
-      'The model sees the drawing and better understands who speaks and what happens. The picture of the whole page goes to the translator\'s server; requests cost more, and the model must understand images.';
+  String get sendPageImageInfo => 'The model sees the drawing and better understands who speaks and what happens. The picture of the whole page goes to the translator\'s server; requests cost more, and the model must understand images.';
 
   @override
-  String get textPrepInfo =>
-      'Pieces of the page with small text (lines thinner than 20 px) are enlarged before recognition; ordinary text is left alone. Without a neural network it is instant. Neural networks restore the shape of the letters but take longer (times on a slow laptop, for a screenshot page of small text): Simple about 1 s, Medium about 2 s (best on manga screenshots), High about 15 s (best overall, the default for comics); faster with the graphics card. For sites and games Plain ×1.5 is best. The program offers to download the model it needs.';
+  String get textPrepInfo => 'Pieces of the page with small text (lines thinner than 20 px) are enlarged before recognition; ordinary text is left alone. Without a neural network it is instant. Neural networks restore the shape of the letters but take longer (times on a slow laptop, for a screenshot page of small text): Simple about 1 s, Medium about 2 s (best on manga screenshots), High about 15 s (best overall, the default for comics); faster with the graphics card. For sites and games Plain ×1.5 is best. The program offers to download the model it needs.';
 
   @override
   String get hdStrategyField => 'How to clean large pages';
 
   @override
-  String get hdStrategyInfo =>
-      'The cleaning network is trained on small pictures.\n• Shrink (default): a copy of the page is shrunk to the limit and cleaned; only the cleaned places are put back on the full-size page. Fast.\n• In pieces: the parts around the text are cleaned at full size. More precise on large pages, but slower.\n• Full size: the whole page at once. The slowest, needs much memory.';
+  String get hdStrategyInfo => 'The cleaning network is trained on small pictures.\n• Shrink (default): a copy of the page is shrunk to the limit and cleaned; only the cleaned places are put back on the full-size page. Fast.\n• In pieces: the parts around the text are cleaned at full size. More precise on large pages, but slower.\n• Full size: the whole page at once. The slowest, needs much memory.';
 
   @override
-  String get resizeLimitInfo =>
-      'The long side of the shrunk copy, in pixels. Larger is neater but slower. 960 is the original\'s value.';
+  String get resizeLimitInfo => 'The long side of the shrunk copy, in pixels. Larger is neater but slower. 960 is the original\'s value.';
 
   @override
-  String get cropMarginInfo =>
-      'How much background around the text goes into a piece: the network needs to see what to paint in.';
+  String get cropMarginInfo => 'How much background around the text goes into a piece: the network needs to see what to paint in.';
 
   @override
-  String get cropTriggerInfo =>
-      'Pages smaller than this (long side) are cleaned whole, not in pieces.';
+  String get cropTriggerInfo => 'Pages smaller than this (long side) are cleaned whole, not in pieces.';
 
   @override
-  String get fontSizeInfo =>
-      'The program picks the font size itself so that the translation fits the bubble, within these limits. When even the smallest does not fit, the page may be enlarged (see “Enlarging”).';
+  String get fontSizeInfo => 'The program picks the font size itself so that the translation fits the bubble, within these limits. When even the smallest does not fit, the page may be enlarged (see “Enlarging”).';
 
   @override
-  String get lineSpacingInfo =>
-      '1 is normal spacing, 1.5 is half as much again. A single bubble can have its own in “Text style”.';
+  String get lineSpacingInfo => '1 is normal spacing, 1.5 is half as much again. A single bubble can have its own in “Text style”.';
 
   @override
-  String get outlineWidthInfo =>
-      'The outline is a light (or dark) edge around the letters so that the text reads over the drawing. The width is in pixels on each side of a letter.';
+  String get outlineWidthInfo => 'The outline is a light (or dark) edge around the letters so that the text reads over the drawing. The width is in pixels on each side of a letter.';
 
   @override
-  String get imageFormatInfo =>
-      '“Same as the source” keeps the format of the original. PNG loses nothing but files are larger; JPG and WEBP are smaller, with a slight loss of quality.';
+  String get imageFormatInfo => '“Same as the source” keeps the format of the original. PNG loses nothing but files are larger; JPG and WEBP are smaller, with a slight loss of quality.';
 
   @override
   String get webtoonMode => 'Webtoon';
 
   @override
-  String get webtoonModeHelp =>
-      'All pages as one strip, as webtoons are read. A bubble cut by the edge between two pages is translated and cleaned whole. Wheel: scroll; Ctrl + wheel: zoom.';
+  String get webtoonModeHelp => 'All pages as one strip, as webtoons are read. A bubble cut by the edge between two pages is translated and cleaned whole. Wheel: scroll; Ctrl + wheel: zoom.';
 
   @override
   String get mouseWheelStrip => 'Webtoon: scroll the strip; with Ctrl: zoom';
@@ -3329,12 +3133,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportSliceHeight => 'Height of a part, px';
 
   @override
-  String get exportStripHelp =>
-      'Each cut goes along an even row near this height (between panels), not through a bubble. Pictures taller than JPEG or WebP allow are saved as PNG.';
+  String get exportStripHelp => 'Each cut goes along an even row near this height (between panels), not through a bubble. Pictures taller than JPEG or WebP allow are saved as PNG.';
 
   @override
-  String get exportStripSingleHelp =>
-      'All pages (of each chapter) one below the other in one picture. A very tall picture is saved as PNG.';
+  String get exportStripSingleHelp => 'All pages (of each chapter) one below the other in one picture. A very tall picture is saved as PNG.';
 
   @override
   String get secretShowSaved => 'Show key';
@@ -3358,8 +3160,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get formatPsd => 'PSD (layers for Photoshop)';
 
   @override
-  String get exportPsdHelp =>
-      'Each page becomes a Photoshop file: the page as it was, the cleaned places, and the translation as editable text layers. Cleaned pages are saved as PNG.';
+  String get exportPsdHelp => 'Each page becomes a Photoshop file: the page as it was, the cleaned places, and the translation as editable text layers. Cleaned pages are saved as PNG.';
 
   @override
   String get exportPsdPagesOnly => 'PSD files are saved page by page.';
@@ -3393,8 +3194,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get psdFeatureOpacity => 'layer opacity';
 
   @override
-  String get splitWords =>
-      'Split glued words on this page or the selected pages (English): \"REALLIFE\" becomes \"REAL LIFE\"';
+  String get splitWords => 'Split glued words on this page or the selected pages (English): \"REALLIFE\" becomes \"REAL LIFE\"';
 
   @override
   String get splitWordsBlock => 'Split glued words in this bubble (English)';
@@ -3405,30 +3205,25 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get splitWordsNone =>
-      'No glued words found (only English text is checked).';
+  String get splitWordsNone => 'No glued words found (only English text is checked).';
 
   @override
-  String get splitWordsMissing =>
-      'The word list is missing from the program folder (data\\flutter_assets\\assets\\dict).';
+  String get splitWordsMissing => 'The word list is missing from the program folder (data\\flutter_assets\\assets\\dict).';
 
   @override
   String get splitGluedWords => 'Split glued English words after recognition';
 
   @override
-  String get splitGluedWordsInfo =>
-      'On very small text the recognizer often reads two words as one: \"REALLIFE\", \"MYINSTINCTS\". Words missing from the dictionary are split into dictionary words; letters are never changed. The same is done by the button in the text panel, for a page or one bubble.';
+  String get splitGluedWordsInfo => 'On very small text the recognizer often reads two words as one: \"REALLIFE\", \"MYINSTINCTS\". Words missing from the dictionary are split into dictionary words; letters are never changed. The same is done by the button in the text panel, for a page or one bubble.';
 
   @override
   String get checkLines => 'Check the lines of text before recognition';
 
   @override
-  String get checkLinesInfo =>
-      'Comics only. On dense text (a wall of text, text over a drawing, a screenshot of prose) the program sometimes takes several lines for one and reads only a word or two. A quick check finds such blocks, and the \"Text line finder (PP-OCR)\" network finds their lines again: about 1–7 s on a page where it is needed. Ordinary bubbles are not changed, nor are Japanese vertical columns. Usually keep it on. Turn it off if some page reads worse with the check than without it (compare \"Recognize\" with and without it, and tell the author), or if the pages are ordinary comics without dense text and every second counts.';
+  String get checkLinesInfo => 'Comics only. On dense text (a wall of text, text over a drawing, a screenshot of prose) the program sometimes takes several lines for one and reads only a word or two. A quick check finds such blocks, and the \"Text line finder (PP-OCR)\" network finds their lines again: about 1–7 s on a page where it is needed. Ordinary bubbles are not changed, nor are Japanese vertical columns. Usually keep it on. Turn it off if some page reads worse with the check than without it (compare \"Recognize\" with and without it, and tell the author), or if the pages are ordinary comics without dense text and every second counts.';
 
   @override
-  String get contentSwitchedHint =>
-      'The boxes on this page were found in the previous mode. The new mode applies when the text is found again.';
+  String get contentSwitchedHint => 'The boxes on this page were found in the previous mode. The new mode applies when the text is found again.';
 
   @override
   String get findTextAgain => 'Find text again';
@@ -3448,40 +3243,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noTimeLimit => 'No limit';
 
   @override
-  String get textPrepSecondsInfo =>
-      'How long the network may enlarge small text on one page. It takes the smallest text first; what it has no time for is enlarged the plain way: at once, slightly lower quality. On a weak laptop \"High\" takes about 4 minutes per million pixels: a manga screenshot 20–60 s, a page covered in small text 10 minutes or more. When quality matters more than time (say, you go for a cup of tea), choose more or \"No limit\". On a graphics card the network does more in the same time.';
+  String get textPrepSecondsInfo => 'How long the network may enlarge small text on one page. It takes the smallest text first; what it has no time for is enlarged the plain way: at once, slightly lower quality. On a weak laptop \"High\" takes about 4 minutes per million pixels: a manga screenshot 20–60 s, a page covered in small text 10 minutes or more. When quality matters more than time (say, you go for a cup of tea), choose more or \"No limit\". On a graphics card the network does more in the same time.';
 
   @override
   String get modelLines => 'Text line finder (PP-OCR)';
 
   @override
-  String get modelLinesInfo =>
-      'Finds lines of ordinary text for \"Sites and games\": screenshots, games, visual novels. In \"Comics\" it helps to read dense text (see \"Check the lines\"). Small and fast.';
+  String get modelLinesInfo => 'Finds lines of ordinary text for \"Sites and games\": screenshots, games, visual novels. In \"Comics\" it helps to read dense text (see \"Check the lines\"). Small and fast.';
 
   @override
   String get modelW2xCunet => 'waifu2x CUNet (level Simple)';
 
   @override
-  String get modelW2xCunetInfo =>
-      'A fast neural network that enlarges small text twice before recognition. About 1 s per screenshot page. Licence MIT (nagadomi, waifu2x).';
+  String get modelW2xCunetInfo => 'A fast neural network that enlarges small text twice before recognition. About 1 s per screenshot page. Licence MIT (nagadomi, waifu2x).';
 
   @override
   String get modelW2xSwin => 'waifu2x Swin-UNet (level Medium)';
 
   @override
-  String get modelW2xSwinInfo =>
-      'Enlarges small text twice before recognition; the best in the experiment on manga screenshots. About 2 s per screenshot page. Licence MIT (nagadomi, waifu2x).';
+  String get modelW2xSwinInfo => 'Enlarges small text twice before recognition; the best in the experiment on manga screenshots. About 2 s per screenshot page. Licence MIT (nagadomi, waifu2x).';
 
   @override
   String get modelFatality => 'Fatality Comix (level High)';
 
   @override
-  String get modelFatalityInfo =>
-      'Removes print screening and enlarges small text; the best on reduced comic pages but slow (about 15 s per screenshot page). By Twittman, licence CC-BY-NC-SA 4.0: non-commercial use only. Converted to ONNX by this project.';
+  String get modelFatalityInfo => 'Removes print screening and enlarges small text; the best on reduced comic pages but slow (about 15 s per screenshot page). By Twittman, licence CC-BY-NC-SA 4.0: non-commercial use only. Converted to ONNX by this project.';
 
   @override
-  String get downloadNetworkFailed =>
-      'Could not download a model: the connection to the model site keeps breaking (4 tries). Check the internet and try again — the download continues where it stopped. If the site cannot be reached, download the files on another computer and add them with \"Import from disk…\" in \"Models\".';
+  String get downloadNetworkFailed => 'Could not download a model: the connection to the model site keeps breaking (4 tries). Check the internet and try again — the download continues where it stopped. If the site cannot be reached, download the files on another computer and add them with \"Import from disk…\" in \"Models\".';
 
   @override
   String panelHide(String name) {
@@ -3522,19 +3311,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pageGridClose => 'Close';
 
   @override
-  String get pageGridHint =>
-      'A click ticks a page for the steps (Detect, Recognize, Translate…), dragging moves it, a double click opens it. Esc closes.';
+  String get pageGridHint => 'A click ticks a page for the steps (Detect, Recognize, Translate…), dragging moves it, a double click opens it. Esc closes.';
 
   @override
-  String get pageGridLocked =>
-      'While pages are being translated they cannot be moved.';
+  String get pageGridLocked => 'While pages are being translated they cannot be moved.';
 
   @override
   String get contentKind => 'What you translate';
 
   @override
-  String get contentKindInfo =>
-      'Comics: the program looks for speech bubbles and captions. Sites and games: it looks for lines of ordinary text (screenshots, games, visual novels, phone screens).';
+  String get contentKindInfo => 'Comics: the program looks for speech bubbles and captions. Sites and games: it looks for lines of ordinary text (screenshots, games, visual novels, phone screens).';
 
   @override
   String get contentComics => 'Comics';
@@ -3546,8 +3332,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contentScreens => 'Sites and games';
 
   @override
-  String get contentScreensHelp =>
-      'lines of ordinary text: screenshots, games, visual novels';
+  String get contentScreensHelp => 'lines of ordinary text: screenshots, games, visual novels';
 
   @override
   String get detectorScreens => 'Text detection (sites and games)';
@@ -3566,8 +3351,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatTitle => 'Exchange with a chat AI';
 
   @override
-  String get chatSubtitle =>
-      'ChatGPT, Gemini, Claude or any other. The program sends nothing itself: you carry the pictures and the instructions over, then paste the answer here.';
+  String get chatSubtitle => 'ChatGPT, Gemini, Claude or any other. The program sends nothing itself: you carry the pictures and the instructions over, then paste the answer here.';
 
   @override
   String get chatModeBoth => 'Read and translate';
@@ -3584,8 +3368,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get chatNoPieces =>
-      'Nothing to send: find the text first (and read it, to translate it).';
+  String get chatNoPieces => 'Nothing to send: find the text first (and read it, to translate it).';
 
   @override
   String get chatSheets => 'Sheets';
@@ -3632,12 +3415,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatStep1 => '1. Send to the chat';
 
   @override
-  String get chatStep1Help =>
-      'Copy the pictures and paste them into the chat (Ctrl+V), then copy the instructions, paste them too and send.';
+  String get chatStep1Help => 'Copy the pictures and paste them into the chat (Ctrl+V), then copy the instructions, paste them too and send.';
 
   @override
-  String get chatStep1TextHelp =>
-      'Copy the instructions with the text, paste them into the chat (Ctrl+V) and send.';
+  String get chatStep1TextHelp => 'Copy the instructions with the text, paste them into the chat (Ctrl+V) and send.';
 
   @override
   String get chatPreparing => 'Preparing the pictures…';
@@ -3675,15 +3456,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get chatCopiedPrompt =>
-      'Instructions copied. Paste them into the chat: Ctrl+V.';
+  String get chatCopiedPrompt => 'Instructions copied. Paste them into the chat: Ctrl+V.';
 
   @override
   String get chatCopyText => 'Copy the text';
 
   @override
-  String get chatCopiedText =>
-      'Text copied (only the lines with labels). Paste it into the chat: Ctrl+V.';
+  String get chatCopiedText => 'Text copied (only the lines with labels). Paste it into the chat: Ctrl+V.';
 
   @override
   String chatPagesAll(int count) {
@@ -3720,12 +3499,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get glossaryHelp =>
-      'How to translate the names and words of this project. One line, one word: Kai --> Кай. Any other line is a note on the translation (for example: \"Leave senpai as it is\", \"The heroes are on first-name terms\"). Lines starting with # are your own remarks and go nowhere.\n\nThe glossary is kept in the project. It goes into the instructions for the chat (only the words in the text) and to translators over the network (OpenRouter and others); the offline translator does not use it. The chat may suggest new names: one button in the exchange window adds them.';
+  String get glossaryHelp => 'How to translate the names and words of this project. One line, one word: Kai --> Кай. Any other line is a note on the translation (for example: \"Leave senpai as it is\", \"The heroes are on first-name terms\"). Lines starting with # are your own remarks and go nowhere.\n\nThe glossary is kept in the project. It goes into the instructions for the chat (only the words in the text) and to translators over the network (OpenRouter and others); the offline translator does not use it. The chat may suggest new names: one button in the exchange window adds them.';
 
   @override
-  String get glossaryHint =>
-      'Kai --> Кай\nSenpai --> семпай\nThe heroes are on first-name terms.';
+  String get glossaryHint => 'Kai --> Кай\nSenpai --> семпай\nThe heroes are on first-name terms.';
 
   @override
   String glossaryCounts(int words, int notes) {
@@ -3750,8 +3527,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get textExportTitle => 'Export text';
 
   @override
-  String get textExportHelp =>
-      'The dialogues of the pages as plain text: the originals, the translations or both. Keep them, or attach them to a chat as context. The labels are the same as in the exchange with a chat (ALL.txt).';
+  String get textExportHelp => 'The dialogues of the pages as plain text: the originals, the translations or both. Keep them, or attach them to a chat as context. The labels are the same as in the exchange with a chat (ALL.txt).';
 
   @override
   String textExportAllPages(String count) {
@@ -3776,8 +3552,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get textExportBoth => 'Both';
 
   @override
-  String get textExportTwoFiles =>
-      'Two files: …_original.txt and …_translation.txt (you will choose a folder).';
+  String get textExportTwoFiles => 'Two files: …_original.txt and …_translation.txt (you will choose a folder).';
 
   @override
   String get textExportLabels => 'Labels before the lines: [01-003]';
@@ -3837,8 +3612,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get textImportTitle => 'Load text';
 
   @override
-  String get textImportHelp =>
-      'Paste a chat\'s answer to the exported text, or open a txt file. Lines find their bubbles by the labels [02-003]; bubbles without an answer stay as they are. A label is the number of the page and of the bubble now: if pages were moved or frames removed after the export, check the list \"What changes\".';
+  String get textImportHelp => 'Paste a chat\'s answer to the exported text, or open a txt file. Lines find their bubbles by the labels [02-003]; bubbles without an answer stay as they are. A label is the number of the page and of the bubble now: if pages were moved or frames removed after the export, check the list \"What changes\".';
 
   @override
   String get textImportTarget => 'Into:';
@@ -3850,8 +3624,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get textImportToOriginal => 'Recognized text';
 
   @override
-  String get textImportArrowHint =>
-      'A line \"original --> translation\" fills both the text and the translation.';
+  String get textImportArrowHint => 'A line \"original --> translation\" fills both the text and the translation.';
 
   @override
   String get textImportAnswer => 'The chat\'s answer or the text of a file';
@@ -3876,16 +3649,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get textImportNoLabels =>
-      'The text has no labels like [01-003]. Export the text with \"Labels before the lines\" and ask the chat to keep the labels.';
+  String get textImportNoLabels => 'The text has no labels like [01-003]. Export the text with \"Labels before the lines\" and ask the chat to keep the labels.';
 
   @override
-  String get textImportNothing =>
-      'Nothing changes: it is all as in the bubbles.';
+  String get textImportNothing => 'Nothing changes: it is all as in the bubbles.';
 
   @override
-  String get textImportEmpty =>
-      'Paste the text here: what changes will show up.';
+  String get textImportEmpty => 'Paste the text here: what changes will show up.';
 
   @override
   String get textImportApply => 'Apply';
@@ -3902,8 +3672,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get keyCopyLook => 'Copy the look of the selected bubble';
 
   @override
-  String get keyPasteLook =>
-      'Paste the look into the selected bubbles (the parts ticked in \"Apply to others…\")';
+  String get keyPasteLook => 'Paste the look into the selected bubbles (the parts ticked in \"Apply to others…\")';
 
   @override
   String lookCopied(String number) {
@@ -3911,8 +3680,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get lookNothingCopied =>
-      'Copy the look of a bubble first: Ctrl+Shift+C.';
+  String get lookNothingCopied => 'Copy the look of a bubble first: Ctrl+Shift+C.';
 
   @override
   String lookPasted(String count) {
@@ -3935,12 +3703,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get autoLookTitle => 'Auto look from the original';
 
   @override
-  String get autoLookHelp =>
-      'The program looks at the original letters: it picks the closest font, sets the size as in the original, and turns the colour, bold, italic and outline back to automatic, which follow the original (bold, italic and outline when \"Look as in the original\" is on in the settings). Bubbles whose original letters are not measured (very small text, or read through a chat without measuring) keep their font and size.';
+  String get autoLookHelp => 'The program looks at the original letters: it picks the closest font, sets the size as in the original, and turns the colour, bold, italic and outline back to automatic, which follow the original (bold, italic and outline when \"Look as in the original\" is on in the settings). Bubbles whose original letters are not measured (very small text, or read through a chat without measuring) keep their font and size.';
 
   @override
-  String get autoLookColours =>
-      'Colour, bold, italic, outline from the original';
+  String get autoLookColours => 'Colour, bold, italic, outline from the original';
 
   @override
   String get autoLookEach => 'Each bubble its own font';
@@ -3976,8 +3742,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pickAllBlocks => 'Pick every bubble of the page';
 
   @override
-  String get pickHint =>
-      'Several bubbles at once: Ctrl+click adds or removes a bubble, Shift+click takes all of them up to it (on the page and in this list).';
+  String get pickHint => 'Several bubbles at once: Ctrl+click adds or removes a bubble, Shift+click takes all of them up to it (on the page and in this list).';
 
   @override
   String pickedCount(String count) {
@@ -4016,8 +3781,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lookApplyWhere => 'Where';
 
   @override
-  String get lookApplyNote =>
-      'The text box, the turn by default and the styled words stay each bubble\'s own.';
+  String get lookApplyNote => 'The text box, the turn by default and the styled words stay each bubble\'s own.';
 
   @override
   String lookScopePicked(String count) {
@@ -4103,8 +3867,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatStylesTitle => 'Styles of translation';
 
   @override
-  String get chatStylesHelp =>
-      'The chosen styles go into the instructions for the chat and to translators over the network (OpenRouter and others). An own style: the name is for the list, and what to ask is in English (chats follow it best).';
+  String get chatStylesHelp => 'The chosen styles go into the instructions for the chat and to translators over the network (OpenRouter and others). An own style: the name is for the list, and what to ask is in English (chats follow it best).';
 
   @override
   String get chatOwnStyleName => 'Name';
@@ -4122,15 +3885,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatSharedTexts => 'One text for every mode';
 
   @override
-  String get chatSharedTextsHelp =>
-      'What you wrote into the txt files stays when the mode changes: \"Recognize\", \"Translate\" and \"Recognize and translate\" work with the same files. Off: each mode gets fresh templates of its own.';
+  String get chatSharedTextsHelp => 'What you wrote into the txt files stays when the mode changes: \"Recognize\", \"Translate\" and \"Recognize and translate\" work with the same files. Off: each mode gets fresh templates of its own.';
 
   @override
   String get speakerLabel => 'Who speaks';
 
   @override
-  String get speakerInfo =>
-      'Helps the translation pick the grammatical gender (in Russian, \"я пришёл\" or \"я пришла\"). The tag goes to the chat and to translators over the network (OpenRouter and others); the offline translator does not use it.\n\nIn the exchange txt files the tag stands after the label: [01-003] [f] … — it can be changed there too: [m] a man, [f] a woman, [n] no gender, [-] none.';
+  String get speakerInfo => 'Helps the translation pick the grammatical gender (in Russian, \"я пришёл\" or \"я пришла\"). The tag goes to the chat and to translators over the network (OpenRouter and others); the offline translator does not use it.\n\nIn the exchange txt files the tag stands after the label: [01-003] [f] … — it can be changed there too: [m] a man, [f] a woman, [n] no gender, [-] none.';
 
   @override
   String get speakerMale => 'M';
@@ -4157,12 +3918,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatAnswerFromClipboard => 'Offer the answer from the clipboard';
 
   @override
-  String get chatAnswerFromClipboardHelp =>
-      'Back in the exchange window with a chat answer (lines with labels) in the clipboard, the program offers to paste it.';
+  String get chatAnswerFromClipboardHelp => 'Back in the exchange window with a chat answer (lines with labels) in the clipboard, the program offers to paste it.';
 
   @override
-  String get chatCopyFailed =>
-      'Could not copy: another program holds the clipboard. Try again, or open the folder and drag the files into the chat.';
+  String get chatCopyFailed => 'Could not copy: another program holds the clipboard. Try again, or open the folder and drag the files into the chat.';
 
   @override
   String get chatStep2 => '2. Paste the chat\'s answer';
@@ -4195,12 +3954,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get chatSheetPerPageOn =>
-      '\"Each page on a new sheet\" is on: the sheets show the bubbles of one page only.';
+  String get chatSheetPerPageOn => '\"Each page on a new sheet\" is on: the sheets show the bubbles of one page only.';
 
   @override
-  String get chatPromptAllPages =>
-      'The instructions still have the bubbles of all pages: they were changed by hand or come from an earlier exchange.';
+  String get chatPromptAllPages => 'The instructions still have the bubbles of all pages: they were changed by hand or come from an earlier exchange.';
 
   @override
   String chatUntranslated(String labels) {
@@ -4224,8 +3981,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatCheckFit => 'Check that translations fit';
 
   @override
-  String get chatCheckFitHelp =>
-      'After an answer is pasted, the app tries the translations in their bubbles and offers to ask the chat to shorten those too long.';
+  String get chatCheckFitHelp => 'After an answer is pasted, the app tries the translations in their bubbles and offers to ask the chat to shorten those too long.';
 
   @override
   String get chatPreset => 'Instructions preset';
@@ -4252,8 +4008,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatAnswerMarks => 'Take off around the answer';
 
   @override
-  String get chatAnswerMarksHelp =>
-      'Separated by spaces. Taken off only when it stands both at the start and at the end of an original or a translation; the end is found by itself (« → »). A lone * stays: the chat stresses a word with it.';
+  String get chatAnswerMarksHelp => 'Separated by spaces. Taken off only when it stands both at the start and at the end of an original or a translation; the end is found by itself (« → »). A lone * stays: the chat stresses a word with it.';
 
   @override
   String get chatAnswerMarksDefault => 'Back to the standard ones';
@@ -4275,8 +4030,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get chatPartHelp =>
-      '\"Next\" keeps the answers of this part and shows the next one. \"Apply\" writes the answers of all parts.';
+  String get chatPartHelp => '\"Next\" keeps the answers of this part and shows the next one. \"Apply\" writes the answers of all parts.';
 
   @override
   String get chatPartPick => 'Go to a part';
@@ -4290,8 +4044,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatGalleryParts => 'All parts';
 
   @override
-  String get chatPartsViewHelp =>
-      'The pictures of every part, to look at. Copying and answering are in the part itself (the list of parts over the window).';
+  String get chatPartsViewHelp => 'The pictures of every part, to look at. Copying and answering are in the part itself (the list of parts over the window).';
 
   @override
   String chatPartsPrepare(int count) {
@@ -4302,8 +4055,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatPartShown => 'open now';
 
   @override
-  String get chatPartNotPrepared =>
-      'Not prepared yet: its pictures come when you go to it or with \"Prepare the other parts\".';
+  String get chatPartNotPrepared => 'Not prepared yet: its pictures come when you go to it or with \"Prepare the other parts\".';
 
   @override
   String get chatPartBack => 'Back';
@@ -4356,8 +4108,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatAskAgain => 'Ask again';
 
   @override
-  String get chatAskAgainInfo =>
-      'The chat answered every bubble, but some badly (a wrong translation, a misread picture)? Write their labels here, with commas: 01-002, 03-005. The button next to it prepares a short request for them only: their pictures and instructions. Send it to the same chat and paste its answer: the new answer replaces the old one of these bubbles, the answers of the other bubbles stay. Bubbles with no answer at all are added by themselves.';
+  String get chatAskAgainInfo => 'The chat answered every bubble, but some badly (a wrong translation, a misread picture)? Write their labels here, with commas: 01-002, 03-005. The button next to it prepares a short request for them only: their pictures and instructions. Send it to the same chat and paste its answer: the new answer replaces the old one of these bubbles, the answers of the other bubbles stay. Bubbles with no answer at all are added by themselves.';
 
   @override
   String chatAskAgainWrong(String part) {
@@ -4432,8 +4183,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatButton => 'Chat';
 
   @override
-  String get chatButtonHelp =>
-      'Read and translate with ChatGPT, Gemini, Claude… by hand, for the selected pages';
+  String get chatButtonHelp => 'Read and translate with ChatGPT, Gemini, Claude… by hand, for the selected pages';
 
   @override
   String get chatMenuBoth => 'Read and translate through a chat…';
@@ -4473,22 +4223,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get chatNotExchangeFolder =>
-      'This folder has no exchange.json: it is not an exchange folder.';
+  String get chatNotExchangeFolder => 'This folder has no exchange.json: it is not an exchange folder.';
 
   @override
   String get stageExchange => 'Waiting for the chat\'s answer';
 
   @override
-  String get chatSettingsHelp =>
-      'The \"Chat\" button on the main screen works with any engines. For \"Translate all\" to open the exchange by itself, choose \"By hand through a chat AI\" as the translator and/or in Recognition.';
+  String get chatSettingsHelp => 'The \"Chat\" button on the main screen works with any engines. For \"Translate all\" to open the exchange by itself, choose \"By hand through a chat AI\" as the translator and/or in Recognition.';
 
   @override
   String get chatTogether => 'Read and translate in one message';
 
   @override
-  String get chatTogetherHelp =>
-      'When both go through the chat. Off: first the reading, then a second round with the text to translate.';
+  String get chatTogetherHelp => 'When both go through the chat. Off: first the reading, then a second round with the text to translate.';
 
   @override
   String get chatPicturesTitle => 'Pictures';
@@ -4506,23 +4253,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatImagesBoth => 'Both';
 
   @override
-  String get chatImagesInfo =>
-      'Sheets are easier to send: one picture holds many pieces, each with its label above it. Single pictures are named like the labels (01-003.png) and go in folders of a set number.';
+  String get chatImagesInfo => 'Sheets are easier to send: one picture holds many pieces, each with its label above it. Single pictures are named like the labels (01-003.png) and go in folders of a set number.';
 
   @override
-  String get chatGroupingInfo =>
-      'As many as fit: a sheet is filled up to its size. A set number: the same number of pieces on each sheet. In the exchange window you can also make your own sheets, e.g. 1-4, 5-6.';
+  String get chatGroupingInfo => 'As many as fit: a sheet is filled up to its size. A set number: the same number of pieces on each sheet. In the exchange window you can also make your own sheets, e.g. 1-4, 5-6.';
 
   @override
   String get chatSheetSizePx => 'Sheet size (pixels)';
 
   @override
-  String get chatSheetSizeInfo =>
-      'The longest side of a sheet. Chats shrink large pictures, and small letters stop being readable; 1600 works well for most chats.';
+  String get chatSheetSizeInfo => 'The longest side of a sheet. Chats shrink large pictures, and small letters stop being readable; 1600 works well for most chats.';
 
   @override
-  String get chatContextInfo =>
-      'A smaller picture of the whole page with the labelled boxes on it: helps the chat see who speaks and what happens. Also works when only translating.';
+  String get chatContextInfo => 'A smaller picture of the whole page with the labelled boxes on it: helps the chat see who speaks and what happens. Also works when only translating.';
 
   @override
   String get chatCropsPerFolder => 'Pictures in a folder';
@@ -4543,15 +4286,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatTextFilesBoth => 'Both';
 
   @override
-  String get chatTextFilesInfo =>
-      'Files with one line per label in the exchange folder. Paste the chat\'s answer into them and press \"Take from the txt files\": ALL.txt first, then the page files for what is still missing.';
+  String get chatTextFilesInfo => 'Files with one line per label in the exchange folder. Paste the chat\'s answer into them and press \"Take from the txt files\": ALL.txt first, then the page files for what is still missing.';
 
   @override
   String get chatPlaceholder => 'Text for pieces without an answer';
 
   @override
-  String get chatPlaceholderHelp =>
-      'Empty: such pieces stay as they are. Something like ⟦empty⟧ makes them easy to find.';
+  String get chatPlaceholderHelp => 'Empty: such pieces stay as they are. Something like ⟦empty⟧ makes them easy to find.';
 
   @override
   String get chatPromptsTitle => 'Instructions for the chat';
@@ -4590,8 +4331,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatGalleryPieces => 'Pieces and sheets';
 
   @override
-  String get chatPiecesHelp =>
-      'All the pieces in order. Click a piece to start a new sheet with it; click again to undo.';
+  String get chatPiecesHelp => 'All the pieces in order. Click a piece to start a new sheet with it; click again to undo.';
 
   @override
   String chatGroupsNow(String groups) {
@@ -4616,8 +4356,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get chatPromptChanged =>
-      'Instructions for the chat (changed this time)';
+  String get chatPromptChanged => 'Instructions for the chat (changed this time)';
 
   @override
   String get chatPromptUndo => 'Undo my changes';
@@ -4644,26 +4383,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatApart => 'Original and translation as two lists';
 
   @override
-  String get chatApartHelp =>
-      'When reading and translating in one message: the chat writes all the originals, then ===, then all the translations; the answer goes into two fields.';
+  String get chatApartHelp => 'When reading and translating in one message: the chat writes all the originals, then ===, then all the translations; the answer goes into two fields.';
 
   @override
   String get chatPromptBothApart => 'Read and translate, two lists';
 
   @override
-  String get chatSplitFiles =>
-      'Also the original and the translation in files of their own';
+  String get chatSplitFiles => 'Also the original and the translation in files of their own';
 
   @override
-  String get chatSplitFilesHelp =>
-      'Besides ALL.txt, ALL_original.txt (the original) and ALL_translation.txt (the translation only) are written, the same for the page files. The answer is taken from whichever file is filled in.';
+  String get chatSplitFilesHelp => 'Besides ALL.txt, ALL_original.txt (the original) and ALL_translation.txt (the translation only) are written, the same for the page files. The answer is taken from whichever file is filled in.';
 
   @override
   String get chatSeparator => 'Between the original and the translation';
 
   @override
-  String get chatSeparatorHelp =>
-      'Any sign, --> by default. It goes into the instructions; the usual arrows are understood as well.';
+  String get chatSeparatorHelp => 'Any sign, --> by default. It goes into the instructions; the usual arrows are understood as well.';
 
   @override
   String get textCase => 'Letter case';
@@ -4678,29 +4413,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get textCaseNormal => 'Ordinary letters';
 
   @override
-  String get textCaseInfo =>
-      'Almost all comics are lettered in capitals. \"As in the original\": where a bubble of the original is in capitals, so is its translation; elsewhere ordinary letters. For a page or one bubble, use the \"Aa\" button of the Text panel.';
+  String get textCaseInfo => 'Almost all comics are lettered in capitals. \"As in the original\": where a bubble of the original is in capitals, so is its translation; elsewhere ordinary letters. For a page or one bubble, use the \"Aa\" button of the Text panel.';
 
   @override
   String get matchSource => 'Look as in the original';
 
   @override
-  String get matchSourceInfo =>
-      'The program looks at the original letters and draws the translation alike: bold where they are clearly heavier than in the page\'s other bubbles, italic where they lean, with an outline of the same colour for captions and sounds over the art. Found when the text is recognized; very small text gets no bold or italic. Turn it off for the same look in every bubble.';
+  String get matchSourceInfo => 'The program looks at the original letters and draws the translation alike: bold where they are clearly heavier than in the page\'s other bubbles, italic where they lean, with an outline of the same colour for captions and sounds over the art. Found when the text is recognized; very small text gets no bold or italic. Turn it off for the same look in every bubble.';
 
   @override
   String get hyphenate => 'Hyphenation';
 
   @override
-  String get hyphenateInfo =>
-      'Long Russian words may be broken by syllables. A break is made only where the text would otherwise have to be clearly smaller.';
+  String get hyphenateInfo => 'Long Russian words may be broken by syllables. A break is made only where the text would otherwise have to be clearly smaller.';
 
   @override
   String get shapeFit => 'Lines follow the bubble';
 
   @override
-  String get shapeFitInfo =>
-      'Lines follow the oval of the bubble, as letterers do: shorter at the top and bottom, longer in the middle; one letter size in the bubble. Works when a bubble holds one piece of text. For one bubble, see its look.';
+  String get shapeFitInfo => 'Lines follow the oval of the bubble, as letterers do: shorter at the top and bottom, longer in the middle; one letter size in the bubble. Works when a bubble holds one piece of text. For one bubble, see its look.';
 
   @override
   String get fontSuggest => 'Suggest a font…';
@@ -4709,12 +4440,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fontSuggestTitle => 'Similar fonts';
 
   @override
-  String get fontSuggestHint =>
-      'Compared with the original letters on this page. The font is not changed by itself: pick one.';
+  String get fontSuggestHint => 'Compared with the original letters on this page. The font is not changed by itself: pick one.';
 
   @override
-  String get fontSuggestNoText =>
-      'No recognized text on this page: press Recognize first.';
+  String get fontSuggestNoText => 'No recognized text on this page: press Recognize first.';
 
   @override
   String fontSuggestTooSmall(int px, int min) {
@@ -4722,8 +4451,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get fontSuggestUnmeasured =>
-      'The original letters on this page are not measured: press Recognize again.';
+  String get fontSuggestUnmeasured => 'The original letters on this page are not measured: press Recognize again.';
 
   @override
   String get fontSuggestForAll => 'For all bubbles';
@@ -4735,8 +4463,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fontSuggestOriginal => 'Original';
 
   @override
-  String get caseToggle =>
-      'CAPITALS ↔ ordinary letters on this page or the selected pages';
+  String get caseToggle => 'CAPITALS ↔ ordinary letters on this page or the selected pages';
 
   @override
   String get caseToggleBlock => 'CAPITALS ↔ ordinary letters in this bubble';
@@ -4745,16 +4472,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sizeFromSource => 'Size as in the original';
 
   @override
-  String get sizeFromSourcePages =>
-      'Letter size as in the original on this page or the selected pages (smaller in a tight bubble)';
+  String get sizeFromSourcePages => 'Letter size as in the original on this page or the selected pages (smaller in a tight bubble)';
 
   @override
-  String get sizeFromSourceUnknown =>
-      'The size of the original letters is unknown: press Recognize again.';
+  String get sizeFromSourceUnknown => 'The size of the original letters is unknown: press Recognize again.';
 
   @override
-  String get styleResetPages =>
-      'Reset the look of the bubbles on this page or the selected pages';
+  String get styleResetPages => 'Reset the look of the bubbles on this page or the selected pages';
 
   @override
   String get hyphenateBlock => 'Hyphenation';
@@ -4781,8 +4505,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get runClear => 'Clear the look of the selection';
 
   @override
-  String get runHint =>
-      'Select a word or sign of the translation for buttons that give it a look of its own.';
+  String get runHint => 'Select a word or sign of the translation for buttons that give it a look of its own.';
 
   @override
   String get runAsBubble => 'As the bubble';
@@ -4813,8 +4536,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get lookPresetHelp =>
-      'A style is a set of looks (font, colour, outline, bold…) put on a bubble or a word with one click. Change the style and every bubble and word with it changes.';
+  String get lookPresetHelp => 'A style is a set of looks (font, colour, outline, bold…) put on a bubble or a word with one click. Change the style and every bubble and word with it changes.';
 
   @override
   String get keyPaste => 'Paste pages from the clipboard';
@@ -4839,8 +4561,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get repeatsHint =>
-      'The same pictures are among the pages already. Tick the ones to add anyway. The small pictures: the new file and the page already open; click them or \"Compare\" to see both big.';
+  String get repeatsHint => 'The same pictures are among the pages already. Tick the ones to add anyway. The small pictures: the new file and the page already open; click them or \"Compare\" to see both big.';
 
   @override
   String get repeatsCompare => 'Compare';
@@ -4883,8 +4604,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get pageSort =>
-      'Order of pages (pages can be dragged with the mouse too)';
+  String get pageSort => 'Order of pages (pages can be dragged with the mouse too)';
 
   @override
   String get pageSortNameUp => 'By name: A → Z';
@@ -4914,8 +4634,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pageNumbersHint => 'numbers: 1,5-8,10';
 
   @override
-  String get pageNumbersTip =>
-      'Pick pages by their numbers, like 1,5-8,10, and press Enter. The steps (Detect, Recognize…), the chat, the export and \"Translate selected\" work on the picked pages.';
+  String get pageNumbersTip => 'Pick pages by their numbers, like 1,5-8,10, and press Enter. The steps (Detect, Recognize…), the chat, the export and \"Translate selected\" work on the picked pages.';
 
   @override
   String pageNumbersWrong(String part, String count) {
@@ -4939,15 +4658,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get translateWhich =>
-      'What to translate: everything or only the picked pages (remembered)';
+  String get translateWhich => 'What to translate: everything or only the picked pages (remembered)';
 
   @override
   String get translateAllPages => 'Translate all';
 
   @override
-  String get translateSelectedHint =>
-      'Pick pages first: Ctrl+click in the list, numbers like 1,5-8, or ticks in the grid';
+  String get translateSelectedHint => 'Pick pages first: Ctrl+click in the list, numbers like 1,5-8, or ticks in the grid';
 
   @override
   String get exportNumbers => 'Picked / numbers';
@@ -4989,8 +4706,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get settingsAsPanel =>
-      'Settings as a panel beside the page: the page stays in sight';
+  String get settingsAsPanel => 'Settings as a panel beside the page: the page stays in sight';
 
   @override
   String get settingsFullWindow => 'Settings over the whole window';
@@ -5008,8 +4724,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsViewLast => 'As the last time';
 
   @override
-  String get settingsViewHelp =>
-      'While the app runs, the settings open as you left them (the button in their title). This is how they open after the app starts.';
+  String get settingsViewHelp => 'While the app runs, the settings open as you left them (the button in their title). This is how they open after the app starts.';
 
   @override
   String removePicked(String count) {
@@ -5022,8 +4737,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get removePagesBody =>
-      'The files on disk stay. Ctrl+Z right after brings the pages back, with their translation and edits.';
+  String get removePagesBody => 'The files on disk stay. Ctrl+Z right after brings the pages back, with their translation and edits.';
 
   @override
   String get removePagesYes => 'Remove';
@@ -5037,15 +4751,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportRemember => 'Remember these settings';
 
   @override
-  String get exportRememberHelp =>
-      'Off: the window opens with the usual settings each time.';
+  String get exportRememberHelp => 'Off: the window opens with the usual settings each time.';
 
   @override
   String get exportRemovePages => 'Take the exported pages out of the project';
 
   @override
-  String get exportRemovePagesHelp =>
-      'The files on disk stay; Ctrl+Z right after brings the pages back.';
+  String get exportRemovePagesHelp => 'The files on disk stay; Ctrl+Z right after brings the pages back.';
 
   @override
   String exportSavedRemoved(String path, String count) {
@@ -5053,8 +4765,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get exportNothingWritten =>
-      'Nothing was saved: the pages chosen have no picture of the kind asked for (not cleaned yet, say)';
+  String get exportNothingWritten => 'Nothing was saved: the pages chosen have no picture of the kind asked for (not cleaned yet, say)';
 
   @override
   String exportSavedLeftOut(String path, String count) {
@@ -5082,8 +4793,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get findInsideParagraphs => 'Paragraphs only';
 
   @override
-  String get findInsideHint =>
-      'You can stretch the box first: text it missed is found too. If the box was recognized, the new blocks are recognized at once.';
+  String get findInsideHint => 'You can stretch the box first: text it missed is found too. If the box was recognized, the new blocks are recognized at once.';
 
   @override
   String get findInsideNone => 'There is one block inside: nothing to split.';
@@ -5112,8 +4822,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appIconRemoved => 'Your picture is removed.';
 
   @override
-  String get appIconRemovedBack =>
-      'Your picture is removed; the green icon is back.';
+  String get appIconRemovedBack => 'Your picture is removed; the green icon is back.';
 
   @override
   String appIconRemoveFailed(String error) {
@@ -5127,8 +4836,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appIconOther => 'Another picture…';
 
   @override
-  String get appIconHelp =>
-      'The window and its taskbar button change at once. The icon of comic_translate.exe itself in its folder always stays green.';
+  String get appIconHelp => 'The window and its taskbar button change at once. The icon of comic_translate.exe itself in its folder always stays green.';
 
   @override
   String appIconBadPicture(String error) {
@@ -5136,15 +4844,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get appIconNotLoaded =>
-      'Windows could not load this icon; the window keeps the old one.';
+  String get appIconNotLoaded => 'Windows could not load this icon; the window keeps the old one.';
 
   @override
   String get updateShortcuts => 'Update shortcuts';
 
   @override
-  String get updateShortcutsInfo =>
-      'Shortcuts of this program on the desktop, in Start and pinned to the taskbar get the chosen icon. Windows may take a moment to redraw them.';
+  String get updateShortcutsInfo => 'Shortcuts of this program on the desktop, in Start and pinned to the taskbar get the chosen icon. Windows may take a moment to redraw them.';
 
   @override
   String shortcutsUpdated(int count) {
@@ -5155,8 +4861,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shortcutsNoneTitle => 'No shortcuts found';
 
   @override
-  String get shortcutsNoneBody =>
-      'There are no shortcuts to this copy of the program on the desktop, in Start or on the taskbar. Put one on the desktop?';
+  String get shortcutsNoneBody => 'There are no shortcuts to this copy of the program on the desktop, in Start or on the taskbar. Put one on the desktop?';
 
   @override
   String get createDesktopShortcut => 'Put on the desktop';
@@ -5172,28 +4877,22 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get toolDraw =>
-      'Drawing (D): touch up the picture after cleaning: brush, eraser, original, fill, pipette';
+  String get toolDraw => 'Drawing (D): touch up the picture after cleaning: brush, eraser, original, fill, pipette';
 
   @override
-  String get drawBrush =>
-      'Brush: paints the chosen colour. Shift + click: a straight line from the last point';
+  String get drawBrush => 'Brush: paints the chosen colour. Shift + click: a straight line from the last point';
 
   @override
-  String get drawEraser =>
-      'Eraser: takes your strokes back off (the cleaned page shows again)';
+  String get drawEraser => 'Eraser: takes your strokes back off (the cleaned page shows again)';
 
   @override
-  String get drawOriginal =>
-      'Original: brings back the picture as it was before cleaning where you paint (when cleaning took too much)';
+  String get drawOriginal => 'Original: brings back the picture as it was before cleaning where you paint (when cleaning took too much)';
 
   @override
-  String get drawFill =>
-      'Fill: a click fills a bubble or a patch of one colour with the chosen colour';
+  String get drawFill => 'Fill: a click fills a bubble or a patch of one colour with the chosen colour';
 
   @override
-  String get drawPipette =>
-      'Pipette: a click takes the colour from the page. In the other modes: Alt + click';
+  String get drawPipette => 'Pipette: a click takes the colour from the page. In the other modes: Alt + click';
 
   @override
   String paintColour(String colour) {
@@ -5206,8 +4905,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get paintColourHoverNone =>
-      'Here the colour under the mouse shows while you pick one (pipette or Alt)';
+  String get paintColourHoverNone => 'Here the colour under the mouse shows while you pick one (pipette or Alt)';
 
   @override
   String get paintColourCode => 'Colour code';
@@ -5216,15 +4914,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get paintColourRecent => 'Used lately';
 
   @override
-  String get fillTolerance =>
-      'Fill tolerance: how different shades the fill still takes in';
+  String get fillTolerance => 'Fill tolerance: how different shades the fill still takes in';
 
   @override
   String get fillSpots => 'Spots too';
 
   @override
-  String get fillSpotsHelp =>
-      'The fill also covers spots inside what it fills: leftover letters, smudges. Off: only the colour clicked';
+  String get fillSpotsHelp => 'The fill also covers spots inside what it fills: leftover letters, smudges. Off: only the colour clicked';
 
   @override
   String get clearPaints => 'Remove every touch-up of this page';
@@ -5246,16 +4942,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get keyPreview => 'As it will be';
 
   @override
-  String get drawArea =>
-      'Selection: outline an area (pick the shape on the right). While it is selected, the brush, eraser, original and fill work only inside it; the bar above the page fills it, brings back the original or erases the touch-ups in it. Esc drops it';
+  String get drawArea => 'Selection: outline an area (pick the shape on the right). While it is selected, the brush, eraser, original and fill work only inside it; the bar above the page fills it, brings back the original or erases the touch-ups in it. Esc drops it';
 
   @override
-  String get areaLasso =>
-      'Lasso: draw the outline by hand with the button held';
+  String get areaLasso => 'Lasso: draw the outline by hand with the button held';
 
   @override
-  String get areaPolygon =>
-      'By points: click the corners; a click on the first one, a double click or Enter fills. Backspace takes the last corner back, Esc drops it all';
+  String get areaPolygon => 'By points: click the corners; a click on the first one, a double click or Enter fills. Backspace takes the last corner back, Esc drops it all';
 
   @override
   String get areaRectangle => 'Rectangle: drag from corner to corner';
@@ -5264,8 +4957,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get areaEllipse => 'Ellipse: drag across it (good for round bubbles)';
 
   @override
-  String get toolPictures =>
-      'Pictures (M): lay a picture (a meme) on the page or into a bubble; drag it, pull a corner (Shift: any shape), Delete removes it';
+  String get toolPictures => 'Pictures (M): lay a picture (a meme) on the page or into a bubble; drag it, pull a corner (Shift: any shape), Delete removes it';
 
   @override
   String get keyPictures => 'Pictures';
@@ -5282,8 +4974,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pictureAdd => 'Add a picture…';
 
   @override
-  String get pictureAddHelp =>
-      'The picture goes into the middle of the page. Select a bubble first to put it into the bubble. Ctrl+V lays a picture copied in a browser';
+  String get pictureAddHelp => 'The picture goes into the middle of the page. Select a bubble first to put it into the bubble. Ctrl+V lays a picture copied in a browser';
 
   @override
   String pictureAddIntoBubble(String number) {
@@ -5310,12 +5001,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get shelfPutHelp =>
-      'The selected bubbles leave the page with their text, translation and look. Ctrl+Z on the page brings them back there';
+  String get shelfPutHelp => 'The selected bubbles leave the page with their text, translation and look. Ctrl+Z on the page brings them back there';
 
   @override
-  String get shelfEmpty =>
-      'Empty. Put a bubble here with the button above, or a picture with the Pictures tool';
+  String get shelfEmpty => 'Empty. Put a bubble here with the button above, or a picture with the Pictures tool';
 
   @override
   String get shelfPicture => 'Picture';
@@ -5330,15 +5019,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shelfThrow => 'Throw away';
 
   @override
-  String get eraseShapeHelp =>
-      'Brush or outline: with an outline, everything inside it is erased or brought back at once';
+  String get eraseShapeHelp => 'Brush or outline: with an outline, everything inside it is erased or brought back at once';
 
   @override
   String get eraseShapeBrush => 'Brush';
 
   @override
-  String get pasteNoPicture =>
-      'No picture in the clipboard. Copy one (in a browser: right click on it, Copy image) and press Ctrl+V again';
+  String get pasteNoPicture => 'No picture in the clipboard. Copy one (in a browser: right click on it, Copy image) and press Ctrl+V again';
 
   @override
   String get keyPeekOriginal => 'Peek at the original (hold)';
@@ -5352,8 +5039,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get picturesBack => 'Bring back pictures lost past the page\'s edges';
 
   @override
-  String get pasteboardHelp =>
-      'On the desk beside the page: drag it onto the page (any page) to put it there';
+  String get pasteboardHelp => 'On the desk beside the page: drag it onto the page (any page) to put it there';
 
   @override
   String get selection => 'Selection';
@@ -5380,8 +5066,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsSearchClear => 'Clear (Esc)';
 
   @override
-  String get settingsSearchNone =>
-      'Nothing found. Try another word or just its beginning.';
+  String get settingsSearchNone => 'Nothing found. Try another word or just its beginning.';
 
   @override
   String get settingsSearchSection => 'Section';
@@ -5404,8 +5089,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get presetHigh => 'High quality';
 
   @override
-  String get presetsHelp =>
-      'A ready-made set changes only what loads the computer: how text is read and cleaned. The languages, the translator, the keys and the shortcuts stay.';
+  String get presetsHelp => 'A ready-made set changes only what loads the computer: how text is read and cleaned. The languages, the translator, the keys and the shortcuts stay.';
 
   @override
   String presetTitle(String name) {
@@ -5437,8 +5121,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get templatesTitle => 'My templates';
 
   @override
-  String get templatesNone =>
-      'No templates yet. Save your settings to come back to them with one button or to take them to another computer.';
+  String get templatesNone => 'No templates yet. Save your settings to come back to them with one button or to take them to another computer.';
 
   @override
   String get templateSave => 'Save my settings as a template…';
@@ -5479,8 +5162,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get templateApplyText =>
-      'Every section becomes as in the template. API keys, own servers, the models folder and the graphics card stay.';
+  String get templateApplyText => 'Every section becomes as in the template. API keys, own servers, the models folder and the graphics card stay.';
 
   @override
   String templateApplyLocked(String sections) {
@@ -5507,16 +5189,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get templatesPrivacy =>
-      'API keys, own servers, recent projects and the models folder are not put into a template.';
+  String get templatesPrivacy => 'API keys, own servers, recent projects and the models folder are not put into a template.';
 
   @override
-  String get sectionLock =>
-      'Lock: ready-made sets and templates will not change this section';
+  String get sectionLock => 'Lock: ready-made sets and templates will not change this section';
 
   @override
-  String get sectionUnlock =>
-      'The section is locked: sets and templates do not change it. Click to unlock';
+  String get sectionUnlock => 'The section is locked: sets and templates do not change it. Click to unlock';
 
   @override
   String get sectionLocked => 'Locked';
@@ -5530,12 +5209,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get modelOpusBigEnRu =>
-      'Offline translation English → Russian, big model (OPUS-MT tc-big)';
+  String get modelOpusBigEnRu => 'Offline translation English → Russian, big model (OPUS-MT tc-big)';
 
   @override
-  String get modelOpusBigRuEn =>
-      'Offline translation Russian → English, big model (OPUS-MT tc-big)';
+  String get modelOpusBigRuEn => 'Offline translation Russian → English, big model (OPUS-MT tc-big)';
 
   @override
   String get modelIndex2b => 'Offline translation Medium (Index-Translate-2B)';
@@ -5544,16 +5221,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modelIndex9b => 'Offline translation High (Index-Translate-9B)';
 
   @override
-  String get modelIndex35b =>
-      'Offline translation Ultra (Index-Translate-35B-A3B, about 23 GB of memory)';
+  String get modelIndex35b => 'Offline translation Ultra (Index-Translate-35B-A3B, about 23 GB of memory)';
 
   @override
-  String get modelIndexInfo =>
-      'The bilibili Index-Translate translation network for llama.cpp: translates on this computer, no internet, 150 languages, follows the glossary and notes. Live speech reads more naturally than with OPUS-MT. Licence Apache-2.0.';
+  String get modelIndexInfo => 'The bilibili Index-Translate translation network for llama.cpp: translates on this computer, no internet, 150 languages, follows the glossary and notes. Live speech reads more naturally than with OPUS-MT. Licence Apache-2.0.';
 
   @override
-  String get modelOpusBigInfo =>
-      'The \"High\" level of the offline translator: noticeably more accurate than the usual model, about 1.7 times slower (about 0.7 s per bubble on a weak laptop). Converted to ONNX by this project from the Helsinki-NLP models; licence CC-BY 4.0.';
+  String get modelOpusBigInfo => 'The \"High\" level of the offline translator: noticeably more accurate than the usual model, about 1.7 times slower (about 0.7 s per bubble on a weak laptop). Converted to ONNX by this project from the Helsinki-NLP models; licence CC-BY 4.0.';
 
   @override
   String get dictTitle => 'Dictionary (English → Russian)';
@@ -5562,8 +5236,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dictMenu => 'Dictionary (English → Russian)…';
 
   @override
-  String get dictLookUp =>
-      'Look up in the dictionary: select a word or phrase in the original first';
+  String get dictLookUp => 'Look up in the dictionary: select a word or phrase in the original first';
 
   @override
   String get dictContextMenu => 'In the dictionary';
@@ -5572,8 +5245,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dictSearchHint => 'An English word or phrase';
 
   @override
-  String get dictEmpty =>
-      'Type an English word or phrase, e.g. gave up. In the \"Text\" panel, select a word in the original and press the book button.';
+  String get dictEmpty => 'Type an English word or phrase, e.g. gave up. In the \"Text\" panel, select a word in the original and press the book button.';
 
   @override
   String dictNotFound(String query) {
@@ -5587,8 +5259,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dictTranslateOffline => 'Translate offline';
 
   @override
-  String get dictNoOfflineModel =>
-      'The offline translator is not downloaded (Settings → Models).';
+  String get dictNoOfflineModel => 'The offline translator is not downloaded (Settings → Models).';
 
   @override
   String dictNotDownloaded(String size) {
@@ -5604,8 +5275,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get dictAddHint =>
-      'Click a Russian word to put it into the project\'s names and words.';
+  String get dictAddHint => 'Click a Russian word to put it into the project\'s names and words.';
 
   @override
   String get dictAddTip => 'Add to names and words';
@@ -5626,33 +5296,35 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get dictOnlyEnglish =>
-      'Only English explanations (turned off in Settings → Translator).';
+  String get dictOnlyEnglish => 'Only English explanations (turned off in Settings → Translator).';
 
   @override
   String dictPos(String pos) {
-    String _temp0 = intl.Intl.selectLogic(pos, {
-      'noun': 'noun',
-      'verb': 'verb',
-      'adj': 'adjective',
-      'adv': 'adverb',
-      'intj': 'interjection',
-      'phrase': 'phrase',
-      'name': 'name',
-      'prep': 'preposition',
-      'pron': 'pronoun',
-      'conj': 'conjunction',
-      'num': 'numeral',
-      'det': 'determiner',
-      'particle': 'particle',
-      'contraction': 'contraction',
-      'abbrev': 'abbreviation',
-      'prefix': 'prefix',
-      'suffix': 'suffix',
-      'prep_phrase': 'phrase',
-      'proverb': 'proverb',
-      'other': '?',
-    });
+    String _temp0 = intl.Intl.selectLogic(
+      pos,
+      {
+        'noun': 'noun',
+        'verb': 'verb',
+        'adj': 'adjective',
+        'adv': 'adverb',
+        'intj': 'interjection',
+        'phrase': 'phrase',
+        'name': 'name',
+        'prep': 'preposition',
+        'pron': 'pronoun',
+        'conj': 'conjunction',
+        'num': 'numeral',
+        'det': 'determiner',
+        'particle': 'particle',
+        'contraction': 'contraction',
+        'abbrev': 'abbreviation',
+        'prefix': 'prefix',
+        'suffix': 'suffix',
+        'prep_phrase': 'phrase',
+        'proverb': 'proverb',
+        'other': '?',
+      },
+    );
     return '$_temp0';
   }
 
@@ -5660,19 +5332,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dictShowEnglish => 'Show English explanations in the dictionary';
 
   @override
-  String get dictShowEnglishHelp =>
-      'Folded; they open by themselves when a word has no Russian translation.';
+  String get dictShowEnglishHelp => 'Folded; they open by themselves when a word has no Russian translation.';
 
   @override
-  String get dictInfo =>
-      'The offline dictionary, English to Russian, from Wiktionary: Russian words by meaning, explanations and examples for 92 thousand words and phrases, English explanations for 345 thousand more, slang and phrases too. Open it with the book button at a bubble in the \"Text\" panel (select a word in the original first) or from the Chat menu. A Russian word clicked goes into the names and words of the project. Download it in Settings → Models.';
+  String get dictInfo => 'The offline dictionary, English to Russian, from Wiktionary: Russian words by meaning, explanations and examples for 92 thousand words and phrases, English explanations for 345 thousand more, slang and phrases too. Open it with the book button at a bubble in the \"Text\" panel (select a word in the original first) or from the Chat menu. A Russian word clicked goes into the names and words of the project. Download it in Settings → Models.';
 
   @override
   String get modelDictEnRu => 'Dictionary English → Russian (Wiktionary)';
 
   @override
-  String get modelDictEnRuInfo =>
-      'The offline dictionary: Russian words, explanations and examples for 92 thousand English words and phrases, English explanations for 345 thousand more, slang and phrases too. Built by this project from Wiktionary (kaikki.org / wiktextract); licence CC-BY-SA 4.0.';
+  String get modelDictEnRuInfo => 'The offline dictionary: Russian words, explanations and examples for 92 thousand English words and phrases, English explanations for 345 thousand more, slang and phrases too. Built by this project from Wiktionary (kaikki.org / wiktextract); licence CC-BY-SA 4.0.';
 
   @override
   String get glossarySearch => 'Search';
@@ -5690,29 +5359,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get glossaryNothing => 'Nothing found';
 
   @override
-  String get glossaryEmptyList =>
-      'Empty. Add lines in \"As text\" or from the dictionary.';
+  String get glossaryEmptyList => 'Empty. Add lines in \"As text\" or from the dictionary.';
 
   @override
   String get screenTool => 'Screen Translator';
 
   @override
-  String get screenToolHelp =>
-      'Translates games, sites and programs right over the screen: a ball at the screen\'s edge, areas to translate once or to watch.';
+  String get screenToolHelp => 'Translates games, sites and programs right over the screen: a ball at the screen\'s edge, areas to translate once or to watch.';
 
   @override
   String get screenOnce => 'Once';
 
   @override
-  String get screenOnceHelp =>
-      'Draw a frame around text: its translation appears over it (Alt+Q). Esc cancels.';
+  String get screenOnceHelp => 'Draw a frame around text: its translation appears over it (Alt+Q). Esc cancels.';
 
   @override
   String get screenWatch => 'Watch';
 
   @override
-  String get screenWatchHelp =>
-      'Draw a frame: the translation is renewed whenever the text in it changes (Alt+W).';
+  String get screenWatchHelp => 'Draw a frame: the translation is renewed whenever the text in it changes (Alt+W).';
 
   @override
   String get screenWhole => 'Whole screen';
@@ -5724,15 +5389,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get screenAgain => 'Again';
 
   @override
-  String get screenAgainHelp =>
-      'The one-time frames again, where they were (Alt+R).';
+  String get screenAgainHelp => 'The one-time frames again, where they were (Alt+R).';
 
   @override
   String get screenOriginal => 'Original';
 
   @override
-  String get screenOriginalHelp =>
-      'Hide the translations to see the original; press again to show them.';
+  String get screenOriginalHelp => 'Hide the translations to see the original; press again to show them.';
 
   @override
   String get screenPause => 'Pause';
@@ -5759,12 +5422,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get screenLookInPlace => 'In place';
 
   @override
-  String get screenLookHelp =>
-      'Dark plate: white text on a dark plate over the original. In place: a plate of the background\'s colour.';
+  String get screenLookHelp => 'Dark plate: white text on a dark plate over the original. In place: a plate of the background\'s colour.';
 
   @override
-  String get screenChooseHint =>
-      'Draw a frame around the text with the mouse. Esc or right click cancels.';
+  String get screenChooseHint => 'Draw a frame around the text with the mouse. Esc or right click cancels.';
 
   @override
   String get screenNoAreas => 'No frames yet. Press \"Once\" or \"Watch\".';
@@ -5792,8 +5453,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get screenRemoveArea => 'Remove this frame';
 
   @override
-  String get screenOnlyWindows =>
-      'The Screen Translator works on Windows only for now.';
+  String get screenOnlyWindows => 'The Screen Translator works on Windows only for now.';
 
   @override
   String screenStartFailed(String error) {
@@ -5804,8 +5464,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsScreen => 'Screen Translator';
 
   @override
-  String get screenSettingsIntro =>
-      'Translates games, sites and programs over the screen: a ball at the screen\'s edge, frames to translate once or to watch. Text is found and read here as for \"Sites and games\".';
+  String get screenSettingsIntro => 'Translates games, sites and programs over the screen: a ball at the screen\'s edge, frames to translate once or to watch. Text is found and read here as for \"Sites and games\".';
 
   @override
   String get screenStart => 'Start the Screen Translator';
@@ -5819,8 +5478,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get screenTranslatorHelp =>
-      'Offline on the screen always works at \"Low\", quick: translations come sooner and no big model is downloaded.';
+  String get screenTranslatorHelp => 'Offline on the screen always works at \"Low\", quick: translations come sooner and no big model is downloaded.';
 
   @override
   String get screenLook => 'How translations look';
@@ -5841,27 +5499,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get screenEvery2000 => 'every 2 seconds';
 
   @override
-  String get screenWatchHelp2 =>
-      'More often: translations follow sooner, the processor works more.';
+  String get screenWatchHelp2 => 'More often: translations follow sooner, the processor works more.';
 
   @override
   String get screenHotKeys => 'Hot keys';
 
   @override
-  String get screenHotKeysHelp =>
-      'Alt+Q — once, Alt+W — watch, Alt+E — several frames, Alt+R — again, Alt+X — clear all. Work in any program while the Screen Translator is on.';
+  String get screenHotKeysHelp => 'Alt+Q — once, Alt+W — watch, Alt+E — several frames, Alt+R — again, Alt+X — clear all. Work in any program while the Screen Translator is on.';
 
   @override
-  String get screenShowInShots =>
-      'Translations are seen in screen pictures and recordings';
+  String get screenShowInShots => 'Translations are seen in screen pictures and recordings';
 
   @override
-  String get screenShowInShotsHelp =>
-      'Turn on when you record a video or take screenshots with the translations. The translations then hide for a moment whenever the program looks at the screen.';
+  String get screenShowInShotsHelp => 'Turn on when you record a video or take screenshots with the translations. The translations then hide for a moment whenever the program looks at the screen.';
 
   @override
-  String get screenBallRight =>
-      'The ball at the right edge (off: the left one)';
+  String get screenBallRight => 'The ball at the right edge (off: the left one)';
 
   @override
   String get screenSettings => 'Settings';
@@ -5870,19 +5523,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get screenOffline => 'Offline (quick)';
 
   @override
-  String get screenNeedsApproval =>
-      'This translator sends text to the internet and has not been allowed to always. Start the Screen Translator again from the program: it will ask.';
+  String get screenNeedsApproval => 'This translator sends text to the internet and has not been allowed to always. Start the Screen Translator again from the program: it will ask.';
 
   @override
   String get screenMulti => 'Several frames';
 
   @override
-  String get screenMultiHelp =>
-      'Draw frames around several places, then \"Translate\" (Enter); \"Remember\" keeps them as a set to translate with one click later (Alt+E).';
+  String get screenMultiHelp => 'Draw frames around several places, then \"Translate\" (Enter); \"Remember\" keeps them as a set to translate with one click later (Alt+E).';
 
   @override
-  String get screenMultiHint =>
-      'Draw every frame you need. Enter — translate, Esc — cancel.';
+  String get screenMultiHint => 'Draw every frame you need. Enter — translate, Esc — cancel.';
 
   @override
   String screenFramesCount(int n) {
@@ -5899,15 +5549,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get screenWholeFrame => 'Frame as one text';
 
   @override
-  String get screenWholeFrameHelp =>
-      'Everything in a frame is one text with one translation over the whole of it (off: each piece of text found in the frame is translated apart).';
+  String get screenWholeFrameHelp => 'Everything in a frame is one text with one translation over the whole of it (off: each piece of text found in the frame is translated apart).';
 
   @override
   String get screenRememberFrames => 'Remember the frames';
 
   @override
-  String get screenRememberFramesHelp =>
-      'Keep the frames on the screen as a set: later they are translated with one click, where they were.';
+  String get screenRememberFramesHelp => 'Keep the frames on the screen as a set: later they are translated with one click, where they were.';
 
   @override
   String get screenSets => 'Frame sets';
@@ -5947,12 +5595,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get screenReadIntro =>
-      'How text is found and read on the screen. The reading engine is shared with comics; finding text, its quality and the preparation of small text are the screen\'s own.';
+  String get screenReadIntro => 'How text is found and read on the screen. The reading engine is shared with comics; finding text, its quality and the preparation of small text are the screen\'s own.';
 
   @override
-  String get screenModelReadingHint =>
-      'A model by key reads: with \"Read and translate in one request\" (and \"Translation only\") in its settings it also translates on the screen, in one request per frame.';
+  String get screenModelReadingHint => 'A model by key reads: with \"Read and translate in one request\" (and \"Translation only\") in its settings it also translates on the screen, in one request per frame.';
 
   @override
   String get screenBallColours => 'The ring of the ball';
@@ -5970,8 +5616,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get screenBallError => 'red — something failed (see the panel)';
 
   @override
-  String get screenSetsIntro =>
-      'Frames remembered from the panel (\"Remember the frames\", or \"Remember\" while drawing several): translated again with one click, the outlines show where they are.';
+  String get screenSetsIntro => 'Frames remembered from the panel (\"Remember the frames\", or \"Remember\" while drawing several): translated again with one click, the outlines show where they are.';
 
   @override
   String get screenSetsNone => 'No sets yet.';
@@ -5988,8 +5633,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get screenSizeEach => 'A font size for each piece of text';
 
   @override
-  String get screenSizeEachHelp =>
-      'Each piece of text found gets the biggest size that fits its own place, as other screen translators do. Off: the pieces of one paragraph share a size, so a sentence found in pieces does not jump between sizes.';
+  String get screenSizeEachHelp => 'Each piece of text found gets the biggest size that fits its own place, as other screen translators do. Off: the pieces of one paragraph share a size, so a sentence found in pieces does not jump between sizes.';
 
   @override
   String screenReadingFor(int s) {
@@ -6008,8 +5652,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get screenHistoryKeep => 'Keep a history';
 
   @override
-  String get screenHistoryKeepHelp =>
-      'What the Screen Translator read and translated is kept on this computer only (the last 2000).';
+  String get screenHistoryKeepHelp => 'What the Screen Translator read and translated is kept on this computer only (the last 2000).';
 
   @override
   String get screenHistorySearch => 'Search the history';
@@ -6021,8 +5664,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get screenHistoryClear => 'Clear the history';
 
   @override
-  String get screenHistoryClearAsk =>
-      'Delete the whole history of the Screen Translator? It cannot be undone.';
+  String get screenHistoryClearAsk => 'Delete the whole history of the Screen Translator? It cannot be undone.';
 
   @override
   String get screenHistoryCopy => 'Copy the original and the translation';
@@ -6034,15 +5676,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cleanupTitle => 'Clean up data';
 
   @override
-  String get cleanupHelp =>
-      'Delete, by choice, what the program keeps on this computer: models, logs, history, caches… Before uninstalling, choose everything.';
+  String get cleanupHelp => 'Delete, by choice, what the program keeps on this computer: models, logs, history, caches… Before uninstalling, choose everything.';
 
   @override
   String get cleanupOpen => 'Clean up data…';
 
   @override
-  String get cleanupIntro =>
-      'Choose what to delete. Nothing is chosen at first; you will be asked once more.';
+  String get cleanupIntro => 'Choose what to delete. Nothing is chosen at first; you will be asked once more.';
 
   @override
   String get cleanupModels => 'Models';
@@ -6083,8 +5723,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get cleanupKeysHelp =>
-      'From the Windows secure storage: they would have to be entered again.';
+  String get cleanupKeysHelp => 'From the Windows secure storage: they would have to be entered again.';
 
   @override
   String get cleanupAll => 'Choose everything (as when uninstalling)';
@@ -6117,13 +5756,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get screenProgramOpen => 'Open the program';
 
   @override
-  String get screenProgramOpenHelp =>
-      'The program window opens; the Screen Translator keeps working (the ball and the translations stay on the screen).';
+  String get screenProgramOpenHelp => 'The program window opens; the Screen Translator keeps working (the ball and the translations stay on the screen).';
 
   @override
-  String get screenProgramHide =>
-      'Hide the program window (the Screen Translator stays)';
+  String get screenProgramHide => 'Hide the program window (the Screen Translator stays)';
 
   @override
   String get screenProgramHideShort => 'Hide the program';
+
+  @override
+  String get screenArea => 'Area';
+
+  @override
+  String get screenProgram => 'Program';
+
+  @override
+  String get screenTurnOff => 'Turn the Screen Translator off';
+
+  @override
+  String get screenTurnOffHelp => 'The ball and the translations go away; the program window stays as it is.';
+
+  @override
+  String get screenBallTips => 'Click the ball — this menu; double click — the whole screen; hold — the original while held; drag — move it.';
+
+  @override
+  String get screenTranslatorSwitch => 'Click to switch the screen\'s translator.';
+
+  @override
+  String get screenLookSwitch => 'Click to switch: dark plate or a plate of the background\'s colour.';
 }

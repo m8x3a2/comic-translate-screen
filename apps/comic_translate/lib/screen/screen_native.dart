@@ -1,7 +1,8 @@
 /// The native half of the Screen Translator (`windows/runner/screen_tool.cpp`,
 /// channel `comic_translate/screen`): pictures of the screen, see-through
-/// windows with translations, and the program window as ball, panel or area
-/// chooser. Coordinates are physical pixels of the virtual screen.
+/// windows with translations, the ball, its menu and the area chooser (all
+/// windows of their own; the program window is never changed). Coordinates
+/// are physical pixels of the virtual screen.
 library;
 
 import 'dart:async';
@@ -68,42 +69,39 @@ class ScreenShot {
   }
 }
 
-/// A mouse event of an interactive window (the ball, the buttons of a frame):
-/// `down`, `move` (with the button held), `up` or `right`; x, y in its own
-/// physical pixels.
+/// A mouse event of an interactive window (the ball, the menu, the buttons
+/// of a frame): `down`, `move` (with the button held), `up`, `right`, `hover`
+/// (no button), `leave`, `wheel` ([delta]) or `outside` (a press elsewhere,
+/// see [ScreenNative.watchOutside]); x, y in its own physical pixels.
 class WidgetEvent {
-  const WidgetEvent(this.id, this.event, this.x, this.y);
+  const WidgetEvent(this.id, this.event, this.x, this.y, {this.delta = 0});
 
   final int id;
   final String event;
   final int x;
   final int y;
+  final int delta;
 }
 
-/// What the program window is in the Screen Translator.
-enum WindowShape {
-  /// The usual program window.
-  normal,
+/// What the area chooser tells: a frame drawn while several are chosen
+/// (`rect`), the end (`done`) or `cancel`; [rects] are all the frames drawn so
+/// far, physical pixels of the screen.
+class ChooserEvent {
+  const ChooserEvent(this.event, this.rects);
 
-  /// The ball or the panel: small, above everything, off the taskbar.
-  small,
-
-  /// Over a whole monitor (choosing an area).
-  cover,
+  final String event;
+  final List<ScreenRect> rects;
 }
 
 abstract interface class ScreenNative {
   Future<MonitorInfo> monitor({int? x, int? y});
   Future<ScreenShot> capture(ScreenRect rect);
 
-  /// [minimized]: back to [WindowShape.normal] on the taskbar (true), in
-  /// front (false), or as the window was (null).
-  Future<ScreenRect> setShape(WindowShape shape, ScreenRect rect, {int radius = 0, bool? minimized});
-  Future<ScreenRect> windowRect();
+  /// The Screen Translator is on (its windows kept on top) or off.
+  Future<void> setActive(bool on);
 
-  /// Lets the user drag the program window with the mouse; returns where it
-  /// ended when the button is released.
-  Future<ScreenRect> drag();
+  /// The program window in front ([show]) or on the taskbar.
+  Future<void> showProgram(bool show);
 
   /// Shows overlay [id] at [rect] with the premultiplied RGBA [rgba]; returns
   /// whether the overlay stays out of screen pictures. [interactive]: it
@@ -116,8 +114,19 @@ abstract interface class ScreenNative {
   /// Lets the user drag interactive overlay [id]; where it ended.
   Future<ScreenRect> dragOverlay(int id);
 
-  /// The program window away (the ball is an overlay of its own).
-  Future<void> hideMain();
+  /// A press of the mouse outside interactive overlay [id] (the menu) and
+  /// our other buttons comes as its `outside` event; null stops.
+  Future<void> watchOutside(int? id);
+
+  /// Esc comes as hot key 10 (the menu is open).
+  Future<void> setEscape(bool on);
+
+  /// The monitor under the mouse frozen; frames are drawn on it ([multi]:
+  /// several, Enter ends) with [hint] shown. [bar]: the overlay kept above
+  /// it. Returns the monitor's bounds; what happens comes as [chooserEvents].
+  Future<ScreenRect> openChooser({required bool multi, String hint = '', int? bar});
+  Future<void> closeChooser();
+  Stream<ChooserEvent> get chooserEvents;
 
   /// Mouse events of the interactive overlays.
   Stream<WidgetEvent> get widgetEvents;
@@ -141,7 +150,21 @@ class ChannelScreenNative implements ScreenNative {
       if (call.method == 'widget') {
         final m = call.arguments as Map<Object?, Object?>;
         _widgets.add(
-          WidgetEvent((m['id'] as num).toInt(), m['event'] as String, (m['x'] as num).toInt(), (m['y'] as num).toInt()),
+          WidgetEvent(
+            (m['id'] as num).toInt(),
+            m['event'] as String,
+            (m['x'] as num).toInt(),
+            (m['y'] as num).toInt(),
+            delta: (m['delta'] as num?)?.toInt() ?? 0,
+          ),
+        );
+      }
+      if (call.method == 'chooser') {
+        final m = call.arguments as Map<Object?, Object?>;
+        _chooser.add(
+          ChooserEvent(m['event'] as String, [
+            for (final r in m['rects'] as List<Object?>) ScreenRect.fromMap(r! as Map<Object?, Object?>),
+          ]),
         );
       }
     });
@@ -150,6 +173,10 @@ class ChannelScreenNative implements ScreenNative {
   static const _channel = MethodChannel('comic_translate/screen');
   final _keys = StreamController<int>.broadcast();
   final _widgets = StreamController<WidgetEvent>.broadcast();
+  final _chooser = StreamController<ChooserEvent>.broadcast();
+
+  @override
+  Stream<ChooserEvent> get chooserEvents => _chooser.stream;
 
   @override
   Stream<WidgetEvent> get widgetEvents => _widgets.stream;
@@ -174,22 +201,10 @@ class ChannelScreenNative implements ScreenNative {
   }
 
   @override
-  Future<ScreenRect> setShape(WindowShape shape, ScreenRect rect, {int radius = 0, bool? minimized}) async {
-    final m = await _channel.invokeMapMethod<Object?, Object?>('setMode', {
-      'mode': shape.name,
-      ...rect.toMap(),
-      'radius': radius,
-      'minimized': ?minimized,
-    });
-    return ScreenRect.fromMap(m!);
-  }
+  Future<void> setActive(bool on) => _channel.invokeMethod<void>('active', on);
 
   @override
-  Future<ScreenRect> drag() async => ScreenRect.fromMap((await _channel.invokeMapMethod<Object?, Object?>('drag'))!);
-
-  @override
-  Future<ScreenRect> windowRect() async =>
-      ScreenRect.fromMap((await _channel.invokeMapMethod<Object?, Object?>('windowRect'))!);
+  Future<void> showProgram(bool show) => _channel.invokeMethod<void>('program', {'show': show});
 
   @override
   Future<bool> showOverlay(int id, ScreenRect rect, Uint8List rgba, {bool interactive = false}) async =>
@@ -210,7 +225,22 @@ class ChannelScreenNative implements ScreenNative {
       ScreenRect.fromMap((await _channel.invokeMapMethod<Object?, Object?>('dragOverlay', {'id': id}))!);
 
   @override
-  Future<void> hideMain() => _channel.invokeMethod<void>('hideMain');
+  Future<void> watchOutside(int? id) => _channel.invokeMethod<void>('outside', {'id': id ?? -1});
+
+  @override
+  Future<void> setEscape(bool on) => _channel.invokeMethod<void>('escape', on);
+
+  @override
+  Future<ScreenRect> openChooser({required bool multi, String hint = '', int? bar}) async => ScreenRect.fromMap(
+    (await _channel.invokeMapMethod<Object?, Object?>('openChooser', {
+      'multi': multi,
+      'hint': hint,
+      'bar': bar ?? -1,
+    }))!,
+  );
+
+  @override
+  Future<void> closeChooser() => _channel.invokeMethod<void>('closeChooser');
 
   @override
   Future<void> removeOverlay(int id) => _channel.invokeMethod<void>('removeOverlay', {'id': id});

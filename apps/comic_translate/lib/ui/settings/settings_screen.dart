@@ -1308,12 +1308,12 @@ class _ScreenSection extends ConsumerWidget {
         const SizedBox(height: 12),
         Align(
           alignment: Alignment.centerLeft,
-          // Already working beside the program: back to the ball.
+          // Already working beside the program: off.
           child: ref.watch(screenModeProvider)
-              ? FilledButton.icon(
-                  onPressed: () => ref.read(screenRequestProvider.notifier).ask(ScreenRequest.ball),
-                  icon: const Icon(Icons.picture_in_picture_alt_outlined),
-                  label: Text(l.screenProgramHide),
+              ? FilledButton.tonalIcon(
+                  onPressed: () => ref.read(screenModeProvider.notifier).set(false),
+                  icon: const Icon(Icons.power_settings_new),
+                  label: Text(l.screenTurnOff),
                 )
               : FilledButton.icon(
                   onPressed: () => ref.read(screenRequestProvider.notifier).ask(ScreenRequest.start),
