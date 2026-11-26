@@ -37,6 +37,7 @@ void copySettingsPart(
         ..projectAutosave = from.projectAutosave
         ..testMode = from.testMode
         ..autoBugReport = from.autoBugReport
+        ..allowAccessibility = from.allowAccessibility
         ..gridTileSize = from.gridTileSize
         ..translateSelected = from.translateSelected
         ..splitInside = from.splitInside

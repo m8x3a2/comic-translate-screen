@@ -95,6 +95,7 @@ class AppSettings {
     this.settingsView = 'full',
     this.settingsLastView = 'full',
     this.appIcon = 'green',
+    this.allowAccessibility = false,
     this.lookParts,
     this.textPanelWidth,
     this.testMode = false,
@@ -302,6 +303,12 @@ class AppSettings {
 
   static const appIcons = ['green', 'blue', 'navy', 'custom'];
 
+  /// Other programs (the Narrator, voice access, automation tools) may read
+  /// the window's buttons. Off by default: the Flutter engine can crash when
+  /// such a program reads the window while it changes (2026-11-21, the mask
+  /// crash; `windows/runner/flutter_window.cpp`).
+  bool allowAccessibility;
+
   /// The parts ticked last in "Apply to others" (`LookPart` names); null:
   /// the usual ones.
   List<String>? lookParts;
@@ -503,6 +510,7 @@ class AppSettings {
       if (settingsView != 'full') 'settings_view': settingsView,
       if (settingsLastView != 'full') 'settings_last_view': settingsLastView,
       if (appIcon != 'green') 'app_icon': appIcon,
+      if (allowAccessibility) 'accessibility': true,
       if (lookParts != null) 'look_parts': lookParts,
       if (textPanelWidth != null) 'text_panel_width': textPanelWidth,
     },
@@ -637,6 +645,7 @@ class AppSettings {
       settingsView: const {'panel', 'last'}.contains(ui['settings_view']) ? ui['settings_view'] as String : 'full',
       settingsLastView: ui['settings_last_view'] == 'panel' ? 'panel' : 'full',
       appIcon: appIcons.contains(ui['app_icon']) ? ui['app_icon'] as String : 'green',
+      allowAccessibility: ui['accessibility'] == true,
       lookParts: ui['look_parts'] is List ? [...(ui['look_parts'] as List).whereType<String>()] : null,
       textPanelWidth: (ui['text_panel_width'] as num?)?.toDouble().clamp(200.0, 1200.0),
       testMode: pick(json, 'test_mode', defaults.testMode),

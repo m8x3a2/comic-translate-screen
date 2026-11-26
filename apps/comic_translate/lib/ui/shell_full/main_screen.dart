@@ -33,6 +33,7 @@ import '../../state/window_mode.dart';
 import '../../state/workspace.dart';
 import '../common/help_dialog.dart';
 import '../common/key_bindings.dart';
+import '../common/last_crash_dialog.dart';
 import '../common/labels.dart';
 import '../common/panels.dart';
 import '../common/plugin_strings.dart';
@@ -265,6 +266,8 @@ class _MainScreenState extends ConsumerState<MainScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(enterScreenMode(context, ref)));
     }
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await showLastCrash(context, ref);
+      if (!mounted) return;
       await _offerRecovery();
       if (inputs.isEmpty || !mounted) return;
       await _open(inputs);

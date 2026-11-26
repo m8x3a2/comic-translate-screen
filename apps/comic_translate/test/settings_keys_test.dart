@@ -881,6 +881,11 @@ void main() {
         titles.add(call.arguments);
         return null;
       }
+      // at the start: other programs may not read the window (the default)
+      if (call.method == 'setAccessible') {
+        expect(call.arguments, isFalse);
+        return false;
+      }
       expect(call.method, 'setFullScreen');
       calls.add(call.arguments);
       return call.arguments;

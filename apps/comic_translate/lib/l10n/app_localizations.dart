@@ -2444,6 +2444,138 @@ abstract class AppLocalizations {
   /// **'Keep it on'**
   String get autoBugReportKeepOn;
 
+  /// No description provided for @allowAccessibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Let the Narrator and other programs read the window'**
+  String get allowAccessibility;
+
+  /// No description provided for @allowAccessibilityHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Off by default: the window engine (Flutter) can close the program with an error when such a program reads the window while it changes. Turn it on if you use the Narrator or voice access. Works at once.'**
+  String get allowAccessibilityHelp;
+
+  /// No description provided for @lastCrashTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The program closed last time'**
+  String get lastCrashTitle;
+
+  /// No description provided for @lastCrashCrashed.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} the program closed because of an error: {what} {place}.'**
+  String lastCrashCrashed(String time, String what, String place);
+
+  /// No description provided for @lastCrashUnclean.
+  ///
+  /// In en, this message translates to:
+  /// **'The session started {time} ended unexpectedly: the program was closed from outside (for example, End task), the computer turned off or memory ran out. The cause was not recorded.'**
+  String lastCrashUnclean(String time);
+
+  /// No description provided for @lastCrashMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more such record(s) — in the bug report.'**
+  String lastCrashMore(String count);
+
+  /// No description provided for @lastCrashAccessibilityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Such an error of the window engine happens when another program reads the window. That reading is now off by default (Settings → General).'**
+  String get lastCrashAccessibilityHint;
+
+  /// No description provided for @lastCrashDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get lastCrashDetails;
+
+  /// No description provided for @lastCrashReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a bug report'**
+  String get lastCrashReport;
+
+  /// No description provided for @lastCrashOk.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get lastCrashOk;
+
+  /// No description provided for @crashWhatAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'access to memory that is not there'**
+  String get crashWhatAccess;
+
+  /// No description provided for @crashWhatStack.
+  ///
+  /// In en, this message translates to:
+  /// **'stack overflow'**
+  String get crashWhatStack;
+
+  /// No description provided for @crashWhatHeap.
+  ///
+  /// In en, this message translates to:
+  /// **'damaged memory'**
+  String get crashWhatHeap;
+
+  /// No description provided for @crashWhatAbort.
+  ///
+  /// In en, this message translates to:
+  /// **'emergency stop'**
+  String get crashWhatAbort;
+
+  /// No description provided for @crashWhatOther.
+  ///
+  /// In en, this message translates to:
+  /// **'error {code}'**
+  String crashWhatOther(String code);
+
+  /// No description provided for @crashPlaceWindowEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'in the window engine (Flutter)'**
+  String get crashPlaceWindowEngine;
+
+  /// No description provided for @crashPlaceNeuralEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'in the neural network engine (ONNX Runtime)'**
+  String get crashPlaceNeuralEngine;
+
+  /// No description provided for @crashPlaceLanguageModels.
+  ///
+  /// In en, this message translates to:
+  /// **'in the language model engine (llama.cpp)'**
+  String get crashPlaceLanguageModels;
+
+  /// No description provided for @crashPlacePictures.
+  ///
+  /// In en, this message translates to:
+  /// **'in picture processing (OpenCV)'**
+  String get crashPlacePictures;
+
+  /// No description provided for @crashPlaceProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'in the program itself'**
+  String get crashPlaceProgram;
+
+  /// No description provided for @crashPlaceUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'at an unknown place'**
+  String get crashPlaceUnknown;
+
+  /// No description provided for @crashPlaceOther.
+  ///
+  /// In en, this message translates to:
+  /// **'in {module}'**
+  String crashPlaceOther(String module);
+
   /// No description provided for @autoBugReportTurnOff.
   ///
   /// In en, this message translates to:

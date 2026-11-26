@@ -17,6 +17,10 @@ class AppPaths {
   Directory get reports => _dir('reports');
   Directory get cache => _dir('cache');
 
+  /// Why the program closed last time: written by the Windows runner
+  /// (`crash_guard.cpp`), read by [CrashRecords].
+  Directory get crashes => _dir('crashes');
+
   /// Font files the user added (Settings → Text).
   Directory get fonts => _dir('fonts');
 

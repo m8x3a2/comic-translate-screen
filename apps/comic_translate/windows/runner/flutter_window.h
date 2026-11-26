@@ -40,6 +40,16 @@ class FlutterWindow : public Win32Window {
   // false when the file cannot be loaded (the icon stays as it was).
   bool SetIcon(const std::wstring& which);
 
+  // Turns away accessibility requests to the Flutter view while
+  // [accessible_] is off (see flutter_window.cpp).
+  static LRESULT CALLBACK ViewSubclassProc(HWND hwnd, UINT message,
+                                           WPARAM wparam, LPARAM lparam,
+                                           UINT_PTR id, DWORD_PTR data);
+
+  // Whether other programs (screen readers, automation) may read the
+  // window; off until Dart turns it on from the settings.
+  bool accessible_ = false;
+
   // The project to run.
   flutter::DartProject project_;
 

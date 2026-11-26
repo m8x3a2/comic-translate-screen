@@ -1385,6 +1385,87 @@ class AppLocalizationsEn extends AppLocalizations {
   String get autoBugReportKeepOn => 'Keep it on';
 
   @override
+  String get allowAccessibility =>
+      'Let the Narrator and other programs read the window';
+
+  @override
+  String get allowAccessibilityHelp =>
+      'Off by default: the window engine (Flutter) can close the program with an error when such a program reads the window while it changes. Turn it on if you use the Narrator or voice access. Works at once.';
+
+  @override
+  String get lastCrashTitle => 'The program closed last time';
+
+  @override
+  String lastCrashCrashed(String time, String what, String place) {
+    return '$time the program closed because of an error: $what $place.';
+  }
+
+  @override
+  String lastCrashUnclean(String time) {
+    return 'The session started $time ended unexpectedly: the program was closed from outside (for example, End task), the computer turned off or memory ran out. The cause was not recorded.';
+  }
+
+  @override
+  String lastCrashMore(String count) {
+    return '$count more such record(s) — in the bug report.';
+  }
+
+  @override
+  String get lastCrashAccessibilityHint =>
+      'Such an error of the window engine happens when another program reads the window. That reading is now off by default (Settings → General).';
+
+  @override
+  String get lastCrashDetails => 'Details';
+
+  @override
+  String get lastCrashReport => 'Create a bug report';
+
+  @override
+  String get lastCrashOk => 'OK';
+
+  @override
+  String get crashWhatAccess => 'access to memory that is not there';
+
+  @override
+  String get crashWhatStack => 'stack overflow';
+
+  @override
+  String get crashWhatHeap => 'damaged memory';
+
+  @override
+  String get crashWhatAbort => 'emergency stop';
+
+  @override
+  String crashWhatOther(String code) {
+    return 'error $code';
+  }
+
+  @override
+  String get crashPlaceWindowEngine => 'in the window engine (Flutter)';
+
+  @override
+  String get crashPlaceNeuralEngine =>
+      'in the neural network engine (ONNX Runtime)';
+
+  @override
+  String get crashPlaceLanguageModels =>
+      'in the language model engine (llama.cpp)';
+
+  @override
+  String get crashPlacePictures => 'in picture processing (OpenCV)';
+
+  @override
+  String get crashPlaceProgram => 'in the program itself';
+
+  @override
+  String get crashPlaceUnknown => 'at an unknown place';
+
+  @override
+  String crashPlaceOther(String module) {
+    return 'in $module';
+  }
+
+  @override
   String get autoBugReportTurnOff => 'Turn off';
 
   @override

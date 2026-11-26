@@ -1384,6 +1384,86 @@ class AppLocalizationsRu extends AppLocalizations {
   String get autoBugReportKeepOn => 'Оставить включённым';
 
   @override
+  String get allowAccessibility =>
+      'Разрешить экранному диктору и другим программам читать окно';
+
+  @override
+  String get allowAccessibilityHelp =>
+      'По умолчанию выключено: движок окна (Flutter) может аварийно закрыть программу, если такая программа читает окно в тот момент, когда оно меняется. Включите, если пользуетесь экранным диктором или голосовым доступом. Действует сразу.';
+
+  @override
+  String get lastCrashTitle => 'Программа закрылась в прошлый раз';
+
+  @override
+  String lastCrashCrashed(String time, String what, String place) {
+    return '$time программа закрылась из-за ошибки: $what $place.';
+  }
+
+  @override
+  String lastCrashUnclean(String time) {
+    return 'Сеанс, начатый $time, закончился неожиданно: программу закрыли снаружи (например, «Снять задачу»), компьютер выключился или не хватило памяти. Причина не записана.';
+  }
+
+  @override
+  String lastCrashMore(String count) {
+    return 'Ещё записей: $count — они попадут в отчёт об ошибке.';
+  }
+
+  @override
+  String get lastCrashAccessibilityHint =>
+      'Такая ошибка движка окна бывает, когда другая программа читает окно. Теперь это чтение по умолчанию выключено (Настройки → Общие).';
+
+  @override
+  String get lastCrashDetails => 'Подробнее';
+
+  @override
+  String get lastCrashReport => 'Создать отчёт об ошибке';
+
+  @override
+  String get lastCrashOk => 'Понятно';
+
+  @override
+  String get crashWhatAccess => 'обращение к недоступной памяти';
+
+  @override
+  String get crashWhatStack => 'переполнение стека';
+
+  @override
+  String get crashWhatHeap => 'повреждённая память';
+
+  @override
+  String get crashWhatAbort => 'аварийная остановка';
+
+  @override
+  String crashWhatOther(String code) {
+    return 'ошибка $code';
+  }
+
+  @override
+  String get crashPlaceWindowEngine => 'в движке окна (Flutter)';
+
+  @override
+  String get crashPlaceNeuralEngine => 'в движке нейросетей (ONNX Runtime)';
+
+  @override
+  String get crashPlaceLanguageModels =>
+      'в движке языковых моделей (llama.cpp)';
+
+  @override
+  String get crashPlacePictures => 'в обработке картинок (OpenCV)';
+
+  @override
+  String get crashPlaceProgram => 'в самой программе';
+
+  @override
+  String get crashPlaceUnknown => 'в неизвестном месте';
+
+  @override
+  String crashPlaceOther(String module) {
+    return 'в $module';
+  }
+
+  @override
   String get autoBugReportTurnOff => 'Выключить';
 
   @override

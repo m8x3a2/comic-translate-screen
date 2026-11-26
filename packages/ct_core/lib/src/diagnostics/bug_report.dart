@@ -5,6 +5,7 @@ import 'package:archive/archive.dart';
 import 'package:path/path.dart' as p;
 
 import '../app_paths.dart';
+import 'crash_records.dart';
 import 'redactor.dart';
 
 /// Builds `bugreport-<ts>.zip`: everything needed to diagnose a problem,
@@ -17,6 +18,9 @@ class BugReportBuilder {
 
   /// Max bytes of the app log tail to include.
   static const appLogTailBytes = 4 * 1024 * 1024;
+
+  /// How many "the program closed" records go in a report.
+  static const crashRecordsInReport = 10;
 
   static const _textExtensions = {'.json', '.jsonl', '.txt', '.log', '.md', '.csv'};
   static const _imageExtensions = {'.png', '.jpg', '.jpeg', '.webp', '.bmp'};
@@ -62,6 +66,13 @@ class BugReportBuilder {
       addText('logs/app.jsonl', await _tail(paths.appLog, appLogTailBytes));
     }
 
+    // Why the program closed (the newest records). The minidumps stay on the
+    // computer: memory of the process may hold anything, keys included.
+    final crashes = CrashRecords(paths).all().take(crashRecordsInReport);
+    for (final r in crashes) {
+      addText('crashes/${r.id}', await r.file.readAsString());
+    }
+
     final runDir = _resolveRun(runId);
     if (runDir != null) {
       manifest['run_id'] = p.basename(runDir.path);
@@ -82,8 +93,7 @@ class BugReportBuilder {
 
     addText('manifest.json', const JsonEncoder.withIndent('  ').convert(manifest));
 
-    final out = output ??
-        File(p.join(paths.reports.path, 'bugreport-${_stamp(now)}.zip'));
+    final out = output ?? File(p.join(paths.reports.path, 'bugreport-${_stamp(now)}.zip'));
     await out.parent.create(recursive: true);
     await out.writeAsBytes(ZipEncoder().encode(archive), flush: true);
     return out;

@@ -9,6 +9,7 @@
 #include <flutter/dart_project.h>
 #include <windows.h>
 
+#include "crash_guard.h"
 #include "flutter_window.h"
 #include "utils.h"
 
@@ -16,6 +17,7 @@
 constexpr char kCliFlag[] = "--cts-cli";
 
 int wmain(int argc, wchar_t** argv) {
+  InstallCrashGuard(false);
   ::SetConsoleOutputCP(CP_UTF8);
   ::SetConsoleCP(CP_UTF8);
 

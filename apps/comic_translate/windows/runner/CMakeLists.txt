@@ -7,6 +7,7 @@ project(runner LANGUAGES CXX)
 #
 # Any new source files that you add to the application should be added here.
 add_executable(${BINARY_NAME} WIN32
+  "crash_guard.cpp"
   "flutter_window.cpp"
   "main.cpp"
   "screen_tool.cpp"
@@ -34,7 +35,7 @@ target_compile_definitions(${BINARY_NAME} PRIVATE "NOMINMAX")
 # Add dependency libraries and include directories. Add any application-specific
 # dependencies here.
 target_link_libraries(${BINARY_NAME} PRIVATE flutter flutter_wrapper_app)
-target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib")
+target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib" "dbghelp.lib" "comctl32.lib")
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
 # Run the Flutter tool portions of the build. This must not be removed.
@@ -46,6 +47,7 @@ add_dependencies(${BINARY_NAME} flutter_assemble)
 set(CLI_BINARY_NAME "cts" PARENT_SCOPE)
 add_executable(cts
   "cli_main.cpp"
+  "crash_guard.cpp"
   "screen_tool.cpp"
   "flutter_window.cpp"
   "utils.cpp"
@@ -62,6 +64,6 @@ target_compile_definitions(cts PRIVATE "FLUTTER_VERSION_PATCH=${FLUTTER_VERSION_
 target_compile_definitions(cts PRIVATE "FLUTTER_VERSION_BUILD=${FLUTTER_VERSION_BUILD}")
 target_compile_definitions(cts PRIVATE "NOMINMAX")
 target_link_libraries(cts PRIVATE flutter flutter_wrapper_app)
-target_link_libraries(cts PRIVATE "dwmapi.lib")
+target_link_libraries(cts PRIVATE "dwmapi.lib" "dbghelp.lib" "comctl32.lib")
 target_include_directories(cts PRIVATE "${CMAKE_SOURCE_DIR}")
 add_dependencies(cts flutter_assemble)

@@ -969,6 +969,12 @@ class _GeneralSection extends ConsumerWidget {
               if (!v && !await _confirmAutoBugReportOff(context)) return;
               _change(ref, (s) => s.autoBugReport = v);
             }, help: l.autoBugReportHelp),
+            _switch(
+              l.allowAccessibility,
+              s.allowAccessibility,
+              (v) => _change(ref, (s) => s.allowAccessibility = v),
+              help: l.allowAccessibilityHelp,
+            ),
             Wrap(
               spacing: 8,
               runSpacing: 8,

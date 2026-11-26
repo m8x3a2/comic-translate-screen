@@ -788,6 +788,69 @@
   "autoBugReportOffTitle": "Turn off automatic bug reports?",
   "autoBugReportOffText": "This is an important feature: the report keeps what happened right at the moment of the error, so the problem can be found and fixed. It stays only on your computer and is never sent anywhere; it has no API keys and no page images.\n\nWithout it, a report has to be built by hand after an error, and details may already be lost.",
   "autoBugReportKeepOn": "Keep it on",
+  "allowAccessibility": "Let the Narrator and other programs read the window",
+  "allowAccessibilityHelp": "Off by default: the window engine (Flutter) can close the program with an error when such a program reads the window while it changes. Turn it on if you use the Narrator or voice access. Works at once.",
+  "lastCrashTitle": "The program closed last time",
+  "lastCrashCrashed": "{time} the program closed because of an error: {what} {place}.",
+  "@lastCrashCrashed": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "what": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "lastCrashUnclean": "The session started {time} ended unexpectedly: the program was closed from outside (for example, End task), the computer turned off or memory ran out. The cause was not recorded.",
+  "@lastCrashUnclean": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "lastCrashMore": "{count} more such record(s) — in the bug report.",
+  "@lastCrashMore": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "lastCrashAccessibilityHint": "Such an error of the window engine happens when another program reads the window. That reading is now off by default (Settings → General).",
+  "lastCrashDetails": "Details",
+  "lastCrashReport": "Create a bug report",
+  "lastCrashOk": "OK",
+  "crashWhatAccess": "access to memory that is not there",
+  "crashWhatStack": "stack overflow",
+  "crashWhatHeap": "damaged memory",
+  "crashWhatAbort": "emergency stop",
+  "crashWhatOther": "error {code}",
+  "@crashWhatOther": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "crashPlaceWindowEngine": "in the window engine (Flutter)",
+  "crashPlaceNeuralEngine": "in the neural network engine (ONNX Runtime)",
+  "crashPlaceLanguageModels": "in the language model engine (llama.cpp)",
+  "crashPlacePictures": "in picture processing (OpenCV)",
+  "crashPlaceProgram": "in the program itself",
+  "crashPlaceUnknown": "at an unknown place",
+  "crashPlaceOther": "in {module}",
+  "@crashPlaceOther": {
+    "placeholders": {
+      "module": {
+        "type": "String"
+      }
+    }
+  },
   "autoBugReportTurnOff": "Turn off",
   "translator": "Translator",
   "privacyLocalBadge": "On this computer",

@@ -125,6 +125,8 @@ class _ComicTranslateAppState extends ConsumerState<ComicTranslateApp> {
     // The icon chosen in the settings (the exe itself always has the green one).
     final paths = ref.read(servicesProvider).paths;
     applyAppIcon(ref.read(settingsProvider).appIcon, paths);
+    setWindowAccessible(ref.read(settingsProvider).allowAccessibility);
+    ref.listenManual(settingsProvider.select((s) => s.allowAccessibility), (_, on) => setWindowAccessible(on));
     ref.listenManual(settingsProvider.select((s) => s.appIcon), (_, icon) => applyAppIcon(icon, paths));
   }
 

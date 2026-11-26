@@ -25,6 +25,16 @@ class FullScreenNotifier extends Notifier<bool> {
   }
 }
 
+/// Lets other programs (the Narrator, automation) read the window, or not
+/// (Settings → General; `windows/runner/flutter_window.cpp`).
+Future<void> setWindowAccessible(bool on) async {
+  try {
+    await windowChannel.invokeMethod<bool>('setAccessible', on);
+  } on MissingPluginException {
+    // Not on Windows.
+  }
+}
+
 /// Sets the title of the window (the project's name).
 Future<void> setWindowTitle(String title) async {
   try {

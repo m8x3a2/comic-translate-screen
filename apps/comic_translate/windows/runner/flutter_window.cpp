@@ -1,5 +1,6 @@
 #include "flutter_window.h"
 
+#include <commctrl.h>
 #include <flutter/standard_method_codec.h>
 #include <shlobj.h>
 
@@ -21,7 +22,33 @@ std::wstring Wide(const std::string& utf8) {
   return wide;
 }
 
+// Object ids an accessibility client asks the Flutter view for: MSAA's
+// OBJID_CLIENT and UI Automation's root (UiaRootObjectId).
+constexpr long kObjIdClient = -4;
+constexpr long kUiaRootObjectId = -25;
+
 }  // namespace
+
+// While reading of the window by other programs is off, the Flutter view does
+// not hear their requests: its accessibility tree is never built, so the
+// engine's crash when a client walks a changing tree (2026-11-21,
+// flutter_platform_node_delegate.cc ChildAtIndex) cannot happen. Windows
+// answers for the view with its standard window object instead.
+LRESULT CALLBACK FlutterWindow::ViewSubclassProc(HWND hwnd, UINT message,
+                                                 WPARAM wparam, LPARAM lparam,
+                                                 UINT_PTR id, DWORD_PTR data) {
+  auto* self = reinterpret_cast<FlutterWindow*>(data);
+  if (message == WM_GETOBJECT && self != nullptr && !self->accessible_) {
+    const long object = static_cast<long>(static_cast<DWORD>(lparam));
+    if (object == kObjIdClient || object == kUiaRootObjectId) {
+      return DefWindowProcW(hwnd, message, wparam, lparam);
+    }
+  }
+  if (message == WM_NCDESTROY) {
+    RemoveWindowSubclass(hwnd, ViewSubclassProc, id);
+  }
+  return DefSubclassProc(hwnd, message, wparam, lparam);
+}
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project,
                              bool visible)
@@ -81,6 +108,15 @@ bool FlutterWindow::OnCreate() {
             return;
           }
           result->Success(flutter::EncodableValue(SetIcon(Wide(*which))));
+        } else if (call.method_name() == "setAccessible") {
+          // Settings → General: other programs may read the window.
+          const auto* on = std::get_if<bool>(call.arguments());
+          if (on == nullptr) {
+            result->Error("bad_args", "setAccessible expects a bool");
+            return;
+          }
+          accessible_ = *on;
+          result->Success(flutter::EncodableValue(accessible_));
         } else if (call.method_name() == "refreshShellIcons") {
           // Shortcuts got a new icon: Explorer redraws them now, not later.
           SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr);
@@ -91,6 +127,8 @@ bool FlutterWindow::OnCreate() {
       });
   screen_tool_ = std::make_unique<ScreenTool>(
       GetHandle(), flutter_controller_->engine()->messenger());
+  SetWindowSubclass(flutter_controller_->view()->GetNativeWindow(),
+                    ViewSubclassProc, 1, reinterpret_cast<DWORD_PTR>(this));
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   if (!visible_) {
