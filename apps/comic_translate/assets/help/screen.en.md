@@ -1,0 +1,69 @@
+# The Screen Translator in short
+
+Translates games, sites, videos with subtitles and manga over the screen. Turn it on in
+Settings → Screen with "Turn on" (or `comic_translate.exe --screen`); a ball appears at the edge.
+
+## The ball and its menu
+
+Click the ball for the menu, double click for the whole screen, hold for the original, drag to move it.
+The menu has "Whole screen", "Area", "Several frames", "Watch", "Again", "Clear all". Below them the
+OCR line tells what reads the screen ("OCR: PP-OCR", "From picture: Own server · model"). The full
+names of the model and the connection are in its hint; a click opens Screen → Recognition.
+
+## From the picture or OCR + translation
+
+- **From picture · 1 request** — the picture of the frame goes to the model that sees pictures and it
+  returns the translation at once: one request over the network, no separate OCR or translator. It needs
+  the engine "Model by key: OpenRouter" or "Model by key: own server" and a model that sees pictures.
+- **OCR + translation** — first the OCR reads the text, then the screen's translator translates it.
+- **Translation only, no original** — the model writes only the translation: shorter and cheaper, but
+  there is no original in the window or the history.
+
+All of it is set in Screen → Recognition, apart from Comics; the connections of "Own server" and the
+keys are shared. The language of the text is one setting of the screen, in Screen → Main.
+
+## Frame as one text and Merge frames
+
+- **Frame as one text** — how much of the frame is read: everything in it is one text with one
+  translation. With "From picture" the frame goes whole to the model, no lines are looked for (good
+  for vertical manga).
+- **Merge frames** — several frames drawn at once (or a set) go in one request. A model takes a
+  limited number of pictures in one request ("Pictures in one request"); more go in the next one.
+
+## Over the text or in a window
+
+- **Over the text** — the plate of the translation covers the original. For the plate alone, switch
+  off "Buttons over each frame (✥ / eye / ⟳ / ×)" and "Outline the frame being read".
+- **In a window** — draw a frame in one place, the translation shows in a window elsewhere. The window
+  moves by its top bar, stretches by its corner and remembers its place. ✥ on the frame's buttons moves
+  the source frame; "Watch" reads that one.
+
+Both are switched in the ball's menu and in Screen → Main → Where translations appear.
+
+## Simple and Advanced modes
+
+In either view, open "How translations look" to adjust the plate colour and opacity and the text
+colour and size. Each colour has presets and a "Palette" button with a hue control and a HEX field.
+In the ball menu, under "Over the text / In a window", choose "Simple" to hide frame buttons and
+highlighting. "Advanced" turns both on immediately, including
+for frames already open. You can also change either setting on its own. Long translations wrap
+and shrink as needed to fit the plate or window.
+
+## Why there is no translation
+
+The short reason shows in the menu and over the frame; "Details" opens Screen → History:
+
+- the picture is all one colour — an empty picture (protected video, exclusive full screen);
+- the detector found no text — choose "Comics and manga", or "From picture" with "Frame as one text";
+- the model found no text in the frame — its answer to the whole frame was empty;
+- the model returned no translation — with "Translation only" no original was asked for;
+- text read, no translation; the translation is the same as the text — check the language of the text;
+- a request failed — the error is in the menu.
+
+What was sent and what the server answered: the request history in Screen → Recognition.
+
+## Settings changed while it works
+
+A new model, connection, language, way of translating or answer format works from the next reading:
+no request goes by itself. "Again" reads the frames at once; a watched frame does when its text
+changes. An answer to a request begun earlier never replaces a newer one.

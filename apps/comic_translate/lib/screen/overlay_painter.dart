@@ -1,7 +1,10 @@
 /// The picture shown over an area of the screen: for each block of text a
 /// plate with its translation, sized to fit (the owner's idea of 2026-11-19:
-/// a dark plate over the original, no cleaning, so it is quick; or a plate
-/// of the background's colour, "in place").
+/// a plate over the original, no cleaning, so it is quick; or a plate of the
+/// background's colour, "in place"). Its colours, opacity, letter case and
+/// text size come from the settings (2026-11-26); the same drawing serves
+/// the preview in the settings, so what is seen there is what the screen
+/// gets.
 library;
 
 import 'dart:math' as math;
@@ -15,6 +18,15 @@ import 'package:flutter/painting.dart';
 /// Overlay ids: the buttons of frame N are [chipOverlayBase] + N; the ball.
 const chipOverlayBase = 2000000;
 const ballOverlayId = 3000000;
+
+/// Overlay ids of the outline of frame N while it is read, of its notice
+/// ("no text found") and of its window of translations.
+const readingOverlayBase = 4000000;
+const noticeOverlayBase = 5000000;
+const windowOverlayBase = 6000000;
+
+/// Overlay ids of the outline of frame N whose translation is in a window.
+const sourceOverlayBase = 7000000;
 
 Future<Uint8List> _rgba(ui.Picture picture, int width, int height) async {
   final image = await picture.toImage(width, height);
@@ -82,8 +94,20 @@ Future<Uint8List> paintBall(int size, {required Color fill, required Color ring,
   return _rgba(recorder.endRecording(), size, size);
 }
 
-/// The buttons of a frame (premultiplied RGBA, [width] × [height], two
-/// cells): hide or show its translation, and remove it.
+/// The cells of the buttons over a frame, left to right.
+enum ChipCell { move, eye, again, close }
+
+/// The cells of the buttons of a frame (all four; one cell is [chipCellWidth]
+/// logical pixels wide).
+const chipCells = ChipCell.values;
+const chipCellWidth = 26.0;
+
+/// The cell under [x] (physical pixels from the left of the buttons).
+ChipCell chipCellAt(double x, double scale) =>
+    chipCells[(x / (chipCellWidth * scale)).floor().clamp(0, chipCells.length - 1)];
+
+/// The buttons of a frame (premultiplied RGBA, [width] × [height]): move it,
+/// hide or show its translation, read it again, and remove it.
 Future<Uint8List> paintChip(int width, int height, {required bool hidden}) async {
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
@@ -92,22 +116,29 @@ Future<Uint8List> paintChip(int width, int height, {required bool hidden}) async
     RRect.fromRectAndRadius(rect.deflate(0.5), Radius.circular(height / 2)),
     Paint()..color = const Color(0xE0202020),
   );
-  canvas.drawLine(
-    Offset(width / 2, height * 0.2),
-    Offset(width / 2, height * 0.8),
-    Paint()
-      ..color = const Color(0x66FFFFFF)
-      ..strokeWidth = 1,
-  );
+  final cell = width / chipCells.length;
+  for (var i = 1; i < chipCells.length; i++) {
+    canvas.drawLine(
+      Offset(cell * i, height * 0.2),
+      Offset(cell * i, height * 0.8),
+      Paint()
+        ..color = const Color(0x66FFFFFF)
+        ..strokeWidth = 1,
+    );
+  }
   final icon = height * 0.62;
-  _icon(
-    canvas,
-    hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-    Offset(width / 4, height / 2),
-    icon,
-    hidden ? const Color(0xFFFFB74D) : const Color(0xFFFFFFFF),
-  );
-  _icon(canvas, Icons.close, Offset(width * 3 / 4, height / 2), icon, const Color(0xFFFFFFFF));
+  for (final (i, c) in chipCells.indexed) {
+    final (IconData glyph, Color colour) = switch (c) {
+      ChipCell.move => (Icons.open_with, const Color(0xFFFFFFFF)),
+      ChipCell.eye =>
+        hidden
+            ? (Icons.visibility_off_outlined, const Color(0xFFFFB74D))
+            : (Icons.visibility_outlined, const Color(0xFFFFFFFF)),
+      ChipCell.again => (Icons.refresh, const Color(0xFFFFFFFF)),
+      ChipCell.close => (Icons.close, const Color(0xFFFFFFFF)),
+    };
+    _icon(canvas, glyph, Offset(cell * (i + 0.5), height / 2), icon, colour);
+  }
   return _rgba(recorder.endRecording(), width, height);
 }
 
@@ -116,12 +147,14 @@ const outlineOverlayBase = 1000000;
 
 /// A frame of a remembered set shown as an outline with its [label], so the
 /// user sees where the set will read (premultiplied RGBA, [width] × [height]).
-Future<Uint8List> paintOutline(int width, int height, String label, {bool watch = false}) async {
+/// [fill]: lightly tinted inside (not for a frame being read from: nothing
+/// of ours inside what is pictured).
+Future<Uint8List> paintOutline(int width, int height, String label, {bool watch = false, bool fill = true}) async {
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
   final colour = watch ? const Color(0xFF69F0AE) : const Color(0xFF4FC3F7);
   final rect = Rect.fromLTWH(1, 1, width - 2.0, height - 2.0);
-  canvas.drawRect(rect, Paint()..color = colour.withValues(alpha: 0.08));
+  if (fill) canvas.drawRect(rect, Paint()..color = colour.withValues(alpha: 0.08));
   canvas.drawRect(
     rect,
     Paint()
@@ -138,12 +171,88 @@ Future<Uint8List> paintOutline(int width, int height, String label, {bool watch 
   final tagWidth = math.min(tag.longestLine + 8, width - 4.0);
   canvas.drawRect(Rect.fromLTWH(2, 2, tagWidth, tag.height + 2), Paint()..color = colour);
   canvas.drawParagraph(tag, const Offset(6, 3));
-  final picture = recorder.endRecording();
-  final image = await picture.toImage(width, height);
-  final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-  image.dispose();
-  picture.dispose();
-  return data!.buffer.asUint8List();
+  return _rgba(recorder.endRecording(), width, height);
+}
+
+/// Where the outline of a frame being read goes: just outside [frame] so
+/// that it is never in the picture read, inside [screen] (the whole monitor:
+/// along its edges). Returns the outline's rectangle and how far the frame
+/// is inside it.
+(int x, int y, int w, int h, int inset) readingOutlineRect(
+  int x,
+  int y,
+  int w,
+  int h, {
+  required int screenX,
+  required int screenY,
+  required int screenW,
+  required int screenH,
+  required int border,
+}) {
+  final x1 = math.max(screenX, x - border), y1 = math.max(screenY, y - border);
+  final x2 = math.min(screenX + screenW, x + w + border), y2 = math.min(screenY + screenH, y + h + border);
+  return (x1, y1, x2 - x1, y2 - y1, math.min(x - x1, y - y1));
+}
+
+/// The outline of a frame while it is read (premultiplied RGBA, [width] ×
+/// [height]): a band [border] wide at the edges, nothing inside, and a tag
+/// with [label] in its corner.
+Future<Uint8List> paintReadingOutline(int width, int height, String label, {required int border}) async {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  const colour = Color(0xFFFFC107);
+  final b = math.max(2, border).toDouble();
+  canvas.drawRect(
+    Rect.fromLTWH(b / 2, b / 2, width - b, height - b),
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = b
+      ..color = colour,
+  );
+  if (label.isNotEmpty && width > 60 && height > 30) {
+    final size = math.max(11.0, b * 3.2);
+    final tag =
+        (ui.ParagraphBuilder(ui.ParagraphStyle(fontSize: size, maxLines: 1, ellipsis: '…'))
+              ..pushStyle(ui.TextStyle(color: const Color(0xFF000000), fontSize: size, fontWeight: FontWeight.w600))
+              ..addText(label))
+            .build()
+          ..layout(ui.ParagraphConstraints(width: math.max(20, width - 4 * b)));
+    final rect = Rect.fromLTWH(b, b, math.min(tag.longestLine + 2 * b, width - 2 * b), tag.height + b);
+    canvas.drawRect(rect, Paint()..color = colour);
+    canvas.drawParagraph(tag, Offset(rect.left + b, rect.top + b / 2));
+  }
+  return _rgba(recorder.endRecording(), width, height);
+}
+
+/// A short notice over a frame ("no text found": why nothing is shown),
+/// sized to its text: the picture and its size in physical pixels.
+Future<(Uint8List, int, int)> paintNotice(String text, double scale, {bool error = false, int maxWidth = 0}) async {
+  final size = 13.0 * scale, pad = 8.0 * scale, iconSize = 16.0 * scale;
+  final limit = maxWidth > 0 ? maxWidth.toDouble() : 360 * scale;
+  final para =
+      (ui.ParagraphBuilder(ui.ParagraphStyle(fontSize: size, height: 1.2, maxLines: 4, ellipsis: '…'))
+            ..pushStyle(ui.TextStyle(color: const Color(0xFFFFFFFF), fontSize: size, height: 1.2))
+            ..addText(text))
+          .build()
+        ..layout(ui.ParagraphConstraints(width: math.max(40, limit - 3 * pad - iconSize)));
+  final w = (para.longestLine + 3 * pad + iconSize).ceil();
+  final h = (math.max(para.height, iconSize) + 2 * pad).ceil();
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  final rect = Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble());
+  canvas.drawRRect(
+    RRect.fromRectAndRadius(rect, Radius.circular(8 * scale)),
+    Paint()..color = error ? const Color(0xF0B3261E) : const Color(0xF0263238),
+  );
+  _icon(
+    canvas,
+    error ? Icons.error_outline : Icons.info_outline,
+    Offset(pad + iconSize / 2, h / 2),
+    iconSize,
+    error ? const Color(0xFFFFFFFF) : const Color(0xFFFFD54F),
+  );
+  canvas.drawParagraph(para, Offset(2 * pad + iconSize, (h - para.height) / 2));
+  return (await _rgba(recorder.endRecording(), w, h), w, h);
 }
 
 /// A translation laid out over the area: its plate and font size.
@@ -154,7 +263,7 @@ class ScreenPlate {
   final String text;
   final double fontSize;
 
-  /// False when even the smallest size needed a taller plate than the block.
+  /// False when the text needs an ellipsis even at the smallest rendered size.
   final bool fits;
 }
 
@@ -166,69 +275,151 @@ const plateInset = 3;
 const minPlateFont = 10.0;
 const maxPlateFont = 40.0;
 
-/// Width of [text] on one line at [fontSize].
-typedef MeasureWidth = double Function(String text, double fontSize);
+/// Reduce the requested size until the measured text fits. One physical
+/// pixel is the last resort for a very tight frame.
+double fitScreenFontSize(double preferred, bool Function(double) fits) {
+  var low = 1.0;
+  var high = math.max(low, preferred);
+  if (fits(high)) return high;
+  for (var step = 0; step < 12 && high - low > 0.01; step++) {
+    final mid = (low + high) / 2;
+    if (fits(mid)) {
+      low = mid;
+    } else {
+      high = mid;
+    }
+  }
+  return low;
+}
 
-/// A crude [MeasureWidth] (an average letter is 0.6 of the size wide), for
-/// tests and when the font is not at hand.
-double roughWidth(String text, double fontSize) => text.length * fontSize * 0.6;
+/// How the plates look and how big their text is, in the pixels of the
+/// picture (physical ones: the settings' logical sizes times the monitor's
+/// scale).
+class PlateStyle {
+  const PlateStyle({
+    this.look = ScreenLook.plate,
+    this.plate = const Color(ScreenToolSettings.darkPlate),
+    this.ink = const Color(ScreenToolSettings.lightText),
+    this.opacity = 0.9,
+    this.textCase = ScreenTextCase.asIs,
+    this.fontScale = 1,
+    this.fontSize = 0,
+    this.minFont = minPlateFont,
+    this.alignLeft = false,
+    this.sizeEach = false,
+  });
 
-final _space = RegExp(r'\s+');
+  /// The style of [s] on a monitor of [scale] (physical pixels per logical
+  /// one).
+  factory PlateStyle.of(ScreenToolSettings s, {double scale = 1}) => PlateStyle(
+    look: s.look,
+    plate: Color(s.plateColour),
+    ink: Color(s.textColour),
+    opacity: s.plateOpacity,
+    textCase: s.textCase,
+    fontScale: s.fontScale,
+    fontSize: s.fontSize * scale,
+    minFont: s.minFont * scale,
+    alignLeft: s.alignLeft,
+    sizeEach: s.sizeEach,
+  );
+
+  final ScreenLook look;
+  final Color plate;
+  final Color ink;
+  final double opacity;
+  final ScreenTextCase textCase;
+
+  /// The size found by itself times this.
+  final double fontScale;
+
+  /// A preferred size of its own; 0: found by itself.
+  final double fontSize;
+
+  /// The smallest preferred size in automatic mode, when it fits.
+  final double minFont;
+  final bool alignLeft;
+  final bool sizeEach;
+
+  /// The plate's colour as drawn ([opacity] applied).
+  Color get paper => plate.withValues(alpha: opacity.clamp(0.0, 1.0));
+}
+
+/// [text] in the letter case [mode] asks for.
+String screenTextCase(String text, ScreenTextCase mode) => switch (mode) {
+  ScreenTextCase.asIs => text,
+  ScreenTextCase.upper => pyUpper(text),
+  ScreenTextCase.normal => pyIsUpper(text) ? capsToSentences(text) : text,
+};
+
+final _letterOrDigit = RegExp(r'[\p{L}\p{N}]', unicode: true);
+final _englishI = RegExp(r"\bi\b(?=[\s,.!?'’]|$)");
+
+/// [text] (in capitals) as ordinary sentences: lower case, each sentence
+/// and line starting with a capital ("ГДЕ ТЫ? ЖДУ." → "Где ты? Жду.").
+String capsToSentences(String text) {
+  final out = StringBuffer();
+  // The next letter starts a sentence; a sentence just ended (a space must
+  // follow its mark: "т.е." stays one word).
+  var capital = true, ended = false;
+  for (final r in pyLower(text).runes) {
+    final c = String.fromCharCode(r);
+    if (_letterOrDigit.hasMatch(c)) {
+      out.write(capital ? pyUpper(c) : c);
+      capital = ended = false;
+      continue;
+    }
+    if (c == '\n') {
+      capital = true;
+      ended = false;
+    } else if ('.!?…'.contains(c)) {
+      ended = true;
+    } else if (c.trim().isEmpty && ended) {
+      capital = true;
+    }
+    out.write(c);
+  }
+  // English: "I" stays a capital.
+  return out.toString().replaceAll(_englishI, 'I');
+}
 
 /// Plates for the translated [blocks] of an area of [width] × [height]: over
-/// each block (a little bigger), the biggest font up to about the original's
-/// line height at which the text fits and no word is broken; when even
-/// [minPlateFont] does not fit, the plate grows (wider for a long word, then
-/// down). Blocks of one paragraph (one under the other, overlapping
-/// sideways) get one size, the smallest of theirs: a sentence found in
-/// pieces ("STOP / AND / HIDE!") does not jump between sizes.
+/// each block with bounded padding. Wrap and reduce the font as needed to
+/// keep all the lines inside that plate. Nearby blocks of one paragraph
+/// may share a size.
 List<ScreenPlate> layoutPlates(
   List<TextBlock> blocks,
   int width,
   int height,
   MeasureText measure, {
-  MeasureWidth widthOf = roughWidth,
   bool sizeEach = false,
+  PlateStyle style = const PlateStyle(),
 }) {
+  final each = sizeEach || style.sizeEach;
+  final minFont = style.minFont;
   final found = <({BBox box, String text, double size, bool fits, double line})>[];
   for (final b in blocks) {
-    final text = b.translation.trim();
+    final text = screenTextCase(b.translation.trim(), style.textCase);
     if (text.isEmpty) continue;
-    var box = BBox(
+    final box = BBox(
       math.max(0, b.xyxy.x1 - plateInset),
       math.max(0, b.xyxy.y1 - plateInset),
       math.min(width, b.xyxy.x2 + plateInset),
       math.min(height, b.xyxy.y2 + plateInset),
     );
-    if (box.width <= 2 * plateInset || box.height <= 0) continue;
+    if (box.width <= 2 * plateInset || box.height <= 2 * plateInset) continue;
     final lineHeight = b.xyxy.height / math.max(1, b.lines.length);
-    final words = text.split(_space).where((w) => w.isNotEmpty).toList();
-    double widest(double size) => words.fold(0.0, (m, w) => math.max(m, widthOf(w, size)));
-    var innerWidth = (box.width - 2 * plateInset).toDouble();
+    final innerWidth = (box.width - 2 * plateInset).toDouble();
     final innerHeight = (box.height - 2 * plateInset).toDouble();
-    final top = (lineHeight * 0.85).clamp(minPlateFont, maxPlateFont).floorToDouble();
-    double? size;
-    for (var s = top; s >= minPlateFont; s -= 1) {
-      if (widest(s) <= innerWidth && measure(text, s, innerWidth) <= innerHeight) {
-        size = s;
-        break;
-      }
+    bool fits(double size) => measure(text, size, innerWidth) <= innerHeight;
+    var preferred = style.fontSize;
+    if (preferred <= 0) {
+      final top = (lineHeight * 0.85).clamp(minFont, math.max(minFont, maxPlateFont)).floorToDouble();
+      final base = style.fontScale == 1 ? top : fitScreenFontSize(top, fits);
+      preferred = math.max(minFont, (base * style.fontScale).floorToDouble());
     }
-    if (size != null) {
-      found.add((box: box, text: text, size: size, fits: true, line: lineHeight));
-      continue;
-    }
-    // Wider for the longest word (centred), then down for the lines.
-    final wordWidth = widest(minPlateFont).ceil() + 2;
-    if (wordWidth > innerWidth) {
-      final grow = wordWidth - innerWidth.floor();
-      final x1 = math.max(0, box.x1 - grow ~/ 2 - 1);
-      box = BBox(x1, box.y1, math.min(width, x1 + wordWidth + 2 * plateInset), box.y2);
-      innerWidth = (box.width - 2 * plateInset).toDouble();
-    }
-    final need = measure(text, minPlateFont, innerWidth).ceil() + 2 * plateInset;
-    box = BBox(box.x1, box.y1, box.x2, math.max(box.y2, math.min(height, box.y1 + need)));
-    found.add((box: box, text: text, size: minPlateFont, fits: false, line: lineHeight));
+    final size = fitScreenFontSize(preferred, fits);
+    found.add((box: box, text: text, size: size, fits: size > 1 || fits(size), line: lineHeight));
   }
 
   // Paragraphs: plates one under the other that overlap sideways.
@@ -242,37 +433,46 @@ List<ScreenPlate> layoutPlates(
       final gap = math.max(a.y1, c.y1) - math.min(a.y2, c.y2);
       final line = math.max(found[i].line, found[j].line);
       final similar = math.min(found[i].line, found[j].line) >= line / 2;
-      if (!sizeEach && similar && overlap >= narrower * 0.3 && gap <= line * 1.2) group[root(i)] = root(j);
+      if (!each && similar && overlap >= narrower * 0.3 && gap <= line * 1.2) group[root(i)] = root(j);
     }
   }
-  // The smallest size of the pieces that fit; a piece that did not fit at
-  // all (its plate grew) keeps its own and does not shrink the others.
+  // A dense piece that needed smaller letters keeps its own size, so that
+  // unrelated text in neighbouring pieces stays readable.
+  bool shared(int i) => found[i].fits && found[i].size >= minFont;
   final smallest = <int, double>{};
   for (var i = 0; i < found.length; i++) {
-    if (!found[i].fits) continue;
+    if (!shared(i)) continue;
     final r = root(i);
     smallest[r] = math.min(smallest[r] ?? double.infinity, found[i].size);
   }
   return [
     for (var i = 0; i < found.length; i++)
-      ScreenPlate(found[i].box, found[i].text, found[i].fits ? smallest[root(i)]! : found[i].size, fits: found[i].fits),
+      ScreenPlate(found[i].box, found[i].text, shared(i) ? smallest[root(i)]! : found[i].size, fits: found[i].fits),
   ];
 }
 
-ui.Paragraph _paragraph(String text, double size, Color color, double width) {
-  final builder = ui.ParagraphBuilder(ui.ParagraphStyle(textAlign: TextAlign.center, fontSize: size, height: 1.15))
-    ..pushStyle(ui.TextStyle(color: color, fontSize: size, height: 1.15))
-    ..addText(text);
+ui.Paragraph _paragraph(String text, double size, Color color, double width, {bool left = false, int? maxLines}) {
+  final builder =
+      ui.ParagraphBuilder(
+          ui.ParagraphStyle(
+            textAlign: left ? TextAlign.left : TextAlign.center,
+            fontSize: size,
+            height: 1.15,
+            maxLines: maxLines,
+            ellipsis: maxLines == null ? null : '…',
+          ),
+        )
+        ..pushStyle(ui.TextStyle(color: color, fontSize: size, height: 1.15))
+        ..addText(text);
   return builder.build()..layout(ui.ParagraphConstraints(width: width));
 }
 
-/// [MeasureWidth] with the system font: one line, no wrapping.
-double measureWidthWithSystemFont(String text, double fontSize) =>
-    _paragraph(text, fontSize, const Color(0xFFFFFFFF), double.infinity).maxIntrinsicWidth;
-
 /// [MeasureText] with the system font, as the plates are drawn.
-double measureWithSystemFont(String text, double fontSize, double maxWidth) =>
-    _paragraph(text, fontSize, const Color(0xFFFFFFFF), maxWidth).height;
+double measureWithSystemFont(String text, double fontSize, double maxWidth) {
+  final paragraph = _paragraph(text, fontSize, const Color(0xFFFFFFFF), maxWidth);
+  if (paragraph.longestLine > maxWidth + 0.01) return double.infinity;
+  return paragraph.height;
+}
 
 /// The colour of the paper around [box] in [area] (the median of a ring just
 /// outside it) and a text colour that reads on it.
@@ -298,8 +498,43 @@ double measureWithSystemFont(String text, double fontSize, double maxWidth) =>
   if (rs.isEmpty) return (const Color(0xFFFFFFFF), const Color(0xFF000000));
   int median(List<int> v) => (v..sort())[v.length ~/ 2];
   final r = median(rs), g = median(gs), b = median(bs);
+  return (Color.fromARGB(255, r, g, b), inkOn(Color.fromARGB(255, r, g, b)));
+}
+
+/// A text colour that reads on [paper]: near-black on light, near-white on
+/// dark.
+Color inkOn(Color paper) {
+  final r = (paper.r * 255).round(), g = (paper.g * 255).round(), b = (paper.b * 255).round();
   final light = (r * 299 + g * 587 + b * 114) / 1000 > 140;
-  return (Color.fromARGB(255, r, g, b), light ? const Color(0xFF111111) : const Color(0xFFF5F5F5));
+  return light ? const Color(0xFF111111) : const Color(0xFFF5F5F5);
+}
+
+/// The paper and text colours of a plate at [box] ("in place": taken from
+/// the screen under it).
+typedef PaperAt = (Color, Color) Function(BBox box);
+
+/// Draws [plates] on [canvas] as [style] says; [paperAt] gives the colours
+/// "in place" (white paper without it).
+void drawPlates(Canvas canvas, List<ScreenPlate> plates, PlateStyle style, {PaperAt? paperAt}) {
+  for (final p in plates) {
+    final rect = Rect.fromLTRB(p.box.x1.toDouble(), p.box.y1.toDouble(), p.box.x2.toDouble(), p.box.y2.toDouble());
+    final (Color paper, Color ink) = switch (style.look) {
+      ScreenLook.plate => (style.paper, style.ink),
+      ScreenLook.inPlace => paperAt?.call(p.box) ?? (const Color(0xFFFFFFFF), const Color(0xFF000000)),
+    };
+    final radius = math.min(4.0, math.max(2.0, p.fontSize / 5));
+    canvas.drawRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)), Paint()..color = paper);
+    final inner = rect.deflate(plateInset.toDouble());
+    final maxLines = p.fits
+        ? null
+        : math.max(1, (inner.height / _paragraph('…', p.fontSize, ink, inner.width).height).floor());
+    final para = _paragraph(p.text, p.fontSize, ink, inner.width, left: style.alignLeft, maxLines: maxLines);
+    final dy = math.max(0.0, (inner.height - para.height) / 2);
+    canvas.save();
+    canvas.clipRect(rect);
+    canvas.drawParagraph(para, Offset(inner.left, inner.top + dy));
+    canvas.restore();
+  }
 }
 
 /// The plates drawn on a transparent picture of [width] × [height], as
@@ -309,31 +544,11 @@ Future<Uint8List> paintPlates(
   List<ScreenPlate> plates,
   int width,
   int height,
-  ScreenLook look, {
+  PlateStyle style, {
   RgbImage? area,
 }) async {
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
-  for (final p in plates) {
-    final rect = Rect.fromLTRB(p.box.x1.toDouble(), p.box.y1.toDouble(), p.box.x2.toDouble(), p.box.y2.toDouble());
-    final (Color paper, Color ink) = switch (look) {
-      ScreenLook.plate => (const Color(0xE6202020), const Color(0xFFFFFFFF)),
-      ScreenLook.inPlace =>
-        area == null ? (const Color(0xFFFFFFFF), const Color(0xFF000000)) : inPlaceColours(area, p.box),
-    };
-    canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(4)), Paint()..color = paper);
-    final inner = rect.deflate(plateInset.toDouble());
-    final para = _paragraph(p.text, p.fontSize, ink, inner.width);
-    final dy = math.max(0.0, (inner.height - para.height) / 2);
-    canvas.save();
-    canvas.clipRect(rect);
-    canvas.drawParagraph(para, Offset(inner.left, inner.top + dy));
-    canvas.restore();
-  }
-  final picture = recorder.endRecording();
-  final image = await picture.toImage(width, height);
-  final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-  image.dispose();
-  picture.dispose();
-  return data!.buffer.asUint8List();
+  drawPlates(canvas, plates, style, paperAt: area == null ? null : (box) => inPlaceColours(area, box));
+  return _rgba(recorder.endRecording(), width, height);
 }

@@ -199,6 +199,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatDelete => 'Delete chat';
 
   @override
+  String get chatDeleteFolder => 'Delete folder';
+
+  @override
+  String chatDeleteFolderWarning(String folder) {
+    return 'Delete “$folder” and all the chats inside? This cannot be undone.';
+  }
+
+  @override
   String get chatNoFolder => 'Outside folders';
 
   @override
@@ -5389,7 +5397,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get screenAgain => 'Again';
 
   @override
-  String get screenAgainHelp => 'The one-time frames again, where they were (Alt+R).';
+  String get screenAgainHelp => 'Every frame read again now (watched ones too); the one-time frames taken away come back (Alt+R).';
 
   @override
   String get screenOriginal => 'Original';
@@ -5422,7 +5430,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get screenLookInPlace => 'In place';
 
   @override
-  String get screenLookHelp => 'Dark plate: white text on a dark plate over the original. In place: a plate of the background\'s colour.';
+  String get screenLookHelp => 'A plate of your colours over the original (dark, light or your own), or a plate of the background\'s colour \"in place\". The translations on the screen change at once.';
 
   @override
   String get screenChooseHint => 'Draw a frame around the text with the mouse. Esc or right click cancels.';
@@ -5499,13 +5507,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get screenEvery2000 => 'every 2 seconds';
 
   @override
-  String get screenWatchHelp2 => 'More often: translations follow sooner, the processor works more.';
+  String get screenWatchHelp2 => 'More often: translations follow sooner, the processor works more. 0.5 s suits games; videos with subtitles 0.3 s.';
 
   @override
   String get screenHotKeys => 'Hot keys';
 
   @override
-  String get screenHotKeysHelp => 'Alt+Q — once, Alt+W — watch, Alt+E — several frames, Alt+R — again, Alt+X — clear all. Work in any program while the Screen Translator is on.';
+  String get screenHotKeysHelp => 'Keys that work in any program while the Screen Translator is on; each can be changed below.';
 
   @override
   String get screenShowInShots => 'Translations are seen in screen pictures and recordings';
@@ -5549,7 +5557,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get screenWholeFrame => 'Frame as one text';
 
   @override
-  String get screenWholeFrameHelp => 'Everything in a frame is one text with one translation over the whole of it (off: each piece of text found in the frame is translated apart).';
+  String get screenWholeFrameHelp => 'Everything in a frame is one text with one translation over the whole of it (off: each piece of text found in it is translated apart). With “From picture” the picture of the frame goes whole to the model, no text is looked for.';
 
   @override
   String get screenRememberFrames => 'Remember the frames';
@@ -5595,7 +5603,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get screenReadIntro => 'How text is found and read on the screen. The reading engine is shared with comics; finding text, its quality and the preparation of small text are the screen\'s own.';
+  String get screenReadIntro => 'How the screen finds and reads text. The engine, model and way of translating here are its own, apart from Comics; the connections of “Own server” and the keys are shared.';
 
   @override
   String get screenModelReadingHint => 'A model by key reads: with \"Read and translate in one request\" (and \"Translation only\") in its settings it also translates on the screen, in one request per frame.';
@@ -5784,4 +5792,455 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get screenLookSwitch => 'Click to switch: dark plate or a plate of the background\'s colour.';
+
+  @override
+  String get screenReport => 'Report a problem (bug report)';
+
+  @override
+  String get screenPlateRow => 'Plate';
+
+  @override
+  String get screenLookLight => 'Light plate';
+
+  @override
+  String get screenLookHelpInPlace => 'In place: a plate of the background\'s colour';
+
+  @override
+  String get screenLookMine => 'My colours';
+
+  @override
+  String screenTextSizeRow(String size) {
+    return 'Text: $size';
+  }
+
+  @override
+  String get screenTextSmaller => 'Smaller text (also: the wheel over a translation window)';
+
+  @override
+  String get screenTextLarger => 'Larger text';
+
+  @override
+  String get screenOneRequest => 'Merge frames';
+
+  @override
+  String get screenOneRequestHelp => 'Several frames drawn at once (or a set) go in one request: fewer requests, and the translator sees all the text together. Off: each frame in a request of its own. “Frame as one text” sets how much of each frame is read.';
+
+  @override
+  String get screenDisplayOver => 'Over the text';
+
+  @override
+  String get screenDisplayWindow => 'In a window';
+
+  @override
+  String get screenDisplayHelp => 'Over the text: the translation covers the original. In a window: the text is read in its frame and the translation is shown in a window of its own; drag the window anywhere, stretch it by its corner, the wheel changes the text size. The frame itself moves with ✥ on its buttons.';
+
+  @override
+  String screenEmptyFrame(int n, String reason) {
+    return 'frame $n: $reason';
+  }
+
+  @override
+  String get screenEmptyBlank => 'The picture of the frame is all one colour. If there is text in it, the program does not let its window be pictured (protected video, a game in exclusive full screen): try windowed or borderless mode.';
+
+  @override
+  String get screenEmptyNoText => 'The detector found no text in the frame. Comics or manga: choose “Comics and manga” in Screen → Main, or translate “From picture” with “Frame as one text”.';
+
+  @override
+  String get screenEmptyUnreadable => 'Text was found but not read. Try a larger frame or another recognition level.';
+
+  @override
+  String get screenEmptyUntranslated => 'The text was read but there is no translation: the translator (or the model) returned nothing. What was sent and what the server answered: the request history.';
+
+  @override
+  String get screenEmptySameText => 'The translation came back the same as the text: a name, a number, or the language of the text is set wrong (Settings → Screen → Language of the text).';
+
+  @override
+  String get screenViewSimple => 'Simple';
+
+  @override
+  String get screenViewFull => 'Advanced';
+
+  @override
+  String get screenGroupTranslation => 'Translation';
+
+  @override
+  String get screenSourceLabel => 'Language of the text on the screen';
+
+  @override
+  String screenSourceSame(String name) {
+    return 'As in the program ($name)';
+  }
+
+  @override
+  String get screenSourceAuto => 'Detect by the letters';
+
+  @override
+  String get screenSourceHelp => 'The screen often shows another language than the comics: a Japanese manga while the program is set to English. Japanese, Chinese, Korean and Cyrillic letters are told by themselves before translating in any case.';
+
+  @override
+  String get screenContentLabel => 'What is on the screen';
+
+  @override
+  String get screenContentScreens => 'Sites, games, programs (lines of text)';
+
+  @override
+  String get screenContentComics => 'Comics and manga (speech bubbles, vertical text)';
+
+  @override
+  String get screenContentHelp => 'How text is found in a frame. Lines suit sites and games; for comics and manga the bubble finder of the editor works better (vertical Japanese text is not cut across). A model by key with \"Frame as one text\" reads the frame itself, without finding text.';
+
+  @override
+  String get screenPreviewOriginal => 'Wo hast du den Schlüssel versteckt? Ich warte am Tor.';
+
+  @override
+  String get screenPreviewTranslation => 'WHERE DID YOU HIDE THE KEY? I\'LL WAIT AT THE GATE.';
+
+  @override
+  String get screenPlateColour => 'Plate colour';
+
+  @override
+  String get screenTextColour => 'Text colour';
+
+  @override
+  String screenOpacity(String percent) {
+    return 'Plate opacity: $percent %';
+  }
+
+  @override
+  String get screenTextCase => 'Letter case';
+
+  @override
+  String get screenCaseNormal => 'Normal';
+
+  @override
+  String get screenCaseAsIs => 'As translated';
+
+  @override
+  String get screenCaseUpper => 'CAPITALS';
+
+  @override
+  String get screenCaseHelp => 'Comics write in capitals and translators copy them. \"Normal\" turns a translation in capitals into ordinary sentences; others stay as they are.';
+
+  @override
+  String get screenTextSize => 'Text size';
+
+  @override
+  String get screenSizeAuto => 'By itself';
+
+  @override
+  String get screenSizeOwn => 'My own';
+
+  @override
+  String screenSizeOwnValue(int n) {
+    return 'Size: $n';
+  }
+
+  @override
+  String screenSizeScale(String percent) {
+    return 'About the original\'s size × $percent %';
+  }
+
+  @override
+  String get screenSizeHelp =>
+      'Auto chooses a size based on the original. Custom sets a preferred size. In both modes the text wraps and shrinks to fit. You can also use A− and A+ in the ball menu.';
+
+  @override
+  String screenMinFont(int n) {
+    return 'Preferred minimum: $n';
+  }
+
+  @override
+  String get screenAlignLeft => 'Lines from the left (off: centred)';
+
+  @override
+  String get screenDisplay => 'Where translations appear';
+
+  @override
+  String get screenWindowOriginal => 'The window shows the text read too';
+
+  @override
+  String get screenTapToClose => 'A click on a translation takes it away';
+
+  @override
+  String get screenTapToCloseHelp => 'A one-time translation goes; a watched one hides until its text changes. Off: clicks go through the translations to the program under them.';
+
+  @override
+  String get screenEscToClose => 'Esc takes the one-time translations away';
+
+  @override
+  String get screenEscToCloseHelp => 'Only while there are some on the screen; watched frames stay, and the rest of the time Esc belongs to the game.';
+
+  @override
+  String get screenHighlight => 'Outline the frame being read';
+
+  @override
+  String get screenHighlightHelp => 'A yellow frame shows what goes to reading — and, with a translator or a model over the network, what is sent (the whole screen too).';
+
+  @override
+  String get screenFrameButtons => 'Buttons over each frame (✥ / eye / ⟳ / ×)';
+
+  @override
+  String get screenFrameButtonsHelp => 'A bar over the frame: ✥ moves the frame, the eye hides or shows its translation (hold: the original), ⟳ reads it again, × removes it. Off: no bar, only the plate of the translation stays. The outline of the frame being read is a switch of its own below.';
+
+  @override
+  String get screenGroupFrames => 'Frames and watching';
+
+  @override
+  String get screenWatchMode => 'Watched frames are read again';
+
+  @override
+  String get screenWatchAuto => 'by themselves';
+
+  @override
+  String get screenWatchManual => 'on request';
+
+  @override
+  String get screenWatchHow => 'By themselves: a watched frame looks at the screen every so often and compares the picture with the one it read last; when it has changed and is still on the next look (text being typed), it is read and translated again. A reading that differs by a letter keeps the translation. On request: only \"Again\" in the ball\'s menu, its key or ⟳ on the frame reads it — for slow or paid translators.';
+
+  @override
+  String get screenWatchSeconds => 'Look at the screen every (seconds, 0.2–60)';
+
+  @override
+  String get screenBallEmpty => 'orange — nothing to show over a frame (why: on the frame and in the menu)';
+
+  @override
+  String get screenKeyRefused => 'Taken by another program: choose another key';
+
+  @override
+  String get screenKeyCaptureBody => 'Press the keys. They work in every program while the Screen Translator is on, so use Ctrl or Alt with a letter, or F1–F24.';
+
+  @override
+  String get screenKeyNeedsModifier => 'Add Ctrl or Alt (or choose F1–F24, Pause, Scroll Lock, Insert): a key alone would be taken from every program.';
+
+  @override
+  String get screenKeyReserved => 'Esc takes the translations away; choose another key.';
+
+  @override
+  String get screenKeyUnknown => 'This key cannot be a global key.';
+
+  @override
+  String get screenLastEmpty => 'The last frame that showed nothing';
+
+  @override
+  String get screenLastEmptyHelp => 'What the Screen Translator saw when nothing could be shown (logs/screen_last_empty.png): open it in the editor to see what is found and read there.';
+
+  @override
+  String get screenViewHelp => 'Simple hides the frame buttons and highlighting. Advanced shows both.';
+
+  @override
+  String get screenViewSimpleTip => 'Hide the frame buttons and highlighting';
+
+  @override
+  String get screenViewFullTip => 'Show the frame buttons and highlighting';
+
+  @override
+  String get screenViewCustom => 'The frame buttons and highlighting are set separately.';
+
+  @override
+  String get screenChooseColour => 'Palette';
+
+  @override
+  String get screenColourHue => 'Hue';
+
+  @override
+  String get screenColourInvalid => 'Enter a six-digit HEX colour, such as #202020.';
+
+  @override
+  String get screenWindowOriginalHelp => 'For “In a window”: the text read shows under the translation.';
+
+  @override
+  String get screenDisplayOverHelp => 'The translation covers the original in place.';
+
+  @override
+  String get screenDisplayWindowHelp => 'Draw a frame in one place — the translation shows in a window elsewhere. The window moves, stretches and remembers its place; ✥ moves the source frame.';
+
+  @override
+  String get screenDisplayOverSteps => 'Over the text: the plate of the translation covers the original. For the plate alone, switch off “Buttons over each frame” and “Outline the frame being read”.';
+
+  @override
+  String get screenDisplayWindowSteps => 'In a window: 1) draw a frame (Once or Watch) — its text is read where it is; 2) the translation shows in a window of its own — drag it by its top bar and stretch it by its corner, the place is remembered for the next windows; 3) ✥ on the frame’s buttons moves the source frame, and Watch reads that one; the wheel over the window changes the text size.';
+
+  @override
+  String get screenFrameButtonsWindowHint => 'In a window, ✥ moves the source frame: without the buttons it can only be drawn again.';
+
+  @override
+  String get screenDetails => 'Details';
+
+  @override
+  String get screenDetailsHelp => 'Open Screen → History: the last frame that showed nothing. What was sent and what the server answered: the request history in Screen → Recognition.';
+
+  @override
+  String get screenSettingsNew => 'new settings from the next reading (Again: now)';
+
+  @override
+  String get screenDiagnostics => 'When nothing is shown';
+
+  @override
+  String get screenDiagnosticsHelp => 'The short reason shows in the ball’s menu and over the frame. For details: the request history (what went to the model or the translator and what came back) and the last frame that showed nothing (Screen → History).';
+
+  @override
+  String get screenEmptyModelNoText => 'The model got the whole frame but found no text in it (an empty answer). Check there is text in the frame and that the chosen model sees pictures (Screen → Recognition).';
+
+  @override
+  String get screenEmptyModelNoTranslation => 'The model returned no translation. With “Translation only, no original” the text it read was not asked for, so there is no telling whether it read anything: switch that off in Screen → Recognition to see the original too.';
+
+  @override
+  String get screenEmptyShortBlank => 'the picture is all one colour';
+
+  @override
+  String get screenEmptyShortNoText => 'the detector found no text';
+
+  @override
+  String get screenEmptyShortUnreadable => 'text found but not read';
+
+  @override
+  String get screenEmptyShortModelNoText => 'the model found no text in the frame';
+
+  @override
+  String get screenEmptyShortModelNoTranslation => 'the model returned no translation (no original was asked for)';
+
+  @override
+  String get screenEmptyShortUntranslated => 'text read, no translation';
+
+  @override
+  String get screenEmptyShortSameText => 'the translation is the same as the text';
+
+  @override
+  String get screenModeImage => 'From picture · 1 request';
+
+  @override
+  String get screenModeOcr => 'OCR + translation';
+
+  @override
+  String get screenModeLabel => 'How it translates';
+
+  @override
+  String get screenModeImageHelp => 'The picture of the frame goes to the model that sees pictures, asked to translate at once: it reads and translates in one request over the network. No separate OCR or translator. “Frame as one text” sets how much of the frame goes.';
+
+  @override
+  String get screenModeOcrHelp => 'First the OCR reads the text in the frame, then the screen’s translator translates what was read — two steps.';
+
+  @override
+  String get screenModeNeedsModel => '“From picture” needs a model that sees pictures: in Screen → Recognition choose the engine “Model by key: OpenRouter” or “Model by key: own server” and a model. Click to open.';
+
+  @override
+  String screenModeLocalHint(String name) {
+    return 'Now $name reads the text on this computer, so it is “OCR + translation”. To translate from the picture in one request, choose “Model by key: OpenRouter” or “Model by key: own server” in “Recognition engine of the screen” above, and a model that sees pictures.';
+  }
+
+  @override
+  String screenMergeLimit(int n) {
+    return 'The model takes up to $n pictures in one request (“Pictures in one request”); more go in the next one.';
+  }
+
+  @override
+  String get screenOnlyTranslation => 'Translation only, no original';
+
+  @override
+  String get screenOnlyTranslationHelp => 'The model writes only the translation — a shorter, cheaper answer. The text read does not come: the window shows no original, the history has none, and an empty answer does not tell whether it read anything.';
+
+  @override
+  String get screenOnlyTranslationOff => 'Works with “From picture”.';
+
+  @override
+  String get screenTranslatorByModel => 'Now “From picture”: the reading model translates (Screen → Recognition) and this translator is not called. It works with “OCR + translation”.';
+
+  @override
+  String screenOcrLine(String name) {
+    return 'OCR: $name';
+  }
+
+  @override
+  String screenOcrLineImage(String name) {
+    return 'From picture: $name';
+  }
+
+  @override
+  String screenOcrHelp(String what) {
+    return 'Reads: $what. Then the screen’s translator translates.';
+  }
+
+  @override
+  String screenOcrHelpImage(String what) {
+    return '$what: reads the picture of the frame and translates it at once — one request, no separate OCR or translator.';
+  }
+
+  @override
+  String screenOcrConnection(String name) {
+    return 'connection “$name”';
+  }
+
+  @override
+  String screenOcrModel(String name) {
+    return 'model $name';
+  }
+
+  @override
+  String get screenOcrOpen => 'Click to open Screen → Recognition.';
+
+  @override
+  String get screenOcrOwnServer => 'Own server';
+
+  @override
+  String get screenOcrConnectionMissing => 'connection deleted';
+
+  @override
+  String get screenOcrNoModel => 'no model chosen';
+
+  @override
+  String get screenOcrUnknown => 'engine not available';
+
+  @override
+  String screenOcrProblem(String problem) {
+    return 'Recognition: $problem — click the OCR line.';
+  }
+
+  @override
+  String get screenOcrGroup => 'Recognition and how it translates';
+
+  @override
+  String get screenOcrEngine => 'Recognition engine of the screen';
+
+  @override
+  String get screenOcrConnectionLabel => 'Connection of “Own server”';
+
+  @override
+  String get screenOcrConnectionHelp => 'The address, key and request template are shared with this connection of “Own server”; the screen’s model is its own, below.';
+
+  @override
+  String get screenOcrConnectionGone => 'A deleted connection';
+
+  @override
+  String get screenOcrOwnAddress => 'An address of its own (older settings)';
+
+  @override
+  String get screenOcrMissingTitle => 'The connection the screen read through was deleted';
+
+  @override
+  String get screenOcrMissingHelp => 'Until another is chosen, no pictures of the screen are sent anywhere. Choose a connection below, take the first one, or read on this computer.';
+
+  @override
+  String screenOcrUseFirst(String name) {
+    return 'Use “$name”';
+  }
+
+  @override
+  String get screenOcrUseLocal => 'Read on this computer';
+
+  @override
+  String screenSourceLink(String name) {
+    return 'Language of the text: $name';
+  }
+
+  @override
+  String get screenSourceLinkHelp => 'One setting of the screen for reading and translating; changed in Screen → Main.';
+
+  @override
+  String get screenSourceChange => 'Change';
+
+  @override
+  String get screenFindGroup => 'Finding text on the screen';
+
+  @override
+  String get screenFindNotUsed => 'Now “From picture” with “Frame as one text”: the frame goes whole to the model and no text is looked for (these settings are for “OCR + translation” and frames not taken whole).';
 }

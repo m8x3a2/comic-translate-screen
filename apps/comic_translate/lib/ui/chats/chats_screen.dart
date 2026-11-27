@@ -1,4 +1,5 @@
 import 'package:ct_core/ct_core.dart';
+import 'package:cryptography/cryptography.dart' show SecretBoxAuthenticationError;
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -41,6 +42,8 @@ class ChatsScreen extends ConsumerWidget {
 
 enum _ChatAction { rename, pin, move, delete }
 
+enum _FolderAction { unlock, lock, protect, delete }
+
 class _ChatsWorkspace extends ConsumerStatefulWidget {
   const _ChatsWorkspace({super.key, required this.library});
 
@@ -57,13 +60,15 @@ class _ChatsWorkspaceState extends ConsumerState<_ChatsWorkspace> {
   String _search = '';
   bool _busy = false;
 
-  Future<void> _write(Future<void> Function() work, {bool password = false}) async {
+  Future<void> _write(Future<void> Function() work) async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
       await work();
+    } on SecretBoxAuthenticationError {
+      if (mounted) _error(context.l10n.chatUnlockError);
     } on Exception {
-      if (mounted) _error(password ? context.l10n.chatUnlockError : context.l10n.chatStorageError);
+      if (mounted) _error(context.l10n.chatStorageError);
     } on StateError {
       if (mounted) _error(context.l10n.chatStorageError);
     } finally {
@@ -233,13 +238,47 @@ class _ChatsWorkspaceState extends ConsumerState<_ChatsWorkspace> {
     await _write(() async {
       await _library.unlock(folder.id, password);
       if (mounted) _selectFolder(folder.id);
-    }, password: true);
+    });
   }
 
   Future<void> _protect(ChatFolder folder) async {
     final l = context.l10n;
     final password = await _input(l.chatProtect, l.chatPassword, password: true, repeat: true);
     if (password != null && mounted) await _write(() => _library.protect(folder.id, password));
+  }
+
+  Future<void> _deleteConfirmed(String title, String details, Future<void> Function() remove) async {
+    final l = context.l10n;
+    final approved = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(title),
+        content: Text(details),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(l.delete)),
+        ],
+      ),
+    );
+    if (approved != true || !mounted) return;
+    await _write(remove);
+  }
+
+  Future<void> _folderAction(_FolderAction action, ChatFolder folder) async {
+    final l = context.l10n;
+    switch (action) {
+      case _FolderAction.unlock:
+        await _openFolder(folder);
+      case _FolderAction.lock:
+        await _write(() => _library.lock(folder.id));
+      case _FolderAction.protect:
+        await _protect(folder);
+      case _FolderAction.delete:
+        await _deleteConfirmed(l.chatDeleteFolder, l.chatDeleteFolderWarning(folder.name), () async {
+          await _library.deleteFolder(folder.id);
+          if (mounted && _folder == folder.id) _selectFolder(null);
+        });
+    }
   }
 
   Future<void> _chatAction(_ChatAction action, ChatThread thread, String? folder) async {
@@ -281,18 +320,18 @@ class _ChatsWorkspaceState extends ConsumerState<_ChatsWorkspace> {
           });
         }
       case _ChatAction.delete:
-        final approved = await showDialog<bool>(
-          context: context,
-          builder: (dialog) => AlertDialog(
-            title: Text(l.chatDelete),
-            content: Text(thread.title),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l.cancel)),
-              FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(l.delete)),
-            ],
-          ),
-        );
-        if (approved == true && mounted) await _write(() => _library.delete(thread.id));
+        await _deleteConfirmed(l.chatDelete, thread.title, () async {
+          try {
+            await _library.delete(thread.id, folder: folder);
+          } on ChatFolderLocked {
+            if (!mounted) return;
+            final password = await _input(l.chatUnlock, l.chatPassword, password: true);
+            if (folder == null || password == null || !mounted) return;
+            await _library.unlock(folder, password);
+            await _library.delete(thread.id, folder: folder);
+          }
+          if (mounted && _selected == thread.id) setState(() => _selected = null);
+        });
     }
   }
 
@@ -474,21 +513,25 @@ class _ChatsWorkspaceState extends ConsumerState<_ChatsWorkspace> {
                                             title: Text(folder.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                                             selected: _folder == folder.id,
                                             onTap: _busy ? null : () => _openFolder(folder),
-                                            trailing: folder.locked
-                                                ? null
-                                                : IconButton(
-                                                    tooltip: folder.protected ? l.chatLock : l.chatProtect,
-                                                    icon: Icon(folder.protected ? Icons.lock_open : Icons.password),
-                                                    onPressed: _busy
-                                                        ? null
-                                                        : () {
-                                                            if (folder.protected) {
-                                                              _write(() => _library.lock(folder.id));
-                                                            } else {
-                                                              _protect(folder);
-                                                            }
-                                                          },
+                                            trailing: PopupMenuButton<_FolderAction>(
+                                              enabled: !_busy,
+                                              onSelected: (action) => _folderAction(action, folder),
+                                              itemBuilder: (_) => [
+                                                if (folder.locked)
+                                                  PopupMenuItem(value: _FolderAction.unlock, child: Text(l.chatUnlock))
+                                                else if (folder.protected)
+                                                  PopupMenuItem(value: _FolderAction.lock, child: Text(l.chatLock))
+                                                else
+                                                  PopupMenuItem(
+                                                    value: _FolderAction.protect,
+                                                    child: Text(l.chatProtect),
                                                   ),
+                                                PopupMenuItem(
+                                                  value: _FolderAction.delete,
+                                                  child: Text(l.chatDeleteFolder),
+                                                ),
+                                              ],
+                                            ),
                                           ),
                                       ],
                                     ),

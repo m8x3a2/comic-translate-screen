@@ -43,6 +43,7 @@ import 'model_prompt.dart';
 import 'request_templates.dart';
 import 'data_cleanup.dart';
 import 'screen_history_section.dart';
+import 'screen_settings_parts.dart';
 import 'settings_place.dart';
 import 'settings_search.dart';
 import 'settings_sets.dart';
@@ -458,7 +459,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               const SizedBox(height: 16),
               KeyedSubtree(
                 key: _shown,
-                child: KeyedSubtree(key: ValueKey('$_section/$_resets'), child: _sectionBody(_section)),
+                child: SettingsJump(
+                  go: (section, label) => _go(SettingHit(section: section, index: 0, label: label)),
+                  child: KeyedSubtree(key: ValueKey('$_section/$_resets'), child: _sectionBody(_section)),
+                ),
               ),
               if (_partOf(_section) case final part?)
                 _ResetButtons(
@@ -697,6 +701,20 @@ class _ResetButtons extends ConsumerWidget {
 
 void _change(WidgetRef ref, void Function(AppSettings s) change) => ref.read(settingsProvider.notifier).change(change);
 
+/// Goes to a setting of another section (opens it, scrolls to the setting
+/// called [label] and lights it for a moment).
+class SettingsJump extends InheritedWidget {
+  const SettingsJump({super.key, required this.go, required super.child});
+
+  final void Function(SettingsSection section, String label) go;
+
+  static void to(BuildContext context, SettingsSection section, String label) =>
+      context.getInheritedWidgetOfExactType<SettingsJump>()?.go(section, label);
+
+  @override
+  bool updateShouldNotify(SettingsJump oldWidget) => false;
+}
+
 class SettingsGroup extends StatelessWidget {
   const SettingsGroup({super.key, this.title, required this.children});
 
@@ -812,21 +830,39 @@ Widget _number(String key, String label, num value, ValueChanged<num> onChanged,
 
 /// Plugin picker with privacy badges and descriptions.
 class _PluginPicker extends ConsumerWidget {
-  const _PluginPicker({required this.label, required this.kind, required this.value, required this.onChanged});
+  const _PluginPicker({
+    required this.label,
+    required this.kind,
+    required this.value,
+    required this.onChanged,
+    this.settingsOf,
+    this.exclude = const {},
+  });
 
   final String label;
   final PluginKind kind;
   final String value;
   final ValueChanged<String> onChanged;
 
+  /// The settings the plugins work with, when not the program's (the
+  /// screen's): where each sends data comes from them.
+  final AppSettings Function(AppSettings s)? settingsOf;
+
+  /// Plugins not offered.
+  final Set<String> exclude;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final services = ref.watch(servicesProvider);
-    final settings = ref.watch(settingsProvider);
-    final plugins = services.registry.available(
-      kind,
-      platform: PlatformId.fromOperatingSystem(Platform.operatingSystem),
-    );
+    final raw = ref.watch(settingsProvider);
+    final settings = settingsOf?.call(raw) ?? raw;
+    final plugins = [
+      for (final p in services.registry.available(
+        kind,
+        platform: PlatformId.fromOperatingSystem(Platform.operatingSystem),
+      ))
+        if (!exclude.contains(p.id)) p,
+    ];
     PluginInfo? selected;
     for (final p in plugins) {
       if (p.id == value) selected = p;
@@ -1259,7 +1295,8 @@ class _TranslatorSection extends ConsumerWidget {
 enum _ScreenPart { main, read, keys, sets }
 
 /// The Screen Translator's settings (the owner's wish of 2026-11-20), in four
-/// parts: the main ones, reading, keys and the ball, frame sets.
+/// parts: the main ones, reading, keys and the ball, frame sets. "Simple"
+/// shows what most people change; "Full" all of it (2026-11-26).
 class _ScreenSection extends ConsumerWidget {
   const _ScreenSection(this.part);
 
@@ -1291,105 +1328,28 @@ class _ScreenSection extends ConsumerWidget {
     ScreenToolSettings t,
     PluginRegistry registry,
     void Function(ScreenToolSettings Function(ScreenToolSettings t)) tool,
-  ) {
-    final translators = registry.available(
-      PluginKind.translator,
-      platform: PlatformId.fromOperatingSystem(Platform.operatingSystem),
-    );
-    String name(String id) => registry.contains(id) ? pluginName(context, registry.info(id)) : id;
-    final screen = screenSettings(s);
-    final chosen = screen.translator;
-    final info = registry.contains(chosen) ? registry.info(chosen) : null;
-    final endpoint = info?.endpointFor(PluginConfig.resolve(info.settings, screen.pluginValues(chosen)));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(l.screenSettingsIntro),
-        const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerLeft,
-          // Already working beside the program: off.
-          child: ref.watch(screenModeProvider)
-              ? FilledButton.tonalIcon(
-                  onPressed: () => ref.read(screenModeProvider.notifier).set(false),
-                  icon: const Icon(Icons.power_settings_new),
-                  label: Text(l.screenTurnOff),
-                )
-              : FilledButton.icon(
-                  onPressed: () => ref.read(screenRequestProvider.notifier).ask(ScreenRequest.start),
-                  icon: const Icon(Icons.translate),
-                  label: Text(l.screenStart),
-                ),
-        ),
-        const SizedBox(height: 24),
-        SettingsGroup(
-          children: [
-            _Dropdown<String>(
-              label: l.screenTranslatorLabel,
-              value: t.translator,
-              options: {
-                ScreenToolSettings.sameTranslator: l.screenTranslatorSame(name(s.translator)),
-                for (final p in translators) p.id: name(p.id),
-                if (t.translator != ScreenToolSettings.sameTranslator && !translators.any((p) => p.id == t.translator))
-                  t.translator: name(t.translator),
-              },
-              onChanged: (v) => tool((t) => t.copyWith(translator: v)),
-              help: l.screenTranslatorHelp,
-            ),
-            if (endpoint != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(
-                  l.screenSendsTo(endpoint.host),
-                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
-                ),
-              ),
-          ],
-        ),
-        SettingsGroup(
-          children: [
-            Text(l.screenLook, style: theme.textTheme.labelLarge),
-            const SizedBox(height: 6),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: SegmentedButton<ScreenLook>(
-                showSelectedIcon: false,
-                segments: [
-                  ButtonSegment(value: ScreenLook.plate, label: Text(l.screenLookPlate)),
-                  ButtonSegment(value: ScreenLook.inPlace, label: Text(l.screenLookInPlace)),
-                ],
-                selected: {t.look},
-                onSelectionChanged: (v) => tool((t) => t.copyWith(look: v.first)),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(l.screenLookHelp, style: theme.textTheme.bodySmall),
-            const SizedBox(height: 12),
-            _switch(
-              l.screenWholeFrame,
-              t.whole,
-              (v) => tool((t) => t.copyWith(whole: v)),
-              help: l.screenWholeFrameHelp,
-            ),
-            _switch(
-              l.screenSizeEach,
-              t.sizeEach,
-              (v) => tool((t) => t.copyWith(sizeEach: v)),
-              help: l.screenSizeEachHelp,
-            ),
-            _Dropdown<int>(
-              label: l.screenWatchEvery,
-              value: const {300, 500, 1000, 2000}.contains(t.watchMs) ? t.watchMs : 500,
-              options: {300: l.screenEvery300, 500: l.screenEvery500, 1000: l.screenEvery1000, 2000: l.screenEvery2000},
-              onChanged: (v) => tool((t) => t.copyWith(watchMs: v)),
-              help: l.screenWatchHelp2,
-            ),
-          ],
-        ),
-      ],
-    );
-  }
+  ) => _ScreenMain(s: s, t: t, registry: registry, tool: tool);
 
+  /// A slider with its label above (the value in the label).
+  static Widget _slider(
+    BuildContext context,
+    String label,
+    double value,
+    double min,
+    double max,
+    int divisions,
+    ValueChanged<double> onChanged,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(label),
+      Slider(value: value.clamp(min, max), min: min, max: max, divisions: divisions, onChanged: onChanged),
+    ],
+  );
+
+  /// "Screen → Recognition" (2026-11-27): the screen's own engine, model,
+  /// connection and way of translating, apart from the comics'; then how
+  /// text is found, and where to look when nothing is shown.
   Widget _read(
     BuildContext context,
     WidgetRef ref,
@@ -1397,60 +1357,245 @@ class _ScreenSection extends ConsumerWidget {
     ThemeData theme,
     AppSettings s,
     PluginRegistry registry,
-  ) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Text(l.screenReadIntro, style: theme.textTheme.bodySmall),
-      const SizedBox(height: 12),
-      SettingsGroup(
-        children: [
-          _PluginPicker(
-            label: l.ocr,
-            kind: PluginKind.ocr,
-            value: s.ocr,
-            onChanged: (v) => _change(ref, (s) => s.ocr = v),
-          ),
-          if (registry.contains(s.ocr) && registry.readsWholePage(s.ocr))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Text(l.screenModelReadingHint, style: theme.textTheme.bodySmall),
+  ) {
+    final o = s.screenOcr;
+    void ocr(ScreenOcrSettings Function(AppSettings s, ScreenOcrSettings o) change) =>
+        _change(ref, (s) => s.screenTool = s.screenTool.copyWith(ocr: change(s, s.screenOcr)));
+    final info = registry.contains(o.engine) ? registry.info(o.engine) : null;
+    final byModel = o.byModel && info != null;
+    final ownOcr = o.engine == ScreenOcrSettings.ownServerOcrId;
+    final connection = registry.contains('openai_compatible') ? registry.info('openai_compatible') : null;
+    final missing = s.screenOcrConnectionMissing;
+    final profile = o.profile;
+    final screen = screenSettings(s);
+    final model = '${screen.pluginValues(o.engine)['model'] ?? ''}'.trim();
+    final sourceName = screen.sourceLanguage == Languages.auto
+        ? l.screenSourceAuto
+        : Languages.byName(screen.sourceLanguage)?.nativeLabel ?? screen.sourceLanguage;
+    final engineName = screenOcrName(
+      o.engine,
+      screen.sourceLanguage,
+      l,
+      (id) => registry.contains(id) ? pluginName(context, registry.info(id)) : id,
+    );
+    const ownAddress = '\u0000own';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(l.screenReadIntro, style: theme.textTheme.bodySmall),
+        const SizedBox(height: 12),
+        if (missing)
+          Card(
+            color: theme.colorScheme.errorContainer,
+            margin: const EdgeInsets.only(bottom: 16),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.link_off, color: theme.colorScheme.onErrorContainer),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          l.screenOcrMissingTitle,
+                          style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.onErrorContainer),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    l.screenOcrMissingHelp,
+                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onErrorContainer),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      FilledButton.tonal(
+                        onPressed: () => ocr((s, o) => o.copyWith(profile: '')),
+                        child: Text(l.screenOcrUseFirst(ownServerConnectionTitle(s, '', l))),
+                      ),
+                      OutlinedButton(
+                        onPressed: () => ocr((s, o) => o.copyWith(engine: 'default', fromImage: false)),
+                        child: Text(l.screenOcrUseLocal),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          _PluginPicker(
-            label: l.detectorScreens,
-            kind: PluginKind.detector,
-            value: s.screenDetector,
-            onChanged: (v) => _change(ref, (s) => s.screenDetector = v),
           ),
-          if (leveledOcrIds.contains(s.ocr))
-            _Dropdown<ReadLevel>(
-              label: l.readLevelScreens,
-              value: s.screenReadLevel,
-              options: {
-                ReadLevel.simple: l.readLevelSimple,
-                ReadLevel.medium: l.readLevelMedium,
-                for (final level in const [ReadLevel.high, ReadLevel.ultra])
-                  if (s.screenReadLevel == level || registry.contains(vlmReaderId))
-                    level: level == ReadLevel.high ? l.readLevelHigh : l.readLevelUltra,
-              },
-              onChanged: (v) => _change(ref, (s) {
-                s.levelAuto = false;
-                s.screenReadLevel = v;
-              }),
-              info: l.readLevelInfo,
-            ),
-          withInfo(
+        SettingsGroup(
+          title: l.screenOcrGroup,
+          children: [
             _PluginPicker(
-              label: l.textPrepScreens,
-              kind: PluginKind.textPrep,
-              value: s.screenTextPrep,
-              onChanged: (v) => _change(ref, (s) => s.screenTextPrep = v),
+              label: l.screenOcrEngine,
+              kind: PluginKind.ocr,
+              value: o.engine,
+              exclude: ScreenOcrSettings.unfit,
+              settingsOf: screenSettings,
+              onChanged: (v) => ocr((s, o) => screenOcrWithEngine(s, o, v)),
             ),
-            l.textPrepInfo,
-          ),
-        ],
-      ),
-    ],
-  );
+            if (ownOcr && connection != null) ...[
+              _Dropdown<String>(
+                label: l.screenOcrConnectionLabel,
+                value: profile ?? ownAddress,
+                options: {
+                  for (final c in ['', ...s.ownServerNames.keys]) c: ownServerConnectionTitle(s, c, l),
+                  if (profile == null) ownAddress: l.screenOcrOwnAddress,
+                  if (missing) profile!: l.screenOcrConnectionGone,
+                },
+                onChanged: (v) =>
+                    ocr((s, o) => v == ownAddress ? o.copyWith(clearProfile: true) : o.copyWith(profile: v)),
+                help: l.screenOcrConnectionHelp,
+              ),
+              if (profile != null && !missing)
+                _SharedOcrConnection(connection, AppSettings.ownServerStorageId(profile)),
+            ],
+            const SizedBox(height: 8),
+            Text(l.screenModeLabel, style: theme.textTheme.labelLarge),
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: SegmentedButton<bool>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(
+                    value: true,
+                    enabled: byModel,
+                    label: Text(l.screenModeImage),
+                    icon: const Icon(Icons.image_outlined),
+                    tooltip: byModel ? l.screenModeImageHelp : l.screenModeNeedsModel,
+                  ),
+                  ButtonSegment(
+                    value: false,
+                    label: Text(l.screenModeOcr),
+                    icon: const Icon(Icons.text_fields),
+                    tooltip: l.screenModeOcrHelp,
+                  ),
+                ],
+                selected: {byModel && o.fromImage},
+                onSelectionChanged: (v) => ocr((s, o) => o.copyWith(fromImage: v.first)),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              !byModel
+                  ? l.screenModeLocalHint(engineName)
+                  : o.fromImage
+                  ? l.screenModeImageHelp
+                  : l.screenModeOcrHelp,
+              style: theme.textTheme.bodySmall,
+            ),
+            if (byModel)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.screenOnlyTranslation),
+                subtitle: Text(o.fromImage ? l.screenOnlyTranslationHelp : l.screenOnlyTranslationOff),
+                value: o.onlyTranslation,
+                onChanged: o.fromImage ? (v) => ocr((s, o) => o.copyWith(onlyTranslation: v)) : null,
+              ),
+            const SizedBox(height: 8),
+            if (info != null && info.settings.isNotEmpty)
+              PluginSettingsForm(
+                info,
+                key: ValueKey(('screen', info.id, profile)),
+                settingsOf: screenSettings,
+                write: (s, key, value) =>
+                    s.screenTool = s.screenTool.copyWith(ocr: s.screenOcr.withValue(info.id, key, value)),
+                hiddenFields: {
+                  RequestTemplate.httpSettingKey,
+                  llmPromptSetting.key,
+                  ...ScreenOcrSettings.ownKeys,
+                  if (ownOcr && profile != null) ...{'api_url', 'api_key', 'chat_path', 'models_path'},
+                },
+              ),
+            if (info != null && info.privacy.sendsData && info.field('model') != null) PriceHint(info.id, model),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.translate),
+              title: Text(l.screenSourceLink(sourceName)),
+              subtitle: Text(l.screenSourceLinkHelp),
+              trailing: TextButton(
+                onPressed: () => SettingsJump.to(context, SettingsSection.screen, l.screenSourceLabel),
+                child: Text(l.screenSourceChange),
+              ),
+            ),
+          ],
+        ),
+        SettingsGroup(
+          title: l.screenFindGroup,
+          children: [
+            if (o.together && s.screenTool.whole)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(l.screenFindNotUsed, style: theme.textTheme.bodySmall),
+              ),
+            _PluginPicker(
+              label: l.detectorScreens,
+              kind: PluginKind.detector,
+              value: s.screenDetector,
+              onChanged: (v) => _change(ref, (s) => s.screenDetector = v),
+            ),
+            if (leveledOcrIds.contains(o.engine))
+              _Dropdown<ReadLevel>(
+                label: l.readLevelScreens,
+                value: s.screenReadLevel,
+                options: {
+                  ReadLevel.simple: l.readLevelSimple,
+                  ReadLevel.medium: l.readLevelMedium,
+                  for (final level in const [ReadLevel.high, ReadLevel.ultra])
+                    if (s.screenReadLevel == level || registry.contains(vlmReaderId))
+                      level: level == ReadLevel.high ? l.readLevelHigh : l.readLevelUltra,
+                },
+                onChanged: (v) => _change(ref, (s) {
+                  s.levelAuto = false;
+                  s.screenReadLevel = v;
+                }),
+                info: l.readLevelInfo,
+              ),
+            if (!o.byModel)
+              withInfo(
+                _PluginPicker(
+                  label: l.textPrepScreens,
+                  kind: PluginKind.textPrep,
+                  value: s.screenTextPrep,
+                  onChanged: (v) => _change(ref, (s) => s.screenTextPrep = v),
+                ),
+                l.textPrepInfo,
+              ),
+          ],
+        ),
+        SettingsGroup(
+          title: l.screenDiagnostics,
+          children: [
+            Text(l.screenDiagnosticsHelp, style: theme.textTheme.bodySmall),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () => showTranslatorHistory(context),
+                  icon: const Icon(Icons.history),
+                  label: Text(l.historyOpen),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => SettingsJump.to(context, SettingsSection.screenHistory, l.screenLastEmpty),
+                  icon: const Icon(Icons.image_search_outlined),
+                  label: Text(l.screenHistory),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 
   Widget _keys(
     BuildContext context,
@@ -1482,6 +1627,11 @@ class _ScreenSection extends ConsumerWidget {
         SettingsGroup(
           children: [
             _switch(l.screenHotKeys, t.hotKeys, (v) => tool((t) => t.copyWith(hotKeys: v)), help: l.screenHotKeysHelp),
+            const ScreenKeysEditor(),
+          ],
+        ),
+        SettingsGroup(
+          children: [
             _switch(
               l.screenShowInShots,
               t.showInShots,
@@ -1497,6 +1647,7 @@ class _ScreenSection extends ConsumerWidget {
             ring(theme.colorScheme.outline, l.screenBallIdle),
             ring(Colors.lightBlueAccent, l.screenBallBusy),
             ring(Colors.greenAccent, l.screenBallWatching),
+            ring(Colors.orange.shade300, l.screenBallEmpty),
             ring(theme.colorScheme.error, l.screenBallError),
           ],
         ),
@@ -1543,6 +1694,409 @@ class _ScreenSection extends ConsumerWidget {
         ),
     ],
   );
+}
+
+/// The screen translator's main settings and display presets.
+class _ScreenMain extends ConsumerWidget {
+  const _ScreenMain({required this.s, required this.t, required this.registry, required this.tool});
+
+  final AppSettings s;
+  final ScreenToolSettings t;
+  final PluginRegistry registry;
+  final void Function(ScreenToolSettings Function(ScreenToolSettings t)) tool;
+
+  Widget _preset(AppLocalizations l, ThemeData theme) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      SegmentedButton<bool>(
+        showSelectedIcon: false,
+        emptySelectionAllowed: true,
+        segments: [
+          ButtonSegment(
+            value: false,
+            label: Text(l.screenViewSimple),
+            icon: const Icon(Icons.tune),
+            tooltip: l.screenViewSimpleTip,
+          ),
+          ButtonSegment(
+            value: true,
+            label: Text(l.screenViewFull),
+            icon: const Icon(Icons.settings_suggest_outlined),
+            tooltip: l.screenViewFullTip,
+          ),
+        ],
+        selected: {?t.frameControls},
+        onSelectionChanged: (v) {
+          if (v.isNotEmpty) tool((t) => t.withFrameControls(v.first));
+        },
+      ),
+      const SizedBox(height: 4),
+      Text(l.screenViewHelp, style: theme.textTheme.bodySmall),
+      if (t.frameControls == null) Text(l.screenViewCustom, style: theme.textTheme.bodySmall),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final translators = registry.available(
+      PluginKind.translator,
+      platform: PlatformId.fromOperatingSystem(Platform.operatingSystem),
+    );
+    String name(String id) => registry.contains(id) ? pluginName(context, registry.info(id)) : id;
+    // "Own server": each of its connections by name (the owner's wish: which
+    // server, and to choose one).
+    String own(String profile) => '${name('openai_compatible')}: ${ownServerConnectionName(s, profile, l)}';
+    final connections = ['', ...s.ownServerNames.keys];
+    String programName() => s.translator == 'openai_compatible' ? own(s.ownServerProfile) : name(s.translator);
+    final screen = screenSettings(s);
+    final chosen = screen.translator;
+    final info = registry.contains(chosen) ? registry.info(chosen) : null;
+    final endpoint = info?.endpointFor(PluginConfig.resolve(info.settings, screen.pluginValues(chosen)));
+    final together = s.screenOcr.together && registry.contains(s.screenOcr.engine);
+    // The model's limit of pictures in one request, for "Merge frames".
+    final reader = screenOcrLabel(s, registry, l, name);
+    final mergeHelp = reader.byModel && reader.maxPictures != null
+        ? '${l.screenOneRequestHelp} ${l.screenMergeLimit(reader.maxPictures!)}'
+        : l.screenOneRequestHelp;
+    bool isPlate(int plate, int text) => t.look == ScreenLook.plate && t.plateColour == plate && t.textColour == text;
+    final look = t.look == ScreenLook.inPlace
+        ? 'inPlace'
+        : isPlate(ScreenToolSettings.darkPlate, ScreenToolSettings.lightText)
+        ? 'dark'
+        : isPlate(ScreenToolSettings.lightPlate, ScreenToolSettings.darkText)
+        ? 'light'
+        : 'mine';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(l.screenSettingsIntro),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.start,
+          children: [
+            // Already working beside the program: off.
+            ref.watch(screenModeProvider)
+                ? FilledButton.tonalIcon(
+                    onPressed: () => ref.read(screenModeProvider.notifier).set(false),
+                    icon: const Icon(Icons.power_settings_new),
+                    label: Text(l.screenTurnOff),
+                  )
+                : FilledButton.icon(
+                    onPressed: () => ref.read(screenRequestProvider.notifier).ask(ScreenRequest.start),
+                    icon: const Icon(Icons.translate),
+                    label: Text(l.screenStart),
+                  ),
+            ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: _preset(l, theme)),
+            OutlinedButton.icon(
+              onPressed: () => showHelp(context, HelpTopic.screen),
+              icon: const Icon(Icons.help_outline),
+              label: Text(l.helpTitle),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        SettingsGroup(
+          title: l.screenGroupTranslation,
+          children: [
+            if (together)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(l.screenTranslatorByModel, style: theme.textTheme.bodySmall),
+              ),
+            _Dropdown<String>(
+              label: l.screenTranslatorLabel,
+              value: t.translator,
+              options: {
+                ScreenToolSettings.sameTranslator: l.screenTranslatorSame(programName()),
+                for (final p in translators)
+                  if (p.id == 'openai_compatible')
+                    for (final c in connections) '${ScreenToolSettings.ownServerPrefix}$c': own(c)
+                  else
+                    p.id: name(p.id),
+                if (t.translator != ScreenToolSettings.sameTranslator &&
+                    t.ownServerProfile == null &&
+                    !translators.any((p) => p.id == t.translator))
+                  t.translator: name(t.translator),
+                if (t.ownServerProfile case final p? when !connections.contains(p)) t.translator: own(''),
+              },
+              onChanged: (v) => tool((t) => t.copyWith(translator: v)),
+              help: l.screenTranslatorHelp,
+            ),
+            if (endpoint != null && !together)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(
+                  l.screenSendsTo(endpoint.host),
+                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
+                ),
+              ),
+            _Dropdown<String>(
+              label: l.screenSourceLabel,
+              value: t.sourceLanguage.isEmpty ? s.sourceLanguage : t.sourceLanguage,
+              options: {
+                Languages.auto: l.screenSourceAuto,
+                for (final lang in Languages.all)
+                  if (lang.source) lang.name: lang.nativeLabel,
+              },
+              onChanged: (v) => tool((t) => t.copyWith(sourceLanguage: v)),
+              help: l.screenSourceHelp,
+            ),
+            _Dropdown<ScreenContent>(
+              label: l.screenContentLabel,
+              value: t.content,
+              options: {ScreenContent.screens: l.screenContentScreens, ScreenContent.comics: l.screenContentComics},
+              onChanged: (v) => tool((t) => t.copyWith(content: v)),
+              help: l.screenContentHelp,
+            ),
+          ],
+        ),
+        SettingsGroup(
+          title: l.screenDisplay,
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: SegmentedButton<ScreenDisplay>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(
+                    value: ScreenDisplay.over,
+                    label: Text(l.screenDisplayOver),
+                    icon: const Icon(Icons.layers_outlined),
+                    tooltip: l.screenDisplayOverHelp,
+                  ),
+                  ButtonSegment(
+                    value: ScreenDisplay.window,
+                    label: Text(l.screenDisplayWindow),
+                    icon: const Icon(Icons.picture_in_picture_alt_outlined),
+                    tooltip: l.screenDisplayWindowHelp,
+                  ),
+                ],
+                selected: {t.display},
+                onSelectionChanged: (v) => tool((t) => t.copyWith(display: v.first)),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              t.display == ScreenDisplay.window ? l.screenDisplayWindowSteps : l.screenDisplayOverSteps,
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 8),
+            _switch(
+              l.screenFrameButtons,
+              t.frameButtons,
+              (v) => tool((t) => t.copyWith(frameButtons: v)),
+              help: t.display == ScreenDisplay.window && !t.frameButtons
+                  ? '${l.screenFrameButtonsHelp} ${l.screenFrameButtonsWindowHint}'
+                  : l.screenFrameButtonsHelp,
+            ),
+            _switch(
+              l.screenHighlight,
+              t.highlight,
+              (v) => tool((t) => t.copyWith(highlight: v)),
+              help: l.screenHighlightHelp,
+            ),
+            if (t.display == ScreenDisplay.over)
+              _switch(
+                l.screenTapToClose,
+                t.tapToClose,
+                (v) => tool((t) => t.copyWith(tapToClose: v)),
+                help: l.screenTapToCloseHelp,
+              ),
+            _switch(
+              l.screenWindowOriginal,
+              t.windowOriginal,
+              (v) => tool((t) => t.copyWith(windowOriginal: v)),
+              help: l.screenWindowOriginalHelp,
+            ),
+            _switch(
+              l.screenEscToClose,
+              t.escToClose,
+              (v) => tool((t) => t.copyWith(escToClose: v)),
+              help: l.screenEscToCloseHelp,
+            ),
+          ],
+        ),
+        SettingsGroup(
+          title: l.screenLook,
+          children: [
+            ScreenPlatePreview(settings: t, original: l.screenPreviewOriginal, translation: l.screenPreviewTranslation),
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: SegmentedButton<String>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(value: 'dark', label: Text(l.screenLookPlate)),
+                  ButtonSegment(value: 'light', label: Text(l.screenLookLight)),
+                  ButtonSegment(value: 'inPlace', label: Text(l.screenLookInPlace)),
+                  ButtonSegment(value: 'mine', label: Text(l.screenLookMine)),
+                ],
+                selected: {look},
+                onSelectionChanged: (v) => tool(
+                  (t) => switch (v.first) {
+                    'dark' => t.copyWith(
+                      look: ScreenLook.plate,
+                      plateColour: ScreenToolSettings.darkPlate,
+                      textColour: ScreenToolSettings.lightText,
+                    ),
+                    'light' => t.copyWith(
+                      look: ScreenLook.plate,
+                      plateColour: ScreenToolSettings.lightPlate,
+                      textColour: ScreenToolSettings.darkText,
+                    ),
+                    'inPlace' => t.copyWith(look: ScreenLook.inPlace),
+                    // My colours: the yellow of subtitles to start with.
+                    _ => t.copyWith(look: ScreenLook.plate, textColour: look == 'mine' ? t.textColour : 0xFFFFEB3B),
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(l.screenLookHelp, style: theme.textTheme.bodySmall),
+            const SizedBox(height: 12),
+            if (t.look == ScreenLook.plate) ...[
+              ColourSwatches(
+                label: l.screenPlateColour,
+                colours: plateSwatches,
+                value: t.plateColour,
+                onChanged: (c) => tool((t) => t.copyWith(plateColour: c)),
+              ),
+              _ScreenSection._slider(
+                context,
+                l.screenOpacity('${(t.plateOpacity * 100).round()}'),
+                t.plateOpacity,
+                0.3,
+                1.0,
+                14,
+                (v) => tool((t) => t.copyWith(plateOpacity: v)),
+              ),
+              const SizedBox(height: 16),
+              ColourSwatches(
+                label: l.screenTextColour,
+                colours: textSwatches,
+                value: t.textColour,
+                onChanged: (c) => tool((t) => t.copyWith(textColour: c)),
+              ),
+            ],
+            Text(l.screenTextCase, style: theme.textTheme.labelLarge),
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: SegmentedButton<ScreenTextCase>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(value: ScreenTextCase.normal, label: Text(l.screenCaseNormal)),
+                  ButtonSegment(value: ScreenTextCase.asIs, label: Text(l.screenCaseAsIs)),
+                  ButtonSegment(value: ScreenTextCase.upper, label: Text(l.screenCaseUpper)),
+                ],
+                selected: {t.textCase},
+                onSelectionChanged: (v) => tool((t) => t.copyWith(textCase: v.first)),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(l.screenCaseHelp, style: theme.textTheme.bodySmall),
+            const SizedBox(height: 16),
+            Text(l.screenTextSize, style: theme.textTheme.labelLarge),
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: SegmentedButton<bool>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(value: false, label: Text(l.screenSizeAuto)),
+                  ButtonSegment(value: true, label: Text(l.screenSizeOwn)),
+                ],
+                selected: {t.fontSize > 0},
+                onSelectionChanged: (v) => tool((t) => t.copyWith(fontSize: v.first ? 18 : 0)),
+              ),
+            ),
+            if (t.fontSize > 0)
+              _ScreenSection._slider(
+                context,
+                l.screenSizeOwnValue(t.fontSize),
+                t.fontSize.toDouble(),
+                ScreenToolSettings.smallestFont.toDouble(),
+                72,
+                64,
+                (v) => tool((t) => t.copyWith(fontSize: v.round())),
+              )
+            else
+              _ScreenSection._slider(
+                context,
+                l.screenSizeScale('${(t.fontScale * 100).round()}'),
+                t.fontScale,
+                ScreenToolSettings.minScale,
+                ScreenToolSettings.maxScale,
+                25,
+                (v) => tool((t) => t.copyWith(fontScale: (v * 10).round() / 10)),
+              ),
+            Text(l.screenSizeHelp, style: theme.textTheme.bodySmall),
+            if (t.fontSize == 0)
+              _ScreenSection._slider(
+                context,
+                l.screenMinFont(t.minFont),
+                t.minFont.toDouble(),
+                ScreenToolSettings.smallestFont.toDouble(),
+                32,
+                24,
+                (v) => tool((t) => t.copyWith(minFont: v.round())),
+              ),
+            _switch(
+              l.screenSizeEach,
+              t.sizeEach,
+              (v) => tool((t) => t.copyWith(sizeEach: v)),
+              help: l.screenSizeEachHelp,
+            ),
+            _switch(l.screenAlignLeft, t.alignLeft, (v) => tool((t) => t.copyWith(alignLeft: v))),
+          ],
+        ),
+        SettingsGroup(
+          title: l.screenGroupFrames,
+          children: [
+            _switch(
+              l.screenWholeFrame,
+              t.whole,
+              (v) => tool((t) => t.copyWith(whole: v)),
+              help: l.screenWholeFrameHelp,
+            ),
+            _switch(l.screenOneRequest, t.oneRequest, (v) => tool((t) => t.copyWith(oneRequest: v)), help: mergeHelp),
+            const SizedBox(height: 8),
+            Text(l.screenWatchMode, style: theme.textTheme.labelLarge),
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: SegmentedButton<ScreenWatchMode>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(value: ScreenWatchMode.auto, label: Text(l.screenWatchAuto)),
+                  ButtonSegment(value: ScreenWatchMode.manual, label: Text(l.screenWatchManual)),
+                ],
+                selected: {t.watchMode},
+                onSelectionChanged: (v) => tool((t) => t.copyWith(watchMode: v.first)),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(l.screenWatchHow, style: theme.textTheme.bodySmall),
+            if (t.watchMode == ScreenWatchMode.auto) ...[
+              const SizedBox(height: 12),
+              _number(
+                'screen_watch_seconds',
+                l.screenWatchSeconds,
+                t.watchMs / 1000,
+                (v) => tool((t) => t.copyWith(watchMs: (v * 1000).round())),
+                info: l.screenWatchHelp2,
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 class _OcrSection extends ConsumerWidget {

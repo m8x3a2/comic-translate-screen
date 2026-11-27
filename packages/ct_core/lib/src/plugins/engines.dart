@@ -58,7 +58,12 @@ class OcrPage {
 const onlyTranslationText = '⋯';
 
 class ReadingTranslation {
-  const ReadingTranslation({required this.targetLanguage, this.extraContext = '', this.onlyTranslation = false});
+  const ReadingTranslation({
+    required this.targetLanguage,
+    this.extraContext = '',
+    this.onlyTranslation = false,
+    this.allowEmpty = false,
+  });
 
   final String targetLanguage;
 
@@ -66,6 +71,10 @@ class ReadingTranslation {
   /// owner's idea: a shorter answer, fewer tokens). The block's text is then
   /// [onlyTranslationText].
   final bool onlyTranslation;
+
+  /// A successful request may have no translated blocks. The screen uses
+  /// the original text, if any, to explain why it has nothing to display.
+  final bool allowEmpty;
 
   /// About the comic, the glossary and the style (as a translator gets).
   final String extraContext;

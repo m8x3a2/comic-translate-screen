@@ -67,3 +67,9 @@ target_link_libraries(cts PRIVATE flutter flutter_wrapper_app)
 target_link_libraries(cts PRIVATE "dwmapi.lib" "dbghelp.lib" "comctl32.lib")
 target_include_directories(cts PRIVATE "${CMAKE_SOURCE_DIR}")
 add_dependencies(cts flutter_assemble)
+
+# Build a separate Windows profile and credential store for tester packages.
+if("$ENV{CTS_TEST_BUILD}" STREQUAL "1")
+  target_compile_definitions(${BINARY_NAME} PRIVATE CTS_TEST_BUILD)
+  target_compile_definitions(cts PRIVATE CTS_TEST_BUILD)
+endif()

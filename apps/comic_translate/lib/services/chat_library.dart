@@ -124,6 +124,10 @@ Future<SecretKey> _derive(String password, List<int> salt) => Isolate.run(
 
 typedef _FolderKey = ({SecretKey key, String salt});
 
+class ChatFolderLocked implements Exception {
+  const ChatFolderLocked();
+}
+
 Future<Map<String, Object?>> _seal(String id, List<ChatThread> chats, _FolderKey secret) async {
   final box = await _cipher.encrypt(
     utf8.encode(jsonEncode(_encodeThreads(chats))),
@@ -254,6 +258,16 @@ class ChatLibrary extends ChangeNotifier {
   Future<void> unlock(String id, String password) => _run(() async {
     final folder = _folders[id]!;
     if (!folder.locked) return;
+    final (secret, chats) = await _unseal(folder, password);
+    if (_disposed) return;
+    _keys[id] = secret;
+    _unlockedAt[id] = DateTime.now();
+    _folders[id] = ChatFolder(id, folder.name, chats, folder._sealed);
+    _startTimer(id);
+    _notify();
+  });
+
+  Future<(_FolderKey, List<ChatThread>)> _unseal(ChatFolder folder, String password) async {
     final sealed = folder._sealed!;
     final salt = sealed['salt'] as String;
     final key = await _derive(password, base64Decode(salt));
@@ -262,15 +276,10 @@ class ChatLibrary extends ChangeNotifier {
       nonceLength: _cipher.nonceLength,
       macLength: _cipher.macAlgorithm.macLength,
     );
-    final bytes = await _cipher.decrypt(box, secretKey: key, aad: utf8.encode(id));
+    final bytes = await _cipher.decrypt(box, secretKey: key, aad: utf8.encode(folder.id));
     final chats = _decodeThreads(jsonDecode(utf8.decode(bytes)));
-    if (_disposed) return;
-    _keys[id] = (key: key, salt: salt);
-    _unlockedAt[id] = DateTime.now();
-    _folders[id] = ChatFolder(id, folder.name, chats, sealed);
-    _startTimer(id);
-    _notify();
-  });
+    return ((key: key, salt: salt), chats);
+  }
 
   void _startTimer(String id) {
     _timers.remove(id)?.cancel();
@@ -318,9 +327,22 @@ class ChatLibrary extends ChangeNotifier {
   Future<void> append(String id, ChatMessage message) =>
       edit(id, (chat) => chat.copyWith(updated: _now(), messages: [...chat.messages, message]));
 
-  Future<void> delete(String id) => _run(() {
-    final item = visibleThreads.firstWhere((entry) => entry.thread.id == id);
-    return _writeThreads({item.folder: _threads(item.folder).where((chat) => chat.id != id).toList()});
+  Future<void> delete(String id, {String? folder}) => _run(() {
+    final source = folder ?? visibleThreads.firstWhere((entry) => entry.thread.id == id).folder;
+    if (_folders[source]?.locked ?? false) throw const ChatFolderLocked();
+    final chats = _threads(source);
+    if (!chats.any((chat) => chat.id == id)) throw StateError('Chat not found');
+    return _writeThreads({source: chats.where((chat) => chat.id != id).toList()});
+  });
+
+  /// Removes the stored folder without opening its contents.
+  Future<void> deleteFolder(String id) => _run(() async {
+    final folders = {..._folders};
+    if (folders.remove(id) == null) throw StateError('Chat folder not found');
+    await _save(_root, folders);
+    _timers.remove(id)?.cancel();
+    _keys.remove(id);
+    _unlockedAt.remove(id);
   });
 
   Future<void> move(String id, String? target) => _run(() {

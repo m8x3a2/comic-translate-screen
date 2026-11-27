@@ -83,6 +83,29 @@ class WidgetEvent {
   final int delta;
 }
 
+/// A global key: the id the native half reports when it is pressed
+/// ([ScreenKeyAction.hotKey]), its modifiers (Windows' MOD_ALT 1,
+/// MOD_CONTROL 2, MOD_SHIFT 4) and its Windows virtual key.
+class ScreenHotKey {
+  const ScreenHotKey(this.id, this.modifiers, this.vk);
+
+  final int id;
+  final int modifiers;
+  final int vk;
+
+  Map<String, Object?> toMap() => {'id': id, 'mods': modifiers, 'vk': vk};
+
+  @override
+  bool operator ==(Object other) =>
+      other is ScreenHotKey && other.id == id && other.modifiers == modifiers && other.vk == vk;
+
+  @override
+  int get hashCode => Object.hash(id, modifiers, vk);
+
+  @override
+  String toString() => 'ScreenHotKey($id, $modifiers, $vk)';
+}
+
 /// What the area chooser tells: a frame drawn while several are chosen
 /// (`rect`), the end (`done`) or `cancel`; [rects] are all the frames drawn so
 /// far, physical pixels of the screen.
@@ -133,13 +156,16 @@ abstract interface class ScreenNative {
   Future<void> removeOverlay(int id);
   Future<void> removeAllOverlays();
   Future<void> setOverlaysVisible(bool visible);
-  Future<void> setHotKeys(bool on);
+
+  /// Registers [keys] as global hot keys (none: off); returns the ids
+  /// Windows refused (the keys are taken by another program).
+  Future<List<int>> setHotKeys(List<ScreenHotKey> keys);
 
   /// Keep our windows out of screen pictures (the default) or not (screen
   /// recordings show the translations; ours are hidden while we picture).
   Future<void> setExcludeFromCapture(bool on);
 
-  /// Hot key ids pressed (1 once, 2 watch, 3 again, 4 clear all).
+  /// Hot key ids pressed ([ScreenKeyAction.hotKey]; 10: Esc).
   Stream<int> get hotKeys;
 }
 
@@ -252,7 +278,8 @@ class ChannelScreenNative implements ScreenNative {
   Future<void> setOverlaysVisible(bool visible) => _channel.invokeMethod<void>('overlaysVisible', visible);
 
   @override
-  Future<void> setHotKeys(bool on) => _channel.invokeMethod<void>('hotKeys', on);
+  Future<List<int>> setHotKeys(List<ScreenHotKey> keys) async =>
+      await _channel.invokeListMethod<int>('hotKeys', [for (final k in keys) k.toMap()]) ?? const [];
 
   @override
   Future<void> setExcludeFromCapture(bool on) => _channel.invokeMethod<void>('excludeFromCapture', on);

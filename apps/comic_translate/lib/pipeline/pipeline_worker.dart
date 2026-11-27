@@ -799,7 +799,11 @@ Future<void> _workerMain((SendPort, WorkerSetup) args) async {
         pages,
         sourceLanguage: m.source,
         translation: m.translate
-            ? ReadingTranslation(targetLanguage: m.target, extraContext: settings.extraContext)
+            ? ReadingTranslation(
+                targetLanguage: m.target,
+                extraContext: settings.extraContext,
+                allowEmpty: setup.runLabel == 'screen',
+              )
             : null,
         context: PluginContext(
           log: log.child(page: m.page),

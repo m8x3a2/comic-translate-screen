@@ -1,8 +1,9 @@
 /// The Screen Translator's brain: the ball, its menu, the buttons over the
-/// frames, the area chooser and the frame sets, all in one place and without
-/// widgets. Its windows are pictures shown by [ScreenNative]; the program
-/// window is never changed (only shown or minimized), so nothing on the
-/// screen ever flashes as an empty window.
+/// frames, the area chooser, the frame sets, the windows of translations,
+/// the notices and outlines, all in one place and without widgets. Its
+/// windows are pictures shown by [ScreenNative]; the program window is never
+/// changed (only shown or minimized), so nothing on the screen ever flashes
+/// as an empty window.
 library;
 
 import 'dart:async';
@@ -14,9 +15,11 @@ import 'package:flutter/material.dart' show Icons;
 
 import '../l10n/app_localizations.dart';
 import 'overlay_painter.dart';
+import 'screen_keys.dart';
 import 'screen_native.dart';
 import 'screen_session.dart';
 import 'surface_ui.dart';
+import 'translation_window.dart';
 
 /// Overlay ids of the menu and of the bar of several frames.
 const menuOverlayId = ballOverlayId + 1;
@@ -24,13 +27,86 @@ const barOverlayId = ballOverlayId + 2;
 
 /// Sizes, logical pixels.
 const ballSize = 56.0;
-const menuWidth = 300.0;
-const barWidth = 560.0;
-const chipWidth = 52.0;
+const menuWidth = 340.0;
+const barWidth = 600.0;
 const chipHeight = 24.0;
+
+/// The buttons over a frame, logical pixels wide.
+double get chipWidth => chipCellWidth * chipCells.length;
 
 /// Clicks on the ball closer than this are a double click.
 const doubleClickTime = Duration(milliseconds: 250);
+
+/// How long a notice over a frame stays ("no text found").
+const noticeTime = Duration(seconds: 6);
+
+/// The hot key of Esc (see [ScreenNative.setEscape]).
+const escapeKey = 10;
+
+/// The pages of the Screen Translator's settings the menu opens.
+enum ScreenSettingsPage { main, recognition, history }
+
+/// What reads the screen, for the menu's line: the engine's short name, its
+/// model (or connection) and whether that model translates too.
+class ScreenOcrLabel {
+  const ScreenOcrLabel(
+    this.engine, {
+    this.model = '',
+    this.connection = '',
+    this.byModel = false,
+    this.together = false,
+    this.maxPictures,
+    this.problem,
+  });
+
+  /// "PP-OCR", "Own server", "OpenRouter".
+  final String engine;
+  final String model;
+
+  /// The connection of "Own server" (its name or address).
+  final String connection;
+
+  /// A model by key that sees pictures (it can translate while it reads).
+  final bool byModel;
+
+  /// "From the picture": the model reads and translates in one request.
+  final bool together;
+
+  /// The model's "Pictures in one request" (null: not a model).
+  final int? maxPictures;
+
+  /// What keeps it from reading ("the connection was deleted", "no model").
+  final String? problem;
+}
+
+/// [name] shortened to [max] characters for one line: the vendor prefix of
+/// a model id goes (`google/gemini-2.5-flash` → `gemini-2.5-flash`), then the
+/// middle (`qwen2.5-vl-7b-instruct-q4_k_m` → `qwen2.5-vl-7…-q4_k_m`).
+String shortModelName(String name, {int max = 20}) {
+  var n = name.trim();
+  final slash = n.lastIndexOf('/');
+  if (n.length > max && slash > 0 && slash < n.length - 1) n = n.substring(slash + 1);
+  if (n.length <= max) return n;
+  final keep = max - 1;
+  final head = (keep * 0.6).ceil(), tail = keep - head;
+  return '${n.substring(0, head)}…${n.substring(n.length - tail)}';
+}
+
+/// The menu's line of what reads the screen ([full]: everything, for its
+/// help).
+String ocrLine(AppLocalizations l, ScreenOcrLabel o, {bool full = false}) {
+  final detail = o.model.isNotEmpty
+      ? (full ? o.model : shortModelName(o.model))
+      : (full ? o.connection : shortModelName(o.connection));
+  final name = [o.engine, if (detail.isNotEmpty) detail, ?o.problem].join(' · ');
+  if (!full) return o.together ? l.screenOcrLineImage(name) : l.screenOcrLine(name);
+  final what = [
+    o.engine,
+    if (o.connection.isNotEmpty && o.model.isNotEmpty) l.screenOcrConnection(o.connection),
+    if (o.model.isNotEmpty) l.screenOcrModel(o.model),
+  ].join(', ');
+  return [o.together ? l.screenOcrHelpImage(what) : l.screenOcrHelp(what), ?o.problem, l.screenOcrOpen].join(' ');
+}
 
 /// What the controller needs from the program.
 abstract interface class ScreenHost {
@@ -38,11 +114,18 @@ abstract interface class ScreenHost {
   ScreenToolSettings get settings;
   Future<void> change(ScreenToolSettings Function(ScreenToolSettings s) change);
 
-  /// The name of translator [id] as the user knows it.
+  /// The name of translator [id] as the user knows it (a connection of
+  /// "Own server": its name).
   String translatorName(String id);
 
   /// The translator of the program (for "as in the program").
   String get programTranslator;
+
+  /// How the screen reads now ([AppSettings.screenOcr]).
+  ScreenOcrSettings get ocr;
+
+  /// What reads the screen, as the menu tells it.
+  ScreenOcrLabel get ocrLabel;
 
   /// Whether the screen's translator may send text now (allowed "always").
   Future<bool> translatorApproved();
@@ -56,8 +139,23 @@ abstract interface class ScreenHost {
   /// settings).
   void openProgram({required bool settings});
 
+  /// The program window in front at [page] of the Screen Translator's
+  /// settings.
+  void openSettings(ScreenSettingsPage page);
+
   /// The user turned the Screen Translator off.
   void turnOff();
+
+  /// [text] to the clipboard.
+  void copyText(String text);
+
+  /// A bug report with what the Screen Translator did (its log), shown in
+  /// its folder.
+  Future<void> bugReport();
+
+  /// The keys Windows refused (taken by another program): the settings say
+  /// so.
+  void keysRefused(List<ScreenKeyAction> actions);
 }
 
 class ScreenController {
@@ -77,6 +175,9 @@ class ScreenController {
   /// The session's state now (tests).
   ScreenSessionState get state => _state;
   String? get error => _error;
+
+  /// The session (tests).
+  ScreenSession? get session => _session;
 
   // The ball.
   String? _ballKey;
@@ -116,18 +217,49 @@ class ScreenController {
   /// The bar's buttons now (tests).
   PanelLayout? get barLayout => _bar;
 
-  // The buttons of the frames.
-  final _chips = <int, bool>{};
-  final _hiddenAreas = <int>{};
+  // The buttons of the frames: what each shows (hidden, place).
+  final _chips = <int, String>{};
+  final _hiddenAreas = <int, String>{};
   int? _chipDown;
+  ChipCell? _chipCell;
   Offset? _chipAt;
   Timer? _chipTimer;
   var _chipPeek = false;
   var _chipSwiped = false;
 
+  // Clicks on the translations ("a click takes it away").
+  int? _plateDown;
+  Offset? _plateAt;
+
   // The outlines of a frame set.
   int? _outlined;
   var _outlineCount = 0;
+
+  // The outlines of the frames being read, and of the frames whose
+  // translation is in a window.
+  final _readingShown = <int, ScreenRect>{};
+  final _sourceShown = <int, ScreenRect>{};
+
+  // The notices over the frames: what each tells and when it goes.
+  final _notices = <int, String>{};
+  final _noticeTimers = <int, Timer>{};
+
+  // The windows of translations: where each is and what it shows.
+  final _windows = <int, ScreenRect>{};
+  final _windowKeys = <int, String>{};
+  final _windowHover = <int, WindowPart?>{};
+  int? _resizing;
+  Offset? _resizeFrom;
+  ScreenRect? _resizeStart;
+  ScreenRect? _resizeTo;
+  var _resizePainting = false;
+
+  // Esc registered for the menu or the translations.
+  var _escape = false;
+
+  // Everything over the frames drawn again in turn.
+  var _syncing = false;
+  var _syncAgain = false;
 
   // The translator was changed from the menu (not to be asked about again).
   var _settingTranslator = false;
@@ -136,12 +268,11 @@ class ScreenController {
 
   Future<void> start({bool showInShots = false}) async {
     try {
-      final settings = host.settings;
       _monitor = await native.monitor();
       _session = host.newSession(_onSession);
       if (showInShots) await native.setExcludeFromCapture(false);
       await native.setActive(true);
-      await native.setHotKeys(settings.hotKeys);
+      await _registerKeys();
       _subs
         ..add(native.hotKeys.listen(onHotKey))
         ..add(native.widgetEvents.listen(onWidget))
@@ -153,6 +284,12 @@ class ScreenController {
     }
   }
 
+  Future<void> _registerKeys() async {
+    final keys = screenHotKeys(host.settings);
+    final refused = await native.setHotKeys(keys);
+    host.keysRefused([for (final id in refused) ?ScreenKeyAction.ofHotKey(id)]);
+  }
+
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
@@ -160,11 +297,14 @@ class ScreenController {
     _peekTimer?.cancel();
     _clickTimer?.cancel();
     _chipTimer?.cancel();
+    for (final t in _noticeTimers.values) {
+      t.cancel();
+    }
     for (final s in _subs) {
       await s.cancel();
     }
     await _session?.dispose();
-    await native.setHotKeys(false);
+    await native.setHotKeys(const []);
     await native.closeChooser();
     await native.watchOutside(null);
     await native.setEscape(false);
@@ -175,7 +315,7 @@ class ScreenController {
   void _onSession(ScreenSessionState s) {
     if (_disposed) return;
     _state = s;
-    unawaited(_syncChips(s));
+    unawaited(_sync());
     unawaited(_paintBall());
     _repaintMenu();
     if (s.busy) {
@@ -186,20 +326,56 @@ class ScreenController {
     }
   }
 
+  /// The buttons, outlines, notices and windows over the frames brought up
+  /// to date (one pass at a time; changes meanwhile make another).
+  Future<void> _sync() async {
+    if (_syncing) {
+      _syncAgain = true;
+      return;
+    }
+    _syncing = true;
+    try {
+      do {
+        _syncAgain = false;
+        if (_disposed) return;
+        final s = _state;
+        await _syncChips(s);
+        await _syncReading(s);
+        await _syncNotices(s);
+        await _syncWindows(s);
+        await _syncEscape();
+      } while (_syncAgain && !_disposed);
+    } finally {
+      _syncing = false;
+    }
+  }
+
   /// Settings changed in the program window. Returns whether the program
   /// should ask about the new translator (it sends text off the device and
   /// was changed there, not from the menu).
   Future<bool> settingsChanged(ScreenToolSettings before, ScreenToolSettings now) async {
     _session?.settings = now;
-    if (before.hotKeys != now.hotKeys) await native.setHotKeys(now.hotKeys);
+    if (before.hotKeys != now.hotKeys || !_sameKeys(before, now)) await _registerKeys();
     if (before.ballRight != now.ballRight || before.ballY != now.ballY) {
       _ballKey = null;
       await _paintBall();
     }
+    if (before.frameButtons != now.frameButtons ||
+        before.lookKey != now.lookKey ||
+        before.highlight != now.highlight ||
+        before.escToClose != now.escToClose) {
+      unawaited(_sync());
+    }
     _repaintMenu();
-    if (before.translator == now.translator) return false;
+    if (before.ocr != now.ocr) readingChanged();
+    if (before.translator == now.translator &&
+        before.sourceLanguage == now.sourceLanguage &&
+        before.content == now.content) {
+      return false;
+    }
+    readingChanged();
     host.resetPipeline();
-    if (_settingTranslator) return false;
+    if (before.translator == now.translator || _settingTranslator) return false;
     if (await host.translatorApproved()) {
       _error = null;
       await _paintBall();
@@ -208,21 +384,45 @@ class ScreenController {
     return true;
   }
 
+  /// What reading uses changed (the recognition, the translator or its
+  /// settings, the languages): the next reading takes the new settings and
+  /// shows its result; nothing is read by itself.
+  void readingChanged() {
+    _session?.readingChanged();
+    _repaintMenu();
+  }
+
+  static bool _sameKeys(ScreenToolSettings a, ScreenToolSettings b) =>
+      ScreenKeyAction.values.every((k) => a.keyOf(k) == b.keyOf(k));
+
   void onHotKey(int id) {
-    switch (id) {
-      case 1:
-        unawaited(choose(watch: false));
-      case 2:
-        unawaited(choose(watch: true));
-      case 3:
-        unawaited(_session?.again());
-      case 4:
-        unawaited(_session?.clear());
-      case 5:
-        unawaited(choose(watch: false, multi: true));
-      // Esc while the menu is open (frames being chosen: the chooser's own).
-      case 10 when _menuOpen:
+    if (id == escapeKey) {
+      // Esc while the menu is open (frames being chosen: the chooser's own),
+      // else the one-time translations go.
+      if (_menuOpen) {
         unawaited(closeMenu());
+      } else if (host.settings.escToClose) {
+        unawaited(_session?.clearOnce());
+      }
+      return;
+    }
+    switch (ScreenKeyAction.ofHotKey(id)) {
+      case ScreenKeyAction.once:
+        unawaited(choose(watch: false));
+      case ScreenKeyAction.watch:
+        unawaited(choose(watch: true));
+      case ScreenKeyAction.again:
+        unawaited(_session?.again());
+      case ScreenKeyAction.clear:
+        unawaited(_session?.clear());
+      case ScreenKeyAction.multi:
+        unawaited(choose(watch: false, multi: true));
+      case ScreenKeyAction.whole:
+        unawaited(translateWholeScreen());
+      case ScreenKeyAction.original:
+        unawaited(_session?.showOriginal(!_state.originalShown));
+      case null:
+        break;
     }
   }
 
@@ -236,6 +436,10 @@ class ScreenController {
       _onBar(e);
     } else if (e.id >= chipOverlayBase && e.id < ballOverlayId) {
       _onChip(e.id - chipOverlayBase, e);
+    } else if (e.id >= windowOverlayBase && e.id < sourceOverlayBase) {
+      _onWindow(e.id - windowOverlayBase, e);
+    } else if (e.id > 0 && e.id < outlineOverlayBase) {
+      _onPlate(e.id, e);
     }
   }
 
@@ -250,7 +454,7 @@ class ScreenController {
     final x = s.ballRight ? m.work.right - size - margin : m.work.x + margin;
     final y = (m.work.y + (s.ballY * (m.work.h - size)).round()).clamp(
       m.work.y,
-      math.max(m.work.y, m.work.bottom - size),
+      math.max<int>(m.work.y, m.work.bottom - size),
     );
     return ScreenRect(x, y.toInt(), size, size);
   }
@@ -263,6 +467,8 @@ class ScreenController {
         ? const Color(0xFFE57373)
         : s.busy
         ? const Color(0xFF40C4FF)
+        : s.areas.any((a) => a.status == AreaStatus.empty)
+        ? const Color(0xFFFFB74D)
         : s.watching && !s.paused
         ? const Color(0xFF69F0AE)
         : const Color(0xFFB0BEC5);
@@ -357,7 +563,7 @@ class ScreenController {
     if (!_menuOpen) return;
     await native.setOverlayShown(menuOverlayId, true);
     await native.watchOutside(menuOverlayId);
-    await native.setEscape(true);
+    await _syncEscape();
   }
 
   Future<void> closeMenu() async {
@@ -366,7 +572,7 @@ class ScreenController {
     _hovered = _pressed = null;
     await native.setOverlayShown(menuOverlayId, false);
     await native.watchOutside(null);
-    await native.setEscape(false);
+    await _syncEscape();
   }
 
   void _repaintMenu() {
@@ -392,8 +598,8 @@ class ScreenController {
         final ball = _ballRect();
         final gap = (6 * m.scale).round();
         final x = host.settings.ballRight ? ball.x - w - gap : ball.right + gap;
-        final y = (ball.y + ball.h ~/ 2 - h ~/ 3).clamp(m.work.y, math.max(m.work.y, m.work.bottom - h));
-        _menuRect = ScreenRect(x.clamp(m.work.x, math.max(m.work.x, m.work.right - w)), y.toInt(), w, h);
+        final y = (ball.y + ball.h ~/ 2 - h ~/ 3).clamp(m.work.y, math.max<int>(m.work.y, m.work.bottom - h));
+        _menuRect = ScreenRect(x.clamp(m.work.x, math.max<int>(m.work.x, m.work.right - w)), y.toInt(), w, h);
         final rgba = await paintPanel(
           layout,
           m.scale,
@@ -409,13 +615,28 @@ class ScreenController {
     }
   }
 
+  /// The plates offered in the menu: dark, light (the user's colours too
+  /// when they are another).
+  static const _dark = (ScreenToolSettings.darkPlate, ScreenToolSettings.lightText);
+  static const _light = (ScreenToolSettings.lightPlate, ScreenToolSettings.darkText);
+
   PanelLayout _buildMenu() {
     final l = _l;
     final s = _state;
     final tool = host.settings;
-    final b = PanelBuilder(menuWidth)..title(l.screenTool, buttons: [('close', Icons.remove, l.screenCollapse)]);
-    final status = _status();
+    final b = PanelBuilder(menuWidth)
+      ..title(
+        l.screenTool,
+        buttons: [('report', Icons.bug_report_outlined, l.screenReport), ('close', Icons.remove, l.screenCollapse)],
+      );
+    // What reads, and how: from the picture (one request) or OCR, then the
+    // translator (looked up once for the whole menu).
+    final ocr = host.ocrLabel;
+    final status = _status(ocr);
     if (status != null) b.text(status.$1, error: status.$2, lines: 3);
+    if (s.areas.any((a) => a.status == AreaStatus.empty || a.status == AreaStatus.failed)) {
+      b.chips([PanelSpec('details', l.screenDetails, icon: Icons.manage_search, help: l.screenDetailsHelp)]);
+    }
     b.tiles([
       PanelSpec('whole', l.screenWhole, icon: Icons.fullscreen, help: l.screenWholeHelp),
       PanelSpec('once', l.screenArea, icon: Icons.crop_free, help: l.screenOnceHelp),
@@ -430,19 +651,112 @@ class ScreenController {
       ),
       PanelSpec('clear', l.screenClear, icon: Icons.clear_all, help: l.screenClearHelp, enabled: s.areas.isNotEmpty),
     ]);
+    b.link(
+      PanelSpec(
+        'ocr',
+        ocrLine(l, ocr),
+        icon: ocr.together ? Icons.image_search : Icons.document_scanner_outlined,
+        help: ocrLine(l, ocr, full: true),
+      ),
+      error: ocr.problem != null,
+    );
+    // Chips: they wrap rather than cut a long label (another language, a
+    // larger font).
     b.chips([
       PanelSpec(
-        'look',
-        tool.look == ScreenLook.plate ? l.screenLookPlate : l.screenLookInPlace,
-        colour: tool.look == ScreenLook.plate ? const Color(0xFF202020) : const Color(0xFFF2E8D5),
-        help: '${l.screenLookHelp} ${l.screenLookSwitch}',
+        'mode:image',
+        l.screenModeImage,
+        icon: Icons.image_outlined,
+        help: ocr.byModel ? l.screenModeImageHelp : l.screenModeNeedsModel,
+        selected: ocr.together,
       ),
+      PanelSpec(
+        'mode:ocr',
+        l.screenModeOcr,
+        icon: Icons.text_fields,
+        help: l.screenModeOcrHelp,
+        selected: !ocr.together,
+      ),
+    ]);
+    // Where the translation goes: over the text, or a window of its own.
+    b.chips([
+      PanelSpec(
+        'display:over',
+        l.screenDisplayOver,
+        icon: Icons.layers_outlined,
+        help: l.screenDisplayOverHelp,
+        selected: tool.display == ScreenDisplay.over,
+      ),
+      PanelSpec(
+        'display:window',
+        l.screenDisplayWindow,
+        icon: Icons.picture_in_picture_alt_outlined,
+        help: l.screenDisplayWindowHelp,
+        selected: tool.display == ScreenDisplay.window,
+      ),
+    ]);
+    b.chips([
+      PanelSpec(
+        'frames:simple',
+        l.screenViewSimple,
+        icon: Icons.tune,
+        help: l.screenViewSimpleTip,
+        selected: tool.frameControls == false,
+      ),
+      PanelSpec(
+        'frames:advanced',
+        l.screenViewFull,
+        icon: Icons.settings_suggest_outlined,
+        help: l.screenViewFullTip,
+        selected: tool.frameControls == true,
+      ),
+    ]);
+    final colours = (tool.plateColour, tool.textColour);
+    final plate = tool.look == ScreenLook.plate;
+    b.row(l.screenPlateRow, [
+      PanelSpec(
+        'plate:dark',
+        '',
+        colour: const Color(ScreenToolSettings.darkPlate),
+        help: l.screenLookPlate,
+        selected: plate && colours == _dark,
+      ),
+      PanelSpec(
+        'plate:light',
+        '',
+        colour: const Color(ScreenToolSettings.lightPlate),
+        help: l.screenLookLight,
+        selected: plate && colours == _light,
+      ),
+      PanelSpec('plate:inPlace', '', icon: Icons.format_color_fill, help: l.screenLookHelpInPlace, selected: !plate),
+      if (colours != _dark && colours != _light)
+        PanelSpec(
+          'plate:mine',
+          '',
+          colour: Color(tool.plateColour),
+          icon: Icons.text_fields,
+          help: l.screenLookMine,
+          selected: plate,
+        ),
+    ]);
+    b.row(l.screenTextSizeRow(_sizeLabel(tool)), [
+      PanelSpec('size:-', '', icon: Icons.text_decrease, help: l.screenTextSmaller),
+      PanelSpec('size:+', '', icon: Icons.text_increase, help: l.screenTextLarger),
+    ]);
+    b.chips([
       PanelSpec(
         'wholeFrame',
         l.screenWholeFrame,
         icon: Icons.crop_square,
         help: l.screenWholeFrameHelp,
         selected: tool.whole,
+      ),
+      PanelSpec(
+        'oneRequest',
+        l.screenOneRequest,
+        icon: Icons.merge_type,
+        help: _mergeHelp(ocr),
+        selected: tool.oneRequest,
       ),
       if (s.areas.isNotEmpty)
         PanelSpec(
@@ -459,12 +773,14 @@ class ScreenController {
           icon: s.paused ? Icons.play_arrow : Icons.pause,
           selected: s.paused,
         ),
-      PanelSpec(
-        'translator',
-        l.screenTranslator(_translatorLabel(tool.translator)),
-        icon: Icons.translate,
-        help: l.screenTranslatorSwitch,
-      ),
+      // From the picture the model translates: no translator to switch.
+      if (!ocr.together)
+        PanelSpec(
+          'translator',
+          l.screenTranslator(_translatorLabel(tool.translator)),
+          icon: Icons.translate,
+          help: l.screenTranslatorSwitch,
+        ),
     ]);
     if (s.areas.isNotEmpty || tool.sets.isNotEmpty) b.divider();
     if (s.areas.isNotEmpty) {
@@ -498,9 +814,33 @@ class ScreenController {
     return b.build();
   }
 
-  /// The line under the menu's title: an error, what is being read, or how
-  /// many frames there are.
-  (String, bool)? _status() {
+  /// The help of "Merge frames": what it groups, and the model's limit of
+  /// pictures in one request.
+  String _mergeHelp(ScreenOcrLabel ocr) {
+    final limit = ocr.byModel && ocr.maxPictures != null ? ' ${_l.screenMergeLimit(ocr.maxPictures!)}' : '';
+    return '${_l.screenOneRequestHelp}$limit';
+  }
+
+  /// "From the picture" chosen from the menu or the bar: with a model that
+  /// sees pictures it is switched on; without one, the settings open where
+  /// one is chosen.
+  Future<void> _setFromImage(bool on) async {
+    if (on && !host.ocrLabel.byModel) {
+      await closeMenu();
+      host.openSettings(ScreenSettingsPage.recognition);
+      return;
+    }
+    if (host.ocr.fromImage == on) return;
+    await host.change((s) => s.copyWith(ocr: (s.ocr ?? host.ocr).copyWith(fromImage: on)));
+  }
+
+  /// "100 %" (by itself, its scale) or "18" (a size of its own).
+  String _sizeLabel(ScreenToolSettings tool) =>
+      tool.fontSize > 0 ? '${tool.fontSize}' : '${(tool.fontScale * 100).round()} %';
+
+  /// The line under the menu's title: an error, what is being read, why
+  /// nothing is shown, or how many frames there are.
+  (String, bool)? _status(ScreenOcrLabel ocr) {
     final l = _l;
     if (_error != null) return (l.screenFailed(_error!), true);
     final s = _state;
@@ -515,10 +855,17 @@ class ScreenController {
       return (sec < 15 ? l.screenReadingFor(sec) : l.screenReadingLong(sec), false);
     }
     final failed = s.areas.where((a) => a.status == AreaStatus.failed).firstOrNull;
-    if (failed != null) return (l.screenFailed(failed.error ?? ''), true);
+    if (failed != null) return (l.screenFailed(shortError(failed.error ?? '')), true);
+    if (ocr.problem case final problem?) return (l.screenOcrProblem(problem), true);
     if (s.areas.isEmpty) return null;
     final frames = l.screenFramesCount(s.areas.length);
-    return (s.watching ? '$frames · ${l.screenWatching}' : frames, false);
+    final outdated = _session?.outdated == true ? ' · ${l.screenSettingsNew}' : '';
+    final empty = s.areas.where((a) => a.status == AreaStatus.empty && a.reason != null).toList();
+    if (empty.isNotEmpty) {
+      final n = s.areas.indexOf(empty.first) + 1;
+      return ('$frames · ${l.screenEmptyFrame(n, emptyReasonShort(l, empty.first.reason!))}$outdated', false);
+    }
+    return ('${s.watching ? '$frames · ${l.screenWatching}' : frames}$outdated', false);
   }
 
   String _translatorLabel(String id) => id == ScreenToolSettings.sameTranslator
@@ -570,6 +917,9 @@ class ScreenController {
     switch (id) {
       case 'close':
         await closeMenu();
+      case 'report':
+        await closeMenu();
+        await host.bugReport();
       case 'whole':
         await closeMenu();
         await translateWholeScreen();
@@ -584,12 +934,45 @@ class ScreenController {
         await session?.again();
       case 'clear':
         await session?.clear();
-      case 'look':
-        final look = host.settings.look == ScreenLook.plate ? ScreenLook.inPlace : ScreenLook.plate;
-        await host.change((s) => s.copyWith(look: look));
-        _session?.settings = host.settings;
+      case 'plate:dark':
+        await host.change((s) => s.copyWith(look: ScreenLook.plate, plateColour: _dark.$1, textColour: _dark.$2));
+      case 'plate:light':
+        await host.change((s) => s.copyWith(look: ScreenLook.plate, plateColour: _light.$1, textColour: _light.$2));
+      case 'plate:inPlace':
+        await host.change((s) => s.copyWith(look: ScreenLook.inPlace));
+      case 'plate:mine':
+        await host.change((s) => s.copyWith(look: ScreenLook.plate));
+      case 'size:-' || 'size:+':
+        final up = id == 'size:+';
+        await host.change(
+          (s) => s.fontSize > 0
+              ? s.copyWith(
+                  fontSize: (s.fontSize + (up ? 2 : -2)).clamp(
+                    ScreenToolSettings.smallestFont,
+                    ScreenToolSettings.largestFont,
+                  ),
+                )
+              : s.copyWith(fontScale: ((s.fontScale * 10).round() + (up ? 1 : -1)) / 10),
+        );
       case 'wholeFrame':
         await host.change((s) => s.copyWith(whole: !s.whole));
+      case 'oneRequest':
+        await host.change((s) => s.copyWith(oneRequest: !s.oneRequest));
+      case 'display:over':
+        await host.change((s) => s.copyWith(display: ScreenDisplay.over));
+      case 'display:window':
+        await host.change((s) => s.copyWith(display: ScreenDisplay.window));
+      case 'frames:simple' || 'frames:advanced':
+        await host.change((s) => s.withFrameControls(id == 'frames:advanced'));
+        await _sync();
+      case 'mode:image' || 'mode:ocr':
+        await _setFromImage(id == 'mode:image');
+      case 'ocr':
+        await closeMenu();
+        host.openSettings(ScreenSettingsPage.recognition);
+      case 'details':
+        await closeMenu();
+        host.openSettings(ScreenSettingsPage.history);
       case 'original':
         await session?.showOriginal(!_state.originalShown);
       case 'pause':
@@ -603,7 +986,7 @@ class ScreenController {
         host.openProgram(settings: false);
       case 'settings':
         await closeMenu();
-        host.openProgram(settings: true);
+        host.openSettings(ScreenSettingsPage.main);
       case 'off':
         await closeMenu();
         host.turnOff();
@@ -623,6 +1006,9 @@ class ScreenController {
           }
         }
     }
+    // The look changed from the menu: the session draws again (the program's
+    // settings provider tells the host too, which is not there in tests).
+    _session?.settings = host.settings;
     _repaintMenu();
   }
 
@@ -695,8 +1081,8 @@ class ScreenController {
     }
   }
 
-  /// The frames drawn become frames of the screen and are read; [remember]:
-  /// kept as a set too.
+  /// The frames drawn become frames of the screen and are read (in one
+  /// request when the settings say so); [remember]: kept as a set too.
   Future<void> _finish(List<ScreenRect> rects, {bool remember = false}) async {
     if (!_choosing) return;
     _choosing = false;
@@ -710,15 +1096,7 @@ class ScreenController {
     _drawn = [];
     if (frames.isEmpty) return;
     if (remember) await _remember(frames);
-    await _addFrames(frames);
-  }
-
-  Future<void> _addFrames(List<ScreenFrame> frames) async {
-    final session = _session;
-    if (session == null) return;
-    await Future.wait([
-      for (final f in frames) session.addArea(ScreenRect(f.x, f.y, f.w, f.h), watch: f.watch, whole: f.whole),
-    ]);
+    await _session?.addFrames(frames, together: host.settings.oneRequest);
   }
 
   /// The bar over the chooser while several frames are drawn.
@@ -726,6 +1104,7 @@ class ScreenController {
     final m = _chooserMonitor;
     if (m == null || !_choosing || !_multi) return;
     final l = _l;
+    final ocr = host.ocrLabel;
     final b = PanelBuilder(barWidth)
       ..text('${l.screenMultiHint}  ${l.screenFramesCount(_drawn.length)}', lines: 2)
       ..chips([
@@ -737,6 +1116,21 @@ class ScreenController {
           icon: Icons.crop_square,
           selected: host.settings.whole,
           help: l.screenWholeFrameHelp,
+        ),
+        PanelSpec(
+          'bar:together',
+          l.screenOneRequest,
+          icon: Icons.merge_type,
+          selected: host.settings.oneRequest,
+          help: _mergeHelp(ocr),
+        ),
+        PanelSpec(
+          'bar:image',
+          l.screenModeImage,
+          icon: Icons.image_outlined,
+          selected: ocr.together,
+          help: ocr.byModel ? l.screenModeImageHelp : l.screenModeNeedsModel,
+          enabled: ocr.byModel,
         ),
         PanelSpec('bar:go', l.screenTranslateNow, icon: Icons.check, enabled: _drawn.isNotEmpty),
         PanelSpec(
@@ -799,6 +1193,10 @@ class ScreenController {
         _chooseWatch = true;
       case 'bar:whole':
         await host.change((s) => s.copyWith(whole: !s.whole));
+      case 'bar:together':
+        await host.change((s) => s.copyWith(oneRequest: !s.oneRequest));
+      case 'bar:image':
+        await _setFromImage(!host.ocrLabel.together);
       case 'bar:go' || 'bar:remember':
         final drawn = _drawn;
         await native.closeChooser();
@@ -816,33 +1214,62 @@ class ScreenController {
 
   // ------------------------------------------------- the buttons of the frames
 
-  /// The buttons over each frame: the eye hides or shows its translation, a
-  /// press held shows the original while held, × or a swipe up removes it.
+  MonitorInfo? get _screen => _monitor;
+
+  /// The buttons over each frame (when the settings want them): move it,
+  /// hide or show its translation (a press held shows the original while
+  /// held), read it again, remove it (× or a swipe up).
   Future<void> _syncChips(ScreenSessionState s) async {
-    final m = _monitor;
+    final m = _screen;
     if (m == null) return;
+    final want = host.settings.frameButtons;
+    if (!want) {
+      final id = _chipDown;
+      _chipTimer?.cancel();
+      _chipDown = null;
+      final peek = _chipPeek;
+      _chipPeek = false;
+      if (id != null && peek && !_hiddenAreas.containsKey(id)) await _showTranslation(id, true);
+    }
     final ids = {for (final a in s.areas) a.id};
     for (final id in [..._chips.keys]) {
-      if (ids.contains(id)) continue;
+      if (want && ids.contains(id)) continue;
       _chips.remove(id);
-      _hiddenAreas.remove(id);
       await native.removeOverlay(chipOverlayBase + id);
     }
+    _hiddenAreas.removeWhere((id, _) => !ids.contains(id));
+    // A hidden translation shows again when a new one comes.
     for (final a in s.areas) {
-      final hidden = _hiddenAreas.contains(a.id);
-      if (_chips[a.id] == hidden) continue;
-      _chips[a.id] = hidden;
-      final w = (chipWidth * m.scale).round(), h = (chipHeight * m.scale).round();
-      final x = (a.rect.right - w).clamp(m.bounds.x, m.bounds.right - w);
-      var y = a.rect.y - h - (2 * m.scale).round();
-      if (y < m.bounds.y) y = a.rect.y + (2 * m.scale).round();
+      final was = _hiddenAreas[a.id];
+      if (was == null || a.status != AreaStatus.shown || was == a.translation) continue;
+      _hiddenAreas.remove(a.id);
+      _chips.remove(a.id);
+      await _showTranslation(a.id, true);
+    }
+    if (!want) return;
+    for (final a in s.areas) {
+      if (_disposed) return;
+      final hidden = _hiddenAreas.containsKey(a.id);
+      final w = (chipWidth * a.scale).round(), h = (chipHeight * a.scale).round();
+      final x = (a.rect.right - w).clamp(m.bounds.x, math.max<int>(m.bounds.x, m.bounds.right - w));
+      var y = a.rect.y - h - (2 * a.scale).round();
+      if (y < m.bounds.y) y = a.rect.y + (2 * a.scale).round();
+      final key = '$hidden,$x,$y,$w,$h';
+      if (_chips[a.id] == key) continue;
+      _chips[a.id] = key;
       final rgba = await paintChip(w, h, hidden: hidden);
+      if (_disposed) return;
+      if (!host.settings.frameButtons) return;
       await native.showOverlay(chipOverlayBase + a.id, ScreenRect(x, y, w, h), rgba, interactive: true);
     }
   }
 
+  ScreenArea? _area(int id) => _state.areas.where((a) => a.id == id).firstOrNull;
+
   void _onChip(int id, WidgetEvent e) {
-    final scale = _monitor?.scale ?? 1;
+    if (!host.settings.frameButtons) return;
+    final area = _area(id);
+    final scale = area?.scale ?? _monitor?.scale ?? 1;
     final at = Offset(e.x.toDouble(), e.y.toDouble());
     switch (e.event) {
       case 'down':
@@ -850,11 +1277,17 @@ class ScreenController {
         _chipAt = at;
         _chipSwiped = false;
         _chipPeek = false;
+        _chipCell = chipCellAt(at.dx, scale);
         _chipTimer?.cancel();
+        if (_chipCell == ChipCell.move) {
+          _chipDown = null;
+          unawaited(_moveFrame(id));
+          return;
+        }
         _chipTimer = Timer(const Duration(milliseconds: 350), () {
           if (_chipDown != id || _chipSwiped) return;
           _chipPeek = true;
-          unawaited(native.setOverlayShown(id, false));
+          unawaited(_showTranslation(id, false));
         });
       case 'move':
         final from = _chipAt;
@@ -871,18 +1304,369 @@ class ScreenController {
         if (_chipSwiped) return;
         if (_chipPeek) {
           _chipPeek = false;
-          unawaited(native.setOverlayShown(id, !_hiddenAreas.contains(id)));
+          unawaited(_showTranslation(id, !_hiddenAreas.containsKey(id)));
           return;
         }
-        if (at.dx < chipWidth * scale / 2) {
-          final hide = !_hiddenAreas.contains(id);
-          hide ? _hiddenAreas.add(id) : _hiddenAreas.remove(id);
-          unawaited(native.setOverlayShown(id, !hide));
-          unawaited(_syncChips(_state));
+        switch (_chipCell) {
+          case ChipCell.eye:
+            unawaited(_toggleHidden(id));
+          case ChipCell.again:
+            unawaited(_session?.readNow(id));
+          case ChipCell.close:
+            unawaited(_session?.remove(id));
+          case ChipCell.move || null:
+            break;
+        }
+    }
+  }
+
+  /// The translation of frame [id] shown or hidden (over it, or its window).
+  Future<void> _showTranslation(int id, bool shown) async {
+    await native.setOverlayShown(id, shown);
+    await native.setOverlayShown(windowOverlayBase + id, shown);
+  }
+
+  Future<void> _toggleHidden(int id) async {
+    final hide = !_hiddenAreas.containsKey(id);
+    if (hide) {
+      _hiddenAreas[id] = _area(id)?.translation ?? '';
+    } else {
+      _hiddenAreas.remove(id);
+    }
+    await _showTranslation(id, !hide);
+    await _sync();
+  }
+
+  /// Drags the buttons of frame [id] with the mouse; the frame moves as far
+  /// and is read where it ends up.
+  Future<void> _moveFrame(int id) async {
+    final area = _area(id);
+    if (area == null) return;
+    final before = await native.dragOverlay(chipOverlayBase + id).then<ScreenRect?>((r) => r, onError: (_) => null);
+    final chip = _chips[id];
+    if (before == null || chip == null) return;
+    final parts = chip.split(',');
+    final dx = before.x - int.parse(parts[1]), dy = before.y - int.parse(parts[2]);
+    if (dx == 0 && dy == 0) return;
+    final r = area.rect;
+    await _session?.moveArea(id, ScreenRect(r.x + dx, r.y + dy, r.w, r.h));
+  }
+
+  /// A click on the translation of frame [id] ([ScreenToolSettings.tapToClose]):
+  /// a one-time frame goes, a watched one hides its translation until the
+  /// text changes.
+  void _onPlate(int id, WidgetEvent e) {
+    final at = Offset(e.x.toDouble(), e.y.toDouble());
+    switch (e.event) {
+      case 'down':
+        _plateDown = id;
+        _plateAt = at;
+      case 'up':
+        final from = _plateAt;
+        final was = _plateDown == id;
+        _plateDown = null;
+        if (!was || from == null || (at - from).distance > 8 * (_area(id)?.scale ?? 1)) return;
+        final area = _area(id);
+        if (area == null) return;
+        if (area.watch) {
+          unawaited(_toggleHidden(id));
         } else {
           unawaited(_session?.remove(id));
         }
     }
+  }
+
+  // ------------------------------------- outlines, notices, windows and Esc
+
+  /// The frames being read outlined ([ScreenToolSettings.highlight]), so it
+  /// is clear what goes to reading (and to the translator).
+  Future<void> _syncReading(ScreenSessionState s) async {
+    final m = _screen;
+    if (m == null) return;
+    final want = <int, ScreenRect>{
+      if (host.settings.highlight)
+        for (final a in s.areas)
+          if (a.status == AreaStatus.reading) a.id: a.rect,
+    };
+    for (final id in [..._readingShown.keys]) {
+      if (want[id] == _readingShown[id]) continue;
+      _readingShown.remove(id);
+      await native.removeOverlay(readingOverlayBase + id);
+    }
+    for (final MapEntry(key: id, value: rect) in want.entries) {
+      if (_readingShown[id] == rect || _disposed) continue;
+      final area = _area(id);
+      final scale = area?.scale ?? m.scale;
+      final screen = await native.monitor(x: rect.x + rect.w ~/ 2, y: rect.y + rect.h ~/ 2);
+      final border = math.max(2, (3 * scale).round());
+      final (x, y, w, h, _) = readingOutlineRect(
+        rect.x,
+        rect.y,
+        rect.w,
+        rect.h,
+        screenX: screen.bounds.x,
+        screenY: screen.bounds.y,
+        screenW: screen.bounds.w,
+        screenH: screen.bounds.h,
+        border: border,
+      );
+      if (w <= 2 * border || h <= 2 * border) continue;
+      final rgba = await paintReadingOutline(w, h, _l.screenReading, border: border);
+      // Read already, or gone.
+      if (_disposed || _area(id)?.status != AreaStatus.reading) continue;
+      _readingShown[id] = rect;
+      await native.showOverlay(readingOverlayBase + id, ScreenRect(x, y, w, h), rgba);
+    }
+  }
+
+  /// Why nothing is shown over a frame, told over it for a while (once for
+  /// each new reason of a watched frame).
+  Future<void> _syncNotices(ScreenSessionState s) async {
+    final told = <int, (String, bool)>{
+      for (final a in s.areas)
+        if (a.status == AreaStatus.empty && a.reason != null)
+          a.id: (emptyReasonText(_l, a.reason!), false)
+        else if (a.status == AreaStatus.failed)
+          a.id: (_l.screenFailed(a.error ?? ''), true),
+    };
+    for (final id in [..._notices.keys]) {
+      final now = told[id];
+      if (now != null && _notices[id] == now.$1) continue;
+      // A new reading came (or the frame went): the old notice goes at once.
+      if (now == null) _notices.remove(id);
+      _noticeTimers.remove(id)?.cancel();
+      await native.removeOverlay(noticeOverlayBase + id);
+    }
+    for (final MapEntry(key: id, value: (text, error)) in told.entries) {
+      if (_notices[id] == text || _disposed) continue;
+      final area = _area(id);
+      if (area == null) continue;
+      _notices[id] = text;
+      final scale = area.scale;
+      final (rgba, w, h) = await paintNotice(
+        text,
+        scale,
+        error: error,
+        maxWidth: math.max(area.rect.w, (220 * scale).round()),
+      );
+      if (_disposed || _notices[id] != text) continue;
+      final m = await native.monitor(x: area.rect.x, y: area.rect.y);
+      final x = area.rect.x.clamp(m.bounds.x, math.max<int>(m.bounds.x, m.bounds.right - w));
+      // Inside the frame at its top (never in its picture: our windows stay
+      // out of it), above it when the frame is too small.
+      final y = (area.rect.h >= h + 8 ? area.rect.y + 4 : area.rect.bottom + 4).clamp(
+        m.bounds.y,
+        math.max<int>(m.bounds.y, m.bounds.bottom - h),
+      );
+      await native.showOverlay(noticeOverlayBase + id, ScreenRect(x, y, w, h), rgba);
+      _noticeTimers[id]?.cancel();
+      _noticeTimers[id] = Timer(noticeTime, () {
+        _noticeTimers.remove(id);
+        unawaited(native.removeOverlay(noticeOverlayBase + id));
+      });
+    }
+  }
+
+  /// The windows of translations ([ScreenDisplay.window]) and the outlines
+  /// of the frames they belong to; none over the text.
+  Future<void> _syncWindows(ScreenSessionState s) async {
+    final tool = host.settings;
+    final inWindows = tool.display == ScreenDisplay.window;
+    final shown = <int>{
+      if (inWindows)
+        for (final a in s.areas)
+          if (_windows.containsKey(a.id) || a.status == AreaStatus.shown) a.id,
+    };
+    for (final id in [..._windows.keys]) {
+      if (shown.contains(id)) continue;
+      _windows.remove(id);
+      _windowKeys.remove(id);
+      _windowHover.remove(id);
+      await native.removeOverlay(windowOverlayBase + id);
+    }
+    // The frames' outlines: where the text is read from.
+    final sources = <int, ScreenRect>{
+      if (inWindows && tool.highlight)
+        for (final a in s.areas) a.id: a.rect,
+    };
+    for (final id in [..._sourceShown.keys]) {
+      if (sources[id] == _sourceShown[id]) continue;
+      _sourceShown.remove(id);
+      await native.removeOverlay(sourceOverlayBase + id);
+    }
+    for (final MapEntry(key: id, value: rect) in sources.entries) {
+      if (_sourceShown[id] == rect || _disposed) continue;
+      final area = _area(id);
+      if (area == null) continue;
+      final m = await native.monitor(x: rect.x, y: rect.y);
+      final border = math.max(1, (2 * area.scale).round());
+      final (x, y, w, h, _) = readingOutlineRect(
+        rect.x,
+        rect.y,
+        rect.w,
+        rect.h,
+        screenX: m.bounds.x,
+        screenY: m.bounds.y,
+        screenW: m.bounds.w,
+        screenH: m.bounds.h,
+        border: border,
+      );
+      if (w <= 2 * border || h <= 2 * border) continue;
+      final rgba = await paintOutline(w, h, '${_state.areas.indexOf(area) + 1}', watch: area.watch, fill: false);
+      if (_disposed) return;
+      _sourceShown[id] = rect;
+      await native.showOverlay(sourceOverlayBase + id, ScreenRect(x, y, w, h), rgba);
+    }
+    var index = 0;
+    for (final a in s.areas) {
+      if (!shown.contains(a.id) || _disposed) continue;
+      final blocks = _session?.blocksOf(a.id) ?? const <TextBlock>[];
+      if (blocks.isEmpty) continue;
+      final rect = _windows[a.id] ?? await _placeWindow(a, index);
+      index++;
+      await _paintWindow(a.id, rect);
+    }
+  }
+
+  Future<ScreenRect> _placeWindow(ScreenArea area, int index) async {
+    final m = await native.monitor(x: area.rect.x + area.rect.w ~/ 2, y: area.rect.y + area.rect.h ~/ 2);
+    final w = m.work;
+    final place = windowPlace(
+      ScreenFrame(area.rect.x, area.rect.y, area.rect.w, area.rect.h),
+      ScreenFrame(w.x, w.y, w.w, w.h),
+      area.scale,
+      last: host.settings.windowRect,
+      index: index,
+    );
+    return ScreenRect(place.x, place.y, place.w, place.h);
+  }
+
+  /// Draws the window of frame [id] at [rect] (when something changed).
+  Future<void> _paintWindow(int id, ScreenRect rect) async {
+    final area = _area(id);
+    if (area == null) return;
+    final tool = host.settings;
+    final (translation, original) = windowTexts(_session?.blocksOf(id) ?? const [], tool.textCase);
+    final hovered = _windowHover[id];
+    final key = '$rect|$translation|$original|${tool.lookKey}|$hovered';
+    _windows[id] = rect;
+    if (_windowKeys[id] == key) return;
+    _windowKeys[id] = key;
+    final rgba = await paintTranslationWindow(
+      rect.w,
+      rect.h,
+      area.scale,
+      translation: translation,
+      original: tool.windowOriginal ? original : '',
+      style: PlateStyle.of(tool, scale: area.scale),
+      hovered: hovered,
+    );
+    if (_disposed || _windowKeys[id] != key) return;
+    await native.showOverlay(windowOverlayBase + id, rect, rgba, interactive: true);
+    if (_hiddenAreas.containsKey(id)) await native.setOverlayShown(windowOverlayBase + id, false);
+  }
+
+  void _onWindow(int id, WidgetEvent e) {
+    final rect = _windows[id];
+    final area = _area(id);
+    if (rect == null || area == null) return;
+    final scale = area.scale;
+    final part = windowPartAt(e.x.toDouble(), e.y.toDouble(), rect.w, rect.h, scale);
+    switch (e.event) {
+      case 'hover':
+        if (_windowHover[id] != part) {
+          _windowHover[id] = part;
+          unawaited(_paintWindow(id, rect));
+        }
+      case 'leave':
+        if (_windowHover[id] != null) {
+          _windowHover[id] = null;
+          unawaited(_paintWindow(id, rect));
+        }
+      case 'down':
+        switch (part) {
+          case WindowPart.bar || WindowPart.body:
+            unawaited(_dragWindow(id));
+          case WindowPart.grip:
+            _resizing = id;
+            _resizeFrom = Offset(e.x.toDouble(), e.y.toDouble());
+            _resizeStart = rect;
+          case WindowPart.copy || WindowPart.close:
+            break;
+        }
+      case 'move':
+        if (_resizing != id || _resizeFrom == null || _resizeStart == null) return;
+        final start = _resizeStart!;
+        final minW = (TranslationWindowSizes.minWidth * scale).round();
+        final minH = (TranslationWindowSizes.minHeight * scale).round();
+        final w = math.max(minW, start.w + (e.x - _resizeFrom!.dx).round());
+        final h = math.max(minH, start.h + (e.y - _resizeFrom!.dy).round());
+        _resizeTo = ScreenRect(start.x, start.y, w, h);
+        unawaited(_paintResize(id));
+      case 'up':
+        if (_resizing == id) {
+          _resizing = null;
+          final to = _resizeTo ?? rect;
+          _resizeTo = null;
+          unawaited(_paintWindow(id, to).then((_) => _rememberWindow(to)));
+          return;
+        }
+        switch (part) {
+          case WindowPart.copy:
+            final (translation, original) = windowTexts(_session?.blocksOf(id) ?? const [], host.settings.textCase);
+            host.copyText(
+              host.settings.windowOriginal && original.isNotEmpty ? '$original\n$translation' : translation,
+            );
+          case WindowPart.close:
+            unawaited(_session?.remove(id));
+          case WindowPart.bar || WindowPart.body || WindowPart.grip:
+            break;
+        }
+      case 'wheel':
+        // The wheel over a window: the text larger or smaller.
+        unawaited(_menuAction(e.delta > 0 ? 'size:+' : 'size:-'));
+    }
+  }
+
+  /// Draws the window being stretched at its newest size (one drawing at a
+  /// time, the last size wins).
+  Future<void> _paintResize(int id) async {
+    if (_resizePainting) return;
+    _resizePainting = true;
+    try {
+      ScreenRect? done;
+      while (_resizeTo != null && _resizeTo != done && !_disposed) {
+        done = _resizeTo;
+        await _paintWindow(id, done!);
+      }
+    } finally {
+      _resizePainting = false;
+    }
+  }
+
+  Future<void> _dragWindow(int id) async {
+    final to = await native.dragOverlay(windowOverlayBase + id).then<ScreenRect?>((r) => r, onError: (_) => null);
+    if (to == null || _disposed) return;
+    _windows[id] = to;
+    _windowKeys.remove(id);
+    await _paintWindow(id, to);
+    await _rememberWindow(to);
+  }
+
+  /// The next windows open where this one was put.
+  Future<void> _rememberWindow(ScreenRect r) =>
+      host.change((s) => s.copyWith(windowRect: ScreenFrame(r.x, r.y, r.w, r.h)));
+
+  /// Esc is taken while the menu is open, or while one-time translations
+  /// are on the screen and Esc takes them away; else games keep it.
+  Future<void> _syncEscape() async {
+    final want =
+        _menuOpen ||
+        (host.settings.escToClose &&
+            _state.areas.any((a) => !a.watch && (a.status == AreaStatus.shown || a.status == AreaStatus.empty)));
+    if (want == _escape || _disposed) return;
+    _escape = want;
+    await native.setEscape(want);
   }
 
   // ---------------------------------------------------------- the frame sets
@@ -940,6 +1724,37 @@ class ScreenController {
     final ball = _ballRect();
     final m = await native.monitor(x: ball.x, y: ball.y);
     _monitor = m;
-    await _session?.addArea(m.bounds, watch: false);
+    await _session?.addArea(m.bounds, watch: false, whole: host.settings.whole);
   }
+}
+
+/// Why nothing is shown over a frame, in words (over the frame).
+String emptyReasonText(AppLocalizations l, EmptyReason reason) => switch (reason) {
+  EmptyReason.blank => l.screenEmptyBlank,
+  EmptyReason.noText => l.screenEmptyNoText,
+  EmptyReason.unreadable => l.screenEmptyUnreadable,
+  EmptyReason.modelNoText => l.screenEmptyModelNoText,
+  EmptyReason.modelNoTranslation => l.screenEmptyModelNoTranslation,
+  EmptyReason.untranslated => l.screenEmptyUntranslated,
+  EmptyReason.sameText => l.screenEmptySameText,
+};
+
+/// The same, short (the menu's line; "Details" tells the rest).
+String emptyReasonShort(AppLocalizations l, EmptyReason reason) => switch (reason) {
+  EmptyReason.blank => l.screenEmptyShortBlank,
+  EmptyReason.noText => l.screenEmptyShortNoText,
+  EmptyReason.unreadable => l.screenEmptyShortUnreadable,
+  EmptyReason.modelNoText => l.screenEmptyShortModelNoText,
+  EmptyReason.modelNoTranslation => l.screenEmptyShortModelNoTranslation,
+  EmptyReason.untranslated => l.screenEmptyShortUntranslated,
+  EmptyReason.sameText => l.screenEmptyShortSameText,
+};
+
+/// The first sentence of [error] without the names of exceptions
+/// (`TranslationException: …`), at most about two lines.
+String shortError(String error) {
+  var e = error.trim().replaceFirst(RegExp(r'^[A-Za-z]+(Exception|Error)(\([^)]*\))?:\s*'), '');
+  final nl = e.indexOf('\n');
+  if (nl > 0) e = e.substring(0, nl);
+  return e.length > 120 ? '${e.substring(0, 119)}…' : e;
 }

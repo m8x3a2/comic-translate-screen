@@ -40,12 +40,23 @@ ScreenTool* g_tool = nullptr;
 #define DWMWA_CLOAK 13
 #endif
 
-// Hot keys: Alt+Q (once), Alt+W (watch), Alt+R (again), Alt+X (clear all),
-// Alt+E (several frames).
+// DWMWA_TRANSITIONS_FORCEDISABLED: no fading and zooming when a window is
+// shown, hidden or destroyed.
+constexpr DWORD kNoTransitions = 3;
+
+// The keys of before (an old Dart half sends just "on"): Alt+Q (once), Alt+W
+// (watch), Alt+R (again), Alt+X (clear all), Alt+E (several frames).
 constexpr struct {
   int id;
   UINT key;
-} kHotKeys[] = {{1, 'Q'}, {2, 'W'}, {3, 'R'}, {4, 'X'}, {5, 'E'}};
+} kDefaultHotKeys[] = {{1, 'Q'}, {2, 'W'}, {3, 'R'}, {4, 'X'}, {5, 'E'}};
+
+// Windows does not animate [hwnd] (the menu folding into the ball and the
+// chooser going away flashed a shrinking picture over the screen).
+void NoTransitions(HWND hwnd) {
+  BOOL disable = TRUE;
+  DwmSetWindowAttribute(hwnd, kNoTransitions, &disable, sizeof(disable));
+}
 
 const EncodableValue* Get(const EncodableMap& map, const char* key) {
   auto it = map.find(EncodableValue(key));
@@ -158,7 +169,7 @@ ScreenTool::ScreenTool(HWND main_window, flutter::BinaryMessenger* messenger)
 }
 
 ScreenTool::~ScreenTool() {
-  SetHotKeys(false);
+  SetHotKeys({});
   WatchOutside(-1);
   CloseChooser();
   escape_for_dart_ = false;
@@ -281,9 +292,21 @@ void ScreenTool::HandleCall(
     }
     result->Success();
   } else if (name == "hotKeys") {
-    const auto* v = std::get_if<bool>(call.arguments());
-    SetHotKeys(v != nullptr && *v);
-    result->Success(EncodableValue(hot_keys_));
+    // The keys of the settings: [{id, mods, vk}, ...]; none: off.
+    std::vector<HotKey> keys;
+    if (const auto* list = std::get_if<EncodableList>(call.arguments())) {
+      for (const auto& item : *list) {
+        const auto* m = std::get_if<EncodableMap>(&item);
+        if (m == nullptr) continue;
+        keys.push_back(HotKey{GetInt(*m, "id"), static_cast<UINT>(GetInt(*m, "mods")),
+                              static_cast<UINT>(GetInt(*m, "vk"))});
+      }
+    } else if (const auto* on = std::get_if<bool>(call.arguments()); on != nullptr && *on) {
+      for (const auto& k : kDefaultHotKeys) keys.push_back(HotKey{k.id, MOD_ALT, k.key});
+    }
+    EncodableList refused;
+    for (const int id : SetHotKeys(keys)) refused.push_back(EncodableValue(id));
+    result->Success(EncodableValue(std::move(refused)));
   } else if (name == "outside") {
     WatchOutside(GetInt(a, "id", -1));
     result->Success();
@@ -391,6 +414,7 @@ bool ScreenTool::ShowOverlay(int id, const RECT& rect, const std::vector<uint8_t
                            interactive ? kWidgetClass : kOverlayClass, L"", WS_POPUP, rect.left, rect.top, w,
                            h, nullptr, nullptr, GetModuleHandle(nullptr), nullptr);
     if (hwnd == nullptr) return false;
+    NoTransitions(hwnd);
     overlays_[id] = hwnd;
     if (interactive) {
       SetWindowLongPtr(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
@@ -431,7 +455,10 @@ bool ScreenTool::ShowOverlay(int id, const RECT& rect, const std::vector<uint8_t
   }
   DeleteDC(memory);
   ReleaseDC(nullptr, screen);
-  if ((overlays_visible_ || widget_ids_.count(hwnd) > 0) && !hidden_[id]) {
+  // The ball, the menu and the buttons stay while the translations hide
+  // (a translation that takes clicks hides with the others).
+  const bool stays = widget_ids_.count(hwnd) > 0 && !IsFrameTranslation(id);
+  if ((overlays_visible_ || stays) && !hidden_[id]) {
     SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0,
                  SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
     UnderChooser(id, hwnd);
@@ -460,7 +487,8 @@ void ScreenTool::SetOverlayVisible(int id, bool visible) {
   hidden_[id] = !visible;
   auto it = overlays_.find(id);
   if (it == overlays_.end() || !IsWindow(it->second)) return;
-  const bool show = visible && (overlays_visible_ || widget_ids_.count(it->second) > 0);
+  const bool stays = widget_ids_.count(it->second) > 0 && !IsFrameTranslation(id);
+  const bool show = visible && (overlays_visible_ || stays);
   if (!show) {
     ShowWindow(it->second, SW_HIDE);
     return;
@@ -542,24 +570,30 @@ void ScreenTool::RemoveAllOverlays() {
 void ScreenTool::SetOverlaysVisible(bool visible) {
   overlays_visible_ = visible;
   for (auto& [id, hwnd] : overlays_) {
-    // The ball and the buttons of the frames stay; hidden ones stay hidden.
-    if (!IsWindow(hwnd) || widget_ids_.count(hwnd) > 0 || hidden_[id]) continue;
+    // The ball, the menu and the buttons of the frames stay; hidden ones
+    // stay hidden; translations go even when they take clicks.
+    if (!IsWindow(hwnd) || hidden_[id]) continue;
+    if (widget_ids_.count(hwnd) > 0 && !IsFrameTranslation(id)) continue;
     ShowWindow(hwnd, visible ? SW_SHOWNOACTIVATE : SW_HIDE);
   }
   // Hidden before the screen is pictured: wait until the screen shows it.
   if (!visible && !overlays_.empty()) DwmFlush();
 }
 
-void ScreenTool::SetHotKeys(bool on) {
-  if (on == hot_keys_) return;
-  for (const auto& k : kHotKeys) {
-    if (on) {
-      RegisterHotKey(main_, k.id, MOD_ALT | MOD_NOREPEAT, k.key);
+std::vector<int> ScreenTool::SetHotKeys(const std::vector<HotKey>& keys) {
+  for (const auto& k : hot_keys_) UnregisterHotKey(main_, k.id);
+  hot_keys_.clear();
+  std::vector<int> refused;
+  for (const auto& k : keys) {
+    // Esc and Enter have ids of their own (the menu, the chooser).
+    if (k.id <= 0 || k.id == kEscKey || k.id == kEnterKey || k.vk == 0) continue;
+    if (RegisterHotKey(main_, k.id, k.mods | MOD_NOREPEAT, k.vk)) {
+      hot_keys_.push_back(k);
     } else {
-      UnregisterHotKey(main_, k.id);
+      refused.push_back(k.id);
     }
   }
-  hot_keys_ = on;
+  return refused;
 }
 
 void ScreenTool::WatchOutside(int id) {
@@ -654,6 +688,7 @@ std::optional<RECT> ScreenTool::OpenChooser(bool multi, const std::wstring& hint
     return std::nullopt;
   }
   SetWindowLongPtr(c.hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
+  NoTransitions(c.hwnd);
   if (exclude_) SetWindowDisplayAffinity(c.hwnd, WDA_EXCLUDEFROMCAPTURE);
   // Shown cloaked, painted, then uncloaked: the first frame on the screen is
   // the finished picture, never an empty window.
@@ -678,6 +713,11 @@ void ScreenTool::CloseChooser() {
   if (c.hwnd != nullptr) {
     HWND hwnd = c.hwnd;
     c.hwnd = nullptr;
+    // Cloaked first: the frozen, dimmed screen goes at once, it does not
+    // fade and shrink over the real one (and is not in the next picture).
+    BOOL cloak = TRUE;
+    DwmSetWindowAttribute(hwnd, DWMWA_CLOAK, &cloak, sizeof(cloak));
+    ShowWindow(hwnd, SW_HIDE);
     DestroyWindow(hwnd);
   }
   FreeBuffer(&c.shot_dc, &c.shot);
@@ -846,11 +886,12 @@ void ScreenTool::KeepOnTop() {
   const UINT flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER;
   for (auto& [id, hwnd] : overlays_) {
     if (!IsWindow(hwnd) || !IsWindowVisible(hwnd)) continue;
-    if (!overlays_visible_ && widget_ids_.count(hwnd) == 0) continue;
+    if (!overlays_visible_ && (widget_ids_.count(hwnd) == 0 || IsFrameTranslation(id))) continue;
     SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, flags);
   }
-  // The interactive windows above the translations.
+  // Keep the controls above the translations, including clickable plates.
   for (auto& [hwnd, id] : widget_ids_) {
+    if (IsFrameTranslation(id)) continue;
     if (IsWindow(hwnd) && IsWindowVisible(hwnd)) SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, flags);
   }
   if (chooser_.hwnd != nullptr) {

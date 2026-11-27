@@ -19,11 +19,24 @@ if (-not (Test-Path (Join-Path $release "comic_translate.exe"))) {
 
 $pubspec = Get-Content (Join-Path $repo "apps\comic_translate\pubspec.yaml")
 $version = (($pubspec | Where-Object { $_ -match '^version:' }) -replace '^version:\s*', '' -replace '\+.*$', '').Trim()
-$name = "ComicTranslateScreen-$version-windows-x64"
+$product = (Get-Item -LiteralPath (Join-Path $release "comic_translate.exe")).VersionInfo.ProductName
+$cliProduct = (Get-Item -LiteralPath (Join-Path $release "cts.exe")).VersionInfo.ProductName
+if ($product -ne $cliProduct) { throw "The GUI and CLI were built for different profiles." }
+$variant = if ($product -eq "Comic Translate Screen Test") { "-test" } else { "" }
+$name = "ComicTranslateScreen-$version$variant-windows-x64"
 
 $outDir = if ([IO.Path]::IsPathRooted($Out)) { $Out } else { Join-Path $repo $Out }
+$outDir = (New-Item -ItemType Directory -Force $outDir).FullName
 $stage = Join-Path $outDir $name
-if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+function Remove-PackageStage {
+    $item = Get-Item -LiteralPath $stage
+    if (!$item.PSIsContainer -or $item.Parent.FullName -ne $outDir -or
+        ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw "Unexpected package staging directory: $stage"
+    }
+    Remove-Item -LiteralPath $item.FullName -Recurse -Force
+}
+if (Test-Path -LiteralPath $stage) { Remove-PackageStage }
 New-Item -ItemType Directory -Force $stage | Out-Null
 
 Copy-Item -Recurse (Join-Path $release "*") $stage
@@ -67,6 +80,6 @@ Set-Content -Encoding utf8 (Join-Path $samples "LICENSE.txt") @(
 $zip = Join-Path $outDir "$name.zip"
 if (Test-Path $zip) { Remove-Item -Force $zip }
 Compress-Archive -Path $stage -DestinationPath $zip -CompressionLevel Optimal
-Remove-Item -Recurse -Force $stage
+Remove-PackageStage
 $size = [math]::Round((Get-Item $zip).Length / 1MB, 1)
 Write-Output "$zip ($size MB)"

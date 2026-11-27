@@ -126,7 +126,7 @@ class AppSettings {
        extra = extra ?? {};
 
   /// 2: OpenRouter got a translator of its own (see [moveOwnServerToOpenRouter]).
-  static const schemaVersion = 2;
+  static const schemaVersion = 3;
 
   /// Selected plugin ids.
   String detector;
@@ -253,6 +253,60 @@ class AppSettings {
 
   /// The Screen Translator (step 12).
   ScreenToolSettings screenTool;
+
+  /// How the Screen Translator reads: its own settings once it has them
+  /// ([settleScreenSettings]); before, the comics' as the screen used them.
+  ScreenOcrSettings get screenOcr => screenTool.ocr ?? deriveScreenOcr();
+
+  /// The screen's recognition as the screen worked before it had its own:
+  /// the comics' engine, its model and connection, and the way the model
+  /// read ("read and translate in one request", "translation only") when it
+  /// was chosen. Not chosen, a model that sees pictures and has its model set
+  /// reads from the picture with the translation only (the owner's wish of
+  /// 2026-11-27); a reader on this computer reads and the translator
+  /// translates.
+  ScreenOcrSettings deriveScreenOcr() {
+    final engine = ScreenOcrSettings.unfit.contains(ocr) ? 'default' : ocr;
+    final values = <String, Map<String, Object?>>{
+      for (final id in {...ScreenOcrSettings.modelReaders, engine})
+        if (plugins[id] case final v?)
+          id: {
+            for (final e in v.entries)
+              if (!ScreenOcrSettings.ownKeys.contains(e.key)) e.key: e.value,
+          },
+    };
+    final own = plugins[engine] ?? const <String, Object?>{};
+    final byModel = ScreenOcrSettings.modelReaders.contains(engine);
+    final configured = byModel && '${own['model'] ?? ''}'.trim().isNotEmpty;
+    return ScreenOcrSettings(
+      engine: engine,
+      profile: engine == ScreenOcrSettings.ownServerOcrId ? ownServerOcrProfile : null,
+      values: values,
+      fromImage: byModel && (own['together'] is bool ? own['together'] as bool : configured),
+      onlyTranslation: own['only_translation'] is bool ? own['only_translation'] as bool : true,
+    );
+  }
+
+  /// Once, for settings from before the screen had its own recognition (and
+  /// on the first start): it gets [deriveScreenOcr], and its language of the
+  /// text "as in the program" becomes that language. From then on the
+  /// comics' recognition and language no longer change the screen's.
+  void settleScreenSettings() {
+    var tool = screenTool;
+    if (tool.ocr == null) tool = tool.copyWith(ocr: deriveScreenOcr());
+    if (tool.sourceLanguage.isEmpty) tool = tool.copyWith(sourceLanguage: sourceLanguage);
+    screenTool = tool;
+  }
+
+  /// The screen reads through a connection of "Own server" that was deleted.
+  bool get screenOcrConnectionMissing {
+    final o = screenOcr;
+    final profile = o.profile;
+    return o.engine == ScreenOcrSettings.ownServerOcrId &&
+        profile != null &&
+        profile.isNotEmpty &&
+        !ownServerNames.containsKey(profile);
+  }
 
   /// Folder with downloaded models; empty = `models` in the data folder.
   String modelsDir;
@@ -494,7 +548,14 @@ class AppSettings {
     'upscale': upscale.toJson(),
     'export': export.toJson(),
     'exchange': exchange.toJson(),
-    'screen_tool': screenTool.toJson(),
+    // As the screen works now: its recognition and language of the text are
+    // written even before [settleScreenSettings] (a copy made through JSON
+    // keeps them).
+    'screen_tool': {
+      ...screenTool.toJson(),
+      'ocr': screenOcr.toJson(),
+      if (screenTool.sourceLanguage.isEmpty) 'source_language': sourceLanguage,
+    },
     'models': {'dir': modelsDir},
     'ui': {
       'theme': theme,
@@ -685,6 +746,7 @@ class AppSettings {
       },
     );
     if (((json['schema_version'] as num?) ?? 1) < 2) settings.moveOwnServerToOpenRouter();
+    settings.settleScreenSettings();
     return settings;
   }
 

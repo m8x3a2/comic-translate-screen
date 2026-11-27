@@ -97,7 +97,11 @@ BEGIN
             VALUE "InternalName", "comic_translate" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 Comic Translate Screen contributors. Licensed under Apache-2.0." "\0"
             VALUE "OriginalFilename", "comic_translate.exe" "\0"
+#ifdef CTS_TEST_BUILD
+            VALUE "ProductName", "Comic Translate Screen Test" "\0"
+#else
             VALUE "ProductName", "Comic Translate Screen" "\0"
+#endif
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

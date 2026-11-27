@@ -30,6 +30,9 @@ std::wstring DataDir() {
   std::wstring dir;
   if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &local))) {
     dir = std::wstring(local) + L"\\ComicTranslateScreen";
+#ifdef CTS_TEST_BUILD
+    dir += L"Test";
+#endif
   }
   CoTaskMemFree(local);
   return dir;
@@ -260,6 +263,10 @@ void InstallCrashGuard(bool gui) {
   g_gui = gui;
   const std::wstring dir = DataDir();
   if (!dir.empty()) {
+#ifdef CTS_TEST_BUILD
+    // Keep the native crash reports and the Dart app on the same test profile.
+    _wputenv_s(L"CTS_DATA_DIR", dir.c_str());
+#endif
     const std::wstring crashes = dir + L"\\crashes";
     SHCreateDirectoryExW(nullptr, crashes.c_str(), nullptr);
     wcsncpy_s(g_dir, crashes.c_str(), _TRUNCATE);

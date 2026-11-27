@@ -18,7 +18,7 @@ class SettingsStore {
   /// Missing file → defaults. Unreadable file → it is kept as
   /// `settings.json.bad-<timestamp>` for inspection and defaults are used.
   Future<AppSettings> load() async {
-    if (!file.existsSync()) return AppSettings();
+    if (!file.existsSync()) return AppSettings()..settleScreenSettings();
     try {
       final json = jsonDecode(await file.readAsString());
       if (json is! Map) throw const FormatException('settings root is not an object');
@@ -35,7 +35,7 @@ class SettingsStore {
       final backup = File('${file.path}.bad-${DateTime.now().millisecondsSinceEpoch}');
       await file.copy(backup.path);
       _log.warn('settings_unreadable', {'error': e.toString(), 'backup': backup.path});
-      return AppSettings();
+      return AppSettings()..settleScreenSettings();
     }
   }
 

@@ -1,17 +1,84 @@
 /// Settings of the Screen Translator (step 12, 2026-11-20): how translations
 /// are shown over other programs, which translator it uses, how often a
-/// watched area is looked at, and where the ball sits.
+/// watched area is looked at, and where the ball sits. The look of the
+/// plates, the size and case of their text, the window of translations,
+/// the keys and the simple / full view of the settings came on 2026-11-26;
+/// its own recognition ([ScreenOcrSettings]) on 2026-11-27.
 library;
 
 /// How a translation is shown over the screen.
 enum ScreenLook {
-  /// A dark plate over the original with white text (the owner's idea:
-  /// quick, the picture is not cleaned).
+  /// A plate of [ScreenToolSettings.plateColour] over the original with text
+  /// of [ScreenToolSettings.textColour] (the owner's idea: quick, the
+  /// picture is not cleaned). Dark by default.
   plate,
 
   /// A plate of the background's colour with dark or light text, as if the
   /// text were replaced in place.
   inPlace,
+}
+
+/// Where a translation is shown.
+enum ScreenDisplay {
+  /// Over the text it translates.
+  over,
+
+  /// In a window of its own that can be moved and stretched (the owner's
+  /// idea of 2026-11-26: read in one place, the translation in another).
+  window,
+}
+
+/// What the screen shows, for finding its text.
+enum ScreenContent {
+  /// Sites, games, programs: lines of text ("Sites and games").
+  screens,
+
+  /// Comics and manga in a reader or a browser: speech bubbles, vertical
+  /// text (the comics' detector, as in the editor).
+  comics,
+}
+
+/// How a watched frame is read again.
+enum ScreenWatchMode {
+  /// By itself, when its picture changed and settled.
+  auto,
+
+  /// Only when asked: "Again" in the ball's menu, its key or the frame's ⟳.
+  manual,
+}
+
+/// The letter case of the translations on the screen.
+enum ScreenTextCase {
+  /// As the translator wrote it.
+  asIs,
+
+  /// A translation in capitals becomes ordinary sentences (comics and games
+  /// often write in capitals and the translators copy them).
+  normal,
+
+  /// Everything in capitals.
+  upper,
+}
+
+/// The actions of the Screen Translator's keys (global hot keys).
+enum ScreenKeyAction {
+  once('once', 1),
+  watch('watch', 2),
+  again('again', 3),
+  clear('clear', 4),
+  multi('multi', 5),
+  whole('whole', 6),
+  original('original', 7);
+
+  const ScreenKeyAction(this.id, this.hotKey);
+
+  /// Stored in the settings.
+  final String id;
+
+  /// The id of the hot key the native half reports.
+  final int hotKey;
+
+  static ScreenKeyAction? ofHotKey(int id) => values.where((a) => a.hotKey == id).firstOrNull;
 }
 
 /// A frame of the screen to translate: where it is, and how.
@@ -39,6 +106,139 @@ class ScreenFrame {
     final x = n('x'), y = n('y'), w = n('w'), h = n('h');
     if (x == null || y == null || w == null || h == null || w <= 0 || h <= 0) return null;
     return ScreenFrame(x, y, w, h, watch: json['watch'] == true, whole: json['whole'] == true);
+  }
+}
+
+/// How the Screen Translator reads (2026-11-27): its own recognition engine,
+/// model, connection and way of translating, apart from the comics' (the
+/// owner had to look for them under "Comics"). The connections of "Own
+/// server" and the keys in the protected storage are the program's, shared.
+class ScreenOcrSettings {
+  const ScreenOcrSettings({
+    this.engine = 'default',
+    this.profile,
+    this.values = const {},
+    this.fromImage = false,
+    this.onlyTranslation = true,
+  });
+
+  /// The OCR plugin.
+  final String engine;
+
+  /// The connection of "Own server" that [ownServerOcrId] reads through: ''
+  /// the first one, the id of a named one; null: an address of its own (as
+  /// the comics' settings from before the connections).
+  final String? profile;
+
+  /// The screen's own settings of the engines (model, limits, prompt): plugin
+  /// id → key → value. Never keys: they stay in the protected storage.
+  final Map<String, Map<String, Object?>> values;
+
+  /// "From the picture": the model that sees pictures gets the frame and
+  /// translates it in the same request (off: "OCR + translation", the text
+  /// read goes to the screen's translator). Only with a [byModel] engine.
+  final bool fromImage;
+
+  /// With [fromImage]: the model writes only the translation, not the text
+  /// it read (a shorter answer; nothing to compare with the original).
+  final bool onlyTranslation;
+
+  /// The engines that are language models by key (they can translate while
+  /// reading).
+  static const modelReaders = {openRouterOcrId, ownServerOcrId};
+  static const openRouterOcrId = 'openrouter_ocr';
+  static const ownServerOcrId = 'openai_compatible_ocr';
+
+  /// Engines the screen cannot use: the exchange with a chat by hand.
+  static const unfit = {'chat_ocr'};
+
+  /// Settings of the plugin that the screen sets by itself (the mode above,
+  /// and no whole pages: a frame is its own picture).
+  static const ownKeys = {'together', 'only_translation', 'page_pictures'};
+
+  /// The engine is a model by key.
+  bool get byModel => modelReaders.contains(engine);
+
+  /// A model by key reads and translates in one request.
+  bool get together => byModel && fromImage;
+
+  Map<String, Object?> valuesOf(String id) => values[id] ?? const {};
+
+  /// The model chosen for [engine] (empty: none).
+  String get model => '${valuesOf(engine)['model'] ?? ''}'.trim();
+
+  /// [key] of [id]'s values set to [value].
+  ScreenOcrSettings withValue(String id, String key, Object? value) => copyWith(
+    values: {
+      ...values,
+      id: {...valuesOf(id), key: value},
+    },
+  );
+
+  ScreenOcrSettings copyWith({
+    String? engine,
+    String? profile,
+    bool clearProfile = false,
+    Map<String, Map<String, Object?>>? values,
+    bool? fromImage,
+    bool? onlyTranslation,
+  }) => ScreenOcrSettings(
+    engine: engine ?? this.engine,
+    profile: clearProfile ? null : profile ?? this.profile,
+    values: values ?? this.values,
+    fromImage: fromImage ?? this.fromImage,
+    onlyTranslation: onlyTranslation ?? this.onlyTranslation,
+  );
+
+  Map<String, Object?> toJson() => {
+    'engine': engine,
+    if (profile != null) 'profile': profile,
+    if (values.isNotEmpty)
+      'values': {
+        for (final e in values.entries) e.key: {...e.value},
+      },
+    'from_image': fromImage,
+    'only_translation': onlyTranslation,
+  };
+
+  static ScreenOcrSettings? fromJson(Object? json) {
+    if (json is! Map || json['engine'] is! String || (json['engine'] as String).isEmpty) return null;
+    final values = json['values'];
+    return ScreenOcrSettings(
+      engine: json['engine'] as String,
+      profile: json['profile'] is String ? json['profile'] as String : null,
+      values: {
+        if (values is Map)
+          for (final e in values.entries)
+            if (e.key is String && e.value is Map) e.key as String: (e.value as Map).cast<String, Object?>(),
+      },
+      fromImage: json['from_image'] == true,
+      onlyTranslation: json['only_translation'] != false,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is ScreenOcrSettings &&
+      other.engine == engine &&
+      other.profile == profile &&
+      other.fromImage == fromImage &&
+      other.onlyTranslation == onlyTranslation &&
+      _sameValues(other.values, values);
+
+  @override
+  int get hashCode => Object.hash(engine, profile, fromImage, onlyTranslation, values.length);
+
+  static bool _sameValues(Map<String, Map<String, Object?>> a, Map<String, Map<String, Object?>> b) {
+    if (a.length != b.length) return false;
+    for (final e in a.entries) {
+      final other = b[e.key];
+      if (other == null || other.length != e.value.length) return false;
+      for (final v in e.value.entries) {
+        if (!other.containsKey(v.key) || other[v.key] != v.value) return false;
+      }
+    }
+    return true;
   }
 }
 
@@ -74,22 +274,75 @@ class ScreenToolSettings {
     this.sets = const [],
     this.sizeEach = false,
     this.history = true,
+    this.plateColour = darkPlate,
+    this.textColour = lightText,
+    this.plateOpacity = 0.9,
+    this.textCase = ScreenTextCase.normal,
+    this.fontScale = 1.0,
+    this.fontSize = 0,
+    this.minFont = 12,
+    this.alignLeft = false,
+    this.display = ScreenDisplay.over,
+    this.windowRect,
+    this.windowOriginal = false,
+    this.frameButtons = true,
+    this.tapToClose = true,
+    this.escToClose = true,
+    this.highlight = true,
+    this.watchMode = ScreenWatchMode.auto,
+    this.oneRequest = true,
+    this.sourceLanguage = '',
+    this.keys = const {},
+    this.content = ScreenContent.screens,
+    this.ocr,
   });
 
   /// [translator]: the program's own translator.
   static const sameTranslator = 'same';
 
+  /// [translator] of a named connection of "Own server": this prefix and the
+  /// connection's id (the empty id: the first connection).
+  static const ownServerPrefix = 'openai_compatible@';
+
+  /// The colours of the dark plate (the default) and of the light one.
+  static const darkPlate = 0xFF202020;
+  static const lightText = 0xFFFFFFFF;
+  static const lightPlate = 0xFFF7F7F2;
+  static const darkText = 0xFF111111;
+
+  /// The bounds of [fontScale], [fontSize] and [minFont].
+  static const minScale = 0.5;
+  static const maxScale = 3.0;
+  static const smallestFont = 8;
+  static const largestFont = 96;
+
+  /// The bounds of [watchMs] (0.2 s to a minute).
+  static const fastestWatch = 200;
+  static const slowestWatch = 60000;
+
+  /// The keys of the actions until the user changes them.
+  static const defaultKeys = {
+    ScreenKeyAction.once: 'Alt+Q',
+    ScreenKeyAction.watch: 'Alt+W',
+    ScreenKeyAction.again: 'Alt+R',
+    ScreenKeyAction.clear: 'Alt+X',
+    ScreenKeyAction.multi: 'Alt+E',
+    ScreenKeyAction.whole: '',
+    ScreenKeyAction.original: '',
+  };
+
   final ScreenLook look;
 
-  /// Translator plugin of the screen, or [sameTranslator] (the default since
+  /// Translator plugin of the screen, [sameTranslator] (the default since
   /// 2026-11-20: the owner chose his own server and the screen asked to
-  /// download the offline one).
+  /// download the offline one), or a connection of "Own server"
+  /// ([ownServerPrefix]).
   final String translator;
 
   /// How often a watched area is looked at, in milliseconds.
   final int watchMs;
 
-  /// Alt+Q (once), Alt+W (watch), Alt+R (again), Alt+X (clear all).
+  /// The global keys ([keys]) are on.
   final bool hotKeys;
 
   /// The ball's edge (right or left) and height (0 = top, 1 = bottom of the
@@ -116,6 +369,86 @@ class ScreenToolSettings {
   /// → History).
   final bool history;
 
+  /// The colours of [ScreenLook.plate] (ARGB; the plate's alpha comes from
+  /// [plateOpacity]) and of its text.
+  final int plateColour;
+  final int textColour;
+
+  /// How much the plate hides what is under it (0.3–1).
+  final double plateOpacity;
+
+  final ScreenTextCase textCase;
+
+  /// The size the text gets by itself (about the original's) times this.
+  final double fontScale;
+
+  /// A size of its own (logical pixels, the monitor's scale applies); 0: by
+  /// itself ([fontScale]).
+  final int fontSize;
+
+  /// Smaller than this (logical pixels) the text never gets: the plate grows.
+  final int minFont;
+
+  /// Lines start at the left (off: centred).
+  final bool alignLeft;
+
+  final ScreenDisplay display;
+
+  /// Where the window of translations was put last ([ScreenDisplay.window]).
+  final ScreenFrame? windowRect;
+
+  /// The window shows the text read too.
+  final bool windowOriginal;
+
+  /// Small buttons over each frame (move, hide, read again, remove).
+  final bool frameButtons;
+
+  /// A click on a translation takes it away.
+  final bool tapToClose;
+
+  /// Esc takes the one-time translations away (while there are some).
+  final bool escToClose;
+
+  /// The frame being read is outlined, so it is clear what goes to reading
+  /// (and, with a translator over the network, what is sent).
+  final bool highlight;
+
+  /// Both frame aids on or off, or null when configured separately.
+  bool? get frameControls => frameButtons == highlight ? frameButtons : null;
+
+  ScreenToolSettings withFrameControls(bool enabled) => copyWith(frameButtons: enabled, highlight: enabled);
+
+  final ScreenWatchMode watchMode;
+
+  /// "Merge frames": several frames drawn at once (or a set) go in one
+  /// request (a model by key takes them up to its "Pictures in one
+  /// request"; more go in another request).
+  final bool oneRequest;
+
+  /// The language of the text on the screen: `Auto` — told by the letters,
+  /// or a language name (empty, as older settings had it: as in the program;
+  /// it is given the program's language once, see
+  /// `AppSettings.settleScreenSettings`).
+  final String sourceLanguage;
+
+  /// The keys changed by the user ([ScreenKeyAction.id] → `Alt+Q`; empty:
+  /// no key); the rest are [defaultKeys].
+  final Map<String, String> keys;
+
+  /// What the screen shows: how its text is found.
+  final ScreenContent content;
+
+  /// How the screen reads; null: not chosen yet (settings from before the
+  /// screen had its own), see `AppSettings.screenOcr`.
+  final ScreenOcrSettings? ocr;
+
+  /// The key of [action] as shown and stored (`Alt+Q`), empty for none.
+  String keyOf(ScreenKeyAction action) => keys[action.id] ?? defaultKeys[action] ?? '';
+
+  /// The connection of "Own server" chosen for the screen, or null.
+  String? get ownServerProfile =>
+      translator.startsWith(ownServerPrefix) ? translator.substring(ownServerPrefix.length) : null;
+
   ScreenToolSettings copyWith({
     ScreenLook? look,
     String? translator,
@@ -128,10 +461,31 @@ class ScreenToolSettings {
     List<ScreenFrameSet>? sets,
     bool? sizeEach,
     bool? history,
+    int? plateColour,
+    int? textColour,
+    double? plateOpacity,
+    ScreenTextCase? textCase,
+    double? fontScale,
+    int? fontSize,
+    int? minFont,
+    bool? alignLeft,
+    ScreenDisplay? display,
+    ScreenFrame? windowRect,
+    bool? windowOriginal,
+    bool? frameButtons,
+    bool? tapToClose,
+    bool? escToClose,
+    bool? highlight,
+    ScreenWatchMode? watchMode,
+    bool? oneRequest,
+    String? sourceLanguage,
+    Map<String, String>? keys,
+    ScreenContent? content,
+    ScreenOcrSettings? ocr,
   }) => ScreenToolSettings(
     look: look ?? this.look,
     translator: translator ?? this.translator,
-    watchMs: watchMs ?? this.watchMs,
+    watchMs: (watchMs ?? this.watchMs).clamp(fastestWatch, slowestWatch),
     hotKeys: hotKeys ?? this.hotKeys,
     ballRight: ballRight ?? this.ballRight,
     ballY: ballY ?? this.ballY,
@@ -140,6 +494,45 @@ class ScreenToolSettings {
     sets: sets ?? this.sets,
     sizeEach: sizeEach ?? this.sizeEach,
     history: history ?? this.history,
+    plateColour: plateColour ?? this.plateColour,
+    textColour: textColour ?? this.textColour,
+    plateOpacity: (plateOpacity ?? this.plateOpacity).clamp(0.3, 1.0),
+    textCase: textCase ?? this.textCase,
+    fontScale: (fontScale ?? this.fontScale).clamp(minScale, maxScale),
+    fontSize: fontSize ?? this.fontSize,
+    minFont: (minFont ?? this.minFont).clamp(smallestFont, largestFont),
+    alignLeft: alignLeft ?? this.alignLeft,
+    display: display ?? this.display,
+    windowRect: windowRect ?? this.windowRect,
+    windowOriginal: windowOriginal ?? this.windowOriginal,
+    frameButtons: frameButtons ?? this.frameButtons,
+    tapToClose: tapToClose ?? this.tapToClose,
+    escToClose: escToClose ?? this.escToClose,
+    highlight: highlight ?? this.highlight,
+    watchMode: watchMode ?? this.watchMode,
+    oneRequest: oneRequest ?? this.oneRequest,
+    sourceLanguage: sourceLanguage ?? this.sourceLanguage,
+    keys: keys ?? this.keys,
+    content: content ?? this.content,
+    ocr: ocr ?? this.ocr,
+  );
+
+  /// Everything that changes how a translation shown looks: when it differs,
+  /// the translations on the screen are drawn again.
+  Object get lookKey => (
+    look,
+    plateColour,
+    textColour,
+    plateOpacity,
+    textCase,
+    fontScale,
+    fontSize,
+    minFont,
+    alignLeft,
+    sizeEach,
+    display,
+    windowOriginal,
+    tapToClose,
   );
 
   Map<String, Object?> toJson() => {
@@ -155,23 +548,73 @@ class ScreenToolSettings {
     if (sizeEach) 'size_each': true,
     if (!history) 'history': false,
     if (sets.isNotEmpty) 'sets': [for (final s in sets) s.toJson()],
+    'plate_colour': plateColour,
+    'text_colour': textColour,
+    'plate_opacity': plateOpacity,
+    'text_case': textCase.name,
+    'font_scale': fontScale,
+    'font_size': fontSize,
+    'min_font': minFont,
+    if (alignLeft) 'align_left': true,
+    'display': display.name,
+    if (windowRect != null) 'window': windowRect!.toJson(),
+    if (windowOriginal) 'window_original': true,
+    'frame_buttons': frameButtons,
+    'tap_to_close': tapToClose,
+    'esc_to_close': escToClose,
+    'highlight': highlight,
+    'watch_mode': watchMode.name,
+    'one_request': oneRequest,
+    if (sourceLanguage.isNotEmpty) 'source_language': sourceLanguage,
+    if (keys.isNotEmpty) 'keys': {...keys},
+    'content': content.name,
+    if (ocr != null) 'ocr': ocr!.toJson(),
   };
 
   factory ScreenToolSettings.fromJson(Map<String, Object?> json) {
     const d = ScreenToolSettings();
     final translator = json['translator_choice'];
+    bool flag(String key, bool fallback) => json[key] is bool ? json[key] as bool : fallback;
+    int colour(String key, int fallback) => (json[key] as num?)?.toInt() ?? fallback;
+    final keys = json['keys'];
     return ScreenToolSettings(
       look: ScreenLook.values.asNameMap()[json['look']] ?? d.look,
       translator: translator is String && translator.isNotEmpty ? translator : d.translator,
-      watchMs: ((json['watch_ms'] as num?)?.toInt() ?? d.watchMs).clamp(200, 5000),
-      hotKeys: json['hot_keys'] is bool ? json['hot_keys'] as bool : d.hotKeys,
-      ballRight: json['ball_right'] is bool ? json['ball_right'] as bool : d.ballRight,
+      watchMs: ((json['watch_ms'] as num?)?.toInt() ?? d.watchMs).clamp(fastestWatch, slowestWatch),
+      hotKeys: flag('hot_keys', d.hotKeys),
+      ballRight: flag('ball_right', d.ballRight),
       ballY: ((json['ball_y'] as num?)?.toDouble() ?? d.ballY).clamp(0.0, 1.0),
       showInShots: json['show_in_shots'] == true,
       whole: json['whole'] == true,
       sizeEach: json['size_each'] == true,
       history: json['history'] != false,
       sets: [for (final s in (json['sets'] as List?) ?? const []) ?ScreenFrameSet.fromJson(s)],
+      plateColour: colour('plate_colour', d.plateColour),
+      textColour: colour('text_colour', d.textColour),
+      plateOpacity: ((json['plate_opacity'] as num?)?.toDouble() ?? d.plateOpacity).clamp(0.3, 1.0),
+      textCase: ScreenTextCase.values.asNameMap()[json['text_case']] ?? d.textCase,
+      fontScale: ((json['font_scale'] as num?)?.toDouble() ?? d.fontScale).clamp(minScale, maxScale),
+      fontSize: ((json['font_size'] as num?)?.toInt() ?? d.fontSize).clamp(0, largestFont),
+      minFont: ((json['min_font'] as num?)?.toInt() ?? d.minFont).clamp(smallestFont, largestFont),
+      alignLeft: json['align_left'] == true,
+      display: ScreenDisplay.values.asNameMap()[json['display']] ?? d.display,
+      windowRect: ScreenFrame.fromJson(json['window']),
+      windowOriginal: json['window_original'] == true,
+      frameButtons: flag('frame_buttons', d.frameButtons),
+      tapToClose: flag('tap_to_close', d.tapToClose),
+      escToClose: flag('esc_to_close', d.escToClose),
+      highlight: flag('highlight', d.highlight),
+      watchMode: ScreenWatchMode.values.asNameMap()[json['watch_mode']] ?? d.watchMode,
+      oneRequest: flag('one_request', d.oneRequest),
+      sourceLanguage: json['source_language'] is String ? json['source_language'] as String : d.sourceLanguage,
+      keys: keys is Map
+          ? {
+              for (final e in keys.entries)
+                if (e.key is String && e.value is String) e.key as String: e.value as String,
+            }
+          : const {},
+      content: ScreenContent.values.asNameMap()[json['content']] ?? d.content,
+      ocr: ScreenOcrSettings.fromJson(json['ocr']),
     );
   }
 }

@@ -99,6 +99,45 @@ void main() {
     expect(thread.messages.single.attachments.single.bytes, [10]);
   });
 
+  test('a protected chat can be deleted after unlock and stays deleted after reopening', () async {
+    await library.addFolder('Private');
+    final folder = library.folders.single.id;
+    final removed = await library.addChat('Remove me', null, folder: folder);
+    final retained = await library.addChat('Keep me', null, folder: folder);
+    await library.protect(folder, 'test-password');
+
+    await expectLater(library.delete(removed, folder: folder), throwsA(isA<ChatFolderLocked>()));
+    await library.unlock(folder, 'test-password');
+    await library.delete(removed, folder: folder);
+
+    library.dispose();
+    library = ChatLibrary(directory.path);
+    await library.ready;
+    expect(library.visibleThreads, isEmpty);
+    await library.unlock(folder, 'test-password');
+    expect(library.visibleThreads.single.thread.id, retained);
+  });
+
+  test('deleting a locked folder does not decrypt it and preserves unrelated chats', () async {
+    await library.addFolder('Private');
+    final folder = library.folders.single.id;
+    await library.addChat('Remove with folder', null, folder: folder);
+    final retained = await library.addChat('Keep outside folder', null);
+    await library.protect(folder, 'test-password');
+    expect(library.folders.single.locked, isTrue);
+    expect(library.visibleThreads.single.thread.id, retained);
+    library.addListener(() {
+      expect(library.visibleThreads.single.thread.id, retained);
+    });
+    await library.deleteFolder(folder);
+
+    library.dispose();
+    library = ChatLibrary(directory.path);
+    await library.ready;
+    expect(library.folders, isEmpty);
+    expect(library.visibleThreads.single.thread.id, retained);
+  });
+
   test('a stale window does not overwrite a newer library revision', () async {
     final other = ChatLibrary(directory.path);
     addTearDown(other.dispose);

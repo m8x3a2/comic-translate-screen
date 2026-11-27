@@ -253,6 +253,7 @@ class ModelOcr implements PageOcr {
             targetLanguage: translation.targetLanguage,
             extraContext: translation.extraContext,
             onlyTranslation: true,
+            allowEmpty: translation.allowEmpty,
           )
         : translation;
     for (final part in parts) {
@@ -299,7 +300,7 @@ class ModelOcr implements PageOcr {
       return;
     }
     var (missing, cut) = await _ask(own, first, context, uri, again: false);
-    if (missing.length == count) {
+    if (missing.length == count && (cut || translation?.allowEmpty != true)) {
       throw cut
           ? TranslationException(
               'the answer stopped at the length limit (finish_reason: length): raise "Maximum answer length"',
@@ -310,7 +311,7 @@ class ModelOcr implements PageOcr {
               kind: TranslationErrorKind.badReply,
             );
     }
-    if (resendMissing && missing.isNotEmpty) {
+    if (resendMissing && missing.isNotEmpty && missing.length < count) {
       log.info('model_ocr_resend', {'blocks': missing.length, 'of': count});
       try {
         (missing, _) = await _ask(own, request(missing), context, uri, again: true);

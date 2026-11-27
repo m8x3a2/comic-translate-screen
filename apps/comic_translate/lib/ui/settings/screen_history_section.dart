@@ -3,14 +3,18 @@
 /// 2026-11-20).
 library;
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:path/path.dart' as p;
 
 import '../../l10n/app_localizations.dart';
 import '../../screen/screen_history.dart';
 import '../../state/app_state.dart';
+import '../shell_full/main_screen.dart' show showInExplorer;
 
 class ScreenHistorySection extends ConsumerStatefulWidget {
   const ScreenHistorySection({super.key});
@@ -99,6 +103,20 @@ class _ScreenHistorySectionState extends ConsumerState<ScreenHistorySection> {
           ],
         ),
         const SizedBox(height: 8),
+        // What the Screen Translator saw when it could show nothing.
+        Builder(
+          builder: (context) {
+            final file = File(p.join(ref.read(servicesProvider).paths.logs.path, 'screen_last_empty.png'));
+            if (!file.existsSync()) return const SizedBox.shrink();
+            return ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.image_search_outlined),
+              title: Text(l.screenLastEmpty),
+              subtitle: Text(l.screenLastEmptyHelp),
+              trailing: TextButton(onPressed: () => showInExplorer(file.path), child: Text(l.showInFolder)),
+            );
+          },
+        ),
         if (_entries != null && entries.isEmpty) Text(l.screenHistoryEmpty, style: theme.textTheme.bodySmall),
         for (final e in entries.take(300))
           Card(

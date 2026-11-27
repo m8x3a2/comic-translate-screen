@@ -213,6 +213,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String get chatDelete => 'Удалить чат';
 
   @override
+  String get chatDeleteFolder => 'Удалить папку';
+
+  @override
+  String chatDeleteFolderWarning(String folder) {
+    return 'Удалить «$folder» вместе со всеми чатами? Восстановить их не получится.';
+  }
+
+  @override
   String get chatNoFolder => 'Вне папок';
 
   @override
@@ -5718,7 +5726,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get screenAgain => 'Ещё раз';
 
   @override
-  String get screenAgainHelp => 'Разовые рамки ещё раз, там же (Alt+R).';
+  String get screenAgainHelp =>
+      'Все рамки читаются заново сейчас (и следящие); убранные разовые возвращаются на место (Alt+R).';
 
   @override
   String get screenOriginal => 'Оригинал';
@@ -5753,7 +5762,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get screenLookHelp =>
-      'Тёмная плашка — белый текст на тёмной плашке поверх оригинала. На месте — плашка цвета фона.';
+      'Плашка ваших цветов поверх оригинала (тёмная, светлая или свои цвета) или плашка цвета фона «на месте». Переводы на экране меняются сразу.';
 
   @override
   String get screenChooseHint =>
@@ -5836,14 +5845,14 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get screenWatchHelp2 =>
-      'Чаще — перевод успевает быстрее, но процессор работает больше.';
+      'Чаще — перевод успевает быстрее, но процессор работает больше. Для игр подходит 0,5 с, для видео с субтитрами — 0,3 с.';
 
   @override
   String get screenHotKeys => 'Горячие клавиши';
 
   @override
   String get screenHotKeysHelp =>
-      'Alt+Q — один раз, Alt+W — следить, Alt+E — несколько рамок, Alt+R — ещё раз, Alt+X — убрать всё. Работают в любой программе, пока включён экранный переводчик.';
+      'Клавиши работают в любой программе, пока включён экранный переводчик; каждую можно поменять ниже.';
 
   @override
   String get screenShowInShots => 'Перевод виден на снимках и записи экрана';
@@ -5892,7 +5901,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get screenWholeFrameHelp =>
-      'Всё внутри рамки — один текст с одним переводом на всю рамку (выкл.: каждый найденный кусок текста переводится отдельно).';
+      'Всё внутри рамки — один текст с одним переводом на всю рамку (выкл.: каждый найденный кусок текста переводится отдельно). С «С картинки» снимок рамки уходит модели целиком, без поиска текста.';
 
   @override
   String get screenRememberFrames => 'Запомнить рамки';
@@ -5940,7 +5949,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get screenReadIntro =>
-      'Как находится и распознаётся текст на экране. Движок распознавания общий с комиксами; поиск текста, качество и подготовка мелкого текста — свои, для экрана.';
+      'Как экран находит и распознаёт текст. Движок, модель и способ перевода здесь свои — отдельно от «Комиксов»; подключения «Своего сервера» и ключи общие.';
 
   @override
   String get screenModelReadingHint =>
@@ -6144,4 +6153,503 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get screenLookSwitch =>
       'Нажмите, чтобы сменить: тёмная плашка или плашка цвета фона.';
+
+  @override
+  String get screenReport => 'Сообщить о проблеме (собрать отчёт)';
+
+  @override
+  String get screenPlateRow => 'Плашка';
+
+  @override
+  String get screenLookLight => 'Светлая плашка';
+
+  @override
+  String get screenLookHelpInPlace => 'На месте — плашка цвета фона';
+
+  @override
+  String get screenLookMine => 'Мои цвета';
+
+  @override
+  String screenTextSizeRow(String size) {
+    return 'Текст: $size';
+  }
+
+  @override
+  String get screenTextSmaller =>
+      'Текст мельче (или колёсико над окном перевода)';
+
+  @override
+  String get screenTextLarger => 'Текст крупнее';
+
+  @override
+  String get screenOneRequest => 'Объединить рамки';
+
+  @override
+  String get screenOneRequestHelp =>
+      'Несколько рамок, выделенных разом (или набор), уходят одним запросом: меньше запросов, и переводчик видит весь текст вместе. Выкл. — каждая рамка отдельным запросом. Какую часть каждой рамки читать, задаёт «Рамка целиком».';
+
+  @override
+  String get screenDisplayOver => 'Поверх текста';
+
+  @override
+  String get screenDisplayWindow => 'В окне';
+
+  @override
+  String get screenDisplayHelp =>
+      'Поверх текста — перевод закрывает оригинал. В окне — текст читается в своей рамке, а перевод показывается в отдельном окне: его можно перетащить куда угодно и растянуть за уголок, колёсико меняет размер текста. Саму рамку двигает ✥ на её кнопках.';
+
+  @override
+  String screenEmptyFrame(int n, String reason) {
+    return 'рамка $n: $reason';
+  }
+
+  @override
+  String get screenEmptyBlank =>
+      'Картинка в рамке одного цвета. Если текст там есть — программа не даёт снимать своё окно (защищённое видео, игра в эксклюзивном полноэкранном режиме): попробуйте оконный режим или «окно без рамки».';
+
+  @override
+  String get screenEmptyNoText =>
+      'Детектор не нашёл текст в рамке. Комиксы или манга — выберите «Комиксы и манга» в «Экран → Основное»; или переводите «С картинки» с «Рамкой целиком».';
+
+  @override
+  String get screenEmptyUnreadable =>
+      'Текст найден, но не распознан. Попробуйте рамку побольше или другой уровень распознавания.';
+
+  @override
+  String get screenEmptyUntranslated =>
+      'Текст распознан, но перевода нет: переводчик (или модель) ничего не вернул. Что ушло и что ответил сервер — «История запросов».';
+
+  @override
+  String get screenEmptySameText =>
+      'Перевод вернулся таким же, как текст: имя, число — или неверно указан язык текста (Настройки → Экран → Язык текста).';
+
+  @override
+  String get screenViewSimple => 'Простой';
+
+  @override
+  String get screenViewFull => 'Расширенный';
+
+  @override
+  String get screenGroupTranslation => 'Перевод';
+
+  @override
+  String get screenSourceLabel => 'Язык текста на экране';
+
+  @override
+  String screenSourceSame(String name) {
+    return 'Как в программе ($name)';
+  }
+
+  @override
+  String get screenSourceAuto => 'Определять по буквам';
+
+  @override
+  String get screenSourceHelp =>
+      'На экране часто другой язык, чем в комиксах: японская манга, а в программе стоит английский. Японские, китайские, корейские и кириллические буквы и так узнаются сами перед переводом.';
+
+  @override
+  String get screenContentLabel => 'Что на экране';
+
+  @override
+  String get screenContentScreens => 'Сайты, игры, программы (строки текста)';
+
+  @override
+  String get screenContentComics =>
+      'Комиксы и манга (пузыри, вертикальный текст)';
+
+  @override
+  String get screenContentHelp =>
+      'Как искать текст в рамке. Строки подходят для сайтов и игр; для комиксов и манги лучше поиск пузырей, как в редакторе (вертикальный японский текст не режется поперёк). Нейросеть по ключу при «Рамке целиком» читает рамку сама, без поиска текста.';
+
+  @override
+  String get screenPreviewOriginal =>
+      'Where did you hide the key? I will wait at the gate.';
+
+  @override
+  String get screenPreviewTranslation => 'КУДА ТЫ СПРЯТАЛ КЛЮЧ? ЖДУ У ВОРОТ.';
+
+  @override
+  String get screenPlateColour => 'Цвет плашки';
+
+  @override
+  String get screenTextColour => 'Цвет текста';
+
+  @override
+  String screenOpacity(String percent) {
+    return 'Плотность плашки: $percent %';
+  }
+
+  @override
+  String get screenTextCase => 'Регистр букв';
+
+  @override
+  String get screenCaseNormal => 'Обычный';
+
+  @override
+  String get screenCaseAsIs => 'Как перевёл переводчик';
+
+  @override
+  String get screenCaseUpper => 'ЗАГЛАВНЫЕ';
+
+  @override
+  String get screenCaseHelp =>
+      'Комиксы пишут заглавными, и переводчики их повторяют. «Обычный» превращает перевод заглавными в обычные предложения; остальное не трогает.';
+
+  @override
+  String get screenTextSize => 'Размер текста';
+
+  @override
+  String get screenSizeAuto => 'Сам';
+
+  @override
+  String get screenSizeOwn => 'Свой';
+
+  @override
+  String screenSizeOwnValue(int n) {
+    return 'Размер: $n';
+  }
+
+  @override
+  String screenSizeScale(String percent) {
+    return 'Примерно как у оригинала × $percent %';
+  }
+
+  @override
+  String get screenSizeHelp =>
+      '«Сам» подбирает размер по оригиналу, «Свой» задаёт желаемый размер. В обоих режимах текст переносится и уменьшается, чтобы поместиться. Размер также меняется кнопками A− и A+ в меню шарика.';
+
+  @override
+  String screenMinFont(int n) {
+    return 'Желаемый минимум: $n';
+  }
+
+  @override
+  String get screenAlignLeft => 'Строки от левого края (выкл. — по центру)';
+
+  @override
+  String get screenDisplay => 'Где показывать перевод';
+
+  @override
+  String get screenWindowOriginal => 'В окне показывать и распознанный текст';
+
+  @override
+  String get screenTapToClose => 'Щелчок по переводу убирает его';
+
+  @override
+  String get screenTapToCloseHelp =>
+      'Разовый перевод уходит, следящий прячется до смены текста. Выкл. — щелчки проходят сквозь перевод в программу под ним.';
+
+  @override
+  String get screenEscToClose => 'Esc убирает разовые переводы';
+
+  @override
+  String get screenEscToCloseHelp =>
+      'Только пока они есть на экране; следящие рамки остаются, а в остальное время Esc принадлежит игре.';
+
+  @override
+  String get screenHighlight => 'Подсвечивать область, которая читается';
+
+  @override
+  String get screenHighlightHelp =>
+      'Жёлтая рамка показывает, что уходит на распознавание, — а с переводчиком или нейросетью через интернет и что отправляется (весь экран тоже).';
+
+  @override
+  String get screenFrameButtons =>
+      'Кнопки над каждой рамкой (✥ / глаз / ⟳ / ×)';
+
+  @override
+  String get screenFrameButtonsHelp =>
+      'Полоска над рамкой: ✥ — передвинуть рамку, глаз — спрятать или показать перевод (удерживать — оригинал), ⟳ — прочитать заново, × — убрать. Выкл. — полоски нет, остаётся только плашка перевода. Подсветка читаемой области — отдельный переключатель ниже.';
+
+  @override
+  String get screenGroupFrames => 'Рамки и слежка';
+
+  @override
+  String get screenWatchMode => 'Следящие рамки читаются заново';
+
+  @override
+  String get screenWatchAuto => 'сами';
+
+  @override
+  String get screenWatchManual => 'по кнопке';
+
+  @override
+  String get screenWatchHow =>
+      'Сами — следящая рамка через заданный промежуток смотрит на экран и сравнивает картинку с той, что читала в прошлый раз; если картинка изменилась и на следующем взгляде уже не меняется (текст допечатался), рамка читается и переводится заново. Если прочиталось почти то же самое (отличие в букву), перевод остаётся. По кнопке — рамка читается только по «Ещё раз» в меню шарика, его клавише или ⟳ на рамке: для медленных или платных переводчиков.';
+
+  @override
+  String get screenWatchSeconds => 'Смотреть на экран каждые (секунд, 0,2–60)';
+
+  @override
+  String get screenBallEmpty =>
+      'оранжевое — над рамкой нечего показать (почему — написано на рамке и в меню)';
+
+  @override
+  String get screenKeyRefused => 'Занята другой программой — выберите другую';
+
+  @override
+  String get screenKeyCaptureBody =>
+      'Нажмите сочетание. Оно работает в любой программе, пока включён экранный переводчик, поэтому берите Ctrl или Alt с буквой либо F1–F24.';
+
+  @override
+  String get screenKeyNeedsModifier =>
+      'Добавьте Ctrl или Alt (или выберите F1–F24, Pause, Scroll Lock, Insert): одиночная клавиша перестала бы работать во всех программах.';
+
+  @override
+  String get screenKeyReserved =>
+      'Esc убирает переводы; выберите другую клавишу.';
+
+  @override
+  String get screenKeyUnknown => 'Эту клавишу нельзя сделать глобальной.';
+
+  @override
+  String get screenLastEmpty => 'Последний кадр без перевода';
+
+  @override
+  String get screenLastEmptyHelp =>
+      'Что видел экранный переводчик, когда показать было нечего (logs/screen_last_empty.png): откройте его в редакторе и посмотрите, что там находится и распознаётся.';
+
+  @override
+  String get screenViewHelp =>
+      'Простой режим скрывает кнопки над рамками и подсветку. Расширенный показывает их.';
+
+  @override
+  String get screenViewSimpleTip => 'Скрыть кнопки над рамками и подсветку';
+
+  @override
+  String get screenViewFullTip => 'Показать кнопки над рамками и подсветку';
+
+  @override
+  String get screenViewCustom => 'Кнопки и подсветка настроены отдельно.';
+
+  @override
+  String get screenChooseColour => 'Палитра';
+
+  @override
+  String get screenColourHue => 'Оттенок';
+
+  @override
+  String get screenColourInvalid =>
+      'Введите шесть цифр или букв HEX, например #202020.';
+
+  @override
+  String get screenWindowOriginalHelp =>
+      'Для «В окне»: под переводом виден и распознанный текст.';
+
+  @override
+  String get screenDisplayOverHelp =>
+      'Перевод закрывает оригинал прямо на месте.';
+
+  @override
+  String get screenDisplayWindowHelp =>
+      'Выделяете текст в одном месте — перевод в отдельном окне в другом. Окно двигается, растягивается и запоминает место; исходную рамку двигает ✥.';
+
+  @override
+  String get screenDisplayOverSteps =>
+      'Поверх текста: плашка перевода ложится на оригинал. Чтобы осталась только плашка — выключите «Кнопки над каждой рамкой» и «Подсвечивать область, которая читается».';
+
+  @override
+  String get screenDisplayWindowSteps =>
+      'В окне: 1) выделите область («Один раз» или «Следить») — её текст читается там, где она есть; 2) перевод появится в своём окне — перетащите его за верхнюю полосу и растяните за уголок, место запомнится для следующих окон; 3) исходную рамку двигает ✥ на её кнопках, «Следить» читает именно её; колёсико над окном меняет размер текста.';
+
+  @override
+  String get screenFrameButtonsWindowHint =>
+      'В окне исходную рамку двигает ✥: без кнопок её не переместить — только выделить заново.';
+
+  @override
+  String get screenDetails => 'Подробнее';
+
+  @override
+  String get screenDetailsHelp =>
+      'Открыть «Экран → История»: последний кадр без перевода. Что ушло на сервер и что он ответил — «История запросов» в «Экран → Распознавание».';
+
+  @override
+  String get screenSettingsNew =>
+      'новые настройки — со следующего чтения («Ещё раз» — сейчас)';
+
+  @override
+  String get screenDiagnostics => 'Если перевода нет';
+
+  @override
+  String get screenDiagnosticsHelp =>
+      'Короткая причина видна в меню шарика и над рамкой. Подробности — в истории запросов (что ушло модели или переводчику и что вернулось) и в последнем кадре без перевода («Экран → История»).';
+
+  @override
+  String get screenEmptyModelNoText =>
+      'Модель получила рамку целиком, но не нашла в ней текст (пустой ответ). Проверьте, что в рамке есть текст и выбранная модель видит картинки («Экран → Распознавание»).';
+
+  @override
+  String get screenEmptyModelNoTranslation =>
+      'Модель не вернула перевод. С «Только перевод, без оригинала» распознанный текст отдельно не запрашивался, поэтому не видно, прочитала ли она что-то: выключите этот переключатель в «Экран → Распознавание», чтобы увидеть и оригинал.';
+
+  @override
+  String get screenEmptyShortBlank => 'кадр одного цвета (снимок пустой)';
+
+  @override
+  String get screenEmptyShortNoText => 'детектор не нашёл текст';
+
+  @override
+  String get screenEmptyShortUnreadable => 'текст найден, но не распознан';
+
+  @override
+  String get screenEmptyShortModelNoText => 'модель не нашла текст в рамке';
+
+  @override
+  String get screenEmptyShortModelNoTranslation =>
+      'модель не вернула перевод (оригинал не запрашивался)';
+
+  @override
+  String get screenEmptyShortUntranslated => 'текст распознан, перевода нет';
+
+  @override
+  String get screenEmptyShortSameText => 'перевод совпал с оригиналом';
+
+  @override
+  String get screenModeImage => 'С картинки · 1 запрос';
+
+  @override
+  String get screenModeOcr => 'OCR + перевод';
+
+  @override
+  String get screenModeLabel => 'Способ перевода';
+
+  @override
+  String get screenModeImageHelp =>
+      'Снимок рамки уходит модели, которая видит картинки, с просьбой сразу перевести: она читает и переводит одним сетевым запросом. Отдельного OCR и переводчика нет. Какую часть кадра отправлять, задаёт «Рамка целиком».';
+
+  @override
+  String get screenModeOcrHelp =>
+      'Сначала OCR читает текст в рамке, затем выбранный переводчик экрана переводит прочитанное — два шага.';
+
+  @override
+  String get screenModeNeedsModel =>
+      'Для «С картинки» нужна модель, которая видит картинки: в «Экран → Распознавание» выберите движок «Нейросеть по ключу: OpenRouter» или «Нейросеть по ключу: свой сервер» и модель. Нажмите, чтобы открыть.';
+
+  @override
+  String screenModeLocalHint(String name) {
+    return 'Сейчас текст читает $name на этом компьютере, поэтому работает «OCR + перевод». Чтобы переводить с картинки одним запросом, выберите выше в «Движок распознавания экрана» «Нейросеть по ключу: OpenRouter» или «Нейросеть по ключу: свой сервер» и укажите модель, которая видит картинки.';
+  }
+
+  @override
+  String screenMergeLimit(int n) {
+    return 'Модель берёт до $n картинок за запрос («Картинок в одном запросе»); больше — следующим запросом.';
+  }
+
+  @override
+  String get screenOnlyTranslation => 'Только перевод, без оригинала';
+
+  @override
+  String get screenOnlyTranslationHelp =>
+      'Модель пишет только перевод — ответ короче и дешевле. Распознанный текст тогда не приходит: окно не покажет оригинал, в истории его не будет, а при пустом ответе не видно, прочитала ли она что-то.';
+
+  @override
+  String get screenOnlyTranslationOff => 'Работает вместе с «С картинки».';
+
+  @override
+  String get screenTranslatorByModel =>
+      'Сейчас «С картинки»: переводит модель распознавания («Экран → Распознавание»), этот переводчик не вызывается. Он работает в режиме «OCR + перевод».';
+
+  @override
+  String screenOcrLine(String name) {
+    return 'OCR: $name';
+  }
+
+  @override
+  String screenOcrLineImage(String name) {
+    return 'С картинки: $name';
+  }
+
+  @override
+  String screenOcrHelp(String what) {
+    return 'Распознаёт: $what. Затем переводит переводчик экрана.';
+  }
+
+  @override
+  String screenOcrHelpImage(String what) {
+    return '$what: читает снимок рамки и сразу переводит — одним запросом, без отдельного OCR и переводчика.';
+  }
+
+  @override
+  String screenOcrConnection(String name) {
+    return 'подключение «$name»';
+  }
+
+  @override
+  String screenOcrModel(String name) {
+    return 'модель $name';
+  }
+
+  @override
+  String get screenOcrOpen => 'Нажмите — откроется «Экран → Распознавание».';
+
+  @override
+  String get screenOcrOwnServer => 'Свой сервер';
+
+  @override
+  String get screenOcrConnectionMissing => 'подключение удалено';
+
+  @override
+  String get screenOcrNoModel => 'модель не выбрана';
+
+  @override
+  String get screenOcrUnknown => 'движок недоступен';
+
+  @override
+  String screenOcrProblem(String problem) {
+    return 'Распознавание: $problem — нажмите строку OCR.';
+  }
+
+  @override
+  String get screenOcrGroup => 'Распознавание и способ перевода';
+
+  @override
+  String get screenOcrEngine => 'Движок распознавания экрана';
+
+  @override
+  String get screenOcrConnectionLabel => 'Подключение «Своего сервера»';
+
+  @override
+  String get screenOcrConnectionHelp =>
+      'Адрес, ключ и шаблон запросов — общие с этим подключением «Своего сервера»; модель экрана своя, ниже.';
+
+  @override
+  String get screenOcrConnectionGone => 'Удалённое подключение';
+
+  @override
+  String get screenOcrOwnAddress => 'Свой адрес (из прежних настроек)';
+
+  @override
+  String get screenOcrMissingTitle =>
+      'Подключение, через которое экран распознавал, удалено';
+
+  @override
+  String get screenOcrMissingHelp =>
+      'Пока не выбрано другое, снимки экрана никуда не отправляются. Выберите подключение ниже, возьмите первое или распознавайте на этом компьютере.';
+
+  @override
+  String screenOcrUseFirst(String name) {
+    return 'Взять «$name»';
+  }
+
+  @override
+  String get screenOcrUseLocal => 'Распознавать на компьютере';
+
+  @override
+  String screenSourceLink(String name) {
+    return 'Язык текста: $name';
+  }
+
+  @override
+  String get screenSourceLinkHelp =>
+      'Одна настройка экрана для распознавания и перевода; меняется в «Экран → Основное».';
+
+  @override
+  String get screenSourceChange => 'Изменить';
+
+  @override
+  String get screenFindGroup => 'Поиск текста на экране';
+
+  @override
+  String get screenFindNotUsed =>
+      'Сейчас «С картинки» с «Рамкой целиком»: кадр уходит модели целиком, поиск текста не нужен (эти настройки — для «OCR + перевод» и рамок не целиком).';
 }

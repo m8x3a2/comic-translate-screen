@@ -242,6 +242,21 @@ void main() {
     expect([for (final x in b) x.untranslated], [false, true, false]);
   });
 
+  test('screen reading keeps the original when every translation is missing or unchanged', () async {
+    replies = ['[01-001] また明日 --> また明日\n[01-002] ありがとう\n[01-003]'];
+    final b = blocks();
+    await ocrWith({}).recognizePages(
+      [OcrPage(page, b)],
+      sourceLanguage: 'Japanese',
+      translation: const ReadingTranslation(targetLanguage: 'Russian', allowEmpty: true),
+      context: PluginContext(log: EventLog.silent()),
+    );
+    expect(b.map((block) => block.text), ['また明日', 'ありがとう', '']);
+    expect(b.first.translation, 'また明日');
+    expect(b.take(2).map((block) => block.untranslated), everyElement(true));
+    expect(requests, hasLength(1));
+  });
+
   test('requests are made of bubbles: pages together up to the limit, a long page in parts', () async {
     final pages = [
       for (final n in [2, 2, 5])

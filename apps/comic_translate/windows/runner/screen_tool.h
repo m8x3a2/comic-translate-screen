@@ -21,9 +21,11 @@
 // translations, the ball, its menu (layered windows that get a finished
 // picture before they are shown, so an empty window is never on the screen)
 // and the area chooser (the monitor frozen, frames drawn with the mouse).
-// The program window is never changed by it (only shown or minimized).
-// Everything runs on the platform thread, which pumps the messages of these
-// windows.
+// None of them is animated by Windows when shown or hidden (the menu folding
+// into the ball and the chooser going away flashed a shrinking picture over
+// the screen). The program window is never changed by it (only shown or
+// minimized). Everything runs on the platform thread, which pumps the
+// messages of these windows.
 class ScreenTool {
  public:
   ScreenTool(HWND main_window, flutter::BinaryMessenger* messenger);
@@ -65,7 +67,22 @@ class ScreenTool {
   void WidgetEvent(HWND hwnd, const char* kind, int x, int y, int delta = 0);
   void RemoveAllOverlays();
   void SetOverlaysVisible(bool visible);
-  void SetHotKeys(bool on);
+
+  // A global key: the id reported to Dart, its modifiers (MOD_ALT, ...) and
+  // virtual key.
+  struct HotKey {
+    int id;
+    UINT mods;
+    UINT vk;
+  };
+
+  // Registers [keys] instead of the ones before (none: off); returns the ids
+  // Windows refused (taken by another program).
+  std::vector<int> SetHotKeys(const std::vector<HotKey>& keys);
+
+  // Overlays of the frames' translations (ids below the outlines'): hidden
+  // with the others while the screen is pictured even when they take clicks.
+  static bool IsFrameTranslation(int id) { return id > 0 && id < 1000000; }
 
   // The Screen Translator is on: its windows go back on top every 0.7 s.
   void SetActive(bool on);
@@ -108,7 +125,7 @@ class ScreenTool {
   std::map<int, bool> hidden_;
   std::map<HWND, bool> tracking_;
   bool overlays_visible_ = true;
-  bool hot_keys_ = false;
+  std::vector<HotKey> hot_keys_;
   bool active_ = false;
 
   // Our windows stay out of screen pictures (off: screen recordings and

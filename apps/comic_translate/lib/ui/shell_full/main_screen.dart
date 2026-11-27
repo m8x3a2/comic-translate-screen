@@ -727,6 +727,12 @@ class _MainScreenState extends ConsumerState<MainScreen> {
         case ScreenRequest.settings:
           Navigator.of(context).popUntil((r) => r.isFirst);
           _openSettings(SettingsSection.screen);
+        case ScreenRequest.recognition:
+          Navigator.of(context).popUntil((r) => r.isFirst);
+          _openSettings(SettingsSection.screenRead);
+        case ScreenRequest.history:
+          Navigator.of(context).popUntil((r) => r.isFirst);
+          _openSettings(SettingsSection.screenHistory);
       }
     });
     final l = context.l10n;

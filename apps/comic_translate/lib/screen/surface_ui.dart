@@ -256,6 +256,7 @@ class PanelBuilder {
           help: b.help,
           enabled: b.enabled,
           selected: b.selected,
+          colour: b.colour,
         ),
       );
       right -= height + 2;
@@ -271,10 +272,37 @@ class PanelBuilder {
     _y += height + 2;
   }
 
-  /// Equal flat buttons in one row.
+  /// A button as wide as the panel, of one line: [s]'s icon and label (cut
+  /// with "…" when too long; its help tells all).
+  void link(PanelSpec s, {double height = 28, bool error = false}) {
+    _items.add(
+      PanelItem(
+        Rect.fromLTWH(pad, _y, _inner, height),
+        PanelKind.chip,
+        id: s.id,
+        label: s.label,
+        icon: s.icon,
+        help: s.help,
+        enabled: s.enabled,
+        selected: s.selected,
+        error: error,
+      ),
+    );
+    _y += height + gap;
+  }
+
+  /// Equal flat buttons in one row; when a label would not fit, each in a
+  /// row of its own (a longer translation of the program, a larger font).
   void buttons(List<PanelSpec> specs, {double height = 32}) {
     if (specs.isEmpty) return;
     final w = (_inner - gap * (specs.length - 1)) / specs.length;
+    final fit = specs.every((s) => _labelWidth(s.label, s.icon != null) <= w);
+    if (!fit && specs.length > 1) {
+      for (final s in specs) {
+        buttons([s], height: height);
+      }
+      return;
+    }
     for (final (i, s) in specs.indexed) {
       _items.add(
         PanelItem(
@@ -292,6 +320,9 @@ class PanelBuilder {
     _y += height + gap;
   }
 
+  /// The width a chip or a button needs for [label] (with an icon: [icon]).
+  static double _labelWidth(String label, bool icon) => _textWidth(label, smallSize) + (icon ? 20 : 0) + 16;
+
   void divider() {
     _items.add(PanelItem(Rect.fromLTWH(pad, _y + 2, _inner, 1), PanelKind.divider));
     _y += 5 + gap;
@@ -305,6 +336,23 @@ class PanelBuilder {
   }
 
   PanelLayout build() => PanelLayout(Size(width, (_y - gap + pad).ceilToDouble()), [..._items], helpRect: _help);
+}
+
+/// Whether the label of [item] is drawn whole (not cut with "…"), as
+/// [paintPanel] draws it.
+bool panelLabelFits(PanelItem item) {
+  final r = item.rect;
+  switch (item.kind) {
+    case PanelKind.tile:
+      return _textWidth(item.label, PanelBuilder.smallSize) <= r.width - 8;
+    case PanelKind.chip || PanelKind.button:
+      final lead = item.icon != null || item.colour != null ? 20.0 : 0.0;
+      return _textWidth(item.label, PanelBuilder.smallSize) <= r.width - lead - 16;
+    case PanelKind.title:
+      return _textWidth(item.label, 14, weight: FontWeight.w600) <= r.width;
+    case PanelKind.text || PanelKind.icon || PanelKind.divider:
+      return true;
+  }
 }
 
 /// The panel as premultiplied RGBA at [scale] (physical pixels per logical
@@ -353,6 +401,9 @@ Future<Uint8List> paintPanel(
   picture.dispose();
   return data!.buffer.asUint8List();
 }
+
+Color _inkOn(Color c) =>
+    (c.r * 299 + c.g * 587 + c.b * 114) / 1000 > 0.55 ? const Color(0xFF111111) : const Color(0xFFFFFFFF);
 
 /// The picture's size in physical pixels.
 (int, int) panelPixels(PanelLayout layout, double scale) =>
@@ -450,6 +501,20 @@ void _paintItem(Canvas canvas, PanelItem item, {required bool hovered, required 
       x += lead;
       canvas.drawParagraph(p, Offset(x, r.center.dy - p.height / 2));
     case PanelKind.icon:
-      if (item.icon != null) _icon(canvas, item.icon!, r.center, 18, ink);
+      if (item.colour != null) {
+        // A colour to choose: its swatch (with the icon over it, when given).
+        canvas.drawCircle(r.center, 8, Paint()..color = item.colour!);
+        canvas.drawCircle(
+          r.center,
+          8,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1
+            ..color = const Color(0x99FFFFFF),
+        );
+        if (item.icon != null) _icon(canvas, item.icon!, r.center, 12, _inkOn(item.colour!));
+      } else if (item.icon != null) {
+        _icon(canvas, item.icon!, r.center, 18, ink);
+      }
   }
 }

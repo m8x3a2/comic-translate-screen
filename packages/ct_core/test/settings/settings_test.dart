@@ -251,7 +251,7 @@ void main() {
     expect(moved.translator, 'openrouter');
     expect(moved.pluginValues('openrouter'), {'model': 'deepseek/deepseek-chat-v3.1', 'timeout': 300});
     expect(moved.approvedNetworkPlugins, contains('openrouter@openrouter.ai'));
-    // Saved as version 2: loaded again, nothing moves.
+    // Saved at the current version: loaded again, nothing moves.
     final again = SettingsStore(file);
     expect((await again.load()).translator, 'openrouter');
     expect(again.upgradedFrom, isNull);

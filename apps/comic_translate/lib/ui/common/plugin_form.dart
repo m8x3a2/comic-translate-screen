@@ -18,24 +18,46 @@ import 'plugin_secret_field.dart';
 import 'plugin_strings.dart';
 
 class PluginSettingsForm extends ConsumerWidget {
-  const PluginSettingsForm(this.info, {super.key, this.hiddenFields = const {}, this.ownServerStorageId});
+  const PluginSettingsForm(
+    this.info, {
+    super.key,
+    this.hiddenFields = const {},
+    this.ownServerStorageId,
+    this.settingsOf,
+    this.write,
+  });
 
   final PluginInfo info;
   final Set<String> hiddenFields;
   final String? ownServerStorageId;
 
+  /// The settings the plugin works with, when not the program's (the Screen
+  /// Translator's recognition, `screenSettings`): its values come from them.
+  final AppSettings Function(AppSettings s)? settingsOf;
+
+  /// Where a changed value goes, with [settingsOf] (else the program's
+  /// settings of the plugin).
+  final void Function(AppSettings s, String key, Object? value)? write;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final storageId = ref.watch(settingsProvider.select((s) => ownServerStorageId ?? s.pluginStorageId(info.id)));
+    final view = settingsOf;
     final values = ref.watch(
       settingsProvider.select(
-        (s) => ownServerStorageId == null ? s.pluginValues(info.id) : s.pluginValuesForStorage(storageId),
+        (s) => view != null
+            ? view(s).pluginValues(info.id)
+            : ownServerStorageId == null
+            ? s.pluginValues(info.id)
+            : s.pluginValuesForStorage(storageId),
       ),
     );
     final config = PluginConfig.resolve(info.settings, values);
     final notifier = ref.read(settingsProvider.notifier);
-    void set(String key, Object? value) =>
-        notifier.change((s) => s.plugins[storageId] = {...?s.plugins[storageId], key: value});
+    final writer = write;
+    void set(String key, Object? value) => notifier.change(
+      (s) => writer != null ? writer(s, key, value) : s.plugins[storageId] = {...?s.plugins[storageId], key: value},
+    );
     Widget row(SettingField field) =>
         Padding(padding: const EdgeInsets.only(bottom: 12), child: _field(context, ref, config, field, set, storageId));
     final advanced = [
@@ -160,7 +182,8 @@ class PluginSettingsForm extends ConsumerWidget {
             child: OutlinedButton.icon(
               onPressed: () async {
                 FocusScope.of(context).unfocus();
-                final settings = ref.read(settingsProvider);
+                final raw = ref.read(settingsProvider);
+                final settings = settingsOf?.call(raw) ?? raw;
                 final storageId = settings.pluginStorageId(info.id);
                 final current = PluginConfig.resolve(info.settings, settings.pluginValues(info.id));
                 final preview = info.modelCatalog?.call(current);
@@ -209,7 +232,8 @@ class PluginSettingsForm extends ConsumerWidget {
                   context,
                   catalog,
                   current: current.value<String>(field.key),
-                  vision: !custom && settings.sendPageImage,
+                  // A reader needs a model that sees pictures.
+                  vision: !custom && (info.kind == PluginKind.ocr || settings.sendPageImage),
                 );
                 if (id != null && context.mounted && ref.read(settingsProvider).pluginStorageId(info.id) == storageId) {
                   pick(id);

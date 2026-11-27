@@ -339,6 +339,9 @@ class PipelineSpec {
       ..remove('export')
       ..remove('exchange')
       ..remove('ui')
+      // The Screen Translator's own (the ball, its windows): no plugin reads
+      // them, so moving the ball loads no model again.
+      ..remove('screen_tool')
       ..remove('approved_network_plugins');
     final configs = {
       for (final e in this.configs.entries) e.key: {'values': e.value.values, 'secrets': e.value.secrets},

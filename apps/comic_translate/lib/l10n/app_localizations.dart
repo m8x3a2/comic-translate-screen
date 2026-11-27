@@ -470,6 +470,18 @@ abstract class AppLocalizations {
   /// **'Delete chat'**
   String get chatDelete;
 
+  /// No description provided for @chatDeleteFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete folder'**
+  String get chatDeleteFolder;
+
+  /// No description provided for @chatDeleteFolderWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{folder}” and all the chats inside? This cannot be undone.'**
+  String chatDeleteFolderWarning(String folder);
+
   /// No description provided for @chatNoFolder.
   ///
   /// In en, this message translates to:
@@ -9623,7 +9635,7 @@ abstract class AppLocalizations {
   /// No description provided for @screenAgainHelp.
   ///
   /// In en, this message translates to:
-  /// **'The one-time frames again, where they were (Alt+R).'**
+  /// **'Every frame read again now (watched ones too); the one-time frames taken away come back (Alt+R).'**
   String get screenAgainHelp;
 
   /// No description provided for @screenOriginal.
@@ -9689,7 +9701,7 @@ abstract class AppLocalizations {
   /// No description provided for @screenLookHelp.
   ///
   /// In en, this message translates to:
-  /// **'Dark plate: white text on a dark plate over the original. In place: a plate of the background\'s colour.'**
+  /// **'A plate of your colours over the original (dark, light or your own), or a plate of the background\'s colour \"in place\". The translations on the screen change at once.'**
   String get screenLookHelp;
 
   /// No description provided for @screenChooseHint.
@@ -9827,7 +9839,7 @@ abstract class AppLocalizations {
   /// No description provided for @screenWatchHelp2.
   ///
   /// In en, this message translates to:
-  /// **'More often: translations follow sooner, the processor works more.'**
+  /// **'More often: translations follow sooner, the processor works more. 0.5 s suits games; videos with subtitles 0.3 s.'**
   String get screenWatchHelp2;
 
   /// No description provided for @screenHotKeys.
@@ -9839,7 +9851,7 @@ abstract class AppLocalizations {
   /// No description provided for @screenHotKeysHelp.
   ///
   /// In en, this message translates to:
-  /// **'Alt+Q — once, Alt+W — watch, Alt+E — several frames, Alt+R — again, Alt+X — clear all. Work in any program while the Screen Translator is on.'**
+  /// **'Keys that work in any program while the Screen Translator is on; each can be changed below.'**
   String get screenHotKeysHelp;
 
   /// No description provided for @screenShowInShots.
@@ -9923,7 +9935,7 @@ abstract class AppLocalizations {
   /// No description provided for @screenWholeFrameHelp.
   ///
   /// In en, this message translates to:
-  /// **'Everything in a frame is one text with one translation over the whole of it (off: each piece of text found in the frame is translated apart).'**
+  /// **'Everything in a frame is one text with one translation over the whole of it (off: each piece of text found in it is translated apart). With “From picture” the picture of the frame goes whole to the model, no text is looked for.'**
   String get screenWholeFrameHelp;
 
   /// No description provided for @screenRememberFrames.
@@ -10007,7 +10019,7 @@ abstract class AppLocalizations {
   /// No description provided for @screenReadIntro.
   ///
   /// In en, this message translates to:
-  /// **'How text is found and read on the screen. The reading engine is shared with comics; finding text, its quality and the preparation of small text are the screen\'s own.'**
+  /// **'How the screen finds and reads text. The engine, model and way of translating here are its own, apart from Comics; the connections of “Own server” and the keys are shared.'**
   String get screenReadIntro;
 
   /// No description provided for @screenModelReadingHint.
@@ -10357,6 +10369,834 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Click to switch: dark plate or a plate of the background\'s colour.'**
   String get screenLookSwitch;
+
+  /// No description provided for @screenReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem (bug report)'**
+  String get screenReport;
+
+  /// No description provided for @screenPlateRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Plate'**
+  String get screenPlateRow;
+
+  /// No description provided for @screenLookLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light plate'**
+  String get screenLookLight;
+
+  /// No description provided for @screenLookHelpInPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'In place: a plate of the background\'s colour'**
+  String get screenLookHelpInPlace;
+
+  /// No description provided for @screenLookMine.
+  ///
+  /// In en, this message translates to:
+  /// **'My colours'**
+  String get screenLookMine;
+
+  /// No description provided for @screenTextSizeRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Text: {size}'**
+  String screenTextSizeRow(String size);
+
+  /// No description provided for @screenTextSmaller.
+  ///
+  /// In en, this message translates to:
+  /// **'Smaller text (also: the wheel over a translation window)'**
+  String get screenTextSmaller;
+
+  /// No description provided for @screenTextLarger.
+  ///
+  /// In en, this message translates to:
+  /// **'Larger text'**
+  String get screenTextLarger;
+
+  /// No description provided for @screenOneRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge frames'**
+  String get screenOneRequest;
+
+  /// No description provided for @screenOneRequestHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Several frames drawn at once (or a set) go in one request: fewer requests, and the translator sees all the text together. Off: each frame in a request of its own. “Frame as one text” sets how much of each frame is read.'**
+  String get screenOneRequestHelp;
+
+  /// No description provided for @screenDisplayOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Over the text'**
+  String get screenDisplayOver;
+
+  /// No description provided for @screenDisplayWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'In a window'**
+  String get screenDisplayWindow;
+
+  /// No description provided for @screenDisplayHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Over the text: the translation covers the original. In a window: the text is read in its frame and the translation is shown in a window of its own; drag the window anywhere, stretch it by its corner, the wheel changes the text size. The frame itself moves with ✥ on its buttons.'**
+  String get screenDisplayHelp;
+
+  /// No description provided for @screenEmptyFrame.
+  ///
+  /// In en, this message translates to:
+  /// **'frame {n}: {reason}'**
+  String screenEmptyFrame(int n, String reason);
+
+  /// No description provided for @screenEmptyBlank.
+  ///
+  /// In en, this message translates to:
+  /// **'The picture of the frame is all one colour. If there is text in it, the program does not let its window be pictured (protected video, a game in exclusive full screen): try windowed or borderless mode.'**
+  String get screenEmptyBlank;
+
+  /// No description provided for @screenEmptyNoText.
+  ///
+  /// In en, this message translates to:
+  /// **'The detector found no text in the frame. Comics or manga: choose “Comics and manga” in Screen → Main, or translate “From picture” with “Frame as one text”.'**
+  String get screenEmptyNoText;
+
+  /// No description provided for @screenEmptyUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Text was found but not read. Try a larger frame or another recognition level.'**
+  String get screenEmptyUnreadable;
+
+  /// No description provided for @screenEmptyUntranslated.
+  ///
+  /// In en, this message translates to:
+  /// **'The text was read but there is no translation: the translator (or the model) returned nothing. What was sent and what the server answered: the request history.'**
+  String get screenEmptyUntranslated;
+
+  /// No description provided for @screenEmptySameText.
+  ///
+  /// In en, this message translates to:
+  /// **'The translation came back the same as the text: a name, a number, or the language of the text is set wrong (Settings → Screen → Language of the text).'**
+  String get screenEmptySameText;
+
+  /// No description provided for @screenViewSimple.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple'**
+  String get screenViewSimple;
+
+  /// No description provided for @screenViewFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get screenViewFull;
+
+  /// No description provided for @screenGroupTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation'**
+  String get screenGroupTranslation;
+
+  /// No description provided for @screenSourceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Language of the text on the screen'**
+  String get screenSourceLabel;
+
+  /// No description provided for @screenSourceSame.
+  ///
+  /// In en, this message translates to:
+  /// **'As in the program ({name})'**
+  String screenSourceSame(String name);
+
+  /// No description provided for @screenSourceAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Detect by the letters'**
+  String get screenSourceAuto;
+
+  /// No description provided for @screenSourceHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The screen often shows another language than the comics: a Japanese manga while the program is set to English. Japanese, Chinese, Korean and Cyrillic letters are told by themselves before translating in any case.'**
+  String get screenSourceHelp;
+
+  /// No description provided for @screenContentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What is on the screen'**
+  String get screenContentLabel;
+
+  /// No description provided for @screenContentScreens.
+  ///
+  /// In en, this message translates to:
+  /// **'Sites, games, programs (lines of text)'**
+  String get screenContentScreens;
+
+  /// No description provided for @screenContentComics.
+  ///
+  /// In en, this message translates to:
+  /// **'Comics and manga (speech bubbles, vertical text)'**
+  String get screenContentComics;
+
+  /// No description provided for @screenContentHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'How text is found in a frame. Lines suit sites and games; for comics and manga the bubble finder of the editor works better (vertical Japanese text is not cut across). A model by key with \"Frame as one text\" reads the frame itself, without finding text.'**
+  String get screenContentHelp;
+
+  /// No description provided for @screenPreviewOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Wo hast du den Schlüssel versteckt? Ich warte am Tor.'**
+  String get screenPreviewOriginal;
+
+  /// No description provided for @screenPreviewTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'WHERE DID YOU HIDE THE KEY? I\'LL WAIT AT THE GATE.'**
+  String get screenPreviewTranslation;
+
+  /// No description provided for @screenPlateColour.
+  ///
+  /// In en, this message translates to:
+  /// **'Plate colour'**
+  String get screenPlateColour;
+
+  /// No description provided for @screenTextColour.
+  ///
+  /// In en, this message translates to:
+  /// **'Text colour'**
+  String get screenTextColour;
+
+  /// No description provided for @screenOpacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Plate opacity: {percent} %'**
+  String screenOpacity(String percent);
+
+  /// No description provided for @screenTextCase.
+  ///
+  /// In en, this message translates to:
+  /// **'Letter case'**
+  String get screenTextCase;
+
+  /// No description provided for @screenCaseNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get screenCaseNormal;
+
+  /// No description provided for @screenCaseAsIs.
+  ///
+  /// In en, this message translates to:
+  /// **'As translated'**
+  String get screenCaseAsIs;
+
+  /// No description provided for @screenCaseUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'CAPITALS'**
+  String get screenCaseUpper;
+
+  /// No description provided for @screenCaseHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Comics write in capitals and translators copy them. \"Normal\" turns a translation in capitals into ordinary sentences; others stay as they are.'**
+  String get screenCaseHelp;
+
+  /// No description provided for @screenTextSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Text size'**
+  String get screenTextSize;
+
+  /// No description provided for @screenSizeAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'By itself'**
+  String get screenSizeAuto;
+
+  /// No description provided for @screenSizeOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'My own'**
+  String get screenSizeOwn;
+
+  /// No description provided for @screenSizeOwnValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Size: {n}'**
+  String screenSizeOwnValue(int n);
+
+  /// No description provided for @screenSizeScale.
+  ///
+  /// In en, this message translates to:
+  /// **'About the original\'s size × {percent} %'**
+  String screenSizeScale(String percent);
+
+  /// No description provided for @screenSizeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto chooses a size based on the original. Custom sets a preferred size. In both modes the text wraps and shrinks to fit. You can also use A− and A+ in the ball menu.'**
+  String get screenSizeHelp;
+
+  /// No description provided for @screenMinFont.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferred minimum: {n}'**
+  String screenMinFont(int n);
+
+  /// No description provided for @screenAlignLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines from the left (off: centred)'**
+  String get screenAlignLeft;
+
+  /// No description provided for @screenDisplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Where translations appear'**
+  String get screenDisplay;
+
+  /// No description provided for @screenWindowOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'The window shows the text read too'**
+  String get screenWindowOriginal;
+
+  /// No description provided for @screenTapToClose.
+  ///
+  /// In en, this message translates to:
+  /// **'A click on a translation takes it away'**
+  String get screenTapToClose;
+
+  /// No description provided for @screenTapToCloseHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A one-time translation goes; a watched one hides until its text changes. Off: clicks go through the translations to the program under them.'**
+  String get screenTapToCloseHelp;
+
+  /// No description provided for @screenEscToClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Esc takes the one-time translations away'**
+  String get screenEscToClose;
+
+  /// No description provided for @screenEscToCloseHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Only while there are some on the screen; watched frames stay, and the rest of the time Esc belongs to the game.'**
+  String get screenEscToCloseHelp;
+
+  /// No description provided for @screenHighlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Outline the frame being read'**
+  String get screenHighlight;
+
+  /// No description provided for @screenHighlightHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A yellow frame shows what goes to reading — and, with a translator or a model over the network, what is sent (the whole screen too).'**
+  String get screenHighlightHelp;
+
+  /// No description provided for @screenFrameButtons.
+  ///
+  /// In en, this message translates to:
+  /// **'Buttons over each frame (✥ / eye / ⟳ / ×)'**
+  String get screenFrameButtons;
+
+  /// No description provided for @screenFrameButtonsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A bar over the frame: ✥ moves the frame, the eye hides or shows its translation (hold: the original), ⟳ reads it again, × removes it. Off: no bar, only the plate of the translation stays. The outline of the frame being read is a switch of its own below.'**
+  String get screenFrameButtonsHelp;
+
+  /// No description provided for @screenGroupFrames.
+  ///
+  /// In en, this message translates to:
+  /// **'Frames and watching'**
+  String get screenGroupFrames;
+
+  /// No description provided for @screenWatchMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Watched frames are read again'**
+  String get screenWatchMode;
+
+  /// No description provided for @screenWatchAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'by themselves'**
+  String get screenWatchAuto;
+
+  /// No description provided for @screenWatchManual.
+  ///
+  /// In en, this message translates to:
+  /// **'on request'**
+  String get screenWatchManual;
+
+  /// No description provided for @screenWatchHow.
+  ///
+  /// In en, this message translates to:
+  /// **'By themselves: a watched frame looks at the screen every so often and compares the picture with the one it read last; when it has changed and is still on the next look (text being typed), it is read and translated again. A reading that differs by a letter keeps the translation. On request: only \"Again\" in the ball\'s menu, its key or ⟳ on the frame reads it — for slow or paid translators.'**
+  String get screenWatchHow;
+
+  /// No description provided for @screenWatchSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Look at the screen every (seconds, 0.2–60)'**
+  String get screenWatchSeconds;
+
+  /// No description provided for @screenBallEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'orange — nothing to show over a frame (why: on the frame and in the menu)'**
+  String get screenBallEmpty;
+
+  /// No description provided for @screenKeyRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken by another program: choose another key'**
+  String get screenKeyRefused;
+
+  /// No description provided for @screenKeyCaptureBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Press the keys. They work in every program while the Screen Translator is on, so use Ctrl or Alt with a letter, or F1–F24.'**
+  String get screenKeyCaptureBody;
+
+  /// No description provided for @screenKeyNeedsModifier.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Ctrl or Alt (or choose F1–F24, Pause, Scroll Lock, Insert): a key alone would be taken from every program.'**
+  String get screenKeyNeedsModifier;
+
+  /// No description provided for @screenKeyReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Esc takes the translations away; choose another key.'**
+  String get screenKeyReserved;
+
+  /// No description provided for @screenKeyUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'This key cannot be a global key.'**
+  String get screenKeyUnknown;
+
+  /// No description provided for @screenLastEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The last frame that showed nothing'**
+  String get screenLastEmpty;
+
+  /// No description provided for @screenLastEmptyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'What the Screen Translator saw when nothing could be shown (logs/screen_last_empty.png): open it in the editor to see what is found and read there.'**
+  String get screenLastEmptyHelp;
+
+  /// No description provided for @screenViewHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple hides the frame buttons and highlighting. Advanced shows both.'**
+  String get screenViewHelp;
+
+  /// No description provided for @screenViewSimpleTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the frame buttons and highlighting'**
+  String get screenViewSimpleTip;
+
+  /// No description provided for @screenViewFullTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the frame buttons and highlighting'**
+  String get screenViewFullTip;
+
+  /// No description provided for @screenViewCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'The frame buttons and highlighting are set separately.'**
+  String get screenViewCustom;
+
+  /// No description provided for @screenChooseColour.
+  ///
+  /// In en, this message translates to:
+  /// **'Palette'**
+  String get screenChooseColour;
+
+  /// No description provided for @screenColourHue.
+  ///
+  /// In en, this message translates to:
+  /// **'Hue'**
+  String get screenColourHue;
+
+  /// No description provided for @screenColourInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a six-digit HEX colour, such as #202020.'**
+  String get screenColourInvalid;
+
+  /// No description provided for @screenWindowOriginalHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'For “In a window”: the text read shows under the translation.'**
+  String get screenWindowOriginalHelp;
+
+  /// No description provided for @screenDisplayOverHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The translation covers the original in place.'**
+  String get screenDisplayOverHelp;
+
+  /// No description provided for @screenDisplayWindowHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw a frame in one place — the translation shows in a window elsewhere. The window moves, stretches and remembers its place; ✥ moves the source frame.'**
+  String get screenDisplayWindowHelp;
+
+  /// No description provided for @screenDisplayOverSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Over the text: the plate of the translation covers the original. For the plate alone, switch off “Buttons over each frame” and “Outline the frame being read”.'**
+  String get screenDisplayOverSteps;
+
+  /// No description provided for @screenDisplayWindowSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'In a window: 1) draw a frame (Once or Watch) — its text is read where it is; 2) the translation shows in a window of its own — drag it by its top bar and stretch it by its corner, the place is remembered for the next windows; 3) ✥ on the frame’s buttons moves the source frame, and Watch reads that one; the wheel over the window changes the text size.'**
+  String get screenDisplayWindowSteps;
+
+  /// No description provided for @screenFrameButtonsWindowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'In a window, ✥ moves the source frame: without the buttons it can only be drawn again.'**
+  String get screenFrameButtonsWindowHint;
+
+  /// No description provided for @screenDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get screenDetails;
+
+  /// No description provided for @screenDetailsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Screen → History: the last frame that showed nothing. What was sent and what the server answered: the request history in Screen → Recognition.'**
+  String get screenDetailsHelp;
+
+  /// No description provided for @screenSettingsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'new settings from the next reading (Again: now)'**
+  String get screenSettingsNew;
+
+  /// No description provided for @screenDiagnostics.
+  ///
+  /// In en, this message translates to:
+  /// **'When nothing is shown'**
+  String get screenDiagnostics;
+
+  /// No description provided for @screenDiagnosticsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The short reason shows in the ball’s menu and over the frame. For details: the request history (what went to the model or the translator and what came back) and the last frame that showed nothing (Screen → History).'**
+  String get screenDiagnosticsHelp;
+
+  /// No description provided for @screenEmptyModelNoText.
+  ///
+  /// In en, this message translates to:
+  /// **'The model got the whole frame but found no text in it (an empty answer). Check there is text in the frame and that the chosen model sees pictures (Screen → Recognition).'**
+  String get screenEmptyModelNoText;
+
+  /// No description provided for @screenEmptyModelNoTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'The model returned no translation. With “Translation only, no original” the text it read was not asked for, so there is no telling whether it read anything: switch that off in Screen → Recognition to see the original too.'**
+  String get screenEmptyModelNoTranslation;
+
+  /// No description provided for @screenEmptyShortBlank.
+  ///
+  /// In en, this message translates to:
+  /// **'the picture is all one colour'**
+  String get screenEmptyShortBlank;
+
+  /// No description provided for @screenEmptyShortNoText.
+  ///
+  /// In en, this message translates to:
+  /// **'the detector found no text'**
+  String get screenEmptyShortNoText;
+
+  /// No description provided for @screenEmptyShortUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'text found but not read'**
+  String get screenEmptyShortUnreadable;
+
+  /// No description provided for @screenEmptyShortModelNoText.
+  ///
+  /// In en, this message translates to:
+  /// **'the model found no text in the frame'**
+  String get screenEmptyShortModelNoText;
+
+  /// No description provided for @screenEmptyShortModelNoTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'the model returned no translation (no original was asked for)'**
+  String get screenEmptyShortModelNoTranslation;
+
+  /// No description provided for @screenEmptyShortUntranslated.
+  ///
+  /// In en, this message translates to:
+  /// **'text read, no translation'**
+  String get screenEmptyShortUntranslated;
+
+  /// No description provided for @screenEmptyShortSameText.
+  ///
+  /// In en, this message translates to:
+  /// **'the translation is the same as the text'**
+  String get screenEmptyShortSameText;
+
+  /// No description provided for @screenModeImage.
+  ///
+  /// In en, this message translates to:
+  /// **'From picture · 1 request'**
+  String get screenModeImage;
+
+  /// No description provided for @screenModeOcr.
+  ///
+  /// In en, this message translates to:
+  /// **'OCR + translation'**
+  String get screenModeOcr;
+
+  /// No description provided for @screenModeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'How it translates'**
+  String get screenModeLabel;
+
+  /// No description provided for @screenModeImageHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The picture of the frame goes to the model that sees pictures, asked to translate at once: it reads and translates in one request over the network. No separate OCR or translator. “Frame as one text” sets how much of the frame goes.'**
+  String get screenModeImageHelp;
+
+  /// No description provided for @screenModeOcrHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'First the OCR reads the text in the frame, then the screen’s translator translates what was read — two steps.'**
+  String get screenModeOcrHelp;
+
+  /// No description provided for @screenModeNeedsModel.
+  ///
+  /// In en, this message translates to:
+  /// **'“From picture” needs a model that sees pictures: in Screen → Recognition choose the engine “Model by key: OpenRouter” or “Model by key: own server” and a model. Click to open.'**
+  String get screenModeNeedsModel;
+
+  /// No description provided for @screenModeLocalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Now {name} reads the text on this computer, so it is “OCR + translation”. To translate from the picture in one request, choose “Model by key: OpenRouter” or “Model by key: own server” in “Recognition engine of the screen” above, and a model that sees pictures.'**
+  String screenModeLocalHint(String name);
+
+  /// No description provided for @screenMergeLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'The model takes up to {n} pictures in one request (“Pictures in one request”); more go in the next one.'**
+  String screenMergeLimit(int n);
+
+  /// No description provided for @screenOnlyTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation only, no original'**
+  String get screenOnlyTranslation;
+
+  /// No description provided for @screenOnlyTranslationHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The model writes only the translation — a shorter, cheaper answer. The text read does not come: the window shows no original, the history has none, and an empty answer does not tell whether it read anything.'**
+  String get screenOnlyTranslationHelp;
+
+  /// No description provided for @screenOnlyTranslationOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Works with “From picture”.'**
+  String get screenOnlyTranslationOff;
+
+  /// No description provided for @screenTranslatorByModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Now “From picture”: the reading model translates (Screen → Recognition) and this translator is not called. It works with “OCR + translation”.'**
+  String get screenTranslatorByModel;
+
+  /// No description provided for @screenOcrLine.
+  ///
+  /// In en, this message translates to:
+  /// **'OCR: {name}'**
+  String screenOcrLine(String name);
+
+  /// No description provided for @screenOcrLineImage.
+  ///
+  /// In en, this message translates to:
+  /// **'From picture: {name}'**
+  String screenOcrLineImage(String name);
+
+  /// No description provided for @screenOcrHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Reads: {what}. Then the screen’s translator translates.'**
+  String screenOcrHelp(String what);
+
+  /// No description provided for @screenOcrHelpImage.
+  ///
+  /// In en, this message translates to:
+  /// **'{what}: reads the picture of the frame and translates it at once — one request, no separate OCR or translator.'**
+  String screenOcrHelpImage(String what);
+
+  /// No description provided for @screenOcrConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'connection “{name}”'**
+  String screenOcrConnection(String name);
+
+  /// No description provided for @screenOcrModel.
+  ///
+  /// In en, this message translates to:
+  /// **'model {name}'**
+  String screenOcrModel(String name);
+
+  /// No description provided for @screenOcrOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Click to open Screen → Recognition.'**
+  String get screenOcrOpen;
+
+  /// No description provided for @screenOcrOwnServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Own server'**
+  String get screenOcrOwnServer;
+
+  /// No description provided for @screenOcrConnectionMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'connection deleted'**
+  String get screenOcrConnectionMissing;
+
+  /// No description provided for @screenOcrNoModel.
+  ///
+  /// In en, this message translates to:
+  /// **'no model chosen'**
+  String get screenOcrNoModel;
+
+  /// No description provided for @screenOcrUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'engine not available'**
+  String get screenOcrUnknown;
+
+  /// No description provided for @screenOcrProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognition: {problem} — click the OCR line.'**
+  String screenOcrProblem(String problem);
+
+  /// No description provided for @screenOcrGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognition and how it translates'**
+  String get screenOcrGroup;
+
+  /// No description provided for @screenOcrEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognition engine of the screen'**
+  String get screenOcrEngine;
+
+  /// No description provided for @screenOcrConnectionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection of “Own server”'**
+  String get screenOcrConnectionLabel;
+
+  /// No description provided for @screenOcrConnectionHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The address, key and request template are shared with this connection of “Own server”; the screen’s model is its own, below.'**
+  String get screenOcrConnectionHelp;
+
+  /// No description provided for @screenOcrConnectionGone.
+  ///
+  /// In en, this message translates to:
+  /// **'A deleted connection'**
+  String get screenOcrConnectionGone;
+
+  /// No description provided for @screenOcrOwnAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'An address of its own (older settings)'**
+  String get screenOcrOwnAddress;
+
+  /// No description provided for @screenOcrMissingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection the screen read through was deleted'**
+  String get screenOcrMissingTitle;
+
+  /// No description provided for @screenOcrMissingHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Until another is chosen, no pictures of the screen are sent anywhere. Choose a connection below, take the first one, or read on this computer.'**
+  String get screenOcrMissingHelp;
+
+  /// No description provided for @screenOcrUseFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Use “{name}”'**
+  String screenOcrUseFirst(String name);
+
+  /// No description provided for @screenOcrUseLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Read on this computer'**
+  String get screenOcrUseLocal;
+
+  /// No description provided for @screenSourceLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Language of the text: {name}'**
+  String screenSourceLink(String name);
+
+  /// No description provided for @screenSourceLinkHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'One setting of the screen for reading and translating; changed in Screen → Main.'**
+  String get screenSourceLinkHelp;
+
+  /// No description provided for @screenSourceChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get screenSourceChange;
+
+  /// No description provided for @screenFindGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding text on the screen'**
+  String get screenFindGroup;
+
+  /// No description provided for @screenFindNotUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Now “From picture” with “Frame as one text”: the frame goes whole to the model and no text is looked for (these settings are for “OCR + translation” and frames not taken whole).'**
+  String get screenFindNotUsed;
 }
 
 class _AppLocalizationsDelegate

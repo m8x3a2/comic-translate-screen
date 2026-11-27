@@ -61,6 +61,25 @@ const _exchangeNames = [
   'styleHonorifics',
 ];
 
+/// The names the screen's help must call by their current wording.
+const _screenNames = [
+  'screenModeImage',
+  'screenModeOcr',
+  'screenOnlyTranslation',
+  'screenWholeFrame',
+  'screenOneRequest',
+  'screenDisplayOver',
+  'screenDisplayWindow',
+  'screenFrameButtons',
+  'screenHighlight',
+  'screenViewSimple',
+  'screenViewFull',
+  'screenDetails',
+  'screenAgain',
+  'screenWatch',
+  'historyOpen',
+];
+
 /// A UI string without its placeholders: "Copy the pictures ({count})" is
 /// "Copy the pictures".
 String _bare(String s) => s.replaceAll(RegExp(r'\s*\(\{\w+\}\)'), '').replaceAll(RegExp(r'\{\w+\}'), '').trim();
@@ -79,6 +98,19 @@ void main() {
     });
   }
 
+  for (final language in helpLanguages) {
+    test('the screen help in "$language" names the switches as the app does', () {
+      final help = File(helpAsset(HelpTopic.screen, language)).readAsStringSync().replaceAll(RegExp(r'\s+'), ' ');
+      final arb = jsonDecode(File('lib/l10n/app_$language.arb').readAsStringSync()) as Map<String, dynamic>;
+      final missing = [
+        for (final key in _screenNames)
+          if (!help.toLowerCase().contains(_bare(arb[key] as String).toLowerCase()))
+            '$key: ${_bare(arb[key] as String)}',
+      ];
+      expect(missing, isEmpty);
+    });
+  }
+
   test('the help pages of every language have the same sections', () {
     final counts = {
       for (final language in helpLanguages)
@@ -86,6 +118,11 @@ void main() {
     };
     expect(counts.values.toSet(), hasLength(1), reason: '$counts');
     expect(counts.values.first, greaterThan(10));
+    final screen = {
+      for (final language in helpLanguages)
+        language: helpSections(File(helpAsset(HelpTopic.screen, language)).readAsStringSync()).length,
+    };
+    expect(screen.values.toSet(), hasLength(1), reason: '$screen');
   });
 
   test('a help page is cut at its second-level headings', () {
