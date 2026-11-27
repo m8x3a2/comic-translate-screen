@@ -128,6 +128,13 @@ class ScreenTool {
   std::vector<HotKey> hot_keys_;
   bool active_ = false;
 
+  struct DragOutline {
+    HWND widget;
+    HWND outline;
+    POINT offset;
+  };
+  std::optional<DragOutline> drag_outline_;
+
   // Our windows stay out of screen pictures (off: screen recordings and
   // checks see them; the overlays are hidden while we picture the screen).
   bool exclude_ = true;

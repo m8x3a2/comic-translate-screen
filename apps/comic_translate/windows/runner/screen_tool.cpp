@@ -17,6 +17,7 @@ using flutter::EncodableValue;
 constexpr wchar_t kOverlayClass[] = L"COMIC_TRANSLATE_SCREEN_OVERLAY";
 constexpr wchar_t kWidgetClass[] = L"COMIC_TRANSLATE_SCREEN_WIDGET";
 constexpr wchar_t kChooserClass[] = L"COMIC_TRANSLATE_SCREEN_CHOOSER";
+constexpr wchar_t kDragOutlineClass[] = L"COMIC_TRANSLATE_SCREEN_DRAG_OUTLINE";
 
 // Every 0.7 s, while the Screen Translator is on, its windows go on top again.
 constexpr UINT_PTR kTopTimer = 0x5C7;
@@ -132,7 +133,41 @@ void RegisterClasses() {
   chooser.hCursor = LoadCursor(nullptr, IDC_CROSS);
   chooser.lpszClassName = kChooserClass;
   RegisterClassExW(&chooser);
+  WNDCLASSEXW outline = wc;
+  outline.lpszClassName = kDragOutlineClass;
+  outline.hbrBackground = CreateSolidBrush(RGB(255, 193, 7));
+  if (!RegisterClassExW(&outline)) DeleteObject(outline.hbrBackground);
   done = true;
+}
+
+// A window shaped like the border of the frame. Its centre is transparent
+// without allocating a bitmap the size of the selected area.
+HWND CreateDragOutline(const RECT& frame, HWND widget, DWORD affinity) {
+  const int width = frame.right - frame.left, height = frame.bottom - frame.top;
+  if (width <= 0 || height <= 0) return nullptr;
+  HWND outline = CreateWindowExW(
+      WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
+      kDragOutlineClass, L"", WS_POPUP, frame.left, frame.top, width, height,
+      nullptr, nullptr, GetModuleHandle(nullptr), nullptr);
+  if (outline == nullptr) return nullptr;
+  const int border = std::clamp(MulDiv(2, GetDpiForWindow(widget), 96), 1, std::max(1, std::min(width, height) / 2));
+  HRGN ring = CreateRectRgn(0, 0, width, height);
+  HRGN centre = CreateRectRgn(border, border, std::max(border, width - border), std::max(border, height - border));
+  const bool shaped = ring != nullptr && centre != nullptr &&
+                      CombineRgn(ring, ring, centre, RGN_DIFF) != ERROR &&
+                      SetWindowRgn(outline, ring, FALSE) != 0;
+  if (centre != nullptr) DeleteObject(centre);
+  if (!shaped) {
+    if (ring != nullptr) DeleteObject(ring);
+    DestroyWindow(outline);
+    return nullptr;
+  }
+  NoTransitions(outline);
+  SetWindowDisplayAffinity(outline, affinity);
+  SetLayeredWindowAttributes(outline, 0, 255, LWA_ALPHA);
+  SetWindowPos(outline, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+  UpdateWindow(outline);
+  return outline;
 }
 
 RECT Normalized(POINT a, POINT b) {
@@ -267,11 +302,41 @@ void ScreenTool::HandleCall(
       result->Error("no_window", "No such window");
       return;
     }
+    if (drag_outline_) {
+      result->Error("drag_in_progress", "A frame is already being moved.");
+      return;
+    }
+    const HWND widget = it->second;
+    RECT start{};
+    if (!GetWindowRect(widget, &start)) {
+      result->Error("no_window", "The window position could not be read.");
+      return;
+    }
+    const auto* value = Get(a, "frame");
+    const auto* frame_args = value ? std::get_if<EncodableMap>(value) : nullptr;
+    RECT frame{};
+    if (frame_args != nullptr) {
+      frame = GetRect(*frame_args);
+      if (HWND outline = CreateDragOutline(frame, widget, Affinity())) {
+        drag_outline_ = DragOutline{widget, outline, {frame.left - start.left, frame.top - start.top}};
+      }
+    }
     // Windows moves it with the mouse; the call returns when released.
     ReleaseCapture();
-    SendMessage(it->second, WM_NCLBUTTONDOWN, HTCAPTION, 0);
+    SendMessage(widget, WM_NCLBUTTONDOWN, HTCAPTION, 0);
+    if (drag_outline_) {
+      DestroyWindow(drag_outline_->outline);
+      drag_outline_.reset();
+    }
     RECT now{};
-    GetWindowRect(it->second, &now);
+    if (!GetWindowRect(widget, &now)) {
+      result->Error("no_window", "The moved window was closed.");
+      return;
+    }
+    if (frame_args != nullptr) {
+      OffsetRect(&frame, now.left - start.left, now.top - start.top);
+      now = frame;
+    }
     result->Success(EncodableValue(RectMap(now)));
   } else if (name == "removeOverlay") {
     RemoveOverlay(GetInt(a, "id"));
@@ -501,6 +566,14 @@ void ScreenTool::SetOverlayVisible(int id, bool visible) {
 LRESULT CALLBACK ScreenTool::WidgetProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) {
   auto* self = reinterpret_cast<ScreenTool*>(GetWindowLongPtr(hwnd, GWLP_USERDATA));
   switch (message) {
+    case WM_MOVING:
+      if (self && lparam && self->drag_outline_ && self->drag_outline_->widget == hwnd) {
+        const auto& preview = *self->drag_outline_;
+        const auto& rect = *reinterpret_cast<const RECT*>(lparam);
+        SetWindowPos(preview.outline, nullptr, rect.left + preview.offset.x, rect.top + preview.offset.y,
+                     0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+      }
+      break;
     case WM_MOUSEACTIVATE:
       // A click on the ball must not take the keyboard from the game.
       return MA_NOACTIVATE;
@@ -889,6 +962,7 @@ void ScreenTool::KeepOnTop() {
     if (!overlays_visible_ && (widget_ids_.count(hwnd) == 0 || IsFrameTranslation(id))) continue;
     SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, flags);
   }
+  if (drag_outline_) SetWindowPos(drag_outline_->outline, HWND_TOPMOST, 0, 0, 0, 0, flags);
   // Keep the controls above the translations, including clickable plates.
   for (auto& [hwnd, id] : widget_ids_) {
     if (IsFrameTranslation(id)) continue;

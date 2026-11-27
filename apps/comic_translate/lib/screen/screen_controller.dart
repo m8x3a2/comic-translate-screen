@@ -1342,14 +1342,11 @@ class ScreenController {
   Future<void> _moveFrame(int id) async {
     final area = _area(id);
     if (area == null) return;
-    final before = await native.dragOverlay(chipOverlayBase + id).then<ScreenRect?>((r) => r, onError: (_) => null);
-    final chip = _chips[id];
-    if (before == null || chip == null) return;
-    final parts = chip.split(',');
-    final dx = before.x - int.parse(parts[1]), dy = before.y - int.parse(parts[2]);
-    if (dx == 0 && dy == 0) return;
-    final r = area.rect;
-    await _session?.moveArea(id, ScreenRect(r.x + dx, r.y + dy, r.w, r.h));
+    final moved = await native
+        .dragOverlay(chipOverlayBase + id, frame: area.rect)
+        .then<ScreenRect?>((r) => r, onError: (_) => null);
+    if (moved == null || _disposed || _area(id)?.rect != area.rect) return;
+    await _session?.moveArea(id, moved);
   }
 
   /// A click on the translation of frame [id] ([ScreenToolSettings.tapToClose]):

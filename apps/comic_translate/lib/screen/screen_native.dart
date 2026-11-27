@@ -134,8 +134,9 @@ abstract interface class ScreenNative {
   /// Hides or shows overlay [id] alone (it stays hidden when redrawn).
   Future<void> setOverlayShown(int id, bool shown);
 
-  /// Lets the user drag interactive overlay [id]; where it ended.
-  Future<ScreenRect> dragOverlay(int id);
+  /// Drags interactive overlay [id] and returns its final rectangle.
+  /// If supplied, [frame] is outlined during the drag and its rectangle is returned instead.
+  Future<ScreenRect> dragOverlay(int id, {ScreenRect? frame});
 
   /// A press of the mouse outside interactive overlay [id] (the menu) and
   /// our other buttons comes as its `outside` event; null stops.
@@ -247,8 +248,12 @@ class ChannelScreenNative implements ScreenNative {
       _channel.invokeMethod<void>('overlayShown', {'id': id, 'visible': shown});
 
   @override
-  Future<ScreenRect> dragOverlay(int id) async =>
-      ScreenRect.fromMap((await _channel.invokeMapMethod<Object?, Object?>('dragOverlay', {'id': id}))!);
+  Future<ScreenRect> dragOverlay(int id, {ScreenRect? frame}) async => ScreenRect.fromMap(
+    (await _channel.invokeMapMethod<Object?, Object?>('dragOverlay', {
+      'id': id,
+      if (frame != null) 'frame': frame.toMap(),
+    }))!,
+  );
 
   @override
   Future<void> watchOutside(int? id) => _channel.invokeMethod<void>('outside', {'id': id ?? -1});

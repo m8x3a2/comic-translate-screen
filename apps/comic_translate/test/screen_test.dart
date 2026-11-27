@@ -111,9 +111,19 @@ class _FakeScreen implements ScreenNative {
   Future<void> setOverlayShown(int id, bool v) async => shown[id] = v;
 
   ScreenRect? dragTo;
+  ScreenRect? outlinedDuringDrag;
+  Completer<void>? dragFinished;
 
   @override
-  Future<ScreenRect> dragOverlay(int id) async => dragTo ?? overlays[id] ?? const ScreenRect(0, 0, 56, 56);
+  Future<ScreenRect> dragOverlay(int id, {ScreenRect? frame}) async {
+    final start = overlays[id] ?? const ScreenRect(0, 0, 56, 56);
+    final end = dragTo ?? start;
+    outlinedDuringDrag = frame;
+    await dragFinished?.future;
+    outlinedDuringDrag = null;
+    if (frame == null) return end;
+    return ScreenRect(frame.x + end.x - start.x, frame.y + end.y - start.y, frame.w, frame.h);
+  }
 
   final widgets = StreamController<WidgetEvent>.broadcast();
   final chooser = StreamController<ChooserEvent>.broadcast();
@@ -1508,11 +1518,18 @@ void main() {
         await click(chip, chipCellWidth * 1.5, 10);
         await waitFor(() => screen.shown[area.id] == false);
         expect(screen.shown[area.id], isFalse);
-        // ✥: dragged 30 px right and 20 down, the frame follows and is read there.
+        // ✥: keep the source region visible while dragging. Read the new position after release.
         final at = screen.overlays[chip]!;
         screen.dragTo = ScreenRect(at.x + 30, at.y + 20, at.w, at.h);
+        final drag = screen.dragFinished = Completer<void>();
         screen.widgets.add(WidgetEvent(chip, 'down', (chipCellWidth * 0.5).round(), 10));
+        await waitFor(() => screen.outlinedDuringDrag != null);
+        expect(screen.outlinedDuringDrag, area.rect);
+        expect(c.state.areas.single.rect, area.rect);
+        expect(reads, 1);
+        drag.complete();
         await waitFor(() => reads == 2 && c.state.areas.single.status == AreaStatus.shown);
+        expect(screen.outlinedDuringDrag, isNull);
         expect(c.state.areas.single.rect, const ScreenRect(130, 120, 200, 80));
         expect(reads, 2);
         // ×: removed.
