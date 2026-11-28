@@ -13,6 +13,8 @@ import 'package:path/path.dart' as p;
 
 import '../../l10n/app_localizations.dart';
 import '../../screen/screen_history.dart';
+import '../../screen/screen_mode.dart' show screenDetailsText, screenPipelineProvider;
+import '../common/plugin_strings.dart' show pluginName;
 import '../../state/app_state.dart';
 import '../shell_full/main_screen.dart' show showInExplorer;
 
@@ -33,6 +35,8 @@ class _ScreenHistorySectionState extends ConsumerState<ScreenHistorySection> {
     super.initState();
     _load();
   }
+
+  File get _lastEmpty => File(p.join(ref.read(servicesProvider).paths.logs.path, 'screen_last_empty.png'));
 
   Future<void> _load() async {
     final all = await _history.read();
@@ -55,7 +59,10 @@ class _ScreenHistorySectionState extends ConsumerState<ScreenHistorySection> {
       ),
     );
     if (ok != true) return;
-    await _history.clear();
+    // The picture of the last frame that showed nothing goes too.
+    await _history.clear(
+      alsoFiles: [File(p.join(ref.read(servicesProvider).paths.logs.path, 'screen_last_empty.png'))],
+    );
     await _load();
   }
 
@@ -96,13 +103,30 @@ class _ScreenHistorySectionState extends ConsumerState<ScreenHistorySection> {
               icon: const Icon(Icons.refresh),
             ),
             TextButton.icon(
-              onPressed: (_entries?.isEmpty ?? true) ? null : _clear,
+              onPressed: (_entries?.isEmpty ?? true) && !_lastEmpty.existsSync() ? null : _clear,
               icon: const Icon(Icons.delete_outline),
               label: Text(l.screenHistoryClear),
             ),
           ],
         ),
         const SizedBox(height: 8),
+        // What the last reading used (names and counts, no text): with
+        // "Auto" each block may be read by another model.
+        if (ref.read(screenPipelineProvider).lastDetails case final d?)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.fact_check_outlined),
+            title: Text(l.screenLastReading),
+            subtitle: SelectableText(
+              screenDetailsText(
+                l,
+                d,
+                (id) => ref.read(servicesProvider).registry.contains(id)
+                    ? pluginName(context, ref.read(servicesProvider).registry.info(id))
+                    : id,
+              ),
+            ),
+          ),
         // What the Screen Translator saw when it could show nothing.
         Builder(
           builder: (context) {

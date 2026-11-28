@@ -15,76 +15,183 @@ import 'app_state.dart';
 import 'workspace.dart';
 
 class WorkerPool {
-  WorkerPool({this.idle = const Duration(minutes: 3)});
+  WorkerPool({this.idle = const Duration(minutes: 3), bool Function()? roomForSecond})
+    : _roomForSecond = roomForSecond ?? _enoughMemoryForTwo;
 
   /// How long an unused worker keeps its models.
   final Duration idle;
 
-  PipelineWorker? _worker;
-  String? _key;
-  Timer? _timer;
-  var _users = 0;
-  var _lock = Future<void>.value();
+  /// Whether a second worker may run beside one at work (another key: the
+  /// Screen Translator while "Translate all" runs). Else the second waits.
+  final bool Function() _roomForSecond;
+
+  /// At most this many workers at once.
+  static const maxWorkers = 2;
+
+  /// Two sets of models fit: a budget of 12 GB and more (a 24 GB computer);
+  /// unknown memory: one at a time.
+  static bool _enoughMemoryForTwo() => (deviceMemoryBudgetMb() ?? 0) >= 12 * 1024;
+
+  final _slots = <_Slot>[];
+  Future<void> _lock = Future<void>.value();
+
+  /// Released: the waiting ones look again.
+  var _freed = Completer<void>();
 
   /// Whether a worker is running (models may be loaded).
-  bool get isRunning => _worker != null && !_worker!.isClosed;
+  bool get isRunning => _slots.any((s) => !s.worker.isClosed);
 
-  /// A worker for [setup]: the running one when its plugins and settings
-  /// match [key], else a new one. Call [release] when done.
-  Future<PipelineWorker> acquire(WorkerSetup setup, String key, EventLog log) {
-    _timer?.cancel();
-    _users++;
-    final result = _lock.then((_) async {
-      final current = _worker;
-      if (current != null && !current.isClosed && _key == key) return current;
-      _worker = null;
-      await current?.dispose();
-      final worker = await PipelineWorker.start(setup, log: log);
-      _worker = worker;
-      _key = key;
-      return worker;
-    });
+  /// How many workers run now (tests).
+  int get running => _slots.where((s) => !s.worker.isClosed).length;
+
+  /// A worker for [setup]: a running one when its plugins and settings match
+  /// [key], else a new one. A worker at work for another key is never
+  /// stopped for it (before 2026-11-28 a reading of the screen stopped
+  /// "Translate all" of the editor): a second one starts beside it when there
+  /// is memory for both, else this waits until it is free. Workers no one
+  /// uses go first. Call [release] with the worker when done.
+  ///
+  /// [onWait] is told once when it has to wait, and whether the worker it
+  /// waits for is the editor's.
+  Future<PipelineWorker> acquire(
+    WorkerSetup setup,
+    String key,
+    EventLog log, {
+    CancelToken? cancel,
+    void Function(bool editor)? onWait,
+  }) async {
+    var told = false;
+    while (true) {
+      cancel?.throwIfCancelled();
+      // Taken before looking: a release meanwhile is not missed.
+      final freed = _freed.future;
+      final worker = await _locked(() => _take(setup, key, log));
+      if (worker != null) return worker;
+      if (!told) {
+        final editor = _slots.any((s) => s.users > 0 && s.label != 'screen');
+        log.info('worker_wait', {'busy': _slots.length, 'editor': editor});
+        onWait?.call(editor);
+      }
+      told = true;
+      if (cancel == null) {
+        await freed;
+      } else {
+        final stopped = Completer<void>();
+        cancel.onCancel(() {
+          if (!stopped.isCompleted) stopped.complete();
+        });
+        await Future.any([freed, stopped.future]);
+      }
+    }
+  }
+
+  Future<T> _locked<T>(Future<T> Function() action) {
+    final result = _lock.then((_) => action());
     _lock = result.then((_) {}, onError: (_) {});
-    return result.then(
-      (w) => w,
-      onError: (Object e, StackTrace st) {
-        release();
-        Error.throwWithStackTrace(e, st);
-      },
-    );
+    return result;
   }
 
-  void release() {
-    _users = (_users - 1).clamp(0, 1 << 30);
-    if (_users > 0) return;
-    _timer?.cancel();
-    _timer = Timer(idle, () => unawaited(close()));
+  /// The worker of [key], one started for it, or null: no room now.
+  Future<PipelineWorker?> _take(WorkerSetup setup, String key, EventLog log) async {
+    _slots.removeWhere((s) => s.worker.isClosed);
+    final same = _slots.where((s) => s.key == key).firstOrNull;
+    if (same != null) {
+      same.use();
+      return same.worker;
+    }
+    // Nobody uses them: their memory is for the new one.
+    for (final idle in [..._slots.where((s) => s.users == 0)]) {
+      _slots.remove(idle);
+      idle.timer?.cancel();
+      await idle.worker.dispose();
+    }
+    if (_slots.isNotEmpty && (_slots.length >= maxWorkers || !_roomForSecond())) return null;
+    final worker = await PipelineWorker.start(setup, log: log);
+    _slots.add(_Slot(worker, key, setup.runLabel)..use());
+    return worker;
   }
 
-  /// Stops the worker (its models are released; in test mode its run folder
-  /// is finished).
+  /// [worker] is no longer used by the caller (null: the only one in use).
+  void release([PipelineWorker? worker]) {
+    final slot = worker == null
+        ? _slots.where((s) => s.users > 0).singleOrNull
+        : _slots.where((s) => identical(s.worker, worker)).firstOrNull;
+    if (slot == null || slot.users == 0) return;
+    slot.users--;
+    if (slot.users == 0 && !slot.kept) {
+      slot.timer?.cancel();
+      slot.timer = Timer(idle, () {
+        if (slot.users > 0) return;
+        _slots.remove(slot);
+        unawaited(slot.worker.dispose());
+      });
+    }
+    final freed = _freed;
+    _freed = Completer<void>();
+    freed.complete();
+  }
+
+  /// [worker] stays loaded while nobody uses it ([keep] true: the Screen
+  /// Translator is on and reads again soon), until another key needs its
+  /// memory; false: it goes after [idle] as usual.
+  void keep(PipelineWorker worker, bool keep) {
+    final slot = _slots.where((s) => identical(s.worker, worker)).firstOrNull;
+    if (slot == null) return;
+    slot.kept = keep;
+    if (keep) {
+      slot.timer?.cancel();
+      slot.timer = null;
+    } else if (slot.users == 0) {
+      slot.users++;
+      release(worker);
+    }
+  }
+
+  /// Stops the workers (their models are released; in test mode the run
+  /// folder is finished).
   Future<void> close({bool success = true, Map<String, Object?>? summary}) async {
-    _timer?.cancel();
-    final worker = _worker;
-    _worker = null;
-    _key = null;
-    await worker?.dispose(success: success, summary: summary);
+    final slots = [..._slots];
+    _slots.clear();
+    for (final s in slots) {
+      s.timer?.cancel();
+      await s.worker.dispose(success: success, summary: summary);
+    }
   }
 
   /// Frees the models now ("Unload models"); false while a step uses them
   /// (they go as usual when it ends).
   Future<bool> unload() async {
-    if (_users > 0) return false;
+    if (_slots.any((s) => s.users > 0)) return false;
     await close();
     return true;
   }
 
   /// Stops at once (the app is closing).
   void kill() {
-    _timer?.cancel();
-    _worker?.kill();
-    _worker = null;
-    _key = null;
+    for (final s in _slots) {
+      s.timer?.cancel();
+      s.worker.kill();
+    }
+    _slots.clear();
+  }
+}
+
+class _Slot {
+  _Slot(this.worker, this.key, this.label);
+
+  final PipelineWorker worker;
+  final String key;
+
+  /// Whose it is: `screen` (the Screen Translator), `gui` (the editor).
+  final String? label;
+  var users = 0;
+  var kept = false;
+  Timer? timer;
+
+  void use() {
+    users++;
+    timer?.cancel();
+    timer = null;
   }
 }
 

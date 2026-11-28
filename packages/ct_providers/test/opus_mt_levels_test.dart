@@ -7,6 +7,10 @@ import 'package:ct_providers/ct_providers.dart';
 import 'package:test/test.dart';
 
 void main() {
+  // The levels as on Windows, wherever the tests run (nothing is loaded).
+  setUpAll(() => offlineLlmAvailableForTests = true);
+  tearDownAll(() => offlineLlmAvailableForTests = null);
+
   PluginConfig at(String level) => PluginConfig.resolve(opusMtInfo.settings, {'level': level});
 
   test('Low needs the big OPUS-MT model of the direction', () {

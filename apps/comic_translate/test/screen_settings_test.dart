@@ -162,7 +162,11 @@ void main() {
   });
 
   testWidgets('recognition: a reader on this computer tells what to open for "From picture"', (tester) async {
-    final s = fakeSettings()..screenTool = const ScreenToolSettings(ocr: ScreenOcrSettings(engine: 'fake_ocr'));
+    final s = fakeSettings()
+      ..screenTool = const ScreenToolSettings(
+        profile: ScreenProfile.own,
+        ocr: ScreenOcrSettings(engine: 'fake_ocr'),
+      );
     await open(tester, s, SettingsSection.screenRead);
     expect(find.text(l.screenOcrEngine), findsOneWidget);
     expect(find.text(l.screenModeLocalHint('fake_ocr')), findsOneWidget);
@@ -174,6 +178,7 @@ void main() {
       ..ocr = 'openrouter_ocr'
       ..plugins['openrouter_ocr'] = {'model': 'comics/model', 'together': false}
       ..screenTool = const ScreenToolSettings(
+        profile: ScreenProfile.own,
         sourceLanguage: 'Japanese',
         ocr: ScreenOcrSettings(
           engine: 'openrouter_ocr',
@@ -205,9 +210,41 @@ void main() {
     expect(find.text(l.screenSourceLabel), findsOneWidget, reason: 'Screen → Main, at the language');
   });
 
+  testWidgets('the profile: as in the editor shows what the screen uses; own settings change the screen alone', (
+    tester,
+  ) async {
+    final s = fakeSettings()
+      ..translator = 'mock'
+      ..sourceLanguage = 'Japanese'
+      ..screenTool = const ScreenToolSettings();
+    await open(tester, s, SettingsSection.screenRead);
+    // As in the editor: what it works with, no fields of the screen's own.
+    expect(find.text(l.screenSummaryTitle), findsOneWidget);
+    expect(find.text(l.screenProfileEditorDiffs), findsOneWidget);
+    expect(find.text(l.screenOcrEngine), findsNothing);
+    expect(find.textContaining('fake_ocr'), findsWidgets);
+    // Copied to own settings: the editor's values, now the screen's.
+    await tester.tap(find.text(l.screenProfileCopyToOwn));
+    await tester.pumpAndSettle();
+    expect(tool().profile, ScreenProfile.own);
+    expect(tool().ocr!.engine, 'fake_ocr');
+    expect(tool().detector, 'fake_det');
+    expect(tool().sourceLanguage, 'Japanese');
+    expect(tool().translator, 'mock');
+    expect(find.text(l.screenOcrEngine), findsOneWidget);
+    expect(find.text(l.screenOwnDetector), findsOneWidget);
+    // Back to following the editor.
+    await tester.ensureVisible(find.text(l.screenProfileBack));
+    await tester.tap(find.text(l.screenProfileBack));
+    await tester.pumpAndSettle();
+    expect(tool().profile, ScreenProfile.editor);
+    expect(container.read(settingsProvider).detector, 'fake_det', reason: 'the editor untouched');
+  });
+
   testWidgets('recognition: a deleted connection — nothing is sent, and two ways out', (tester) async {
     final s = fakeSettings()
       ..screenTool = const ScreenToolSettings(
+        profile: ScreenProfile.own,
         ocr: ScreenOcrSettings(engine: 'openai_compatible_ocr', profile: 'gone', fromImage: true),
       );
     expect(s.screenOcrConnectionMissing, isTrue);

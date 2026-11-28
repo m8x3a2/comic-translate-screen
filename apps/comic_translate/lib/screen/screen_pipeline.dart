@@ -14,6 +14,8 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:ct_core/ct_core.dart';
+import 'package:ct_providers/ct_providers.dart'
+    show offlineLevelModels, opusMtBigModels, resolveOfflineLevel, shouldOverrideToPpocr;
 import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -36,19 +38,50 @@ Set<PipelinePart> screenParts(PluginRegistry registry, AppSettings settings) => 
 /// Permission for the screen OCR endpoint for the current session.
 final screenOcrApprovalProvider = Provider<Set<String>>((ref) => {});
 
-/// [settings] as the Screen Translator works: screens (or comics, when it
-/// is told so), its own translator (a connection of "Own server" too),
-/// language of the text and recognition ([AppSettings.screenOcr]: its
-/// engine, model and connection, and whether the model translates while it
-/// reads).
+/// Permission for the screen translator's endpoint for the current session
+/// (allowed "once" when the Screen Translator started or its translator was
+/// changed).
+final screenTranslatorApprovalProvider = Provider<Set<String>>((ref) => {});
+
+/// [settings] as the Screen Translator works.
+///
+/// "As in the editor" ([ScreenProfile.editor], the default of a new profile):
+/// the editor's settings as they are — content, detector, OCR with its
+/// model, connection and way of reading, recognition level, preparation of
+/// small text, check of lines, language of the text, translator with its
+/// settings (the offline translator's level and "quicker" too). Apart from
+/// the editor only what a frame of the screen cannot do otherwise: no
+/// picture goes to a text translator, and a model reading the frame gets the
+/// frame alone (no "whole page").
+///
+/// "Own settings" ([ScreenProfile.own]): screens (or comics, when it is told
+/// so), the detector, level, preparation and check of lines chosen for the
+/// screen (else the program's for that content), its own translator (a
+/// connection of "Own server" too, an offline translator with its own level),
+/// language of the text and recognition ([AppSettings.screenOcr]: its engine,
+/// model and connection, and whether the model translates while it reads).
 AppSettings screenSettings(AppSettings settings) {
   final tool = settings.screenTool;
+  final s = AppSettings.fromJson(settings.toJson())..sendPageImage = false;
+  if (tool.profile == ScreenProfile.editor) {
+    if (ScreenOcrSettings.modelReaders.contains(s.ocr)) {
+      s.plugins[s.ocr] = {...?s.plugins[s.ocr], 'page_pictures': false};
+    }
+    return s;
+  }
   final ocr = settings.screenOcr;
-  final s = AppSettings.fromJson(settings.toJson())
+  s
     ..contentKind = tool.content == ScreenContent.comics ? ContentKind.comics : ContentKind.screens
     ..translator = screenTranslatorId(settings)
-    ..sendPageImage = false
     ..ocr = ocr.engine;
+  // Chosen for the screen: the editor's own settings stay as they are.
+  final comics = s.contentKind == ContentKind.comics;
+  if (tool.detector case final d?) comics ? s.detector = d : s.screenDetector = d;
+  if (ReadLevel.values.asNameMap()[tool.readLevel] case final level?) {
+    comics ? s.readLevel = level : s.screenReadLevel = level;
+  }
+  if (tool.textPrep case final p?) comics ? s.textPrep = p : s.screenTextPrep = p;
+  if (tool.checkLines case final c?) s.checkLines = c;
   s.plugins[ocr.engine] = {
     ...ocr.valuesOf(ocr.engine),
     if (ocr.byModel) ...{'together': ocr.fromImage, 'only_translation': ocr.onlyTranslation, 'page_pictures': false},
@@ -58,35 +91,113 @@ AppSettings screenSettings(AppSettings settings) {
   // A connection that is gone: the first one.
   if (profile != null) s.ownServerProfile = settings.ownServerNames.containsKey(profile) ? profile : '';
   if (tool.sourceLanguage.isNotEmpty) s.sourceLanguage = tool.sourceLanguage;
-  // Offline on the screen: always "Low" and quick (one variant per
-  // sentence) — the screen wants speed, and no big model to download.
-  s.plugins['opus_mt'] = {...?s.plugins['opus_mt'], 'level': 'low', 'quick': true};
+  // A translator chosen for the screen by name has its own settings over the
+  // program's (the offline level and "quicker"); "as in the program" takes
+  // the program's as they are (before 2026-11-28 the offline translator was
+  // always "Low" and quick here, and Japanese failed with OPUS-MT).
+  final own = tool.translatorValuesOf(s.translator);
+  if (tool.translator != ScreenToolSettings.sameTranslator && own.isNotEmpty) {
+    final storage = s.pluginStorageId(s.translator);
+    s.plugins[storage] = {...?s.plugins[storage], ...own};
+  }
   return s;
 }
 
-/// What reading on the screen depends on: the recognition and its model,
-/// the translator and its settings, the languages. When it changes, the
-/// next reading shows its result anew (nothing is read by itself).
+/// What reading on the screen depends on: the profile, how text is found
+/// (detector, level, preparation, check of lines), the recognition and its
+/// model, the translator and its settings (the offline level too), the
+/// languages and the notes for the translator. When it changes, the next
+/// reading shows its result anew (nothing is read by itself). The look of
+/// the translations is not in it: it is drawn again at once.
 String screenReadingKey(AppSettings settings) {
   final s = screenSettings(settings);
+  final level = s.activeReadLevel;
   return jsonEncode({
-    'ocr': s.ocr,
-    'ocr_values': s.pluginValues(s.ocr),
-    'ocr_profile': s.ownServerOcrProfile,
-    'translator': s.translator,
-    'translator_values': s.pluginValues(s.translator),
-    'profile': s.ownServerProfile,
-    'source': s.sourceLanguage,
-    'target': s.targetLanguage,
+    'profile': settings.screenTool.profile.name,
     'content': s.contentKind.name,
     'detector': s.activeDetector,
     'detector_values': s.pluginValues(s.activeDetector),
+    'ocr': s.ocr,
+    'ocr_values': s.pluginValues(s.ocr),
+    'ocr_profile': s.ownServerOcrProfile,
+    'level': level.name,
+    'readers': {for (final id in level.readers) id: s.pluginValues(id)},
+    'text_prep': s.activeTextPrep,
+    'text_prep_values': s.pluginValues(s.activeTextPrep),
+    'text_prep_seconds': s.textPrepSeconds,
+    'check_lines': s.checksLines,
+    'line_checker': s.checksLines ? s.pluginValues(lineCheckerId) : null,
+    'fix_cyrillic': s.fixCyrillicLookalikes,
+    'split_glued': s.splitGluedWords,
+    'translator': s.translator,
+    'translator_values': s.pluginValues(s.translator),
+    'connection': s.ownServerProfile,
+    'source': s.sourceLanguage,
+    'target': s.targetLanguage,
     'context': s.extraContext,
+    'styles': promptStyleLine(s.exchange.chosenStyles),
+    'use_gpu': s.useGpu,
   }, toEncodable: (o) => '$o');
 }
 
-/// The translator plugin the screen uses: its own choice or the program's.
+/// The screen's own settings made from the editor's as they are now ("Copy
+/// the editor's settings"): a starting point that no longer follows the
+/// editor. What is found, read, prepared and checked, the OCR with its
+/// model, connection and way, the language and the translator with the
+/// offline level; the look, keys, frames and the rest stay the screen's.
+/// No key is copied (keys stay in the protected storage, by connection).
+ScreenToolSettings screenOwnFromEditor(PluginRegistry registry, AppSettings settings) {
+  final s = screenSettings(
+    AppSettings.fromJson(settings.toJson())..screenTool = settings.screenTool.copyWith(profile: ScreenProfile.editor),
+  );
+  final tool = settings.screenTool;
+  final engine = ScreenOcrSettings.unfit.contains(s.ocr) ? 'default' : s.ocr;
+  final byModel = ScreenOcrSettings.modelReaders.contains(engine);
+  final info = registry.contains(engine) ? registry.info(engine) : null;
+  final config = info == null ? null : PluginConfig.resolve(info.settings, s.pluginValues(engine));
+  bool flag(String key, bool fallback) => info?.field(key) == null ? fallback : config!.value<bool>(key);
+  final ocr = ScreenOcrSettings(
+    engine: engine,
+    profile: engine == ScreenOcrSettings.ownServerOcrId ? s.ownServerOcrProfile : null,
+    values: {
+      ...?tool.ocr?.values,
+      engine: {
+        for (final e in (s.plugins[engine] ?? const <String, Object?>{}).entries)
+          if (!ScreenOcrSettings.ownKeys.contains(e.key)) e.key: e.value,
+      },
+    },
+    fromImage: byModel && flag('together', false),
+    onlyTranslation: flag('only_translation', true),
+  );
+  final translator = s.translator == 'openai_compatible'
+      ? '${ScreenToolSettings.ownServerPrefix}${s.ownServerProfile}'
+      : s.translator;
+  final offline = s.plugins['opus_mt'] ?? const <String, Object?>{};
+  return tool.copyWith(
+    profile: ScreenProfile.own,
+    content: s.contentKind == ContentKind.comics ? ScreenContent.comics : ScreenContent.screens,
+    detector: s.activeDetector,
+    readLevel: s.activeReadLevel.name,
+    textPrep: s.activeTextPrep,
+    checkLines: s.checkLines,
+    sourceLanguage: s.sourceLanguage,
+    ocr: ocr,
+    translator: translator,
+    translatorValues: {
+      ...tool.translatorValues,
+      if (translator == 'opus_mt')
+        'opus_mt': {
+          for (final key in const ['level', 'quick', 'follow_notes'])
+            if (offline.containsKey(key)) key: offline[key],
+        },
+    },
+  );
+}
+
+/// The translator plugin the screen uses: the editor's ("as in the
+/// editor"), its own choice or the program's.
 String screenTranslatorId(AppSettings settings) {
+  if (settings.screenTool.profile == ScreenProfile.editor) return settings.translator;
   final choice = settings.screenTool.translator;
   if (choice == ScreenToolSettings.sameTranslator) return settings.translator;
   if (settings.screenTool.ownServerProfile != null) return 'openai_compatible';
@@ -242,34 +353,191 @@ class ScreenConnectionMissing extends TranslationException {
       );
 }
 
+/// The offline translator at "Low" (OPUS-MT) translates only English ↔
+/// Russian: another pair is told before anything is translated, with what
+/// to do (a higher level; nothing else is chosen by itself).
+class ScreenOfflinePairUnsupported extends TranslationException {
+  ScreenOfflinePairUnsupported(this.source, this.target)
+    : super(
+        'the offline translator at "Low" (OPUS-MT) translates only English and Russian, not $source to $target: '
+        'choose the level "Medium" or higher (Index-Translate) for the screen',
+        kind: TranslationErrorKind.config,
+      );
+
+  final String source;
+  final String target;
+}
+
+/// Sending to [host] was not allowed for the screen: nothing was sent
+/// ([images]: pictures of the screen to a reading model, else text to the
+/// translator).
+class ScreenNotApproved extends TranslationException {
+  ScreenNotApproved(this.host, {required this.images})
+    : super(
+        images
+            ? 'sending pictures of the screen to $host is not allowed: turn the Screen Translator off and on to be asked'
+            : 'sending the text of the screen to $host is not allowed: turn the Screen Translator off and on to be asked',
+        kind: TranslationErrorKind.config,
+      );
+
+  final String host;
+  final bool images;
+}
+
+/// Where a reading failed: reading the frame (finding, OCR, a model reading
+/// it) or translating what was read.
+enum ScreenStage { read, translate }
+
+/// An error of [stage]; shown as [cause] is, with the stage told apart.
+class ScreenStageException implements Exception {
+  ScreenStageException(this.stage, this.cause);
+
+  final ScreenStage stage;
+  final Object cause;
+
+  @override
+  String toString() => '$cause';
+}
+
+/// [e] itself, out of a [ScreenStageException].
+Object screenErrorCause(Object e) => switch (e) {
+  ScreenStageException(:final cause) || ScreenPackFailed(:final cause) => screenErrorCause(cause),
+  _ => e,
+};
+
+/// The OCR model that reads [b] with the "Default" OCR (manga-ocr for
+/// Japanese, PaddleOCR for other text and for large free Japanese blocks),
+/// [source] set, on a picture [width] × [height].
+String defaultOcrEngineOf(TextBlock b, String source, int width, int height) {
+  final japanese = source == 'Japanese' || (source == Languages.auto && b.sourceLang == 'ja');
+  if (!japanese) return 'PP-OCR';
+  return shouldOverrideToPpocr(b, width, height) ? 'PP-OCR ja' : 'manga-ocr';
+}
+
+/// What the last reading used and gave (the menu's details; no text).
+class ScreenReadingDetails {
+  const ScreenReadingDetails({
+    required this.editorProfile,
+    required this.detector,
+    required this.ocr,
+    required this.level,
+    required this.textPrep,
+    required this.checkLines,
+    required this.source,
+    required this.translatedFrom,
+    required this.translator,
+    required this.translatorModel,
+    this.engines = const {},
+    this.found = 0,
+    this.read = 0,
+    this.translated = 0,
+    this.remembered = 0,
+    this.ms = 0,
+    this.together = false,
+  });
+
+  final bool editorProfile;
+  final String detector;
+  final String ocr;
+  final String level;
+  final String textPrep;
+  final bool checkLines;
+
+  /// The language of the text as set, and as the translator was told (empty:
+  /// nothing went to it).
+  final String source;
+  final String translatedFrom;
+  final String translator;
+  final String translatorModel;
+
+  /// The OCR models that read the blocks, with how many each ("Default"
+  /// chooses per block).
+  final Map<String, int> engines;
+  final int found;
+  final int read;
+  final int translated;
+
+  /// Lines translated before, taken from memory.
+  final int remembered;
+  final int ms;
+
+  /// A model read and translated in one request.
+  final bool together;
+}
+
+/// The model the translator of [s] uses, as the user knows it: the offline
+/// translator's level and model ("high · index-translate-9b-q4"), else the
+/// model of its settings (empty: none).
+String screenTranslatorModel(PluginRegistry registry, AppSettings s) {
+  final id = s.translator;
+  if (!registry.contains(id)) return '';
+  final config = PluginConfig.resolve(registry.info(id).settings, s.pluginValues(id));
+  if (id == 'opus_mt') {
+    final chosen = config.value<String>('level');
+    final level = resolveOfflineLevel(chosen);
+    final model = offlineLevelModels[level]?.id ?? 'opus-mt-tc-big${config.value<bool>('quick') ? ' · quick' : ''}';
+    return '${chosen == 'auto' ? 'auto → ' : ''}$level · $model';
+  }
+  return registry.info(id).field('model') == null ? '' : config.value<String>('model').trim();
+}
+
+/// The language the translator is told for [blocks] (all of one reading, so
+/// a line remembered or not changes nothing) read with [source] set.
+///
+/// [asEditor] ("as in the editor"): as the editor tells it — "Auto" resolved
+/// by the scripts the OCR found (`resolveAutoSourceLanguage`, "Auto" when
+/// they do not tell), a language set as it is. Else the screen's own way:
+/// the same, and then the letters ([sourceByLetters]) when the scripts do
+/// not tell or the letters plainly are of another writing than the language
+/// set (Japanese read with "English" set came back untranslated).
+String translationSource(List<TextBlock> blocks, String source, {bool asEditor = false}) {
+  final resolved = resolveAutoSourceLanguage(blocks, source);
+  if (asEditor || resolved != source) return resolved;
+  return sourceByLetters(blocks.map((b) => b.text).join(' '), source);
+}
+
 class ScreenPipeline {
   ScreenPipeline(this.ref);
 
   final Ref ref;
   PipelineWorker? _worker;
 
-  /// The pool the worker was taken from, while it is held (released without
-  /// [ref], which cannot be used while the provider is disposed).
+  /// The pool the worker comes from: taken for each reading and given back
+  /// after it, so "Translate all" of the editor is never stopped for the
+  /// screen (2026-11-28); kept loaded between readings while the screen is
+  /// on ([WorkerPool.keep]). Kept here: [ref] cannot be used while the
+  /// provider is disposed.
   WorkerPool? _pool;
   var _translations = <String, String>{};
+
+  /// At most this many remembered translations (the oldest used go first):
+  /// a long session of watching does not grow without end.
+  static const maxRemembered = 4000;
 
   /// What the worker was started with (its plugins and their settings) and
   /// what the remembered translations were made with (the translator, its
   /// settings, the languages): when either changes, a new worker or no
   /// remembered translations.
-  String? _workerKey;
   String? _cacheKey;
 
   /// How many workers were started (tests).
   var workersStarted = 0;
+
+  /// How many translations are remembered now (tests).
+  int get rememberedCount => _translations.length;
+
+  /// What the last reading used and gave.
+  ScreenReadingDetails? lastDetails;
 
   /// The settings of the screen now, as the worker gets them, and the keys
   /// above for them.
   Future<(AppSettings, PipelineSpec, String, String)> _config() async {
     final services = ref.read(servicesProvider);
     final app = ref.read(settingsProvider);
-    if (app.screenOcrConnectionMissing) throw ScreenConnectionMissing();
     final screen = settingsForTranslators(screenSettings(app), '');
+    if (screen.screenTool.profile == ScreenProfile.own && app.screenOcrConnectionMissing) {
+      throw ScreenConnectionMissing();
+    }
     // The worker has no use for the screen's own settings (the ball, the
     // windows, the look): they change often and must not restart it.
     final forWorker = AppSettings.fromJson(screen.toJson())..screenTool = const ScreenToolSettings();
@@ -300,13 +568,13 @@ class ScreenPipeline {
   /// ever.
   Future<void> _readyLock = Future.value();
 
-  Future<(PipelineWorker, AppSettings, Map<String, String>)> _ready() {
-    final result = _readyLock.then((_) => _readyNow());
+  Future<(PipelineWorker, AppSettings, Map<String, String>)> _ready(CancelToken cancel) {
+    final result = _readyLock.then((_) => _readyNow(cancel));
     _readyLock = result.then((_) {}, onError: (_) {});
     return result;
   }
 
-  Future<(PipelineWorker, AppSettings, Map<String, String>)> _readyNow() async {
+  Future<(PipelineWorker, AppSettings, Map<String, String>)> _readyNow(CancelToken cancel) async {
     final services = ref.read(servicesProvider);
     final (settings, spec, workerKey, cacheKey) = await _config();
     if (_cacheKey != null && _cacheKey != cacheKey) {
@@ -315,18 +583,7 @@ class ScreenPipeline {
     }
     _cacheKey = cacheKey;
     final translations = _translations;
-    final endpoint = services.registry.info(settings.ocr).endpointFor(spec.configs[settings.ocr]!);
-    final approval = endpoint?.approvalKey(settings.ocr);
-    if (approval != null &&
-        !settings.approvedNetworkPlugins.contains(approval) &&
-        !ref.read(screenOcrApprovalProvider).contains(approval)) {
-      throw TranslationException(
-        'Restart Screen Translator to approve sending screen images to its OCR service.',
-        kind: TranslationErrorKind.config,
-      );
-    }
-    final current = _worker;
-    if (current != null && !current.isClosed && _workerKey == workerKey) return (current, settings, translations);
+    _checkApproved(services.registry, settings, spec);
     final setup = WorkerSetup(
       spec: spec,
       modelsDir: services.models.root.path,
@@ -338,17 +595,71 @@ class ScreenPipeline {
       historyFile: services.paths.historyFile.path,
     );
     final pool = ref.read(workerPoolProvider);
-    _pool?.release();
-    _pool = null;
-    final worker = await pool.acquire(setup, workerKey, _log);
     _pool = pool;
-    _workerKey = workerKey;
-    workersStarted++;
-    _worker = worker;
+    // Waiting for the worker (taken by the editor, or by other settings of
+    // the screen): the frames tell it until it is free.
+    var waited = false;
+    final PipelineWorker worker;
+    try {
+      worker = await pool.acquire(
+        setup,
+        workerKey,
+        _log,
+        cancel: cancel,
+        onWait: (editor) {
+          waited = true;
+          _waits++;
+          onWait?.call(editor ? ScreenWait.editor : ScreenWait.worker);
+        },
+      );
+    } finally {
+      if (waited && --_waits == 0) onWait?.call(null);
+    }
+    if (!identical(worker, _worker)) {
+      final before = _worker;
+      if (before != null) pool.keep(before, false);
+      workersStarted++;
+      _worker = worker;
+    }
+    pool.keep(worker, true);
     return (worker, settings, translations);
   }
 
+  /// Before anything is sent: pictures of the screen go only to a reading
+  /// model allowed "always" or for this session of the screen, and text only
+  /// to a translator allowed so (the address is the one of the settings now:
+  /// a connection switched, deleted or followed from the editor included).
+  void _checkApproved(PluginRegistry registry, AppSettings settings, PipelineSpec spec) {
+    bool allowed(String key, Set<String> session) =>
+        settings.approvedNetworkPlugins.contains(key) || session.contains(key);
+    if (registry.contains(settings.ocr)) {
+      final endpoint = registry.info(settings.ocr).endpointFor(spec.configs[settings.ocr]!);
+      final key = endpoint?.approvalKey(settings.ocr);
+      if (key != null && !allowed(key, ref.read(screenOcrApprovalProvider))) {
+        throw ScreenNotApproved(endpoint!.host, images: true);
+      }
+    }
+    final translator = spec.translatorId;
+    if (readingPlan(registry, settings)?.together == true || !registry.contains(translator)) return;
+    final endpoint = registry.info(translator).endpointFor(spec.configs[translator]!);
+    final key = endpoint?.approvalKey(translator);
+    if (key != null && !allowed(key, ref.read(screenTranslatorApprovalProvider))) {
+      throw ScreenNotApproved(endpoint!.host, images: false);
+    }
+  }
+
   EventLog get _log => ref.read(servicesProvider).appLog.child(stage: 'screen');
+
+  /// [run], its error marked with [stage] (a stop stays as it is).
+  static Future<T> _stage<T>(ScreenStage stage, Future<T> Function() run) async {
+    try {
+      return await run();
+    } on CancelledException {
+      rethrow;
+    } catch (e) {
+      throw ScreenStageException(stage, e);
+    }
+  }
 
   /// The blocks of [image] with their text and translation.
   Future<ScreenReading> read(RgbImage image, CancelToken cancel, [bool whole = false]) async =>
@@ -357,24 +668,107 @@ class ScreenPipeline {
   /// Several pictures (each with its "whole") read and translated with one
   /// request to the translator (or to a model that reads and translates at
   /// once); the readings in the same order.
-  Future<List<ScreenReading>> readMany(List<(RgbImage, bool)> pictures, CancelToken cancel) async {
+  ///
+  /// "As in the editor" the blocks come in the editor's order (its detection
+  /// sorts right to left for Japanese; "Auto" is sorted again by the language
+  /// the text turned out to be, as a page is); the screen's own settings
+  /// also take tall narrow blocks for columns of vertical text.
+  ///
+  /// [each]: the stop of each picture's frame. A frame closed while the
+  /// reading waits for the worker or goes on is left out from then on (its
+  /// picture goes to no OCR and no translator, its job in the worker stops);
+  /// the others go on. [cancel] stops all of it (every frame closed).
+  Future<List<ScreenReading>> readMany(
+    List<(RgbImage, bool)> pictures,
+    CancelToken cancel, {
+    List<CancelToken>? each,
+  }) async {
     if (pictures.isEmpty) return const [];
-    // Keep the settings and cache of the worker chosen for this reading.
-    final (worker, screen, translations) = await _ready();
+    final stops = each ?? [for (final _ in pictures) cancel];
+    final sw = Stopwatch()..start();
+    // Keep the settings and cache of the worker chosen for this reading; the
+    // worker is given back after it.
+    final (worker, screen, translations) = await _ready(cancel);
+    final pool = _pool!;
+    try {
+      cancel.throwIfCancelled();
+      return await _readWith(worker, screen, translations, pictures, cancel, stops, sw);
+    } finally {
+      pool.release(worker);
+    }
+  }
+
+  /// Readings wait for the worker (why), or no longer (null): the screen
+  /// tells it on the frames being read.
+  void Function(ScreenWait? wait)? onWait;
+  var _waits = 0;
+
+  Future<List<ScreenReading>> _readWith(
+    PipelineWorker worker,
+    AppSettings screen,
+    Map<String, String> translations,
+    List<(RgbImage, bool)> pictures,
+    CancelToken cancel,
+    List<CancelToken> stops,
+    Stopwatch sw,
+  ) async {
     final source = screen.sourceLanguage, target = screen.targetLanguage;
+    // The frame of picture [i] was closed: nothing more is done for it.
+    bool gone(int i) => stops[i].isCancelled;
+    // [run] for picture [i] alone: a stop of its frame is not the others'.
+    Future<T?> forFrame<T>(int i, Future<T> Function(CancelToken stop) run) async {
+      if (gone(i)) return null;
+      try {
+        return await run(stops[i]);
+      } on CancelledException {
+        if (cancel.isCancelled || !gone(i)) rethrow;
+        return null;
+      }
+    }
+
     final registry = ref.read(servicesProvider).registry;
+    final editor = screen.screenTool.profile == ScreenProfile.editor;
     // A model that sees pictures reads a frame by itself.
     final byModel = registry.contains(screen.ocr) && registry.readsWholePage(screen.ocr);
     final found = <List<TextBlock>>[];
     // The frame went whole to the model: a block of it is not text found.
     final byFrame = <bool>[];
-    for (final (image, whole) in pictures) {
+    // Frames of several whose picture could not be read (the others go on).
+    final failedAt = <int, Object>{};
+    for (final (i, (image, whole)) in pictures.indexed) {
+      if (gone(i)) {
+        found.add(const []);
+        byFrame.add(false);
+        continue;
+      }
       if (byModel && whole) {
         found.add([frameBlock(image.width, image.height)]);
         byFrame.add(true);
         continue;
       }
-      var blocks = screenOrder(await worker.detect('screen', image: image, sourceLanguage: source, cancel: cancel));
+      final List<TextBlock>? detected;
+      try {
+        detected = await forFrame(
+          i,
+          (stop) => _stage(
+            ScreenStage.read,
+            () => worker.detect('screen', image: image, sourceLanguage: source, cancel: stop),
+          ),
+        );
+      } on ScreenStageException catch (e) {
+        // One frame of several: the others go on.
+        if (pictures.length < 2) rethrow;
+        failedAt[found.length] = e;
+        found.add(const []);
+        byFrame.add(false);
+        continue;
+      }
+      if (detected == null) {
+        found.add(const []);
+        byFrame.add(false);
+        continue;
+      }
+      var blocks = editor ? detected : screenOrder(detected);
       final none = blocks.isEmpty && byModel;
       if (none) blocks = [frameBlock(image.width, image.height)];
       found.add(blocks);
@@ -382,32 +776,38 @@ class ScreenPipeline {
     }
     final some = [
       for (final (i, f) in found.indexed)
-        if (f.isNotEmpty) i,
+        if (f.isNotEmpty && !gone(i)) i,
     ];
     final plan = readingPlan(registry, screen);
     if (plan != null && plan.together) {
       // A model by key reads and translates at once (with "translation only"
       // it writes just the translation): no translator after it.
-      final only = screen.screenOcr.onlyTranslation;
+      final info = registry.info(screen.ocr);
+      final only =
+          info.field('only_translation') != null &&
+          PluginConfig.resolve(info.settings, screen.pluginValues(screen.ocr)).value<bool>('only_translation');
       final read = some.isEmpty
           ? const <List<TextBlock>>[]
-          : await worker.readPack(
-              [
-                for (final i in some)
-                  PackJob(
-                    'screen${i + 1}',
-                    '',
-                    i + 1,
-                    pictures[i].$2 ? wholeFrameBlock(found[i]) : found[i],
-                    image: pictures[i].$1,
-                  ),
-              ],
-              sourceLanguage: source,
-              targetLanguage: target,
-              translate: true,
-              cancel: cancel,
+          : await _stage(
+              ScreenStage.read,
+              () => worker.readPack(
+                [
+                  for (final i in some)
+                    PackJob(
+                      'screen${i + 1}',
+                      '',
+                      i + 1,
+                      pictures[i].$2 ? wholeFrameBlock(found[i]) : found[i],
+                      image: pictures[i].$1,
+                    ),
+                ],
+                sourceLanguage: source,
+                targetLanguage: target,
+                translate: true,
+                cancel: cancel,
+              ),
             );
-      return _logReadings([
+      final readings = [
         for (final (i, f) in found.indexed)
           some.contains(i)
               ? togetherReading(
@@ -416,58 +816,169 @@ class ScreenPipeline {
                   byFrame: byFrame[i],
                   onlyTranslation: only,
                 )
-              : const ScreenReading([], found: 0),
-      ]);
+              : ScreenReading(const [], found: 0, error: failedAt[i]),
+      ];
+      _details(screen, registry, readings, sw, together: true);
+      return _logReadings(readings);
     }
     final texts = <List<TextBlock>>[];
+    final engines = <String, int>{};
     for (final (i, (image, whole)) in pictures.indexed) {
-      if (found[i].isEmpty) {
+      if (found[i].isEmpty || gone(i)) {
         texts.add(const []);
         continue;
       }
-      final read = await worker.recognize(
-        'screen',
-        image: image,
-        blocks: found[i],
-        sourceLanguage: source,
-        cancel: cancel,
-      );
+      final List<TextBlock>? read;
+      try {
+        read = await forFrame(
+          i,
+          (stop) => _stage(
+            ScreenStage.read,
+            () => worker.recognize('screen', image: image, blocks: found[i], sourceLanguage: source, cancel: stop),
+          ),
+        );
+      } on ScreenStageException catch (e) {
+        if (pictures.length < 2) rethrow;
+        failedAt[i] = e;
+        texts.add(const []);
+        continue;
+      }
+      if (read == null) {
+        texts.add(const []);
+        continue;
+      }
+      // "Auto": read right to left when the text turned out to be Japanese
+      // (as `PagePipeline.prepare` orders a page).
+      final ordered = editor
+          ? sortBlocks(read, rightToLeft: resolveAutoSourceLanguage(read, source) == 'Japanese')
+          : read;
       var t = [
-        for (final b in read)
+        for (final b in ordered)
           if (comparable(b.text).isNotEmpty) b,
       ];
+      if (screen.ocr == 'default') {
+        for (final b in t) {
+          final e = defaultOcrEngineOf(b, source, image.width, image.height);
+          engines[e] = (engines[e] ?? 0) + 1;
+        }
+      }
       if (whole) t = wholeFrameBlock(t);
       texts.add(t);
     }
+    // The language the translator is told: of all the lines of this reading.
+    // A frame closed meanwhile: its lines go to no translator.
+    final all = [
+      for (final (i, t) in texts.indexed)
+        if (!gone(i)) ...t,
+    ];
+    final from = translationSource(all, source, asEditor: editor);
+    if (all.isNotEmpty && from != source) _log.info('screen_source_by_letters', {'set': source, 'told': from});
     // Every line not translated before, of all the pictures, in one request.
     final todo = <TextBlock>[];
     final asked = <String>{};
-    for (final t in texts) {
-      for (final b in t) {
-        final key = _key(b.text);
-        if (!translations.containsKey(key) && asked.add(key)) todo.add(b);
-      }
+    for (final b in all) {
+      final key = _key(from, b.text);
+      if (!translations.containsKey(key) && asked.add(key)) todo.add(b);
     }
     if (todo.isNotEmpty) {
-      // The language the letters tell (Japanese read with "English" set: the
-      // translator returned it as it was, and nothing was shown).
-      final from = sourceByLetters(todo.map((b) => b.text).join(' '), source);
-      if (from != source) _log.info('screen_source_by_letters', {'set': source, 'told': from});
-      final done = await worker.translate(
-        'screen',
-        image: pictures[some.isEmpty ? 0 : some.first].$1,
-        blocks: todo,
-        sourceLanguage: from,
-        targetLanguage: target,
-        cancel: cancel,
+      _checkOfflinePair(registry, screen, from, target);
+      final done = await _stage(
+        ScreenStage.translate,
+        () => worker.translate(
+          'screen',
+          image:
+              pictures[[
+                        for (var i = 0; i < pictures.length; i++)
+                          if (!gone(i)) i,
+                      ].firstOrNull ??
+                      0]
+                  .$1,
+          blocks: todo,
+          sourceLanguage: from,
+          targetLanguage: target,
+          cancel: cancel,
+        ),
       );
       for (final (i, b) in done.indexed) {
-        if (b.translation.trim().isNotEmpty) translations[_key(todo[i].text)] = b.translation;
+        if (b.translation.trim().isNotEmpty) remember(translations, _key(from, todo[i].text), b.translation);
       }
     }
-    return _logReadings([
-      for (final (i, t) in texts.indexed) _shown(t, found[i].length, translations, byFrame: byFrame[i]),
-    ]);
+    final readings = [
+      for (final (i, t) in texts.indexed)
+        if (gone(i))
+          const ScreenReading([], found: 0)
+        else if (failedAt[i] case final error?)
+          ScreenReading(const [], found: 0, error: error)
+        else
+          _shown(t, found[i].length, translations, from, byFrame: byFrame[i]),
+    ];
+    _details(
+      screen,
+      registry,
+      readings,
+      sw,
+      engines: engines,
+      translatedFrom: todo.isEmpty && all.isEmpty ? '' : from,
+      remembered: all.length - todo.length,
+    );
+    return _logReadings(readings);
+  }
+
+  /// The offline translator at "Low" asked for a pair OPUS-MT has no model
+  /// of: told at once (nothing is loaded or downloaded for it).
+  void _checkOfflinePair(PluginRegistry registry, AppSettings s, String from, String target) {
+    if (s.translator != 'opus_mt' || !registry.contains('opus_mt')) return;
+    final config = PluginConfig.resolve(registry.info('opus_mt').settings, s.pluginValues('opus_mt'));
+    if (resolveOfflineLevel(config.value<String>('level')) != 'low') return;
+    final pair = opusMtBigModels[from];
+    if (pair == null || pair.$2 != target) throw ScreenOfflinePairUnsupported(from, target);
+  }
+
+  void _details(
+    AppSettings s,
+    PluginRegistry registry,
+    List<ScreenReading> readings,
+    Stopwatch sw, {
+    bool together = false,
+    Map<String, int> engines = const {},
+    String translatedFrom = '',
+    int remembered = 0,
+  }) {
+    final details = lastDetails = ScreenReadingDetails(
+      editorProfile: s.screenTool.profile == ScreenProfile.editor,
+      detector: s.activeDetector,
+      ocr: s.ocr,
+      level: s.activeReadLevel.name,
+      textPrep: registry.readsWholePage(s.ocr) ? '' : s.activeTextPrep,
+      checkLines: s.checksLines && !registry.readsWholePage(s.ocr),
+      source: s.sourceLanguage,
+      translatedFrom: together ? '' : translatedFrom,
+      translator: together ? s.ocr : s.translator,
+      translatorModel: together ? '${s.pluginValues(s.ocr)['model'] ?? ''}'.trim() : screenTranslatorModel(registry, s),
+      engines: engines,
+      found: readings.fold(0, (a, r) => a + r.found),
+      read: readings.fold(0, (a, r) => a + r.blocks.length),
+      translated: readings.fold(0, (a, r) => a + r.blocks.where((b) => b.translation.isNotEmpty).length),
+      remembered: remembered,
+      ms: sw.elapsedMilliseconds,
+      together: together,
+    );
+    // Names, models and counts only: no text, no picture.
+    _log.info('screen_reading_details', {
+      'profile': details.editorProfile ? 'editor' : 'own',
+      'detector': details.detector,
+      'ocr': details.ocr,
+      'level': details.level,
+      'text_prep': details.textPrep,
+      'check_lines': details.checkLines,
+      'source': details.source,
+      'translated_from': details.translatedFrom,
+      'translator': details.translator,
+      'translator_model': details.translatorModel,
+      if (engines.isNotEmpty) 'engines': engines,
+      'remembered': remembered,
+      'ms': details.ms,
+    });
   }
 
   List<ScreenReading> _logReadings(List<ScreenReading> readings) {
@@ -485,18 +996,38 @@ class ScreenPipeline {
   }
 
   /// [texts] with the translations remembered for this reading's settings.
-  ScreenReading _shown(List<TextBlock> texts, int found, Map<String, String> translations, {bool byFrame = false}) {
+  ScreenReading _shown(
+    List<TextBlock> texts,
+    int found,
+    Map<String, String> translations,
+    String from, {
+    bool byFrame = false,
+  }) {
     var unchanged = 0;
     for (final b in texts) {
-      final key = _key(b.text);
+      final key = _key(from, b.text);
       final raw = translations[key] ?? '';
+      // Used again: the last to be forgotten.
+      if (raw.isNotEmpty) remember(translations, key, raw);
       b.translation = cleanScreenTranslation(b.text, raw);
       if (b.translation.isEmpty && sameAsSource(b.text, raw)) unchanged++;
     }
     return ScreenReading(texts, found: found, unchanged: unchanged, byFrame: byFrame);
   }
 
-  static String _key(String text) => text.replaceAll(RegExp(r'\s+'), ' ').trim();
+  /// [text] as remembered: with the language the translator was told (the
+  /// same letters told another language are another request).
+  static String _key(String from, String text) => '$from\n${text.replaceAll(RegExp(r'\s+'), ' ').trim()}';
+
+  /// [value] remembered for [key] as the newest; the oldest go past [max].
+  static void remember(Map<String, String> translations, String key, String value, {int max = maxRemembered}) {
+    translations
+      ..remove(key)
+      ..[key] = value;
+    while (translations.length > max) {
+      translations.remove(translations.keys.first);
+    }
+  }
 
   /// Another translator was chosen: a new worker and no remembered
   /// translations.
@@ -508,9 +1039,9 @@ class ScreenPipeline {
 
   /// The models stay loaded a few minutes after, as for pages.
   void dispose() {
-    _pool?.release();
+    final worker = _worker;
+    if (worker != null) _pool?.keep(worker, false);
     _pool = null;
     _worker = null;
-    _workerKey = null;
   }
 }

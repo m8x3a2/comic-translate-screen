@@ -242,6 +242,7 @@ void main() {
       ..ownServerOcrProfile = ''
       ..approvedNetworkPlugins.addAll({'openai_compatible_ocr@127.0.0.1', 'openai_compatible@127.0.0.1'});
     s.screenTool = ScreenToolSettings(
+      profile: ScreenProfile.own,
       translator: ScreenToolSettings.ownServerPrefix,
       sourceLanguage: source,
       whole: whole,

@@ -1879,7 +1879,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stepReadAndTranslate => 'Read and translate';
 
   @override
-  String get stepReadAndTranslateHelp => 'Reads every box again with the selected OCR engine, then passes the text to the selected translator.';
+  String get stepReadAndTranslateHelp => 'Two steps: reads every box again with the selected OCR engine, then passes the text to the selected translator. One request: when a model by key reads, with “Read and translate in one request” in its settings.';
 
   @override
   String get stepReadAndTranslateTogether => 'Read and translate in one request';
@@ -6243,4 +6243,195 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get screenFindNotUsed => 'Now “From picture” with “Frame as one text”: the frame goes whole to the model and no text is looked for (these settings are for “OCR + translation” and frames not taken whole).';
+
+  @override
+  String get screenProfileEditor => 'As in the editor';
+
+  @override
+  String get screenProfileOwn => 'Own settings for the screen';
+
+  @override
+  String get screenProfileEditorHelp => 'The screen reads and translates with the editor\'s settings as they are now: what finds the text, the OCR and its model, the level, the preparation of small text, the check of lines, the order, the language and the translator with its level. A change in the editor applies from the next reading.';
+
+  @override
+  String get screenProfileOwnHelp => 'The screen has its own detector, OCR and model, level, preparation, language and translator with its level; the editor\'s settings do not change them, and changing them here does not change the editor.';
+
+  @override
+  String get screenProfileEditorDiffs => 'Unlike the editor: the frame is a picture of its own (a crop, no project, glossary or earlier pages of the chapter), the picture never goes to a text translator, a model reading the frame gets the frame alone, and the editor\'s mask, cleaning and lettering are not run — the translation is drawn over the screen.';
+
+  @override
+  String get screenProfileCopyToOwn => 'Copy to own settings';
+
+  @override
+  String get screenProfileCopyEditor => 'Copy the editor\'s settings';
+
+  @override
+  String get screenProfileBack => 'Back to “As in the editor”';
+
+  @override
+  String get screenProfileOpenEditor => 'Editor settings';
+
+  @override
+  String get screenSummaryTitle => 'The screen works with';
+
+  @override
+  String get screenSummaryFind => 'Finding text';
+
+  @override
+  String get screenSummaryOcr => 'OCR';
+
+  @override
+  String get screenSummaryLevel => 'Recognition level';
+
+  @override
+  String get screenSummaryPrep => 'Small text preparation';
+
+  @override
+  String get screenSummaryCheckLines => 'Check of lines';
+
+  @override
+  String get screenSummaryByModel => 'the reading model translates (From picture)';
+
+  @override
+  String get screenOn => 'on';
+
+  @override
+  String get screenOff => 'off';
+
+  @override
+  String get screenOwnFindHelp => 'For the screen only: the editor\'s settings stay as they are.';
+
+  @override
+  String get screenOwnDetector => 'Finding text (screen)';
+
+  @override
+  String get screenOwnLevel => 'Recognition level (screen)';
+
+  @override
+  String get screenOwnTextPrep => 'Small text preparation (screen)';
+
+  @override
+  String get screenOwnCheckLines => 'Check the lines of comic blocks';
+
+  @override
+  String get screenOwnCheckLinesHelp => 'Before reading, the PP-OCR line detector redoes lines split wrongly (as in the editor for comics).';
+
+  @override
+  String screenLevelEnglishOnly(String level) {
+    return '“$level” (English only)';
+  }
+
+  @override
+  String get screenLevelOnlyEnglishHelp => 'Medium, High and Ultra add second readers for English text only; other languages and “Auto” are read by the chosen OCR alone.';
+
+  @override
+  String screenOcrLevel(String level) {
+    return 'level $level';
+  }
+
+  @override
+  String get screenOcrDefaultJapanese => 'manga-ocr, large text PP-OCR';
+
+  @override
+  String get screenOcrDefaultAuto => 'by script: PP-OCR / manga-ocr';
+
+  @override
+  String screenOfflineAuto(String level) {
+    return 'auto: $level';
+  }
+
+  @override
+  String get screenOfflineQuick => 'quicker';
+
+  @override
+  String screenOfflinePairProblem(String source, String target) {
+    return 'The offline translator at “Low” (OPUS-MT) translates only English ↔ Russian, not $source → $target. Choose the level “Medium” or higher (Index-Translate) in Screen → Main, or another translator.';
+  }
+
+  @override
+  String screenNotApprovedImages(String host) {
+    return 'Sending pictures of the screen to $host is not allowed: nothing was sent. Turn the Screen Translator off and on to be asked.';
+  }
+
+  @override
+  String screenNotApprovedText(String host) {
+    return 'Sending the text of the screen to $host is not allowed: nothing was sent. Turn the Screen Translator off and on to be asked.';
+  }
+
+  @override
+  String screenErrorRead(String error) {
+    return 'reading failed: $error';
+  }
+
+  @override
+  String screenErrorTranslate(String error) {
+    return 'translation failed: $error';
+  }
+
+  @override
+  String screenPartial(int n, int missing) {
+    return 'frame $n: $missing blocks without a translation (the answer was not whole)';
+  }
+
+  @override
+  String get screenModeByEditor => 'As in the editor: the way of reading is the editor\'s (its OCR settings). For a way of the screen\'s own, choose “Own settings for the screen”.';
+
+  @override
+  String screenTranslatorEditor(String name) {
+    return 'as in the editor ($name)';
+  }
+
+  @override
+  String get screenTranslatorByEditor => 'As in the editor: the editor\'s translator with its level. Opens the settings, where “Own settings for the screen” can have another.';
+
+  @override
+  String get screenLastReading => 'The last reading';
+
+  @override
+  String screenDetailsFind(String detector, String prep) {
+    return 'Finding text: $detector; preparation: $prep';
+  }
+
+  @override
+  String screenDetailsOcr(String engines, String level) {
+    return 'OCR: $engines; level: $level';
+  }
+
+  @override
+  String get screenDetailsCheckLines => 'The lines were checked (PP-OCR line detector).';
+
+  @override
+  String screenDetailsLanguages(String set, String told) {
+    return 'Language of the text: $set; told to the translator: $told';
+  }
+
+  @override
+  String screenDetailsTranslator(String name) {
+    return 'Translates: $name.';
+  }
+
+  @override
+  String screenDetailsCounts(int found, int read, int translated, int remembered, int ms) {
+    return 'Blocks found $found, read $read, translated $translated (from memory $remembered); $ms ms';
+  }
+
+  @override
+  String get screenProfileOwnShort => 'Own';
+
+  @override
+  String screenPackFailed(int frames, String error) {
+    return 'the request for $frames frames together failed: $error. ⟳ on a frame or “Read apart” in the menu reads them one by one.';
+  }
+
+  @override
+  String get screenReadApart => 'Read apart';
+
+  @override
+  String get screenReadApartHelp => 'The frames whose request together failed are read one by one (a request each).';
+
+  @override
+  String get screenWaitingWorker => 'Waiting for the worker to be free';
+
+  @override
+  String get screenWaitingEditor => 'Waiting for the translation in the editor to finish';
 }

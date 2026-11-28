@@ -3,8 +3,26 @@
 /// watched area is looked at, and where the ball sits. The look of the
 /// plates, the size and case of their text, the window of translations,
 /// the keys and the simple / full view of the settings came on 2026-11-26;
-/// its own recognition ([ScreenOcrSettings]) on 2026-11-27.
+/// its own recognition ([ScreenOcrSettings]) on 2026-11-27; the profile
+/// "as in the editor" ([ScreenProfile]) on 2026-11-28.
 library;
+
+/// Where the Screen Translator's reading settings come from (2026-11-28: the
+/// owner's screen read a Japanese paragraph with another OCR than the editor
+/// and translated with OPUS-MT where the editor used Index-Translate).
+enum ScreenProfile {
+  /// "As in the editor": the editor's settings as they are now — how text is
+  /// found, the OCR (engine, model, connection, its way of reading), the
+  /// recognition level, the preparation of small text, the check of lines,
+  /// the reading order, the language of the text and the translator with its
+  /// level. Followed live: a change in the editor is the screen's too.
+  editor,
+
+  /// "Own settings for the screen": [ScreenToolSettings.content],
+  /// [ScreenToolSettings.ocr], the detector, level, preparation and check of
+  /// lines below, the language and the translator chosen for the screen.
+  own,
+}
 
 /// How a translation is shown over the screen.
 enum ScreenLook {
@@ -295,6 +313,12 @@ class ScreenToolSettings {
     this.keys = const {},
     this.content = ScreenContent.screens,
     this.ocr,
+    this.profile = ScreenProfile.editor,
+    this.detector,
+    this.readLevel,
+    this.textPrep,
+    this.checkLines,
+    this.translatorValues = const {},
   });
 
   /// [translator]: the program's own translator.
@@ -442,6 +466,37 @@ class ScreenToolSettings {
   /// screen had its own), see `AppSettings.screenOcr`.
   final ScreenOcrSettings? ocr;
 
+  /// Where the reading settings come from: the editor's (the default of a new
+  /// profile) or the screen's own. Settings saved before there was a choice
+  /// keep their own (see [ScreenToolSettings.fromJson]).
+  final ScreenProfile profile;
+
+  /// [ScreenProfile.own]: the detector, the recognition level (a `ReadLevel`
+  /// name), the preparation of small text and the check of lines chosen for
+  /// the screen; null: the program's for [content] (as before they could be
+  /// chosen apart, so settings of before read as they did).
+  final String? detector;
+  final String? readLevel;
+  final String? textPrep;
+  final bool? checkLines;
+
+  /// [ScreenProfile.own]: settings of a translator chosen for the screen by
+  /// name (not "as in the program"), over the program's: plugin id → key →
+  /// value (the offline translator's `level` and `quick`). Never keys: they
+  /// stay in the protected storage.
+  final Map<String, Map<String, Object?>> translatorValues;
+
+  /// The settings of translator [id] the screen sets apart from the program.
+  Map<String, Object?> translatorValuesOf(String id) => translatorValues[id] ?? const {};
+
+  /// [key] of translator [id] set to [value] for the screen alone.
+  ScreenToolSettings withTranslatorValue(String id, String key, Object? value) => copyWith(
+    translatorValues: {
+      ...translatorValues,
+      id: {...translatorValuesOf(id), key: value},
+    },
+  );
+
   /// The key of [action] as shown and stored (`Alt+Q`), empty for none.
   String keyOf(ScreenKeyAction action) => keys[action.id] ?? defaultKeys[action] ?? '';
 
@@ -482,6 +537,12 @@ class ScreenToolSettings {
     Map<String, String>? keys,
     ScreenContent? content,
     ScreenOcrSettings? ocr,
+    ScreenProfile? profile,
+    String? detector,
+    String? readLevel,
+    String? textPrep,
+    bool? checkLines,
+    Map<String, Map<String, Object?>>? translatorValues,
   }) => ScreenToolSettings(
     look: look ?? this.look,
     translator: translator ?? this.translator,
@@ -515,6 +576,12 @@ class ScreenToolSettings {
     keys: keys ?? this.keys,
     content: content ?? this.content,
     ocr: ocr ?? this.ocr,
+    profile: profile ?? this.profile,
+    detector: detector ?? this.detector,
+    readLevel: readLevel ?? this.readLevel,
+    textPrep: textPrep ?? this.textPrep,
+    checkLines: checkLines ?? this.checkLines,
+    translatorValues: translatorValues ?? this.translatorValues,
   );
 
   /// Everything that changes how a translation shown looks: when it differs,
@@ -569,6 +636,16 @@ class ScreenToolSettings {
     if (keys.isNotEmpty) 'keys': {...keys},
     'content': content.name,
     if (ocr != null) 'ocr': ocr!.toJson(),
+    // Always written: a copy made through JSON keeps the choice.
+    'profile': profile.name,
+    'detector': ?detector,
+    'read_level': ?readLevel,
+    'text_prep': ?textPrep,
+    'check_lines': ?checkLines,
+    if (translatorValues.isNotEmpty)
+      'translator_values': {
+        for (final e in translatorValues.entries) e.key: {...e.value},
+      },
   };
 
   factory ScreenToolSettings.fromJson(Map<String, Object?> json) {
@@ -577,6 +654,25 @@ class ScreenToolSettings {
     bool flag(String key, bool fallback) => json[key] is bool ? json[key] as bool : fallback;
     int colour(String key, int fallback) => (json[key] as num?)?.toInt() ?? fallback;
     final keys = json['keys'];
+    String? text(String key) => json[key] is String && (json[key] as String).isNotEmpty ? json[key] as String : null;
+    // Saved before the profiles: the screen keeps the settings it had (they
+    // cannot tell a choice from a value moved over from the comics), and an
+    // offline translator chosen by name keeps working as it did, "Low" and
+    // quick, now shown and changeable. Nothing saved for the screen yet (a
+    // new install, or never used): as in the editor.
+    final profile =
+        ScreenProfile.values.asNameMap()[json['profile']] ?? (json.isEmpty ? ScreenProfile.editor : ScreenProfile.own);
+    final saved = json['translator_values'];
+    var translatorValues = <String, Map<String, Object?>>{
+      if (saved is Map)
+        for (final e in saved.entries)
+          if (e.key is String && e.value is Map) e.key as String: (e.value as Map).cast<String, Object?>(),
+    };
+    if (!json.containsKey('profile') && json.isNotEmpty && translator == 'opus_mt' && translatorValues.isEmpty) {
+      translatorValues = {
+        'opus_mt': {'level': 'low', 'quick': true},
+      };
+    }
     return ScreenToolSettings(
       look: ScreenLook.values.asNameMap()[json['look']] ?? d.look,
       translator: translator is String && translator.isNotEmpty ? translator : d.translator,
@@ -615,6 +711,12 @@ class ScreenToolSettings {
           : const {},
       content: ScreenContent.values.asNameMap()[json['content']] ?? d.content,
       ocr: ScreenOcrSettings.fromJson(json['ocr']),
+      profile: profile,
+      detector: text('detector'),
+      readLevel: text('read_level'),
+      textPrep: text('text_prep'),
+      checkLines: json['check_lines'] is bool ? json['check_lines'] as bool : null,
+      translatorValues: translatorValues,
     );
   }
 }

@@ -181,7 +181,9 @@ class _FakeHost implements ScreenHost {
   _FakeHost(this.screen);
 
   final _FakeScreen screen;
-  var tool = const ScreenToolSettings(watchMs: 200);
+  // The screen's own settings (the menu switches its way and translator);
+  // "as in the editor" has tests of its own.
+  var tool = const ScreenToolSettings(watchMs: 200, profile: ScreenProfile.own);
   final opened = <bool>[];
   var off = false;
   final copied = <String>[];
@@ -711,7 +713,7 @@ void main() {
       final s = ScreenSession(
         native: screen,
         reader: _reader(() => text, reads),
-        packReader: (pictures, cancel) async {
+        packReader: (pictures, cancel, {each}) async {
           packs.add(pictures.length);
           return [
             for (final (i, _) in pictures.indexed)
@@ -740,7 +742,7 @@ void main() {
       final s = ScreenSession(
         native: screen,
         reader: _reader(() => text, reads),
-        packReader: (pictures, cancel) async => [
+        packReader: (pictures, cancel, {each}) async => [
           for (final _ in pictures)
             ScreenReading([TextBlock(xyxy: const BBox(5, 5, 150, 30), text: 'original', translation: 'перевод')]),
         ],
@@ -1110,21 +1112,31 @@ void main() {
     () {
       final s = AppSettings()..translator = 'openrouter';
       s.plugins['opus_mt'] = {'level': 'medium'};
-      // The default: as in the program.
+      // A new profile: as in the editor (the program's content and translator).
       var screen = screenSettings(s);
-      expect(screen.contentKind, ContentKind.screens);
+      expect(s.screenTool.profile, ScreenProfile.editor);
+      expect(screen.contentKind, s.contentKind);
       expect(screen.translator, 'openrouter');
       expect(screenTranslatorId(s), 'openrouter');
-      // Offline: Low and quick on the screen, whatever the program's level.
-      s.screenTool = const ScreenToolSettings(translator: 'opus_mt');
+      // Own settings: "Sites and games" by default, as in the program.
+      s.screenTool = const ScreenToolSettings(profile: ScreenProfile.own);
+      screen = screenSettings(s);
+      expect(screen.contentKind, ContentKind.screens);
+      expect(screen.translator, 'openrouter');
+      // Offline by name: the program's level (no more "Low" by force) ...
+      s.screenTool = const ScreenToolSettings(profile: ScreenProfile.own, translator: 'opus_mt');
       screen = screenSettings(s);
       expect(screen.translator, 'opus_mt');
-      expect(screen.plugins['opus_mt'], {'level': 'low', 'quick': true});
+      expect(screen.plugins['opus_mt'], {'level': 'medium'});
+      // ... or the screen's own, which leaves the program's as it is.
+      s.screenTool = s.screenTool.withTranslatorValue('opus_mt', 'level', 'high');
+      expect(screenSettings(s).plugins['opus_mt'], {'level': 'high'});
       expect(s.translator, 'openrouter', reason: 'the program keeps its own');
       expect(s.plugins['opus_mt'], {'level': 'medium'});
       // A connection of "Own server" by name; comics; the screen's own language.
       s.ownServerNames['42'] = 'LM Studio';
       s.screenTool = const ScreenToolSettings(
+        profile: ScreenProfile.own,
         translator: '${ScreenToolSettings.ownServerPrefix}42',
         content: ScreenContent.comics,
         sourceLanguage: 'Japanese',
@@ -1137,7 +1149,10 @@ void main() {
       expect(screen.sourceLanguage, 'Japanese');
       expect(s.sourceLanguage, isNot('Japanese'), reason: 'the program keeps its own');
       // A connection that is gone: the first one.
-      s.screenTool = const ScreenToolSettings(translator: '${ScreenToolSettings.ownServerPrefix}gone');
+      s.screenTool = const ScreenToolSettings(
+        profile: ScreenProfile.own,
+        translator: '${ScreenToolSettings.ownServerPrefix}gone',
+      );
       expect(screenSettings(s).ownServerProfile, '');
     },
   );
@@ -1385,13 +1400,38 @@ void main() {
       await click(menuOverlayId, r.center.dx, r.center.dy);
     }
 
-    Future<void> start({ScreenToolSettings tool = const ScreenToolSettings(watchMs: 200)}) async {
+    // The screen's own settings: the menu switches its way and translator
+    // ("as in the editor" has tests of its own).
+    Future<void> start({
+      ScreenToolSettings tool = const ScreenToolSettings(watchMs: 200, profile: ScreenProfile.own),
+    }) async {
       screen = _FakeScreen();
       host = _FakeHost(screen)..tool = tool;
       c = ScreenController(screen, host);
       await c.start();
       await settle();
     }
+
+    testWidgets('show in screenshots updates existing overlays and is reapplied on restart', (tester) async {
+      await tester.runAsync(() async {
+        await start(tool: const ScreenToolSettings(showInShots: true));
+        expect(screen.excluded, isFalse);
+
+        final before = host.tool;
+        final hidden = before.copyWith(showInShots: false);
+        host.tool = hidden;
+        await c.settingsChanged(before, hidden);
+        expect(screen.excluded, isTrue);
+
+        await c.dispose();
+        // The native state can outlive the Dart controller.
+        screen.excluded = false;
+        c = ScreenController(screen, host);
+        await c.start();
+        expect(screen.excluded, isTrue);
+        await c.dispose();
+      });
+    });
 
     testWidgets('the ball: a click opens the menu, a press outside or Esc closes it; the program window untouched', (
       tester,
@@ -1455,7 +1495,7 @@ void main() {
 
     testWidgets('a double click on the ball translates the whole screen, outlined while it is read', (tester) async {
       await tester.runAsync(() async {
-        await start(tool: const ScreenToolSettings(whole: true));
+        await start(tool: const ScreenToolSettings(profile: ScreenProfile.own, whole: true));
         final gate = Completer<void>();
         host.read = (image, cancel, whole) async {
           await gate.future;
@@ -1608,6 +1648,50 @@ void main() {
       });
     });
 
+    testWidgets('as in the editor: the menu tells the profile, the way and translator are the editor\'s', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await start(tool: const ScreenToolSettings(watchMs: 200));
+        await c.openMenu();
+        expect(c.menuLayout.byId('mode:image'), isNull, reason: "the editor's way: nothing to switch here");
+        expect(c.menuLayout.byId('profile:editor')!.selected, isTrue);
+        expect(c.menuLayout.byId('translator')!.label, contains('as in the editor'));
+        await tap('translator');
+        expect(host.pages, [ScreenSettingsPage.main], reason: 'the translator is chosen in the settings');
+        expect(host.tool.translator, ScreenToolSettings.sameTranslator, reason: 'nothing switched by the menu');
+        await c.openMenu();
+        await tap('profile:own');
+        expect(host.tool.profile, ScreenProfile.own);
+        await c.openMenu();
+        expect(c.menuLayout.byId('mode:image'), isNotNull);
+        await c.dispose();
+      });
+    });
+
+    testWidgets('a frame waiting for the worker says so in the menu, then reads as usual', (tester) async {
+      await tester.runAsync(() async {
+        await start();
+        final answer = Completer<ScreenReading>();
+        host.read = (image, cancel, whole) => answer.future;
+        await c.choose(watch: false);
+        screen.chooser.add(const ChooserEvent('done', [ScreenRect(100, 100, 300, 120)]));
+        await waitFor(() => c.state.busy);
+        c.session!.waiting(ScreenWait.editor);
+        await c.openMenu();
+        expect(c.menuLayout.items.any((i) => i.label == host.l.screenWaitingEditor), isTrue);
+        c.session!.waiting(ScreenWait.worker);
+        await settle();
+        expect(c.menuLayout.items.any((i) => i.label == host.l.screenWaitingWorker), isTrue);
+        c.session!.waiting(null);
+        await settle();
+        expect(c.menuLayout.items.any((i) => i.label.startsWith(host.l.screenReadingFor(0).substring(0, 6))), isTrue);
+        answer.complete(ScreenReading([TextBlock(xyxy: const BBox(5, 5, 50, 30), text: 'Hi', translation: 'Привет')]));
+        await waitFor(() => !c.state.busy);
+        await c.dispose();
+      });
+    });
+
     testWidgets('menu: plates, text size, one request, display, translator, report, settings, off', (tester) async {
       await tester.runAsync(() async {
         await start();
@@ -1654,7 +1738,14 @@ void main() {
       tester,
     ) async {
       await tester.runAsync(() async {
-        await start(tool: const ScreenToolSettings(watchMs: 200, frameButtons: false, highlight: false));
+        await start(
+          tool: const ScreenToolSettings(
+            profile: ScreenProfile.own,
+            watchMs: 200,
+            frameButtons: false,
+            highlight: false,
+          ),
+        );
         await c.choose(watch: true);
         screen.chooser.add(const ChooserEvent('done', [ScreenRect(100, 100, 300, 120)]));
         await waitFor(() => c.state.areas.singleOrNull?.status == AreaStatus.shown);
@@ -1686,7 +1777,7 @@ void main() {
 
     testWidgets('the ball menu switches both frame controls on an existing translation', (tester) async {
       await tester.runAsync(() async {
-        await start(tool: const ScreenToolSettings(frameButtons: false, highlight: true));
+        await start(tool: const ScreenToolSettings(profile: ScreenProfile.own, frameButtons: false, highlight: true));
         await c.choose(watch: false);
         screen.chooser.add(const ChooserEvent('done', [ScreenRect(100, 100, 300, 120)]));
         await waitFor(() => c.state.areas.singleOrNull?.status == AreaStatus.shown);
@@ -1719,7 +1810,9 @@ void main() {
       tester,
     ) async {
       await tester.runAsync(() async {
-        await start(tool: const ScreenToolSettings(watchMs: 200, display: ScreenDisplay.window));
+        await start(
+          tool: const ScreenToolSettings(profile: ScreenProfile.own, watchMs: 200, display: ScreenDisplay.window),
+        );
         await c.choose(watch: true);
         const source = ScreenRect(100, 100, 300, 120);
         screen.chooser.add(const ChooserEvent('done', [source]));
@@ -1753,6 +1846,7 @@ void main() {
         const model = 'qwen2.5-vl-7b-instruct-q4_k_m';
         await start(
           tool: const ScreenToolSettings(
+            profile: ScreenProfile.own,
             watchMs: 200,
             ocr: ScreenOcrSettings(
               engine: 'openai_compatible_ocr',
@@ -1816,6 +1910,7 @@ void main() {
       await tester.runAsync(() async {
         await start(
           tool: const ScreenToolSettings(
+            profile: ScreenProfile.own,
             watchMs: 200,
             ocr: ScreenOcrSettings(engine: 'openai_compatible_ocr', profile: '', fromImage: true),
           ),
@@ -1853,6 +1948,7 @@ void main() {
         for (final locale in const ['en', 'ru']) {
           await start(
             tool: const ScreenToolSettings(
+              profile: ScreenProfile.own,
               watchMs: 200,
               ocr: ScreenOcrSettings(
                 engine: 'openai_compatible_ocr',
@@ -1889,7 +1985,9 @@ void main() {
       tester,
     ) async {
       await tester.runAsync(() async {
-        await start(tool: const ScreenToolSettings(watchMs: 200, display: ScreenDisplay.window));
+        await start(
+          tool: const ScreenToolSettings(profile: ScreenProfile.own, watchMs: 200, display: ScreenDisplay.window),
+        );
         await c.choose(watch: false);
         screen.chooser.add(const ChooserEvent('done', [ScreenRect(100, 100, 300, 120)]));
         await waitFor(() {

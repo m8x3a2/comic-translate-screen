@@ -772,7 +772,7 @@ class StepsNotifier extends Notifier<StepState> {
       log.error('step_failed', e, st, {'step': step.name, 'page': start.name});
       ui.showError(e);
     } finally {
-      if (worker != null) pool.release();
+      if (worker != null) pool.release(worker);
       _cancel = null;
       state = StepState(last: result);
     }
@@ -845,7 +845,7 @@ class StepsNotifier extends Notifier<StepState> {
       ui.showError(e);
       return null;
     } finally {
-      if (worker != null) pool.release();
+      if (worker != null) pool.release(worker);
       _cancel = null;
       state = const StepState();
     }

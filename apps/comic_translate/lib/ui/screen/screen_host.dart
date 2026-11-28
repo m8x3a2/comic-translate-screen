@@ -29,7 +29,9 @@ import '../shell_full/main_screen.dart' show showInExplorer;
 
 /// Errors of reading that are not the program's fault (the network, the
 /// translator's server, a model not downloaded): logged, but no bug report.
-bool expectedScreenError(Object e) =>
+bool expectedScreenError(Object error) => _expected(screenErrorCause(error));
+
+bool _expected(Object e) =>
     e is TranslationException ||
     e is TimeoutException ||
     e is SocketException ||
@@ -62,9 +64,10 @@ class _ScreenHostState extends ConsumerState<ScreenHostWidget> implements Screen
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final settings = ref.read(settingsProvider).screenTool;
-      unawaited(
-        _controller.start(showInShots: settings.showInShots || Platform.environment['CTS_SCREEN_SHOW_IN_SHOTS'] == '1'),
-      );
+      _pipeline.onWait = (wait) => _controller.session?.waiting(wait);
+      _allowedOcr = settings.ocr;
+      _allowedTranslator = settings.translator;
+      unawaited(_controller.start(forceShowInShots: Platform.environment['CTS_SCREEN_SHOW_IN_SHOTS'] == '1'));
     });
     // Settings changed in the program window while the Screen Translator works.
     ref.listenManual(settingsProvider.select((s) => s.screenTool), (before, now) => unawaited(_changed(before, now)));
@@ -73,6 +76,51 @@ class _ScreenHostState extends ConsumerState<ScreenHostWidget> implements Screen
     ref.listenManual(settingsProvider.select(screenReadingKey), (before, now) {
       if (before != null && before != now) _controller.readingChanged();
     });
+    // Where pictures and text go changed (the screen's own choice, another
+    // connection, or the editor's followed "as in the editor"): asked about
+    // before anything is sent there, as at the start.
+    ref.listenManual(settingsProvider.select(screenOcrKey), (before, now) {
+      if (before != null && before != now) unawaited(_ocrChanged(now));
+    });
+    ref.listenManual(settingsProvider.select(screenTranslatorKey), (before, now) {
+      if (before != null && before != now) unawaited(_translatorChanged(now));
+    });
+  }
+
+  /// The screen's own recognition allowed last (a refusal goes back to it).
+  ScreenOcrSettings? _allowedOcr;
+  String? _allowedTranslator;
+
+  Future<void> _ocrChanged(String key) async {
+    if (!mounted) return;
+    final approved = await approveScreenOcr(context, ref);
+    if (!mounted || screenOcrKey(ref.read(settingsProvider)) != key) return;
+    if (approved) {
+      _allowedOcr = ref.read(settingsProvider).screenTool.ocr;
+      return;
+    }
+    // Refused: the screen's own choice goes back; the editor's stays the
+    // editor's, and the screen sends nothing there (each reading checks).
+    final tool = ref.read(settingsProvider).screenTool;
+    final back = _allowedOcr;
+    if (mounted && tool.profile == ScreenProfile.own && back != null && back != tool.ocr) {
+      await change((s) => s.copyWith(ocr: back));
+    }
+  }
+
+  Future<void> _translatorChanged(String key) async {
+    if (!mounted) return;
+    final approved = await approveScreenTranslator(context, ref);
+    if (!mounted || screenTranslatorKey(ref.read(settingsProvider)) != key) return;
+    if (approved) {
+      _allowedTranslator = ref.read(settingsProvider).screenTool.translator;
+      return;
+    }
+    final tool = ref.read(settingsProvider).screenTool;
+    final back = _allowedTranslator;
+    if (mounted && tool.profile == ScreenProfile.own && back != null && back != tool.translator) {
+      await change((s) => s.copyWith(translator: back));
+    }
   }
 
   @override
@@ -83,24 +131,16 @@ class _ScreenHostState extends ConsumerState<ScreenHostWidget> implements Screen
 
   Future<void> _changed(ScreenToolSettings? before, ScreenToolSettings now) async {
     if (before == null) return;
-    // Another recognition that sends pictures off the device: asked about
-    // as at the start; refused, the one before stays.
-    if (before.ocr != now.ocr && mounted && !await approveScreenOcr(context, ref)) {
-      if (mounted) await change((s) => s.copyWith(ocr: before.ocr));
-      return;
-    }
-    if (!await _controller.settingsChanged(before, now) || !mounted) return;
-    // Another translator chosen in the settings: one that sends text off the
-    // device is asked about (as at the start).
-    if (await approveScreenTranslator(context, ref)) return;
-    if (!mounted) return;
-    await change((s) => s.copyWith(translator: before.translator));
+    _allowedOcr ??= before.ocr;
+    _allowedTranslator ??= before.translator;
+    // Where pictures and text go is asked about by the listeners above.
+    await _controller.settingsChanged(before, now);
   }
 
   @override
   void dispose() {
     final controller = _controller;
-    final pipeline = _pipeline;
+    final pipeline = _pipeline..onWait = null;
     unawaited(controller.dispose().whenComplete(pipeline.dispose));
     super.dispose();
   }
@@ -142,13 +182,22 @@ class _ScreenHostState extends ConsumerState<ScreenHostWidget> implements Screen
   @override
   ScreenOcrLabel get ocrLabel {
     final registry = ref.read(servicesProvider).registry;
+    String name(String id) => registry.contains(id) && mounted ? pluginName(context, registry.info(id)) : id;
     return screenOcrLabel(
       ref.read(settingsProvider),
       registry,
       _l,
-      (id) => registry.contains(id) && mounted ? pluginName(context, registry.info(id)) : id,
+      name,
+      option: (id, key, value) {
+        final info = registry.contains(id) ? registry.info(id) : null;
+        final field = info?.field(key);
+        return info == null || field == null || !mounted ? value : optionLabel(context, info, field, value, value);
+      },
     );
   }
+
+  /// [e] as the frame and the menu tell it, in the program's language.
+  String describeError(Object e) => screenErrorText(_l, e);
 
   @override
   Future<bool> translatorApproved() => ref.read(screenApprovedProvider)();
@@ -185,9 +234,13 @@ class _ScreenHostState extends ConsumerState<ScreenHostWidget> implements Screen
         if (expected || !_reported.add('${e.runtimeType}: $e')) return;
         notifyUnexpectedError(services);
       },
+      describeError: describeError,
       onEmpty: (shot, reason) {
         // The picture of the last frame that showed nothing, to look at it
-        // (or open it in the editor): logs/screen_last_empty.png.
+        // (or open it in the editor): logs/screen_last_empty.png. Only while
+        // the history is kept (what the screen saw stays on this computer
+        // then), never a picture of one colour; "Clear" removes it too.
+        if (!mounted || !settings.history || reason == EmptyReason.blank) return;
         final now = DateTime.now();
         if (_lastEmptySaved != null && now.difference(_lastEmptySaved!) < const Duration(seconds: 3)) return;
         _lastEmptySaved = now;

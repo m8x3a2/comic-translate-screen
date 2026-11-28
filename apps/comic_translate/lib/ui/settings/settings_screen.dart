@@ -32,7 +32,7 @@ import '../common/translator_history_dialog.dart';
 import '../shell_full/main_screen.dart' show showInExplorer;
 import '../shell_full/prompt_presets.dart';
 import '../../screen/screen_mode.dart';
-import '../../screen/screen_pipeline.dart' show screenSettings;
+import '../../screen/screen_pipeline.dart' show screenOwnFromEditor, screenSettings;
 import 'app_icon_section.dart';
 import 'gpu_section.dart';
 import 'keys_section.dart';
@@ -1379,11 +1379,50 @@ class _ScreenSection extends ConsumerWidget {
       (id) => registry.contains(id) ? pluginName(context, registry.info(id)) : id,
     );
     const ownAddress = '\u0000own';
+    final tool = s.screenTool;
+    final editor = tool.profile == ScreenProfile.editor;
+    void own(ScreenToolSettings Function(ScreenToolSettings t) change) =>
+        _change(ref, (s) => s.screenTool = change(s.screenTool));
+    final diagnostics = SettingsGroup(
+      title: l.screenDiagnostics,
+      children: [
+        Text(l.screenDiagnosticsHelp, style: theme.textTheme.bodySmall),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton.icon(
+              onPressed: () => showTranslatorHistory(context),
+              icon: const Icon(Icons.history),
+              label: Text(l.historyOpen),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => SettingsJump.to(context, SettingsSection.screenHistory, l.screenLastEmpty),
+              icon: const Icon(Icons.image_search_outlined),
+              label: Text(l.screenHistory),
+            ),
+          ],
+        ),
+      ],
+    );
+    if (editor) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l.screenReadIntro, style: theme.textTheme.bodySmall),
+          const SizedBox(height: 12),
+          const _ScreenProfilePanel(),
+          diagnostics,
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(l.screenReadIntro, style: theme.textTheme.bodySmall),
         const SizedBox(height: 12),
+        const _ScreenProfilePanel(),
         if (missing)
           Card(
             color: theme.colorScheme.errorContainer,
@@ -1535,64 +1574,50 @@ class _ScreenSection extends ConsumerWidget {
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Text(l.screenFindNotUsed, style: theme.textTheme.bodySmall),
               ),
+            // The screen's own: the editor's settings stay as they are.
+            Text(l.screenOwnFindHelp, style: theme.textTheme.bodySmall),
+            const SizedBox(height: 8),
             _PluginPicker(
-              label: l.detectorScreens,
+              label: l.screenOwnDetector,
               kind: PluginKind.detector,
-              value: s.screenDetector,
-              onChanged: (v) => _change(ref, (s) => s.screenDetector = v),
+              value: screen.activeDetector,
+              onChanged: (v) => own((t) => t.copyWith(detector: v)),
             ),
             if (leveledOcrIds.contains(o.engine))
               _Dropdown<ReadLevel>(
-                label: l.readLevelScreens,
-                value: s.screenReadLevel,
+                label: l.screenOwnLevel,
+                value: screen.activeReadLevel,
                 options: {
                   ReadLevel.simple: l.readLevelSimple,
                   ReadLevel.medium: l.readLevelMedium,
                   for (final level in const [ReadLevel.high, ReadLevel.ultra])
-                    if (s.screenReadLevel == level || registry.contains(vlmReaderId))
+                    if (screen.activeReadLevel == level || registry.contains(vlmReaderId))
                       level: level == ReadLevel.high ? l.readLevelHigh : l.readLevelUltra,
                 },
-                onChanged: (v) => _change(ref, (s) {
-                  s.levelAuto = false;
-                  s.screenReadLevel = v;
-                }),
+                onChanged: (v) => own((t) => t.copyWith(readLevel: v.name)),
+                help: screen.sourceLanguage == 'English' ? null : l.screenLevelOnlyEnglishHelp,
                 info: l.readLevelInfo,
               ),
             if (!o.byModel)
               withInfo(
                 _PluginPicker(
-                  label: l.textPrepScreens,
+                  label: l.screenOwnTextPrep,
                   kind: PluginKind.textPrep,
-                  value: s.screenTextPrep,
-                  onChanged: (v) => _change(ref, (s) => s.screenTextPrep = v),
+                  value: screen.activeTextPrep,
+                  onChanged: (v) => own((t) => t.copyWith(textPrep: v)),
                 ),
                 l.textPrepInfo,
               ),
+            if (!o.byModel && tool.content == ScreenContent.comics)
+              _switch(
+                l.screenOwnCheckLines,
+                screen.checkLines,
+                (v) => own((t) => t.copyWith(checkLines: v)),
+                help: l.screenOwnCheckLinesHelp,
+              ),
           ],
         ),
-        SettingsGroup(
-          title: l.screenDiagnostics,
-          children: [
-            Text(l.screenDiagnosticsHelp, style: theme.textTheme.bodySmall),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: () => showTranslatorHistory(context),
-                  icon: const Icon(Icons.history),
-                  label: Text(l.historyOpen),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => SettingsJump.to(context, SettingsSection.screenHistory, l.screenLastEmpty),
-                  icon: const Icon(Icons.image_search_outlined),
-                  label: Text(l.screenHistory),
-                ),
-              ],
-            ),
-          ],
-        ),
+        diagnostics,
       ],
     );
   }
@@ -1803,56 +1828,68 @@ class _ScreenMain extends ConsumerWidget {
         SettingsGroup(
           title: l.screenGroupTranslation,
           children: [
-            if (together)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(l.screenTranslatorByModel, style: theme.textTheme.bodySmall),
-              ),
-            _Dropdown<String>(
-              label: l.screenTranslatorLabel,
-              value: t.translator,
-              options: {
-                ScreenToolSettings.sameTranslator: l.screenTranslatorSame(programName()),
-                for (final p in translators)
-                  if (p.id == 'openai_compatible')
-                    for (final c in connections) '${ScreenToolSettings.ownServerPrefix}$c': own(c)
-                  else
-                    p.id: name(p.id),
-                if (t.translator != ScreenToolSettings.sameTranslator &&
-                    t.ownServerProfile == null &&
-                    !translators.any((p) => p.id == t.translator))
-                  t.translator: name(t.translator),
-                if (t.ownServerProfile case final p? when !connections.contains(p)) t.translator: own(''),
-              },
-              onChanged: (v) => tool((t) => t.copyWith(translator: v)),
-              help: l.screenTranslatorHelp,
-            ),
-            if (endpoint != null && !together)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(
-                  l.screenSendsTo(endpoint.host),
-                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
+            const _ScreenProfilePanel(),
+            if (t.profile == ScreenProfile.own) ...[
+              if (together)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(l.screenTranslatorByModel, style: theme.textTheme.bodySmall),
                 ),
+              _Dropdown<String>(
+                label: l.screenTranslatorLabel,
+                value: t.translator,
+                options: {
+                  ScreenToolSettings.sameTranslator: l.screenTranslatorSame(programName()),
+                  for (final p in translators)
+                    if (p.id == 'openai_compatible')
+                      for (final c in connections) '${ScreenToolSettings.ownServerPrefix}$c': own(c)
+                    else
+                      p.id: name(p.id),
+                  if (t.translator != ScreenToolSettings.sameTranslator &&
+                      t.ownServerProfile == null &&
+                      !translators.any((p) => p.id == t.translator))
+                    t.translator: name(t.translator),
+                  if (t.ownServerProfile case final p? when !connections.contains(p)) t.translator: own(''),
+                },
+                onChanged: (v) => tool((t) => t.copyWith(translator: v)),
+                help: l.screenTranslatorHelp,
               ),
-            _Dropdown<String>(
-              label: l.screenSourceLabel,
-              value: t.sourceLanguage.isEmpty ? s.sourceLanguage : t.sourceLanguage,
-              options: {
-                Languages.auto: l.screenSourceAuto,
-                for (final lang in Languages.all)
-                  if (lang.source) lang.name: lang.nativeLabel,
-              },
-              onChanged: (v) => tool((t) => t.copyWith(sourceLanguage: v)),
-              help: l.screenSourceHelp,
-            ),
-            _Dropdown<ScreenContent>(
-              label: l.screenContentLabel,
-              value: t.content,
-              options: {ScreenContent.screens: l.screenContentScreens, ScreenContent.comics: l.screenContentComics},
-              onChanged: (v) => tool((t) => t.copyWith(content: v)),
-              help: l.screenContentHelp,
-            ),
+              // The offline translator chosen for the screen: its own level
+              // and "quicker" (the program's stay as they are).
+              if (!together && t.translator == 'opus_mt' && registry.contains('opus_mt'))
+                PluginSettingsForm(
+                  registry.info('opus_mt'),
+                  key: const ValueKey('screen.opus_mt'),
+                  settingsOf: screenSettings,
+                  write: (s, key, value) => s.screenTool = s.screenTool.withTranslatorValue('opus_mt', key, value),
+                ),
+              if (endpoint != null && !together)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    l.screenSendsTo(endpoint.host),
+                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
+                  ),
+                ),
+              _Dropdown<String>(
+                label: l.screenSourceLabel,
+                value: t.sourceLanguage.isEmpty ? s.sourceLanguage : t.sourceLanguage,
+                options: {
+                  Languages.auto: l.screenSourceAuto,
+                  for (final lang in Languages.all)
+                    if (lang.source) lang.name: lang.nativeLabel,
+                },
+                onChanged: (v) => tool((t) => t.copyWith(sourceLanguage: v)),
+                help: l.screenSourceHelp,
+              ),
+              _Dropdown<ScreenContent>(
+                label: l.screenContentLabel,
+                value: t.content,
+                options: {ScreenContent.screens: l.screenContentScreens, ScreenContent.comics: l.screenContentComics},
+                onChanged: (v) => tool((t) => t.copyWith(content: v)),
+                help: l.screenContentHelp,
+              ),
+            ],
           ],
         ),
         SettingsGroup(
@@ -3053,6 +3090,141 @@ class _AboutSection extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// "As in the editor" or "Own settings for the screen" (2026-11-28): the
+/// choice, what the screen works with now (what finds the text, the OCR and
+/// its way, the level, the preparation, the language, the translator with
+/// its level), what "as in the editor" cannot be the same, and the ways from
+/// one to the other.
+class _ScreenProfilePanel extends ConsumerWidget {
+  const _ScreenProfilePanel();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final s = ref.watch(settingsProvider);
+    final registry = ref.watch(servicesProvider).registry;
+    final tool = s.screenTool;
+    final editor = tool.profile == ScreenProfile.editor;
+    String name(String id) => registry.contains(id) ? pluginName(context, registry.info(id)) : id;
+    final label = screenOcrLabel(
+      s,
+      registry,
+      l,
+      name,
+      option: (id, key, value) {
+        final info = registry.contains(id) ? registry.info(id) : null;
+        final field = info?.field(key);
+        return info == null || field == null ? value : optionLabel(context, info, field, value, value);
+      },
+    );
+    final screen = screenSettings(s);
+    void set(ScreenToolSettings Function(AppSettings s) change) => _change(ref, (s) => s.screenTool = change(s));
+    final ocr = [
+      label.engine,
+      if (label.connection.isNotEmpty) label.connection,
+      if (label.model.isNotEmpty) label.model,
+    ].join(' · ');
+    final rows = <(String, String)>[
+      (l.screenContentLabel, screen.contentKind == ContentKind.comics ? l.screenContentComics : l.screenContentScreens),
+      if (!label.together || !tool.whole) (l.screenSummaryFind, label.detector),
+      (l.screenSummaryOcr, '$ocr — ${label.together ? l.screenModeImage : l.screenModeOcr}'),
+      if (label.level.isNotEmpty) (l.screenSummaryLevel, label.level),
+      if (label.textPrep.isNotEmpty) (l.screenSummaryPrep, label.textPrep),
+      if (screen.contentKind == ContentKind.comics && label.textPrep.isNotEmpty)
+        (l.screenSummaryCheckLines, screen.checksLines ? l.screenOn : l.screenOff),
+      (l.screenSourceLabel, label.source),
+      (l.screenTranslatorLabel, label.together ? l.screenSummaryByModel : label.translator),
+    ];
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: SegmentedButton<ScreenProfile>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(
+                    value: ScreenProfile.editor,
+                    label: Text(l.screenProfileEditor),
+                    icon: const Icon(Icons.sync_alt),
+                    tooltip: l.screenProfileEditorHelp,
+                  ),
+                  ButtonSegment(
+                    value: ScreenProfile.own,
+                    label: Text(l.screenProfileOwn),
+                    icon: const Icon(Icons.tune),
+                    tooltip: l.screenProfileOwnHelp,
+                  ),
+                ],
+                selected: {tool.profile},
+                onSelectionChanged: (v) => set((s) => s.screenTool.copyWith(profile: v.first)),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(editor ? l.screenProfileEditorHelp : l.screenProfileOwnHelp, style: theme.textTheme.bodySmall),
+            const SizedBox(height: 10),
+            Text(l.screenSummaryTitle, style: theme.textTheme.labelLarge),
+            const SizedBox(height: 4),
+            for (final (what, value) in rows)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: '$what: ',
+                        style: theme.textTheme.bodySmall?.copyWith(color: theme.hintColor),
+                      ),
+                      TextSpan(text: value, style: theme.textTheme.bodySmall),
+                    ],
+                  ),
+                ),
+              ),
+            if (label.problem case final problem?)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(problem, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),
+              ),
+            if (editor) ...[
+              const SizedBox(height: 6),
+              Text(l.screenProfileEditorDiffs, style: theme.textTheme.bodySmall?.copyWith(color: theme.hintColor)),
+            ],
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () => set((s) => screenOwnFromEditor(registry, s)),
+                  icon: const Icon(Icons.copy_all_outlined),
+                  label: Text(editor ? l.screenProfileCopyToOwn : l.screenProfileCopyEditor),
+                ),
+                if (!editor)
+                  TextButton.icon(
+                    onPressed: () => set((s) => s.screenTool.copyWith(profile: ScreenProfile.editor)),
+                    icon: const Icon(Icons.sync_alt),
+                    label: Text(l.screenProfileBack),
+                  ),
+                if (editor)
+                  TextButton.icon(
+                    onPressed: () => SettingsJump.to(context, SettingsSection.ocr, l.screenProfileEditor),
+                    icon: const Icon(Icons.open_in_new),
+                    label: Text(l.screenProfileOpenEditor),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

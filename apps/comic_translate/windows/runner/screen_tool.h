@@ -80,9 +80,13 @@ class ScreenTool {
   // Windows refused (taken by another program).
   std::vector<int> SetHotKeys(const std::vector<HotKey>& keys);
 
-  // Overlays of the frames' translations (ids below the outlines'): hidden
-  // with the others while the screen is pictured even when they take clicks.
-  static bool IsFrameTranslation(int id) { return id > 0 && id < 1000000; }
+  // Overlays of the frames' translations (ids below the outlines') and the
+  // windows of translations (6000000 + frame, see overlay_painter.dart):
+  // hidden with the others while the screen is pictured even when they take
+  // clicks (a window moved over a watched frame was read with it).
+  static bool IsFrameTranslation(int id) {
+    return (id > 0 && id < 1000000) || (id >= 6000000 && id < 7000000);
+  }
 
   // The Screen Translator is on: its windows go back on top every 0.7 s.
   void SetActive(bool on);

@@ -1992,7 +1992,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get stepReadAndTranslateHelp =>
-      'Заново читает все рамки выбранным распознавателем, затем передаёт текст выбранному переводчику.';
+      'Два шага: заново читает все рамки выбранным распознавателем, затем передаёт текст выбранному переводчику. Одним запросом — когда распознаёт нейросеть по ключу с «Распознавать и переводить одним запросом» в её настройках.';
 
   @override
   String get stepReadAndTranslateTogether =>
@@ -6652,4 +6652,212 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get screenFindNotUsed =>
       'Сейчас «С картинки» с «Рамкой целиком»: кадр уходит модели целиком, поиск текста не нужен (эти настройки — для «OCR + перевод» и рамок не целиком).';
+
+  @override
+  String get screenProfileEditor => 'Как в редакторе';
+
+  @override
+  String get screenProfileOwn => 'Свои настройки для экрана';
+
+  @override
+  String get screenProfileEditorHelp =>
+      'Экран читает и переводит с настройками редактора, какие они сейчас: поиск текста, OCR и его модель, уровень, подготовка мелкого текста, проверка строк, порядок, язык и переводчик с уровнем. Изменения в редакторе действуют со следующего чтения.';
+
+  @override
+  String get screenProfileOwnHelp =>
+      'У экрана свои поиск текста, OCR и модель, уровень, подготовка, язык и переводчик с уровнем: настройки редактора их не меняют, а их изменение здесь не меняет редактор.';
+
+  @override
+  String get screenProfileEditorDiffs =>
+      'Отличия от редактора: рамка — отдельная картинка (обрезка, без проекта, глоссария и прошлых страниц главы), снимок никогда не уходит текстовому переводчику, модель распознавания получает только рамку, а маска, очистка и отрисовка редактора не запускаются — перевод рисуется поверх экрана.';
+
+  @override
+  String get screenProfileCopyToOwn => 'Скопировать в свои настройки';
+
+  @override
+  String get screenProfileCopyEditor => 'Скопировать настройки редактора';
+
+  @override
+  String get screenProfileBack => 'Вернуться к «Как в редакторе»';
+
+  @override
+  String get screenProfileOpenEditor => 'Настройки редактора';
+
+  @override
+  String get screenSummaryTitle => 'Экран работает так';
+
+  @override
+  String get screenSummaryFind => 'Поиск текста';
+
+  @override
+  String get screenSummaryOcr => 'OCR';
+
+  @override
+  String get screenSummaryLevel => 'Уровень распознавания';
+
+  @override
+  String get screenSummaryPrep => 'Подготовка мелкого текста';
+
+  @override
+  String get screenSummaryCheckLines => 'Проверка строк';
+
+  @override
+  String get screenSummaryByModel =>
+      'переводит модель распознавания («С картинки»)';
+
+  @override
+  String get screenOn => 'вкл.';
+
+  @override
+  String get screenOff => 'выкл.';
+
+  @override
+  String get screenOwnFindHelp =>
+      'Только для экрана: настройки редактора не меняются.';
+
+  @override
+  String get screenOwnDetector => 'Поиск текста (экран)';
+
+  @override
+  String get screenOwnLevel => 'Уровень распознавания (экран)';
+
+  @override
+  String get screenOwnTextPrep => 'Подготовка мелкого текста (экран)';
+
+  @override
+  String get screenOwnCheckLines => 'Проверять строки блоков комиксов';
+
+  @override
+  String get screenOwnCheckLinesHelp =>
+      'Перед чтением детектор строк PP-OCR переделывает неверно разрезанные строки (как в редакторе для комиксов).';
+
+  @override
+  String screenLevelEnglishOnly(String level) {
+    return '«$level» (только для английского)';
+  }
+
+  @override
+  String get screenLevelOnlyEnglishHelp =>
+      '«Средний», «Высокий» и «Ультра» добавляют вторые чтения только для английского текста; другие языки и «Определять по буквам» читает только выбранный OCR.';
+
+  @override
+  String screenOcrLevel(String level) {
+    return 'уровень $level';
+  }
+
+  @override
+  String get screenOcrDefaultJapanese => 'manga-ocr, крупный текст PP-OCR';
+
+  @override
+  String get screenOcrDefaultAuto => 'по письму: PP-OCR / manga-ocr';
+
+  @override
+  String screenOfflineAuto(String level) {
+    return 'авто: $level';
+  }
+
+  @override
+  String get screenOfflineQuick => 'быстрее';
+
+  @override
+  String screenOfflinePairProblem(String source, String target) {
+    return 'Офлайн-переводчик на уровне «Низкое» (OPUS-MT) переводит только английский ↔ русский, а не $source → $target. Выберите уровень «Среднее» или выше (Index-Translate) в «Экран → Основное» или другой переводчик.';
+  }
+
+  @override
+  String screenNotApprovedImages(String host) {
+    return 'Отправка снимков экрана на $host не разрешена: ничего не отправлено. Выключите и включите экранный переводчик, чтобы ответить на вопрос.';
+  }
+
+  @override
+  String screenNotApprovedText(String host) {
+    return 'Отправка текста с экрана на $host не разрешена: ничего не отправлено. Выключите и включите экранный переводчик, чтобы ответить на вопрос.';
+  }
+
+  @override
+  String screenErrorRead(String error) {
+    return 'ошибка чтения: $error';
+  }
+
+  @override
+  String screenErrorTranslate(String error) {
+    return 'ошибка перевода: $error';
+  }
+
+  @override
+  String screenPartial(int n, int missing) {
+    return 'рамка $n: $missing блок. без перевода (ответ неполный)';
+  }
+
+  @override
+  String get screenModeByEditor =>
+      'Как в редакторе: способ чтения — как в редакторе (его настройки OCR). Свой способ для экрана — «Свои настройки для экрана».';
+
+  @override
+  String screenTranslatorEditor(String name) {
+    return 'как в редакторе ($name)';
+  }
+
+  @override
+  String get screenTranslatorByEditor =>
+      'Как в редакторе: переводчик редактора с его уровнем. Открывает настройки, где в «Своих настройках для экрана» можно выбрать другой.';
+
+  @override
+  String get screenLastReading => 'Последнее чтение';
+
+  @override
+  String screenDetailsFind(String detector, String prep) {
+    return 'Поиск текста: $detector; подготовка: $prep';
+  }
+
+  @override
+  String screenDetailsOcr(String engines, String level) {
+    return 'OCR: $engines; уровень: $level';
+  }
+
+  @override
+  String get screenDetailsCheckLines =>
+      'Строки проверялись (детектор строк PP-OCR).';
+
+  @override
+  String screenDetailsLanguages(String set, String told) {
+    return 'Язык текста: $set; переводчику передан: $told';
+  }
+
+  @override
+  String screenDetailsTranslator(String name) {
+    return 'Переводит: $name.';
+  }
+
+  @override
+  String screenDetailsCounts(
+    int found,
+    int read,
+    int translated,
+    int remembered,
+    int ms,
+  ) {
+    return 'Блоков найдено $found, прочитано $read, переведено $translated (из памяти $remembered); $ms мс';
+  }
+
+  @override
+  String get screenProfileOwnShort => 'Свои';
+
+  @override
+  String screenPackFailed(int frames, String error) {
+    return 'общий запрос для рамок ($frames) не удался: $error. ⟳ на рамке или «По отдельности» в меню — прочитать каждую отдельно.';
+  }
+
+  @override
+  String get screenReadApart => 'По отдельности';
+
+  @override
+  String get screenReadApartHelp =>
+      'Рамки, у которых не удался общий запрос, читаются по одной (отдельный запрос на каждую).';
+
+  @override
+  String get screenWaitingWorker => 'Ожидает освобождения воркера';
+
+  @override
+  String get screenWaitingEditor => 'Ждёт завершения перевода в редакторе';
 }

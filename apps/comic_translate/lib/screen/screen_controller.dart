@@ -57,10 +57,31 @@ class ScreenOcrLabel {
     this.together = false,
     this.maxPictures,
     this.problem,
+    this.editorProfile = false,
+    this.detector = '',
+    this.level = '',
+    this.textPrep = '',
+    this.source = '',
+    this.translator = '',
   });
 
-  /// "PP-OCR", "Own server", "OpenRouter".
+  /// "PP-OCR", "Own server", "OpenRouter" ("Default" tells its scheme:
+  /// manga-ocr with PP-OCR for large text, by script with "Auto").
   final String engine;
+
+  /// The settings are the editor's ("as in the editor").
+  final bool editorProfile;
+
+  /// How text is found, the recognition level (empty: not of this OCR), the
+  /// preparation of small text and the language of the text, as shown.
+  final String detector;
+  final String level;
+  final String textPrep;
+  final String source;
+
+  /// The translator with its level or model ("Offline · High ·
+  /// index-translate-9b-q4"); empty when the model translates.
+  final String translator;
   final String model;
 
   /// The connection of "Own server" (its name or address).
@@ -93,19 +114,29 @@ String shortModelName(String name, {int max = 20}) {
 }
 
 /// The menu's line of what reads the screen ([full]: everything, for its
-/// help).
+/// help: the profile, how text is found, the level, the language, the
+/// translator and what the last reading used).
 String ocrLine(AppLocalizations l, ScreenOcrLabel o, {bool full = false}) {
   final detail = o.model.isNotEmpty
       ? (full ? o.model : shortModelName(o.model))
       : (full ? o.connection : shortModelName(o.connection));
-  final name = [o.engine, if (detail.isNotEmpty) detail, ?o.problem].join(' · ');
+  final name = [o.engine, if (detail.isNotEmpty) detail, if (o.level.isNotEmpty) o.level, ?o.problem].join(' · ');
   if (!full) return o.together ? l.screenOcrLineImage(name) : l.screenOcrLine(name);
   final what = [
     o.engine,
     if (o.connection.isNotEmpty && o.model.isNotEmpty) l.screenOcrConnection(o.connection),
     if (o.model.isNotEmpty) l.screenOcrModel(o.model),
+    if (o.level.isNotEmpty) l.screenOcrLevel(o.level),
   ].join(', ');
-  return [o.together ? l.screenOcrHelpImage(what) : l.screenOcrHelp(what), ?o.problem, l.screenOcrOpen].join(' ');
+  // Four lines of help in the menu: the rest (how text is found, what the
+  // last reading used) is in "Screen → Recognition" and "History".
+  return [
+    '${o.editorProfile ? l.screenProfileEditor : l.screenProfileOwn}.',
+    o.together ? l.screenOcrHelpImage(what) : l.screenOcrHelp(what),
+    if (!o.together && o.translator.isNotEmpty) l.screenDetailsTranslator(o.translator),
+    ?o.problem,
+    l.screenOcrOpen,
+  ].join(' ');
 }
 
 /// What the controller needs from the program.
@@ -238,6 +269,7 @@ class ScreenController {
   // The outlines of the frames being read, and of the frames whose
   // translation is in a window.
   final _readingShown = <int, ScreenRect>{};
+  String? _readingLabel;
   final _sourceShown = <int, ScreenRect>{};
 
   // The notices over the frames: what each tells and when it goes.
@@ -263,14 +295,16 @@ class ScreenController {
 
   // The translator was changed from the menu (not to be asked about again).
   var _settingTranslator = false;
+  var _forceShowInShots = false;
 
   AppLocalizations get _l => host.l;
 
-  Future<void> start({bool showInShots = false}) async {
+  Future<void> start({bool forceShowInShots = false}) async {
     try {
       _monitor = await native.monitor();
       _session = host.newSession(_onSession);
-      if (showInShots) await native.setExcludeFromCapture(false);
+      _forceShowInShots = forceShowInShots;
+      await _updateCaptureVisibility(forceShowInShots || host.settings.showInShots);
       await native.setActive(true);
       await _registerKeys();
       _subs
@@ -282,6 +316,16 @@ class ScreenController {
       _error = '$e';
       await _paintBall();
     }
+  }
+
+  Future<void> _updateCaptureVisibility(bool showInShots) async {
+    // Start hiding overlays for OCR before they become visible in captures.
+    if (showInShots) {
+      _session?.noteExcluded(false);
+    } else {
+      _session?.overlaysKeptOut();
+    }
+    await native.setExcludeFromCapture(!showInShots);
   }
 
   Future<void> _registerKeys() async {
@@ -355,6 +399,9 @@ class ScreenController {
   /// was changed there, not from the menu).
   Future<bool> settingsChanged(ScreenToolSettings before, ScreenToolSettings now) async {
     _session?.settings = now;
+    if (before.showInShots != now.showInShots && !_forceShowInShots) {
+      await _updateCaptureVisibility(now.showInShots);
+    }
     if (before.hotKeys != now.hotKeys || !_sameKeys(before, now)) await _registerKeys();
     if (before.ballRight != now.ballRight || before.ballY != now.ballY) {
       _ballKey = null;
@@ -367,7 +414,7 @@ class ScreenController {
       unawaited(_sync());
     }
     _repaintMenu();
-    if (before.ocr != now.ocr) readingChanged();
+    if (before.ocr != now.ocr || _readingOf(before) != _readingOf(now)) readingChanged();
     if (before.translator == now.translator &&
         before.sourceLanguage == now.sourceLanguage &&
         before.content == now.content) {
@@ -391,6 +438,11 @@ class ScreenController {
     _session?.readingChanged();
     _repaintMenu();
   }
+
+  /// The screen's own settings of reading besides its recognition: the
+  /// profile, how text is found, the translator's own level.
+  static String _readingOf(ScreenToolSettings t) =>
+      '${t.profile}|${t.detector}|${t.readLevel}|${t.textPrep}|${t.checkLines}|${t.translatorValues}';
 
   static bool _sameKeys(ScreenToolSettings a, ScreenToolSettings b) =>
       ScreenKeyAction.values.every((k) => a.keyOf(k) == b.keyOf(k));
@@ -635,7 +687,12 @@ class ScreenController {
     final status = _status(ocr);
     if (status != null) b.text(status.$1, error: status.$2, lines: 3);
     if (s.areas.any((a) => a.status == AreaStatus.empty || a.status == AreaStatus.failed)) {
-      b.chips([PanelSpec('details', l.screenDetails, icon: Icons.manage_search, help: l.screenDetailsHelp)]);
+      b.chips([
+        PanelSpec('details', l.screenDetails, icon: Icons.manage_search, help: l.screenDetailsHelp),
+        // A request of several frames together failed: one by one.
+        if (s.areas.any((a) => a.status == AreaStatus.failed && a.apart))
+          PanelSpec('apart', l.screenReadApart, icon: Icons.call_split, help: l.screenReadApartHelp),
+      ]);
     }
     b.tiles([
       PanelSpec('whole', l.screenWhole, icon: Icons.fullscreen, help: l.screenWholeHelp),
@@ -661,23 +718,44 @@ class ScreenController {
       error: ocr.problem != null,
     );
     // Chips: they wrap rather than cut a long label (another language, a
-    // larger font).
+    // larger font). "As in the editor" the way is the editor's: the row
+    // tells the profile instead and leads to the screen's own settings
+    // (one row either way: the menu fits a 1080p monitor at 150 %).
+    final editor = tool.profile == ScreenProfile.editor;
     b.chips([
       PanelSpec(
-        'mode:image',
-        l.screenModeImage,
-        icon: Icons.image_outlined,
-        help: ocr.byModel ? l.screenModeImageHelp : l.screenModeNeedsModel,
-        selected: ocr.together,
+        'profile:editor',
+        l.screenProfileEditor,
+        icon: Icons.sync_alt,
+        help: editor ? '${l.screenProfileEditorHelp} ${l.screenModeByEditor}' : l.screenProfileEditorHelp,
+        selected: editor,
       ),
       PanelSpec(
-        'mode:ocr',
-        l.screenModeOcr,
-        icon: Icons.text_fields,
-        help: l.screenModeOcrHelp,
-        selected: !ocr.together,
+        'profile:own',
+        l.screenProfileOwnShort,
+        icon: Icons.tune,
+        help: l.screenProfileOwnHelp,
+        selected: !editor,
       ),
     ]);
+    if (!editor) {
+      b.chips([
+        PanelSpec(
+          'mode:image',
+          l.screenModeImage,
+          icon: Icons.image_outlined,
+          help: ocr.byModel ? l.screenModeImageHelp : l.screenModeNeedsModel,
+          selected: ocr.together,
+        ),
+        PanelSpec(
+          'mode:ocr',
+          l.screenModeOcr,
+          icon: Icons.text_fields,
+          help: l.screenModeOcrHelp,
+          selected: !ocr.together,
+        ),
+      ]);
+    }
     // Where the translation goes: over the text, or a window of its own.
     b.chips([
       PanelSpec(
@@ -713,7 +791,9 @@ class ScreenController {
     ]);
     final colours = (tool.plateColour, tool.textColour);
     final plate = tool.look == ScreenLook.plate;
-    b.row(l.screenPlateRow, [
+    // The plate and the size of its text on one line (the menu fits a 1080p
+    // monitor at 150 % with the profile row in both profiles).
+    b.row('${l.screenPlateRow} · ${l.screenTextSizeRow(_sizeLabel(tool))}', [
       PanelSpec(
         'plate:dark',
         '',
@@ -738,8 +818,6 @@ class ScreenController {
           help: l.screenLookMine,
           selected: plate,
         ),
-    ]);
-    b.row(l.screenTextSizeRow(_sizeLabel(tool)), [
       PanelSpec('size:-', '', icon: Icons.text_decrease, help: l.screenTextSmaller),
       PanelSpec('size:+', '', icon: Icons.text_increase, help: l.screenTextLarger),
     ]);
@@ -774,12 +852,13 @@ class ScreenController {
           selected: s.paused,
         ),
       // From the picture the model translates: no translator to switch.
+      // "As in the editor" it is the editor's: the button opens the settings.
       if (!ocr.together)
         PanelSpec(
           'translator',
-          l.screenTranslator(_translatorLabel(tool.translator)),
+          l.screenTranslator(_translatorLabel(tool, ocr)),
           icon: Icons.translate,
-          help: l.screenTranslatorSwitch,
+          help: tool.profile == ScreenProfile.editor ? l.screenTranslatorByEditor : l.screenTranslatorSwitch,
         ),
     ]);
     if (s.areas.isNotEmpty || tool.sets.isNotEmpty) b.divider();
@@ -845,6 +924,8 @@ class ScreenController {
     if (_error != null) return (l.screenFailed(_error!), true);
     final s = _state;
     final reading = s.areas.where((a) => a.status == AreaStatus.reading).toList();
+    // Waiting for the worker before reading (the editor works with it).
+    if (reading.isNotEmpty && s.wait != null) return (_waitText(s.wait!), false);
     if (reading.isNotEmpty) {
       final since = reading
           .map((a) => a.since)
@@ -865,16 +946,26 @@ class ScreenController {
       final n = s.areas.indexOf(empty.first) + 1;
       return ('$frames · ${l.screenEmptyFrame(n, emptyReasonShort(l, empty.first.reason!))}$outdated', false);
     }
+    // Shown, but the answer was not whole: some blocks have no translation.
+    final partial = s.areas.where((a) => a.status == AreaStatus.shown && a.missing > 0).firstOrNull;
+    if (partial != null) {
+      return ('$frames · ${l.screenPartial(s.areas.indexOf(partial) + 1, partial.missing)}$outdated', false);
+    }
     return ('${s.watching ? '$frames · ${l.screenWatching}' : frames}$outdated', false);
   }
 
-  String _translatorLabel(String id) => id == ScreenToolSettings.sameTranslator
-      ? l10nSame()
-      : id == 'opus_mt'
-      ? _l.screenOffline
-      : host.translatorName(id);
+  /// The translator as the menu tells it, with its level or model ("as in
+  /// the editor" / "as in the program": which one).
+  String _waitText(ScreenWait wait) => wait == ScreenWait.editor ? _l.screenWaitingEditor : _l.screenWaitingWorker;
 
-  String l10nSame() => _l.screenTranslatorSame(host.translatorName(host.programTranslator));
+  String _translatorLabel(ScreenToolSettings tool, ScreenOcrLabel ocr) {
+    final same = tool.profile == ScreenProfile.editor || tool.translator == ScreenToolSettings.sameTranslator;
+    final now = ocr.translator.isNotEmpty
+        ? ocr.translator
+        : host.translatorName(same ? host.programTranslator : tool.translator);
+    if (tool.profile == ScreenProfile.editor) return _l.screenTranslatorEditor(now);
+    return tool.translator == ScreenToolSettings.sameTranslator ? _l.screenTranslatorSame(now) : now;
+  }
 
   void _onMenu(WidgetEvent e) {
     final m = _monitor;
@@ -932,6 +1023,9 @@ class ScreenController {
       case 'again':
         await closeMenu();
         await session?.again();
+      case 'apart':
+        await closeMenu();
+        await session?.readApart();
       case 'clear':
         await session?.clear();
       case 'plate:dark':
@@ -966,7 +1060,12 @@ class ScreenController {
         await host.change((s) => s.withFrameControls(id == 'frames:advanced'));
         await _sync();
       case 'mode:image' || 'mode:ocr':
+        if (host.settings.profile == ScreenProfile.editor) return;
         await _setFromImage(id == 'mode:image');
+      case 'profile:editor' || 'profile:own':
+        await host.change(
+          (s) => s.copyWith(profile: id == 'profile:editor' ? ScreenProfile.editor : ScreenProfile.own),
+        );
       case 'ocr':
         await closeMenu();
         host.openSettings(ScreenSettingsPage.recognition);
@@ -978,6 +1077,11 @@ class ScreenController {
       case 'pause':
         session?.setPaused(!_state.paused);
       case 'translator':
+        if (host.settings.profile == ScreenProfile.editor) {
+          await closeMenu();
+          host.openSettings(ScreenSettingsPage.main);
+          return;
+        }
         await _nextTranslator();
       case 'remember':
         await _remember(session?.frames ?? const []);
@@ -1129,8 +1233,10 @@ class ScreenController {
           l.screenModeImage,
           icon: Icons.image_outlined,
           selected: ocr.together,
-          help: ocr.byModel ? l.screenModeImageHelp : l.screenModeNeedsModel,
-          enabled: ocr.byModel,
+          help: host.settings.profile == ScreenProfile.editor
+              ? l.screenModeByEditor
+              : (ocr.byModel ? l.screenModeImageHelp : l.screenModeNeedsModel),
+          enabled: ocr.byModel && host.settings.profile == ScreenProfile.own,
         ),
         PanelSpec('bar:go', l.screenTranslateNow, icon: Icons.check, enabled: _drawn.isNotEmpty),
         PanelSpec(
@@ -1196,6 +1302,7 @@ class ScreenController {
       case 'bar:together':
         await host.change((s) => s.copyWith(oneRequest: !s.oneRequest));
       case 'bar:image':
+        if (host.settings.profile == ScreenProfile.editor) return;
         await _setFromImage(!host.ocrLabel.together);
       case 'bar:go' || 'bar:remember':
         final drawn = _drawn;
@@ -1385,6 +1492,15 @@ class ScreenController {
         for (final a in s.areas)
           if (a.status == AreaStatus.reading) a.id: a.rect,
     };
+    // Waiting for the worker: the outline says so, then "Reading".
+    final label = s.wait == null ? _l.screenReading : _waitText(s.wait!);
+    if (label != _readingLabel) {
+      _readingLabel = label;
+      for (final id in [..._readingShown.keys]) {
+        _readingShown.remove(id);
+        await native.removeOverlay(readingOverlayBase + id);
+      }
+    }
     for (final id in [..._readingShown.keys]) {
       if (want[id] == _readingShown[id]) continue;
       _readingShown.remove(id);
@@ -1408,11 +1524,11 @@ class ScreenController {
         border: border,
       );
       if (w <= 2 * border || h <= 2 * border) continue;
-      final rgba = await paintReadingOutline(w, h, _l.screenReading, border: border);
+      final rgba = await paintReadingOutline(w, h, label, border: border);
       // Read already, or gone.
       if (_disposed || _area(id)?.status != AreaStatus.reading) continue;
       _readingShown[id] = rect;
-      await native.showOverlay(readingOverlayBase + id, ScreenRect(x, y, w, h), rgba);
+      _session?.noteExcluded(await native.showOverlay(readingOverlayBase + id, ScreenRect(x, y, w, h), rgba));
     }
   }
 
@@ -1455,7 +1571,7 @@ class ScreenController {
         m.bounds.y,
         math.max<int>(m.bounds.y, m.bounds.bottom - h),
       );
-      await native.showOverlay(noticeOverlayBase + id, ScreenRect(x, y, w, h), rgba);
+      _session?.noteExcluded(await native.showOverlay(noticeOverlayBase + id, ScreenRect(x, y, w, h), rgba));
       _noticeTimers[id]?.cancel();
       _noticeTimers[id] = Timer(noticeTime, () {
         _noticeTimers.remove(id);
@@ -1512,7 +1628,7 @@ class ScreenController {
       final rgba = await paintOutline(w, h, '${_state.areas.indexOf(area) + 1}', watch: area.watch, fill: false);
       if (_disposed) return;
       _sourceShown[id] = rect;
-      await native.showOverlay(sourceOverlayBase + id, ScreenRect(x, y, w, h), rgba);
+      _session?.noteExcluded(await native.showOverlay(sourceOverlayBase + id, ScreenRect(x, y, w, h), rgba));
     }
     var index = 0;
     for (final a in s.areas) {
@@ -1559,7 +1675,7 @@ class ScreenController {
       hovered: hovered,
     );
     if (_disposed || _windowKeys[id] != key) return;
-    await native.showOverlay(windowOverlayBase + id, rect, rgba, interactive: true);
+    _session?.noteExcluded(await native.showOverlay(windowOverlayBase + id, rect, rgba, interactive: true));
     if (_hiddenAreas.containsKey(id)) await native.setOverlayShown(windowOverlayBase + id, false);
   }
 

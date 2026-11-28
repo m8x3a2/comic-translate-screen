@@ -27,7 +27,11 @@ const offlineLevelModels = <String, ModelSpec?>{
 const offlineOtherStepsMb = 2700;
 
 /// The translation models run where llama.cpp is bundled (Windows for now).
-bool get offlineLlmAvailable => Platform.isWindows;
+bool get offlineLlmAvailable => offlineLlmAvailableForTests ?? Platform.isWindows;
+
+/// Tests on other systems: the levels resolve as on Windows (nothing is
+/// loaded by it).
+bool? offlineLlmAvailableForTests;
 
 /// [level] of the settings with "auto" resolved: the highest level whose
 /// model fits the budget of this device ([budgetMb] in tests) with room

@@ -451,6 +451,9 @@ void ScreenTool::SetActive(bool on) {
   CloseChooser();
   escape_for_dart_ = false;
   UpdateKeys();
+  // Turned off while the translations were hidden ("Original", a picture
+  // being taken): the next start shows its translations.
+  overlays_visible_ = true;
 }
 
 void ScreenTool::ShowProgram(bool show) {

@@ -473,7 +473,7 @@ class BatchNotifier extends Notifier<BatchState> {
     } finally {
       final cancelled = cancel.isCancelled;
       if (worker != null) {
-        pool.release();
+        pool.release(worker);
         // Test mode: finish the run folder now; otherwise keep the models
         // loaded for the editor's steps.
         if (ref.read(settingsProvider).testMode) {
@@ -808,6 +808,7 @@ Future<bool> approvePluginNetwork(
   String id, {
   required bool sendsImage,
   AppSettings? connection,
+  void Function(String approvalKey)? onAllowed,
 }) async {
   final services = ref.read(servicesProvider);
   final settings = connection ?? ref.read<AppSettings>(settingsProvider);
@@ -816,16 +817,19 @@ Future<bool> approvePluginNetwork(
   final endpoint = info.endpointFor(await services.pluginConfig(id, settings));
   if (endpoint == null) return true;
   final key = endpoint.approvalKey(info.id);
-  if (settings.approvedNetworkPlugins.contains(key)) return true;
-  switch (await ui.confirmNetwork(info, endpoint, sendsImage: sendsImage)) {
-    case NetworkChoice.cancel:
-      return false;
-    case NetworkChoice.once:
-      return true;
-    case NetworkChoice.always:
-      await ref.read(settingsProvider.notifier).change((s) => s.approvedNetworkPlugins.add(key));
-      return true;
+  if (!settings.approvedNetworkPlugins.contains(key)) {
+    switch (await ui.confirmNetwork(info, endpoint, sendsImage: sendsImage)) {
+      case NetworkChoice.cancel:
+        return false;
+      case NetworkChoice.once:
+        break;
+      case NetworkChoice.always:
+        await ref.read(settingsProvider.notifier).change((s) => s.approvedNetworkPlugins.add(key));
+        break;
+    }
   }
+  onAllowed?.call(key);
+  return true;
 }
 
 /// Offers to download the models that [parts] of the chosen plugins need;

@@ -3509,7 +3509,7 @@ abstract class AppLocalizations {
   /// No description provided for @stepReadAndTranslateHelp.
   ///
   /// In en, this message translates to:
-  /// **'Reads every box again with the selected OCR engine, then passes the text to the selected translator.'**
+  /// **'Two steps: reads every box again with the selected OCR engine, then passes the text to the selected translator. One request: when a model by key reads, with “Read and translate in one request” in its settings.'**
   String get stepReadAndTranslateHelp;
 
   /// No description provided for @stepReadAndTranslateTogether.
@@ -11197,6 +11197,330 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Now “From picture” with “Frame as one text”: the frame goes whole to the model and no text is looked for (these settings are for “OCR + translation” and frames not taken whole).'**
   String get screenFindNotUsed;
+
+  /// No description provided for @screenProfileEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'As in the editor'**
+  String get screenProfileEditor;
+
+  /// No description provided for @screenProfileOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Own settings for the screen'**
+  String get screenProfileOwn;
+
+  /// No description provided for @screenProfileEditorHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The screen reads and translates with the editor\'s settings as they are now: what finds the text, the OCR and its model, the level, the preparation of small text, the check of lines, the order, the language and the translator with its level. A change in the editor applies from the next reading.'**
+  String get screenProfileEditorHelp;
+
+  /// No description provided for @screenProfileOwnHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The screen has its own detector, OCR and model, level, preparation, language and translator with its level; the editor\'s settings do not change them, and changing them here does not change the editor.'**
+  String get screenProfileOwnHelp;
+
+  /// No description provided for @screenProfileEditorDiffs.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlike the editor: the frame is a picture of its own (a crop, no project, glossary or earlier pages of the chapter), the picture never goes to a text translator, a model reading the frame gets the frame alone, and the editor\'s mask, cleaning and lettering are not run — the translation is drawn over the screen.'**
+  String get screenProfileEditorDiffs;
+
+  /// No description provided for @screenProfileCopyToOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy to own settings'**
+  String get screenProfileCopyToOwn;
+
+  /// No description provided for @screenProfileCopyEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the editor\'s settings'**
+  String get screenProfileCopyEditor;
+
+  /// No description provided for @screenProfileBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to “As in the editor”'**
+  String get screenProfileBack;
+
+  /// No description provided for @screenProfileOpenEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'Editor settings'**
+  String get screenProfileOpenEditor;
+
+  /// No description provided for @screenSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The screen works with'**
+  String get screenSummaryTitle;
+
+  /// No description provided for @screenSummaryFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding text'**
+  String get screenSummaryFind;
+
+  /// No description provided for @screenSummaryOcr.
+  ///
+  /// In en, this message translates to:
+  /// **'OCR'**
+  String get screenSummaryOcr;
+
+  /// No description provided for @screenSummaryLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognition level'**
+  String get screenSummaryLevel;
+
+  /// No description provided for @screenSummaryPrep.
+  ///
+  /// In en, this message translates to:
+  /// **'Small text preparation'**
+  String get screenSummaryPrep;
+
+  /// No description provided for @screenSummaryCheckLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Check of lines'**
+  String get screenSummaryCheckLines;
+
+  /// No description provided for @screenSummaryByModel.
+  ///
+  /// In en, this message translates to:
+  /// **'the reading model translates (From picture)'**
+  String get screenSummaryByModel;
+
+  /// No description provided for @screenOn.
+  ///
+  /// In en, this message translates to:
+  /// **'on'**
+  String get screenOn;
+
+  /// No description provided for @screenOff.
+  ///
+  /// In en, this message translates to:
+  /// **'off'**
+  String get screenOff;
+
+  /// No description provided for @screenOwnFindHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'For the screen only: the editor\'s settings stay as they are.'**
+  String get screenOwnFindHelp;
+
+  /// No description provided for @screenOwnDetector.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding text (screen)'**
+  String get screenOwnDetector;
+
+  /// No description provided for @screenOwnLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognition level (screen)'**
+  String get screenOwnLevel;
+
+  /// No description provided for @screenOwnTextPrep.
+  ///
+  /// In en, this message translates to:
+  /// **'Small text preparation (screen)'**
+  String get screenOwnTextPrep;
+
+  /// No description provided for @screenOwnCheckLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the lines of comic blocks'**
+  String get screenOwnCheckLines;
+
+  /// No description provided for @screenOwnCheckLinesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Before reading, the PP-OCR line detector redoes lines split wrongly (as in the editor for comics).'**
+  String get screenOwnCheckLinesHelp;
+
+  /// No description provided for @screenLevelEnglishOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'“{level}” (English only)'**
+  String screenLevelEnglishOnly(String level);
+
+  /// No description provided for @screenLevelOnlyEnglishHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium, High and Ultra add second readers for English text only; other languages and “Auto” are read by the chosen OCR alone.'**
+  String get screenLevelOnlyEnglishHelp;
+
+  /// No description provided for @screenOcrLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'level {level}'**
+  String screenOcrLevel(String level);
+
+  /// No description provided for @screenOcrDefaultJapanese.
+  ///
+  /// In en, this message translates to:
+  /// **'manga-ocr, large text PP-OCR'**
+  String get screenOcrDefaultJapanese;
+
+  /// No description provided for @screenOcrDefaultAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'by script: PP-OCR / manga-ocr'**
+  String get screenOcrDefaultAuto;
+
+  /// No description provided for @screenOfflineAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'auto: {level}'**
+  String screenOfflineAuto(String level);
+
+  /// No description provided for @screenOfflineQuick.
+  ///
+  /// In en, this message translates to:
+  /// **'quicker'**
+  String get screenOfflineQuick;
+
+  /// No description provided for @screenOfflinePairProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'The offline translator at “Low” (OPUS-MT) translates only English ↔ Russian, not {source} → {target}. Choose the level “Medium” or higher (Index-Translate) in Screen → Main, or another translator.'**
+  String screenOfflinePairProblem(String source, String target);
+
+  /// No description provided for @screenNotApprovedImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending pictures of the screen to {host} is not allowed: nothing was sent. Turn the Screen Translator off and on to be asked.'**
+  String screenNotApprovedImages(String host);
+
+  /// No description provided for @screenNotApprovedText.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending the text of the screen to {host} is not allowed: nothing was sent. Turn the Screen Translator off and on to be asked.'**
+  String screenNotApprovedText(String host);
+
+  /// No description provided for @screenErrorRead.
+  ///
+  /// In en, this message translates to:
+  /// **'reading failed: {error}'**
+  String screenErrorRead(String error);
+
+  /// No description provided for @screenErrorTranslate.
+  ///
+  /// In en, this message translates to:
+  /// **'translation failed: {error}'**
+  String screenErrorTranslate(String error);
+
+  /// No description provided for @screenPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'frame {n}: {missing} blocks without a translation (the answer was not whole)'**
+  String screenPartial(int n, int missing);
+
+  /// No description provided for @screenModeByEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'As in the editor: the way of reading is the editor\'s (its OCR settings). For a way of the screen\'s own, choose “Own settings for the screen”.'**
+  String get screenModeByEditor;
+
+  /// No description provided for @screenTranslatorEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'as in the editor ({name})'**
+  String screenTranslatorEditor(String name);
+
+  /// No description provided for @screenTranslatorByEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'As in the editor: the editor\'s translator with its level. Opens the settings, where “Own settings for the screen” can have another.'**
+  String get screenTranslatorByEditor;
+
+  /// No description provided for @screenLastReading.
+  ///
+  /// In en, this message translates to:
+  /// **'The last reading'**
+  String get screenLastReading;
+
+  /// No description provided for @screenDetailsFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding text: {detector}; preparation: {prep}'**
+  String screenDetailsFind(String detector, String prep);
+
+  /// No description provided for @screenDetailsOcr.
+  ///
+  /// In en, this message translates to:
+  /// **'OCR: {engines}; level: {level}'**
+  String screenDetailsOcr(String engines, String level);
+
+  /// No description provided for @screenDetailsCheckLines.
+  ///
+  /// In en, this message translates to:
+  /// **'The lines were checked (PP-OCR line detector).'**
+  String get screenDetailsCheckLines;
+
+  /// No description provided for @screenDetailsLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'Language of the text: {set}; told to the translator: {told}'**
+  String screenDetailsLanguages(String set, String told);
+
+  /// No description provided for @screenDetailsTranslator.
+  ///
+  /// In en, this message translates to:
+  /// **'Translates: {name}.'**
+  String screenDetailsTranslator(String name);
+
+  /// No description provided for @screenDetailsCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocks found {found}, read {read}, translated {translated} (from memory {remembered}); {ms} ms'**
+  String screenDetailsCounts(
+    int found,
+    int read,
+    int translated,
+    int remembered,
+    int ms,
+  );
+
+  /// No description provided for @screenProfileOwnShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Own'**
+  String get screenProfileOwnShort;
+
+  /// No description provided for @screenPackFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'the request for {frames} frames together failed: {error}. ⟳ on a frame or “Read apart” in the menu reads them one by one.'**
+  String screenPackFailed(int frames, String error);
+
+  /// No description provided for @screenReadApart.
+  ///
+  /// In en, this message translates to:
+  /// **'Read apart'**
+  String get screenReadApart;
+
+  /// No description provided for @screenReadApartHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The frames whose request together failed are read one by one (a request each).'**
+  String get screenReadApartHelp;
+
+  /// No description provided for @screenWaitingWorker.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the worker to be free'**
+  String get screenWaitingWorker;
+
+  /// No description provided for @screenWaitingEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the translation in the editor to finish'**
+  String get screenWaitingEditor;
 }
 
 class _AppLocalizationsDelegate

@@ -22,6 +22,17 @@ names of the model and the connection are in its hint; a click opens Screen → 
 All of it is set in Screen → Recognition, apart from Comics; the connections of "Own server" and the
 keys are shared. The language of the text is one setting of the screen, in Screen → Main.
 
+## As in the editor or own settings
+
+- **As in the editor** — the screen reads and translates with the editor's settings: finding text, the
+  OCR and its model, the level, the preparation, the check of lines, the language and the translator with
+  the offline level. "The screen works with" sums it up at the top of Screen → Main and Screen → Recognition.
+- **Own settings for the screen** — its own finding of text, OCR, level, language and translator; they
+  do not change the editor's. "Copy the editor's settings" is a starting point, "Back to “As in the
+  editor”" follows the editor again.
+- The offline translator at "Low" (OPUS-MT) translates only English ↔ Russian; Japanese needs "Medium"
+  or higher.
+
 ## Frame as one text and Merge frames
 
 - **Frame as one text** — how much of the frame is read: everything in it is one text with one

@@ -52,7 +52,7 @@ const opusMtInfo = PluginInfo(
       label: 'Quicker (Low)',
       help:
           'Low: one variant of each sentence instead of four, about three times quicker, a little less exact. '
-          'The Screen Translator always works so.',
+          'The Screen Translator uses it as set here ("as in the editor"), or as set for the screen.',
       defaultValue: false,
     ),
   ],

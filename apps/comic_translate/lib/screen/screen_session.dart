@@ -19,8 +19,18 @@ import 'text_similarity.dart';
 /// the picture's coordinates), each with its translation (empty: none), and
 /// how many blocks of text were found before reading.
 class ScreenReading {
-  const ScreenReading(this.blocks, {int? found, this.unchanged = 0, this.byFrame = false, this.onlyTranslation = false})
-    : found = found ?? blocks.length;
+  const ScreenReading(
+    this.blocks, {
+    int? found,
+    this.unchanged = 0,
+    this.byFrame = false,
+    this.onlyTranslation = false,
+    this.error,
+  }) : found = found ?? blocks.length;
+
+  /// This frame of several read together failed alone (its picture could
+  /// not be read): the others are shown, this one tells why.
+  final Object? error;
 
   static const nothing = ScreenReading([], found: 0);
 
@@ -50,13 +60,41 @@ class ScreenReading {
   }
 }
 
+/// A request for several frames together ("Merge frames") failed as a
+/// whole: each of them tells it, and can be read apart.
+class ScreenPackFailed implements Exception {
+  ScreenPackFailed(this.frames, this.cause);
+
+  final int frames;
+  final Object cause;
+
+  @override
+  String toString() => '$cause';
+}
+
 /// Reads and translates a picture of an area. [whole]: everything in the
 /// picture is one text.
 typedef ScreenReader = Future<ScreenReading> Function(RgbImage image, CancelToken cancel, bool whole);
 
 /// Several pictures read and translated in one request (each with its
 /// "whole"); the readings in the same order.
-typedef ScreenPackReader = Future<List<ScreenReading>> Function(List<(RgbImage, bool)> pictures, CancelToken cancel);
+/// [cancel] stops the whole request (every frame of it closed); [each]
+/// tells for each picture whether its frame was closed meanwhile: its picture
+/// is then left out of what is read or translated, the others go on.
+typedef ScreenPackReader = Future<List<ScreenReading>> Function(
+  List<(RgbImage, bool)> pictures,
+  CancelToken cancel, {
+  List<CancelToken>? each,
+});
+
+/// Why readings wait before they begin.
+enum ScreenWait {
+  /// The background worker is taken by other work.
+  worker,
+
+  /// It is taken by the editor ("Translate all", a step).
+  editor,
+}
 
 /// The overlay picture (premultiplied RGBA, [width] × [height]) of the
 /// translated [blocks] as [settings] say; [area] is the screen under it,
@@ -114,6 +152,8 @@ class ScreenArea {
     this.reason,
     this.since,
     this.scale = 1,
+    this.missing = 0,
+    this.apart = false,
   });
 
   final int id;
@@ -141,6 +181,14 @@ class ScreenArea {
   /// Physical pixels per logical one on the monitor of the frame.
   final double scale;
 
+  /// Blocks read but left without a translation while others got one (an
+  /// answer of the model or translator that is not whole).
+  final int missing;
+
+  /// It failed in a request of several frames together: it may be read
+  /// apart.
+  final bool apart;
+
   ScreenArea copyWith({
     ScreenRect? rect,
     AreaStatus? status,
@@ -152,6 +200,8 @@ class ScreenArea {
     bool clearReason = false,
     DateTime? since,
     double? scale,
+    int? missing,
+    bool? apart,
   }) => ScreenArea(
     id: id,
     rect: rect ?? this.rect,
@@ -164,11 +214,16 @@ class ScreenArea {
     reason: clearReason ? null : reason ?? this.reason,
     since: (status ?? this.status) == AreaStatus.reading ? since ?? this.since : null,
     scale: scale ?? this.scale,
+    missing: missing ?? this.missing,
+    apart: (status ?? this.status) == AreaStatus.failed && (apart ?? this.apart),
   );
 }
 
 class ScreenSessionState {
-  const ScreenSessionState({this.areas = const [], this.originalShown = false, this.paused = false});
+  const ScreenSessionState({this.areas = const [], this.originalShown = false, this.paused = false, this.wait});
+
+  /// Readings wait for the background worker (and why); null: they do not.
+  final ScreenWait? wait;
 
   final List<ScreenArea> areas;
 
@@ -214,6 +269,7 @@ class ScreenSession {
     this.onTranslated,
     this.onError,
     this.onEmpty,
+    this.describeError,
   });
 
   final ScreenNative native;
@@ -234,6 +290,12 @@ class ScreenSession {
   /// Nothing could be shown over a frame: its picture and why (to look at it
   /// later).
   final void Function(ScreenShot shot, EmptyReason reason)? onEmpty;
+
+  /// An error as the frame and the menu tell it (the program's language;
+  /// else as it is).
+  final String Function(Object error)? describeError;
+
+  String _describe(Object e) => describeError?.call(e) ?? '$e';
 
   ScreenToolSettings _settings;
   ScreenToolSettings get settings => _settings;
@@ -302,13 +364,75 @@ class ScreenSession {
   /// Whether the overlay of each frame takes clicks.
   final _interactive = <int, bool>{};
 
-  /// Whether every overlay stays out of screen pictures; if one does not,
-  /// overlays are hidden while the screen is pictured.
+  /// Whether every overlay stays out of screen pictures; if one does not
+  /// (shown in screen pictures by the settings, or Windows could not keep
+  /// it out), overlays are hidden while the screen is pictured.
   var _overlaysExcluded = true;
+
+  /// Pictures being taken while the overlays are hidden: taken at once, they
+  /// share one hiding, and the last to end shows the overlays again (one
+  /// ending first showed them while another was being taken: our own
+  /// translation in its picture, 2026-11-28).
+  var _hiding = 0;
+  Future<void>? _hidden;
+
+  /// One of our windows (a translation, a window of translations, a notice)
+  /// is in screen pictures: from now on they are hidden while one is taken.
+  void noteExcluded(bool excluded) {
+    if (!excluded) _overlaysExcluded = false;
+  }
+
+  /// Our windows are kept out of screen pictures again ("seen in screen
+  /// pictures" turned off): nothing is hidden while one is taken, until a
+  /// window tells it is not kept out ([noteExcluded]).
+  void overlaysKeptOut() => _overlaysExcluded = true;
 
   /// The last one-time areas ("Again").
   var _lastOnce = <ScreenFrame>[];
   var _disposed = false;
+
+  ScreenSessionState _with({List<ScreenArea>? areas, bool? originalShown, bool? paused}) => ScreenSessionState(
+    areas: areas ?? _state.areas,
+    originalShown: originalShown ?? _state.originalShown,
+    paused: paused ?? _state.paused,
+    wait: _state.wait,
+  );
+
+  /// Readings wait for the background worker ([wait]), or no longer (null):
+  /// the frames being read tell it ("Waiting for the worker", "Waiting for
+  /// the translation in the editor"), then read as usual.
+  void waiting(ScreenWait? wait) {
+    if (_disposed || _state.wait == wait) return;
+    _set(
+      ScreenSessionState(areas: _state.areas, originalShown: _state.originalShown, paused: _state.paused, wait: wait),
+    );
+  }
+
+  /// A stop for each frame's readings: closing a frame stops its reading
+  /// (waiting for the worker or under way), and its picture goes nowhere;
+  /// the other frames of a request go on.
+  final _frameCancel = <int, CancelToken>{};
+
+  CancelToken _cancelOf(int id) {
+    final token = _frameCancel[id];
+    if (token != null && !token.isCancelled) return token;
+    return _frameCancel[id] = CancelToken();
+  }
+
+  void _stop(int id) => _frameCancel.remove(id)?.cancel();
+
+  /// One stop for frames read together: stopped when every one of them is.
+  CancelToken _cancelOfAll(List<CancelToken> each) {
+    final all = CancelToken();
+    void check() {
+      if (each.every((t) => t.isCancelled)) all.cancel();
+    }
+
+    for (final t in each) {
+      t.onCancel(check);
+    }
+    return all;
+  }
 
   void _set(ScreenSessionState s) {
     _state = s;
@@ -316,13 +440,7 @@ class ScreenSession {
   }
 
   void _update(int id, ScreenArea Function(ScreenArea a) change) {
-    _set(
-      ScreenSessionState(
-        areas: [for (final a in _state.areas) a.id == id ? change(a) : a],
-        originalShown: _state.originalShown,
-        paused: _state.paused,
-      ),
-    );
+    _set(_with(areas: [for (final a in _state.areas) a.id == id ? change(a) : a]));
   }
 
   /// The translated blocks shown for frame [id] (its window shows them).
@@ -359,8 +477,9 @@ class ScreenSession {
       ids.add(area.id);
     }
     final wasOriginal = _state.originalShown;
-    _set(ScreenSessionState(areas: areas, originalShown: false, paused: _state.paused));
-    if (wasOriginal) await native.setOverlaysVisible(true);
+    _set(_with(areas: areas, originalShown: false));
+    // While a picture is taken they stay hidden: the last one shows them.
+    if (wasOriginal && _hiding == 0) await native.setOverlaysVisible(true);
     for (final id in ids) {
       if (_area(id)?.watch ?? false) {
         _watch[id] = WatchState();
@@ -408,6 +527,16 @@ class ScreenSession {
   /// Frame [id] read again now.
   Future<void> readNow(int id) => _readAll([id], together: false, force: true);
 
+  /// The frames whose request of several together failed, read one by one.
+  Future<void> readApart() => _readAll(
+    [
+      for (final a in _state.areas)
+        if (a.status == AreaStatus.failed && a.apart) a.id,
+    ],
+    together: false,
+    force: true,
+  );
+
   /// The frames on the screen now (to remember them as a set).
   List<ScreenFrame> get frames => [
     for (final a in _state.areas) ScreenFrame(a.rect.x, a.rect.y, a.rect.w, a.rect.h, watch: a.watch, whole: a.whole),
@@ -427,6 +556,10 @@ class ScreenSession {
   Future<void> moveArea(int id, ScreenRect rect) async {
     final area = _area(id);
     if (area == null || rect.isEmpty || rect == area.rect) return;
+    // An answer still coming for the old place is not shown there, and its
+    // reading stops if it can.
+    _begin(id);
+    _stop(id);
     _readings.remove(id);
     _interactive.remove(id);
     await native.removeOverlay(id);
@@ -438,6 +571,7 @@ class ScreenSession {
   }
 
   Future<void> remove(int id) async {
+    _stop(id);
     _timers.remove(id)?.cancel();
     _watch.remove(id);
     _readings.remove(id);
@@ -446,13 +580,11 @@ class ScreenSession {
     _interactive.remove(id);
     await native.removeOverlay(id);
     _set(
-      ScreenSessionState(
+      _with(
         areas: [
           for (final a in _state.areas)
             if (a.id != id) a,
         ],
-        originalShown: _state.originalShown,
-        paused: _state.paused,
       ),
     );
   }
@@ -466,6 +598,9 @@ class ScreenSession {
 
   /// Every area and translation away.
   Future<void> clear() async {
+    for (final id in [..._frameCancel.keys]) {
+      _stop(id);
+    }
     for (final t in _timers.values) {
       t.cancel();
     }
@@ -479,17 +614,17 @@ class ScreenSession {
     for (final a in _state.areas) {
       await native.removeOverlay(a.id);
     }
-    _set(ScreenSessionState(paused: _state.paused));
+    _set(_with(areas: const []));
   }
 
   /// Shows the original (hides the translations) or the translations again.
   Future<void> showOriginal(bool on) async {
-    await native.setOverlaysVisible(!on);
-    _set(ScreenSessionState(areas: _state.areas, originalShown: on, paused: _state.paused));
+    // While a picture is taken they stay hidden: the last one shows them.
+    if (on || _hiding == 0) await native.setOverlaysVisible(!on);
+    _set(_with(originalShown: on));
   }
 
-  void setPaused(bool paused) =>
-      _set(ScreenSessionState(areas: _state.areas, originalShown: _state.originalShown, paused: paused));
+  void setPaused(bool paused) => _set(_with(paused: paused));
 
   void _startTimer(int id) {
     if (settings.watchMode != ScreenWatchMode.auto || _disposed) return;
@@ -507,14 +642,19 @@ class ScreenSession {
   }
 
   Future<ScreenShot> _picture(ScreenRect rect) async {
-    if (_overlaysExcluded || _state.originalShown || _readings.isEmpty) {
-      return native.capture(rect);
-    }
-    await native.setOverlaysVisible(false);
+    if (_overlaysExcluded) return native.capture(rect);
+    // Notices and windows are ours too, with no translation shown yet.
+    _hiding++;
     try {
+      if (_hiding == 1) _hidden = _state.originalShown ? Future<void>.value() : native.setOverlaysVisible(false);
+      await _hidden;
       return await native.capture(rect);
     } finally {
-      await native.setOverlaysVisible(true);
+      _hiding--;
+      if (_hiding == 0) {
+        _hidden = null;
+        if (!_state.originalShown && !_disposed) await native.setOverlaysVisible(true);
+      }
     }
   }
 
@@ -536,7 +676,7 @@ class ScreenSession {
     } catch (e, st) {
       if (_area(id) == null || (_started[id] ?? 0) != seq) return;
       log?.warn('screen_watch_failed', {'error': '$e'});
-      _update(id, (a) => a.copyWith(status: AreaStatus.failed, error: '$e'));
+      _update(id, (a) => a.copyWith(status: AreaStatus.failed, error: _describe(e)));
       _failed(e, st);
     } finally {
       _leave(id);
@@ -578,7 +718,7 @@ class ScreenSession {
           shots[id] = await _picture(area.rect);
         } catch (e, st) {
           if (!_latest(id, seqs[id]!)) continue;
-          _update(id, (a) => a.copyWith(status: AreaStatus.failed, error: '$e'));
+          _update(id, (a) => a.copyWith(status: AreaStatus.failed, error: _describe(e)));
           log?.warn('screen_capture_failed', {'frame': id, 'error': '$e'});
           _failed(e, st);
         }
@@ -599,14 +739,21 @@ class ScreenSession {
       final epoch = _epoch;
       final List<ScreenReading> readings;
       try {
-        readings = await pack([for (final id in send) (images[id]!, before[id]!.whole)], _cancel);
+        final each = [for (final id in send) _cancelOf(id)];
+        readings = await pack(
+          [for (final id in send) (images[id]!, before[id]!.whole)],
+          _cancelOfAll(each),
+          each: each,
+        );
       } catch (e, st) {
         final latest = [
           for (final id in send)
             if (_latest(id, seqs[id]!)) id,
         ];
+        // Each frame tells it, and "read apart" can try them one by one.
+        final failed = e is CancelledException ? e : ScreenPackFailed(send.length, e);
         for (final id in latest) {
-          _update(id, (a) => a.copyWith(status: AreaStatus.failed, error: '$e'));
+          _update(id, (a) => a.copyWith(status: AreaStatus.failed, error: _describe(failed), apart: true));
         }
         log?.warn('screen_read_failed', {
           'error': '$e',
@@ -654,7 +801,7 @@ class ScreenSession {
       await _readShot(id, shot, thumbOf(shot.bgra, shot.width, shot.height), before: area, seq: seq, force: force);
     } catch (e, st) {
       if (!_latest(id, seq)) return;
-      _update(id, (a) => a.copyWith(status: AreaStatus.failed, error: '$e'));
+      _update(id, (a) => a.copyWith(status: AreaStatus.failed, error: _describe(e)));
       log?.warn('screen_read_failed', {'error': '$e'});
       _failed(e, st);
     } finally {
@@ -685,14 +832,14 @@ class ScreenSession {
     final image = shot.toRgb();
     final ScreenReading reading;
     try {
-      reading = await reader(image, _cancel, area.whole);
+      reading = await reader(image, _cancelOf(id), area.whole);
     } catch (e, st) {
       if (!_latest(id, seq)) {
         // A newer reading of the frame goes on: its answer counts.
         log?.info('screen_reading_superseded', {'frame': id, 'error': '$e'});
         return;
       }
-      _update(id, (a) => a.copyWith(status: AreaStatus.failed, error: '$e'));
+      _update(id, (a) => a.copyWith(status: AreaStatus.failed, error: _describe(e)));
       log?.warn('screen_read_failed', {'error': '$e'});
       _failed(e, st);
       return;
@@ -715,9 +862,16 @@ class ScreenSession {
     Stopwatch? sw,
     bool force = false,
   }) async {
-    if (_area(id) == null) return; // removed meanwhile
+    if (_disposed || _area(id) == null) return; // removed meanwhile
     if (!_latest(id, seq)) {
       log?.info('screen_reading_superseded', {'frame': id, 'seq': seq, 'newest': _started[id]});
+      return;
+    }
+    // This frame alone failed in a request of several: it tells why, the
+    // others are shown.
+    if (reading.error case final error?) {
+      _update(id, (a) => a.copyWith(status: AreaStatus.failed, error: _describe(error), apart: true));
+      log?.warn('screen_read_failed', {'frame': id, 'error': '$error'});
       return;
     }
     final blocks = reading.blocks;
@@ -747,7 +901,17 @@ class ScreenSession {
     }
     _readings[id] = (translated, image);
     _shownEpoch[id] = epoch;
-    _update(id, (a) => a.copyWith(status: AreaStatus.shown, text: text, translation: translation, clearReason: true));
+    final missing = blocks.length - translated.length - reading.unchanged;
+    _update(
+      id,
+      (a) => a.copyWith(
+        status: AreaStatus.shown,
+        text: text,
+        translation: translation,
+        clearReason: true,
+        missing: missing > 0 ? missing : 0,
+      ),
+    );
     await _show(id);
     log?.info('screen_area_read', {'blocks': blocks.length, 'ms': sw?.elapsedMilliseconds ?? 0, 'watch': before.watch});
     onTranslated?.call(text, translation);
@@ -755,12 +919,12 @@ class ScreenSession {
 
   /// Nothing over frame [id], and why.
   Future<void> _empty(int id, EmptyReason reason, String text, ScreenShot shot, int seq) async {
-    if (!_latest(id, seq)) return;
+    if (_disposed || !_latest(id, seq)) return;
     _readings.remove(id);
     _interactive.remove(id);
     await native.removeOverlay(id);
     if (_area(id) == null || !_latest(id, seq)) return;
-    _update(id, (a) => a.copyWith(status: AreaStatus.empty, text: text, translation: '', reason: reason));
+    _update(id, (a) => a.copyWith(status: AreaStatus.empty, text: text, translation: '', reason: reason, missing: 0));
     log?.info('screen_area_empty', {'reason': reason.name, 'chars': text.length, 'w': shot.width, 'h': shot.height});
     onEmpty?.call(shot, reason);
   }
@@ -788,8 +952,7 @@ class ScreenSession {
       if (!current()) return;
     }
     _interactive[id] = clickable;
-    final excluded = await native.showOverlay(id, area.rect, rgba, interactive: clickable);
-    if (!excluded) _overlaysExcluded = false;
+    noteExcluded(await native.showOverlay(id, area.rect, rgba, interactive: clickable));
   }
 
   /// The translations on the screen drawn again (another look).
@@ -807,10 +970,16 @@ class ScreenSession {
   Future<void> dispose() async {
     _disposed = true;
     _cancel.cancel();
+    for (final t in _frameCancel.values) {
+      t.cancel();
+    }
     for (final t in _timers.values) {
       t.cancel();
     }
     _timers.clear();
     await native.removeAllOverlays();
+    // Hidden ("Original", a picture being taken) when it ended: the next
+    // session's translations must not start hidden.
+    if (_state.originalShown || _hiding > 0) await native.setOverlaysVisible(true);
   }
 }
