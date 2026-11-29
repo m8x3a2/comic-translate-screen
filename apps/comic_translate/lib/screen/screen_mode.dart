@@ -133,9 +133,9 @@ String ownServerConnectionTitle(AppSettings settings, String profile, AppLocaliz
 
 /// The short name of OCR [id] in the screen's menu ("PP-OCR", "Own server");
 /// [name] for the others. "Default" tells its scheme: it reads Japanese with
-/// manga-ocr but large free blocks with PP-OCR, and with "Auto" it picks by
-/// the script of each block (what each block got is in the details of the
-/// last reading).
+/// manga-ocr but free paragraphs and large blocks with PP-OCR, and with
+/// "Auto" it picks by the script of each block (what each block got is in
+/// the details of the last reading).
 String screenOcrName(String id, String sourceLanguage, AppLocalizations l, String Function(String id) name) =>
     switch (id) {
       'default' => switch (sourceLanguage) {

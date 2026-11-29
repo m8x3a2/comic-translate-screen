@@ -238,6 +238,21 @@ A future upscaling stage (stage 2) is inserted before `inpaint`.
 - A moved box takes its lines, bubble and outline along (the original keeps
   them in place); a resized one loses its lines and keeps its bubble only while
   it is still inside it.
+- "Default" with Japanese (also a block found Japanese with "Auto"): the
+  original reads free text with PaddleOCR only when its block is over half
+  the width or 30 % of the height of the picture, so the same paragraph went
+  to PaddleOCR in a tight frame and to manga-ocr on a whole screen (manga-ocr
+  read none of the 171 characters of a game's six-line paragraph, PaddleOCR
+  all of them, 2026-11-28). Here a free block that is a paragraph of clearly
+  horizontal lines goes to PaddleOCR line by line wherever it is
+  (`isHorizontalParagraph` in `default_ocr.dart`): not vertical, not taller
+  than wide, two lines or more, one under another, none a column, two or
+  more at least six times as long as thick; quadrilateral lines are measured
+  by their sides and may lean up to 30°. Only shapes count, so the answer is
+  the same on an enlarged copy. Bubbles, vertical text, one line, short lines
+  and blocks without lines keep the original rule. The details of the
+  screen's last reading and `cts ocr` (`models` in `<name>.ocr.json`) tell
+  the model of each block by the same rule (`defaultOcrEngineOf`).
 - Automatic source language ("Auto", M12) is the original's: the OSD LSTM
   model (Tesseract's script detector in ONNX, `osd-script-id`) reads the
   largest line of each block, and each block is read by the recognizer of its

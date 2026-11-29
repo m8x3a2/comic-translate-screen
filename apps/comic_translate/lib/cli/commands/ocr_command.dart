@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:ct_core/ct_core.dart';
+import 'package:ct_providers/ct_providers.dart' show defaultOcrEngineOf, defaultOcrInfo;
 import 'package:path/path.dart' as p;
 
 import '../../pipeline/word_list.dart';
@@ -209,6 +210,9 @@ class OcrCommand extends CtsCommand {
           'plain_pieces': reading.plainPieces,
           'lines_redone': linesRedone,
           'blocks': [for (final b in blocks) b.toJson()],
+          // "Default": the model of each block (as the screen's last reading tells it).
+          if (ocrId == defaultOcrInfo.id)
+            'models': [for (final b in blocks) defaultOcrEngineOf(b, language, image.width, image.height)],
           'reading_order': [for (final b in order) blocks.indexOf(b)],
         };
         final stem = p.basenameWithoutExtension(input);

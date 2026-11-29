@@ -15,7 +15,7 @@ import 'dart:math' as math;
 
 import 'package:ct_core/ct_core.dart';
 import 'package:ct_providers/ct_providers.dart'
-    show offlineLevelModels, opusMtBigModels, resolveOfflineLevel, shouldOverrideToPpocr;
+    show defaultOcrEngineOf, offlineLevelModels, opusMtBigModels, resolveOfflineLevel;
 import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -404,15 +404,6 @@ Object screenErrorCause(Object e) => switch (e) {
   ScreenStageException(:final cause) || ScreenPackFailed(:final cause) => screenErrorCause(cause),
   _ => e,
 };
-
-/// The OCR model that reads [b] with the "Default" OCR (manga-ocr for
-/// Japanese, PaddleOCR for other text and for large free Japanese blocks),
-/// [source] set, on a picture [width] × [height].
-String defaultOcrEngineOf(TextBlock b, String source, int width, int height) {
-  final japanese = source == 'Japanese' || (source == Languages.auto && b.sourceLang == 'ja');
-  if (!japanese) return 'PP-OCR';
-  return shouldOverrideToPpocr(b, width, height) ? 'PP-OCR ja' : 'manga-ocr';
-}
 
 /// What the last reading used and gave (the menu's details; no text).
 class ScreenReadingDetails {

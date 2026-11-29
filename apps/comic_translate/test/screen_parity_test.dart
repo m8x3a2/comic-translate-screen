@@ -117,6 +117,95 @@ class _ParityTranslator implements Translator {
   Future<void> dispose() async {}
 }
 
+/// All the dark boxes of a frame as the lines of one block: columns when
+/// they are taller than wide (vertical free text), else rows, free text when
+/// they are long and a bubble when they are short (a few characters).
+class _ParagraphDetector implements TextDetector {
+  @override
+  PluginInfo get info => fakeInfo('paragraph_det', PluginKind.detector);
+
+  @override
+  Future<List<TextBlock>> detect(RgbImage image, PluginContext context) async {
+    final boxes = _darkBoxes(image);
+    if (boxes.isEmpty) return const [];
+    final vertical = boxes.every((b) => b.height > b.width);
+    final long = boxes.every((b) => b.width >= 6 * b.height);
+    return [
+      TextBlock(
+        xyxy: boxes.reduce((a, b) => a.union(b)),
+        lines: [for (final b in boxes) TextLine.box(b)],
+        direction: vertical ? TextDirection.vertical : TextDirection.horizontal,
+        textClass: vertical || long ? TextClass.free : TextClass.bubble,
+      ),
+    ];
+  }
+
+  @override
+  Future<void> dispose() async {}
+}
+
+/// "Default" with the models replaced: Japanese blocks go where the real one
+/// sends them ([readJapaneseBlocks]), other text to PP-OCR; each block's
+/// text is the model that read it. With "Auto" every block is Japanese.
+class _RoutingOcr implements OcrEngine {
+  @override
+  PluginInfo get info => fakeInfo('default', PluginKind.ocr);
+
+  @override
+  Future<void> recognize(
+    RgbImage image,
+    List<TextBlock> blocks, {
+    required String sourceLanguage,
+    required PluginContext context,
+  }) async {
+    void read(List<TextBlock> group, String model) {
+      for (final b in group) {
+        b.text = model;
+      }
+    }
+
+    if (sourceLanguage == Languages.auto) {
+      for (final b in blocks) {
+        b
+          ..script = 'Japanese'
+          ..sourceLang = 'ja';
+      }
+    } else if (sourceLanguage != 'Japanese') {
+      return read(blocks, 'PP-OCR');
+    }
+    await readJapaneseBlocks(
+      image,
+      blocks,
+      ppocr: (group) async => read(group, 'PP-OCR ja'),
+      mangaOcr: (group) async => read(group, 'manga-ocr'),
+    );
+  }
+
+  @override
+  Future<void> dispose() async {}
+}
+
+/// manga-ocr chosen by name: it reads every block.
+class _MangaOcr implements OcrEngine {
+  @override
+  PluginInfo get info => fakeInfo('manga_ocr', PluginKind.ocr);
+
+  @override
+  Future<void> recognize(
+    RgbImage image,
+    List<TextBlock> blocks, {
+    required String sourceLanguage,
+    required PluginContext context,
+  }) async {
+    for (final b in blocks) {
+      b.text = 'manga-ocr';
+    }
+  }
+
+  @override
+  Future<void> dispose() async {}
+}
+
 /// A reading model on an internet service (never reached here).
 const _cloudOcrInfo = PluginInfo(
   id: 'cloud_ocr',
@@ -136,6 +225,11 @@ PluginRegistry parityRegistry() => fakeRegistry()
     PluginFactory<TextDetector>(fakeInfo('parity_det', PluginKind.detector), (c, e) async => _ParityDetector()),
   )
   ..register(PluginFactory<OcrEngine>(fakeInfo('parity_ocr', PluginKind.ocr), (c, e) async => _ParityOcr()))
+  ..register(
+    PluginFactory<TextDetector>(fakeInfo('paragraph_det', PluginKind.detector), (c, e) async => _ParagraphDetector()),
+  )
+  ..register(PluginFactory<OcrEngine>(fakeInfo('default', PluginKind.ocr), (c, e) async => _RoutingOcr()))
+  ..register(PluginFactory<OcrEngine>(fakeInfo('manga_ocr', PluginKind.ocr), (c, e) async => _MangaOcr()))
   ..register(PluginFactory<OcrEngine>(_cloudOcrInfo, (c, e) async => _ParityOcr()))
   ..register(
     PluginFactory<Translator>(fakeInfo('parity_tr', PluginKind.translator), (c, e) async => _ParityTranslator()),
@@ -382,6 +476,77 @@ void main() {
         [for (final b in reading.blocks) b.translation],
         ['[Japanese→Russian] こんにちは世界', '[Japanese→Russian] ありがとう'],
       );
+    });
+  });
+
+  group('"Default" with Japanese: the model of each block, and the last reading tells it', () {
+    /// The same lines (boxes of [grey]) in a frame of [width] × [height], moved by [dx], [dy].
+    RgbImage framed(List<BBox> lines, int width, int height, {int dx = 0, int dy = 0}) =>
+        picture([for (final l in lines) (l.translate(dx, dy), 20)], width: width, height: height);
+    // Two long rows of Japanese (a paragraph), two columns of vertical manga
+    // and a short bubble of two short rows.
+    const paragraph = [BBox(20, 40, 380, 70), BBox(20, 90, 300, 120)];
+    const columns = [BBox(250, 20, 270, 280), BBox(330, 20, 350, 280)];
+    const bubble = [BBox(150, 120, 230, 150), BBox(150, 160, 210, 190)];
+
+    /// The models that read the blocks of [image] (their texts) and the ones
+    /// the last reading tells.
+    Future<(Map<String, int>, Map<String, int>, String)> modelsOf(
+      RgbImage image, {
+      String source = 'Japanese',
+      String ocr = 'default',
+    }) async {
+      final settings = paritySettings(source: source)
+        ..detector = 'paragraph_det'
+        ..screenDetector = 'paragraph_det'
+        ..ocr = ocr;
+      final pipeline = screenOf(settings);
+      final reading = await pipeline.read(image, CancelToken());
+      final read = <String, int>{};
+      for (final b in reading.blocks) {
+        read[b.text] = (read[b.text] ?? 0) + 1;
+      }
+      final d = pipeline.lastDetails!;
+      return (read, d.engines, d.ocr);
+    }
+
+    for (final source in ['Japanese', Languages.auto]) {
+      test('$source: a paragraph goes to PP-OCR in a small frame and on a whole screen, wherever it is', () async {
+        for (final image in [
+          framed(paragraph, 400, 300),
+          framed(paragraph, 1920, 1080, dx: 700, dy: 400),
+          framed(paragraph, 2560, 1440, dx: 2100, dy: 1250),
+        ]) {
+          final (read, told, _) = await modelsOf(image, source: source);
+          expect(read, {'PP-OCR ja': 1}, reason: '${image.width} × ${image.height}');
+          expect(told, read);
+        }
+      });
+
+      test('$source: vertical manga and a short bubble keep manga-ocr on a whole screen', () async {
+        for (final lines in [columns, bubble]) {
+          final (read, told, _) = await modelsOf(framed(lines, 1920, 1080, dx: 800, dy: 300), source: source);
+          expect(read, {'manga-ocr': 1});
+          expect(told, read);
+        }
+        // A short bubble filling a small frame: manga-ocr as before.
+        final (read, told, _) = await modelsOf(framed(bubble, 400, 300), source: source);
+        expect(read, {'manga-ocr': 1});
+        expect(told, read);
+      });
+    }
+
+    test('another language, or manga-ocr chosen by name: as before', () async {
+      final (english, toldEnglish, _) = await modelsOf(
+        framed(paragraph, 1920, 1080, dx: 700, dy: 400),
+        source: 'English',
+      );
+      expect(english, {'PP-OCR': 1});
+      expect(toldEnglish, english);
+      final (manga, toldManga, ocr) = await modelsOf(framed(paragraph, 1920, 1080, dx: 700, dy: 400), ocr: 'manga_ocr');
+      expect(manga, {'manga-ocr': 1}, reason: 'chosen by name, it reads the paragraph too');
+      expect(toldManga, isEmpty, reason: 'the details name the OCR chosen');
+      expect(ocr, 'manga_ocr');
     });
   });
 
