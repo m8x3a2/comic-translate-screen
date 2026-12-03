@@ -459,6 +459,11 @@ class StepsNotifier extends Notifier<StepState> {
                     page.name,
                     path: page.path,
                     blocks: [for (final i in which) page.blocks[i].copy()],
+                    otherBlocks: [
+                      if (settings.rememberPages > 0 && selected != null)
+                        for (final (i, b) in page.blocks.indexed)
+                          if (!which.contains(i) && b.translation.trim().isNotEmpty) b.copy(),
+                    ],
                     sourceLanguage: page.sourceOf(settings),
                     targetLanguage: page.targetOf(settings),
                     cancel: cancel,

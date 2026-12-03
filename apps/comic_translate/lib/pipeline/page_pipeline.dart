@@ -514,7 +514,7 @@ class PagePipeline {
     bool read = true,
     bool translate = true,
     ChapterMemory? memory,
-    String chapter = '',
+    String? pagePath,
   }) async {
     final recorder = context.recorder;
     final page = context.page;
@@ -570,7 +570,7 @@ class PagePipeline {
         sourceLanguage: sourceLanguage,
         targetLanguage: targetLanguage,
         memory: memory,
-        chapter: chapter,
+        pagePath: pagePath,
       );
       lap('03_translate');
     }
@@ -697,39 +697,48 @@ class ChapterMemory {
   static const maxChars = 1500;
 
   String? _chapter;
-  final _pages = <List<(String, String)>>[];
+  final _pages = <Object, List<(String, String)>>{};
 
-  /// The note for the translator on a page of [chapter]; empty when there is
-  /// nothing to remember or [pages] is 0.
-  String noteFor(String chapter, int pages) {
-    if (pages <= 0 || chapter != _chapter || _pages.isEmpty) return '';
+  /// Context from other pages of the chapter. Exclude every page in the
+  /// current request before applying the page limit.
+  String noteFor(String? pagePath, int pages, {Set<String> alsoTranslating = const {}}) {
+    if (pages <= 0 || chapterOfPath(pagePath) != _chapter) return '';
     final lines = <String>[];
     var length = 0;
-    for (final page in _pages.reversed.take(pages)) {
+    final otherPages = _pages.entries.toList().reversed.where(
+      (entry) => entry.key != pagePath && !alsoTranslating.contains(entry.key),
+    );
+    for (final entry in otherPages.take(pages)) {
+      final page = entry.value;
       final part = [for (final (s, t) in page) '$s → $t'];
       final size = part.fold<int>(0, (a, l) => a + l.length + 1);
       if (length + size > maxChars && lines.isNotEmpty) break;
       lines.insertAll(0, part);
       length += size;
     }
+    if (lines.isEmpty) return '';
     return 'Earlier pages of this chapter, already translated (keep names, terms and tone the same; do not '
         'translate them again):\n${lines.join('\n')}';
   }
 
-  /// Keeps the translated [blocks] of a page of [chapter].
-  void remember(String chapter, List<TextBlock> blocks) {
+  /// Replaces an identified page's translations and marks it as most recent.
+  void remember(String? pagePath, List<TextBlock> blocks) {
+    final chapter = chapterOfPath(pagePath);
     if (chapter != _chapter) {
       _chapter = chapter;
       _pages.clear();
     }
     final pairs = [
       for (final b in blocks)
-        if (b.text.trim().isNotEmpty && b.translation.trim().isNotEmpty)
+        if (!b.untranslated && b.text.trim().isNotEmpty && b.translation.trim().isNotEmpty)
           (b.text.replaceAll(RegExp(r'\s+'), ' ').trim(), b.translation.replaceAll(RegExp(r'\s+'), ' ').trim()),
     ];
+    // Image-only readings don't have page identities to replace.
+    final key = pagePath ?? Object();
+    _pages.remove(key);
     if (pairs.isEmpty) return;
-    _pages.add(pairs);
-    if (_pages.length > 10) _pages.removeAt(0);
+    _pages[key] = pairs;
+    if (_pages.length > 10) _pages.remove(_pages.keys.first);
   }
 }
 
@@ -745,9 +754,9 @@ String _translatorContext(AppSettings settings, bool smallText, String memory) =
 ].where((s) => s.trim().isNotEmpty).join('\n');
 
 /// Translation of [blocks] (the page image goes along when the setting
-/// allows it). Blocks of very small text add [smallTextTranslatorNote] to
-/// the context; with [memory], the earlier pages of [chapter] go along and
-/// this page is remembered.
+/// allows it). For a page on disk, [memory] supplies context from other
+/// pages. [otherBlocks] are the current translations of unselected blocks
+/// on this page, used only when updating its memory entry.
 Future<void> translatePageBlocks(
   Translator translator,
   RgbImage image,
@@ -757,7 +766,8 @@ Future<void> translatePageBlocks(
   required String sourceLanguage,
   required String targetLanguage,
   ChapterMemory? memory,
-  String chapter = '',
+  String? pagePath,
+  List<TextBlock> otherBlocks = const [],
 }) async {
   await translateBlocks(
     translator,
@@ -769,12 +779,15 @@ Future<void> translatePageBlocks(
       extraContext: _translatorContext(
         settings,
         blocks.any(isSmallText),
-        memory?.noteFor(chapter, settings.rememberPages) ?? '',
+        memory?.noteFor(pagePath, settings.rememberPages) ?? '',
       ),
     ),
     context,
   );
-  memory?.remember(chapter, blocks);
+  if (memory != null) {
+    context.cancel.throwIfCancelled();
+    memory.remember(pagePath, [...blocks, ...otherBlocks]);
+  }
 }
 
 /// Several pages in one request (pictures given only when the setting
@@ -786,9 +799,11 @@ Future<void> translatePackBlocks(
   PluginContext context, {
   required String sourceLanguage,
   required String targetLanguage,
+  required List<String> pagePaths,
   ChapterMemory? memory,
-  String chapter = '',
 }) async {
+  assert(pagePaths.length == pages.length);
+  if (pages.isEmpty) return;
   await translatePack(
     translator,
     pages,
@@ -798,11 +813,14 @@ Future<void> translatePackBlocks(
     extraContext: _translatorContext(
       settings,
       pages.any((p) => p.blocks.any(isSmallText)),
-      memory?.noteFor(chapter, settings.rememberPages) ?? '',
+      memory?.noteFor(pagePaths.first, settings.rememberPages, alsoTranslating: pagePaths.toSet()) ?? '',
     ),
   );
-  for (final page in pages) {
-    memory?.remember(chapter, page.blocks);
+  if (memory != null) {
+    context.cancel.throwIfCancelled();
+    for (final (i, page) in pages.indexed) {
+      memory.remember(pagePaths[i], page.blocks);
+    }
   }
 }
 

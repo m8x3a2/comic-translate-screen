@@ -38,25 +38,25 @@ class _Recorder implements Translator {
 void main() {
   test('off: nothing is remembered in the note; on: the last pages of the chapter, oldest first', () {
     final m = ChapterMemory()
-      ..remember('ch1', [_b('Hi, Ash.', 'Привет, Эш.')])
-      ..remember('ch1', [_b('Run!', 'Беги!'), _b('', '')]);
-    expect(m.noteFor('ch1', 0), isEmpty);
-    final note = m.noteFor('ch1', 2);
+      ..remember('ch1/1.png', [_b('Hi, Ash.', 'Привет, Эш.')])
+      ..remember('ch1/2.png', [_b('Run!', 'Беги!'), _b('', '')]);
+    expect(m.noteFor('ch1/3.png', 0), isEmpty);
+    final note = m.noteFor('ch1/3.png', 2);
     expect(note, contains('Hi, Ash. → Привет, Эш.'));
     expect(note.indexOf('Hi, Ash.'), lessThan(note.indexOf('Run!')));
-    expect(m.noteFor('ch1', 1), isNot(contains('Ash')));
+    expect(m.noteFor('ch1/3.png', 1), isNot(contains('Ash')));
     // Another chapter: nothing; remembering it starts afresh.
-    expect(m.noteFor('ch2', 2), isEmpty);
-    m.remember('ch2', [_b('New.', 'Новое.')]);
-    expect(m.noteFor('ch2', 5), isNot(contains('Ash')));
+    expect(m.noteFor('ch2/1.png', 2), isEmpty);
+    m.remember('ch2/1.png', [_b('New.', 'Новое.')]);
+    expect(m.noteFor('ch2/2.png', 5), isNot(contains('Ash')));
   });
 
   test('the note stays short: older pages drop first', () {
     final m = ChapterMemory();
     for (var i = 0; i < 8; i++) {
-      m.remember('c', [_b('Line $i ${'x' * 300}', 'Строка $i')]);
+      m.remember('c/$i.png', [_b('Line $i ${'x' * 300}', 'Строка $i')]);
     }
-    final note = m.noteFor('c', 8);
+    final note = m.noteFor('c/8.png', 8);
     expect(note.length, lessThan(ChapterMemory.maxChars + 400));
     expect(note, contains('Line 7'));
     expect(note, isNot(contains('Line 0')));
@@ -79,7 +79,7 @@ void main() {
         sourceLanguage: 'English',
         targetLanguage: 'Russian',
         memory: m,
-        chapter: 'ch',
+        pagePath: 'ch/$text.png',
       );
     }
     expect(t.contexts[0], 'Glossary: Ash → Эш');
@@ -96,9 +96,36 @@ void main() {
       sourceLanguage: 'English',
       targetLanguage: 'Russian',
       memory: m,
-      chapter: 'ch',
+      pagePath: 'ch/four.png',
     );
     expect(t.contexts.last, 'Glossary: Ash → Эш');
+  });
+
+  test('retranslation excludes the entire current pack and retains context from another page', () async {
+    final t = _Recorder();
+    final m = ChapterMemory()
+      ..remember('ch/1.png', [_b('Shared wording.', 'Other page.')])
+      ..remember('ch/2.png', [_b('Shared wording.', 'Old translation.')])
+      ..remember('ch/3.png', [_b('Three.', 'Old third page.')]);
+    await translatePackBlocks(
+      t,
+      [
+        PackPage(2, [_b('Shared wording.', '')]),
+        PackPage(3, [_b('Three.', '')]),
+      ],
+      AppSettings()..rememberPages = 1,
+      PluginContext(log: EventLog.silent()),
+      sourceLanguage: 'English',
+      targetLanguage: 'Russian',
+      pagePaths: ['ch/2.png', 'ch/3.png'],
+      memory: m,
+    );
+    expect(t.contexts.single, contains('Shared wording. → Other page.'));
+    expect(t.contexts.single, isNot(contains('Old')));
+    final note = m.noteFor('ch/4.png', 5);
+    expect(note, contains('Shared wording. → [Shared wording.]'));
+    expect(note, contains('Three. → [Three.]'));
+    expect(note, isNot(contains('Old')));
   });
 
   test('the chapter of a page is its folder or archive', () {

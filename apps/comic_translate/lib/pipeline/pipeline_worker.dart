@@ -278,6 +278,7 @@ class PipelineWorker {
     String? path,
     RgbImage? image,
     required List<TextBlock> blocks,
+    List<TextBlock> otherBlocks = const [],
     required String sourceLanguage,
     required String targetLanguage,
     CancelToken? cancel,
@@ -287,6 +288,7 @@ class PipelineWorker {
     path: path,
     image: image,
     blocks: blocks,
+    otherBlocks: otherBlocks,
     source: sourceLanguage,
     target: targetLanguage,
     cancel: cancel,
@@ -383,6 +385,7 @@ class PipelineWorker {
     String? path,
     RgbImage? image,
     List<TextBlock>? blocks,
+    List<TextBlock> otherBlocks = const [],
     GrayImage? mask,
     String source = '',
     String target = '',
@@ -424,6 +427,7 @@ class PipelineWorker {
         pack,
         seeds,
         margin,
+        otherBlocks,
       ),
     );
     // A cancel answers at once: the worker stops at its next checkpoint, and
@@ -535,6 +539,7 @@ class _Job {
     this.pack = const [],
     this.seeds = const [],
     this.margin = 0,
+    this.otherBlocks = const [],
   ]);
 
   final int id;
@@ -543,6 +548,7 @@ class _Job {
   final String? path;
   final RgbImage? image;
   final List<TextBlock>? blocks;
+  final List<TextBlock> otherBlocks;
   final GrayImage? mask;
   final String source;
   final String target;
@@ -779,8 +785,8 @@ Future<void> _workerMain((SendPort, WorkerSetup) args) async {
         ),
         sourceLanguage: m.source,
         targetLanguage: m.target,
+        pagePaths: [for (final p in m.pack) p.path],
         memory: chapterMemory,
-        chapter: chapterOfPath(m.pack.first.path),
       );
       return [for (final p in m.pack) p.blocks];
     }
@@ -855,7 +861,7 @@ Future<void> _workerMain((SendPort, WorkerSetup) args) async {
           read: m.read,
           translate: m.translate,
           memory: chapterMemory,
-          chapter: chapterOfPath(m.path),
+          pagePath: m.path,
         );
       case _Op.detect:
         final found = await detectOnStrip(await plugins.detector, image, context, next: next, covered: m.covered);
@@ -882,7 +888,8 @@ Future<void> _workerMain((SendPort, WorkerSetup) args) async {
           sourceLanguage: m.source,
           targetLanguage: m.target,
           memory: chapterMemory,
-          chapter: chapterOfPath(m.path),
+          pagePath: m.path,
+          otherBlocks: m.otherBlocks,
         );
         return blocks;
       case _Op.mask:

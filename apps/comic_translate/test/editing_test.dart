@@ -75,9 +75,29 @@ class _YesUi implements BatchUi {
 }
 
 final _paintMaskInfo = fakeInfo('paint_mask', PluginKind.inpainter);
+final _contextTranslatorInfo = fakeInfo('context_translator', PluginKind.translator);
 
-PluginRegistry _editingRegistry() =>
-    fakeRegistry()..register(PluginFactory<Inpainter>(_paintMaskInfo, (c, e) async => _PaintMask()));
+PluginRegistry _editingRegistry() => fakeRegistry()
+  ..register(PluginFactory<Inpainter>(_paintMaskInfo, (c, e) async => _PaintMask()))
+  ..register(PluginFactory<Translator>(_contextTranslatorInfo, (c, e) async => _ContextTranslator()));
+
+class _ContextTranslator implements Translator {
+  int _calls = 0;
+
+  @override
+  PluginInfo get info => _contextTranslatorInfo;
+
+  @override
+  Future<void> translate(TranslationRequest request, PluginContext context) async {
+    final call = ++_calls;
+    for (final block in request.blocks) {
+      block.translation = 'Variant $call: ${block.text}\n${request.extraContext}'.trim();
+    }
+  }
+
+  @override
+  Future<void> dispose() async {}
+}
 
 class _PaintMask implements Inpainter {
   @override
@@ -133,6 +153,55 @@ void main() {
 
   WorkspaceNotifier ws() => container.read(workspaceProvider.notifier);
   PageEntry page() => container.read(workspaceProvider).currentPage!;
+
+  test('translating the same frame three times keeps other pages and never sends its old variants', () async {
+    await container.read(settingsProvider.notifier).change((s) {
+      s.translator = _contextTranslatorInfo.id;
+      s.rememberPages = 2;
+    });
+    final steps = container.read(stepsProvider.notifier);
+    final ui = _YesUi();
+    TextBlock frame(String text, {int top = 5, String translation = ''}) =>
+        TextBlock(xyxy: BBox(5, top, 45, top + 20), text: text, translation: translation);
+
+    ws().edit(page().id, (p) => p.copyWith(blocks: [frame('Shared wording.')]));
+    await steps.run(ManualStep.translate, ui);
+
+    for (final name in ['second.png', 'third.png']) {
+      final path = p.join(dir.path, name);
+      await ImageCodec.writeFile(path, RgbImage.filled(100, 60, 255, 255, 255));
+      await ws().addInputs([path]);
+    }
+    ws().select(1);
+    ws().edit(
+      page().id,
+      (p) => p.copyWith(
+        blocks: [
+          frame('Shared wording.'),
+          frame('Second frame.', top: 30, translation: 'Existing translation.'),
+        ],
+      ),
+    );
+    for (var call = 2; call <= 4; call++) {
+      await steps.run(ManualStep.translate, ui, block: 0);
+      final result = page().blocks.first.translation;
+      expect(result, startsWith('Variant $call: Shared wording.'));
+      expect(result, contains('Shared wording. → Variant 1: Shared wording.'));
+      for (var previous = 2; previous < call; previous++) {
+        expect(result, isNot(contains('Variant $previous:')));
+      }
+      expect(page().blocks.last.translation, 'Existing translation.');
+    }
+    ws().select(2);
+    ws().edit(page().id, (p) => p.copyWith(blocks: [frame('Next page.')]));
+    await steps.run(ManualStep.translate, ui);
+    final result = page().blocks.single.translation;
+    expect(result, contains('Shared wording. → Variant 4: Shared wording.'));
+    expect(result, contains('Second frame. → Existing translation.'));
+    expect(result, isNot(contains('Variant 2:')));
+    expect(result, isNot(contains('Variant 3:')));
+    expect(ui.errors, isEmpty);
+  });
 
   test('edits are undo steps; typing merges; undo and redo restore', () {
     final id = page().id;
