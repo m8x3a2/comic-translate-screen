@@ -744,7 +744,6 @@ class _Dropdown<T> extends StatelessWidget {
     required this.onChanged,
     this.help,
     this.info,
-    this.menuLabel,
   });
 
   final String label;
@@ -753,10 +752,6 @@ class _Dropdown<T> extends StatelessWidget {
   final T value;
   final Map<T, String> options;
   final ValueChanged<T> onChanged;
-
-  /// How the open menu shows an option (the closed field keeps its short
-  /// label); null: by the label alone.
-  final Widget Function(T value, String label)? menuLabel;
 
   @override
   Widget build(BuildContext context) =>
@@ -770,12 +765,9 @@ class _Dropdown<T> extends StatelessWidget {
       for (final e in options.entries)
         DropdownMenuItem(
           value: e.key,
-          child: menuLabel?.call(e.key, e.value) ?? Text(e.value, overflow: TextOverflow.ellipsis),
+          child: Text(e.value, overflow: TextOverflow.ellipsis),
         ),
     ],
-    selectedItemBuilder: menuLabel == null
-        ? null
-        : (context) => [for (final e in options.entries) languageSelectedEntry(e.key, e.value)],
     onChanged: (v) {
       if (v != null) onChanged(v);
     },
@@ -1880,17 +1872,23 @@ class _ScreenMain extends ConsumerWidget {
                     style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
                   ),
                 ),
-              _Dropdown<String>(
+              LanguageFormField(
                 label: l.screenSourceLabel,
-                value: t.sourceLanguage.isEmpty ? s.sourceLanguage : t.sourceLanguage,
-                options: {
-                  Languages.auto: l.screenSourceAuto,
-                  for (final lang in Languages.all)
-                    if (lang.source) lang.name: lang.nativeLabel,
-                },
-                onChanged: (v) => tool((t) => t.copyWith(sourceLanguage: v)),
                 help: l.screenSourceHelp,
-                menuLabel: languageMenuEntry,
+                menu: LanguageMenu(
+                  value: t.sourceLanguage.isEmpty ? s.sourceLanguage : t.sourceLanguage,
+                  languages: Languages.sources.toList(),
+                  recent: s.recentSources,
+                  popular: Languages.popularSources,
+                  autoLabel: l.screenSourceAuto,
+                  // The screen's own OCR: the languages it cannot read are marked.
+                  reads: registry.contains(screen.ocr) ? registry.info(screen.ocr).reads : null,
+                  readers: ocrReaders(context, registry, screen.ocr),
+                ),
+                onChanged: (v) {
+                  tool((t) => t.copyWith(sourceLanguage: v));
+                  _change(ref, (s) => s.rememberLanguages(source: v));
+                },
               ),
               _Dropdown<ScreenContent>(
                 label: l.screenContentLabel,

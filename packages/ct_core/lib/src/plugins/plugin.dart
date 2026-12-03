@@ -76,6 +76,7 @@ class PluginInfo {
     this.modelCatalog,
     this.keyUrl = '',
     this.readsWholePage = false,
+    this.readsLanguage,
   });
 
   /// Stable identifier stored in settings and logs, e.g. `openai_compatible`.
@@ -139,6 +140,15 @@ class PluginInfo {
   /// An OCR that reads the blocks of a page by itself (a `PageOcr`): no text
   /// preparation, line check or recognition level, so none of their models.
   final bool readsWholePage;
+
+  /// An OCR that reads only some languages (local models of some scripts):
+  /// whether it reads [sourceLanguage]. Null: any language (a model that
+  /// sees pictures, a chat) or unknown here (Windows OCR: its installed
+  /// packs). The language menus mark the ones it does not read.
+  final bool Function(String sourceLanguage)? readsLanguage;
+
+  /// Whether this OCR reads [sourceLanguage] (true when it cannot tell).
+  bool reads(String sourceLanguage) => readsLanguage?.call(sourceLanguage) ?? true;
 
   SettingField? field(String key) {
     for (final f in settings) {

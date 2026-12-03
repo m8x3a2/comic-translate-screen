@@ -1628,6 +1628,54 @@ abstract class AppLocalizations {
   /// **'Source language: found by the letters of each bubble (Latin, Cyrillic, Japanese, Korean, Chinese). For English pages, choosing English reads more accurately.'**
   String get languageAutoHint;
 
+  /// No description provided for @languageRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get languageRecent;
+
+  /// No description provided for @languagePopular.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular'**
+  String get languagePopular;
+
+  /// No description provided for @languageAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All languages…'**
+  String get languageAll;
+
+  /// No description provided for @languageSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a language'**
+  String get languageSearch;
+
+  /// No description provided for @languageNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No language found'**
+  String get languageNoMatch;
+
+  /// No description provided for @languageNeedsOtherOcr.
+  ///
+  /// In en, this message translates to:
+  /// **'needs another OCR'**
+  String get languageNeedsOtherOcr;
+
+  /// No description provided for @languageNeedsOtherOcrHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'“Needs another OCR”: the OCR chosen does not read this script. Under such a language you see which OCR of the program reads it; a model that sees pictures reads any script (“Model by key”, “By hand through a chat AI”). The OCR is chosen in Settings, Recognition.'**
+  String get languageNeedsOtherOcrHelp;
+
+  /// No description provided for @languageReadBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Read by: {names}} other{Read by: {names}}}'**
+  String languageReadBy(int count, String names);
+
   /// No description provided for @viewOriginal.
   ///
   /// In en, this message translates to:
@@ -5093,26 +5141,38 @@ abstract class AppLocalizations {
   /// No description provided for @modelOcrLatin.
   ///
   /// In en, this message translates to:
-  /// **'French, German, Spanish, Italian, Dutch'**
+  /// **'Latin script: French, German, Spanish, Portuguese, Polish and others'**
   String get modelOcrLatin;
 
   /// No description provided for @modelOcrLatinInfo.
   ///
   /// In en, this message translates to:
-  /// **'Reads text in these languages: Latin letters with accents (PaddleOCR).'**
+  /// **'Reads Latin letters with accents (PaddleOCR): French, German, Spanish, Italian, Dutch, Portuguese, Polish, Czech, Croatian, Hungarian, Turkish, Swedish, Danish, Norwegian, Finnish, Indonesian, Malay, Filipino, Uzbek.'**
   String get modelOcrLatinInfo;
 
   /// No description provided for @modelOcrEslav.
   ///
   /// In en, this message translates to:
-  /// **'Russian'**
+  /// **'Russian, Ukrainian'**
   String get modelOcrEslav;
 
   /// No description provided for @modelOcrEslavInfo.
   ///
   /// In en, this message translates to:
-  /// **'Reads Russian text (PaddleOCR, Cyrillic). Needed when the original is in Russian.'**
+  /// **'Reads Russian and Ukrainian text (PaddleOCR, East Slavic Cyrillic). Needed when the original is in Russian or Ukrainian.'**
   String get modelOcrEslavInfo;
+
+  /// No description provided for @modelOcrCyrillic.
+  ///
+  /// In en, this message translates to:
+  /// **'Bulgarian, Serbian, Kazakh, Mongolian'**
+  String get modelOcrCyrillic;
+
+  /// No description provided for @modelOcrCyrillicInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Reads Cyrillic text with the letters of these languages: ѝ, ђ, љ, њ, ћ, џ, ә, қ, ө, ү and others (PaddleOCR, its Cyrillic model).'**
+  String get modelOcrCyrillicInfo;
 
   /// No description provided for @modelOcrKorean.
   ///

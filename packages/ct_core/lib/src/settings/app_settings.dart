@@ -7,6 +7,7 @@ import '../ocr/read_level.dart';
 import '../ocr/text_prep.dart';
 import '../export/strip_export.dart';
 import '../inpainting/clean_level.dart';
+import '../model/language.dart';
 import '../plugins/engines.dart';
 import '../plugins/settings_schema.dart' show SecretSetting;
 import '../render/layout.dart';
@@ -96,6 +97,8 @@ class AppSettings {
     this.settingsLastView = 'full',
     this.appIcon = 'green',
     this.allowAccessibility = false,
+    this.recentSources = const [],
+    this.recentTargets = const [],
     this.lookParts,
     this.textPanelWidth,
     this.testMode = false,
@@ -363,6 +366,23 @@ class AppSettings {
   /// crash; `windows/runner/flutter_window.cpp`).
   bool allowAccessibility;
 
+  /// The source and target languages chosen last, newest first (the
+  /// language menus show them on top). New in this project.
+  List<String> recentSources;
+  List<String> recentTargets;
+
+  /// How many languages [recentSources] and [recentTargets] keep.
+  static const recentLanguages = 3;
+
+  /// Puts [source] and [target] (when given) first in the recent languages.
+  /// "Auto" is always at the top of its menu and is not kept.
+  void rememberLanguages({String? source, String? target}) {
+    List<String> put(List<String> list, String name) =>
+        [name, ...list.where((n) => n != name)].take(recentLanguages).toList();
+    if (source != null && source != Languages.auto) recentSources = put(recentSources, source);
+    if (target != null) recentTargets = put(recentTargets, target);
+  }
+
   /// The parts ticked last in "Apply to others" (`LookPart` names); null:
   /// the usual ones.
   List<String>? lookParts;
@@ -572,6 +592,8 @@ class AppSettings {
       if (settingsLastView != 'full') 'settings_last_view': settingsLastView,
       if (appIcon != 'green') 'app_icon': appIcon,
       if (allowAccessibility) 'accessibility': true,
+      if (recentSources.isNotEmpty) 'recent_sources': [...recentSources],
+      if (recentTargets.isNotEmpty) 'recent_targets': [...recentTargets],
       if (lookParts != null) 'look_parts': lookParts,
       if (textPanelWidth != null) 'text_panel_width': textPanelWidth,
     },
@@ -707,6 +729,8 @@ class AppSettings {
       settingsLastView: ui['settings_last_view'] == 'panel' ? 'panel' : 'full',
       appIcon: appIcons.contains(ui['app_icon']) ? ui['app_icon'] as String : 'green',
       allowAccessibility: ui['accessibility'] == true,
+      recentSources: [...?(ui['recent_sources'] as List?)?.whereType<String>()],
+      recentTargets: [...?(ui['recent_targets'] as List?)?.whereType<String>()],
       lookParts: ui['look_parts'] is List ? [...(ui['look_parts'] as List).whereType<String>()] : null,
       textPanelWidth: (ui['text_panel_width'] as num?)?.toDouble().clamp(200.0, 1200.0),
       testMode: pick(json, 'test_mode', defaults.testMode),

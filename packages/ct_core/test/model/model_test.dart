@@ -91,9 +91,16 @@ void main() {
       expect(Languages.isVerticalCode('zh-CN'), isTrue);
       expect(Languages.isVerticalCode('zh'), isFalse);
       expect(Languages.isRtlName('Persian'), isTrue);
-      expect(Languages.sources.map((l) => l.name),
-          ['English', 'Korean', 'Japanese', 'French', 'Chinese', 'Russian', 'German', 'Dutch', 'Spanish', 'Italian']);
-      expect(Languages.targets.length, 27);
+      // The original's languages first, in its order; this project adds 12
+      // and offers every language as a source (a model that sees pictures
+      // reads any script; the menus mark what a local OCR cannot read).
+      const originalSources = [
+        'English', 'Korean', 'Japanese', 'French', 'Chinese', 'Russian', 'German', 'Dutch', 'Spanish', 'Italian',
+      ];
+      expect(Languages.all.take(28).where((l) => originalSources.contains(l.name)).map((l) => l.name), originalSources);
+      expect(Languages.targets.take(27).last.name, 'Mongolian');
+      expect(Languages.targets.length, 27 + 12);
+      expect(Languages.sources.length, Languages.all.length - 3, reason: 'not the target forms of Chinese and Brazil');
     });
   });
 

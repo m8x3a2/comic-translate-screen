@@ -116,8 +116,14 @@ void main() {
       expect(ppocrLanguageFor(l), 'latin');
     }
     expect(() => ppocrLanguageFor('Auto'), throwsUnsupportedError);
+    // A source language has its model, or no local model reads its script
+    // (the menus mark it "needs another OCR").
     for (final l in Languages.all.where((l) => l.source)) {
-      expect(ppocrRecModels.containsKey(ppocrLanguageFor(l.name)), isTrue, reason: l.name);
+      if (ppocrReads(l.name)) {
+        expect(ppocrRecModels.containsKey(ppocrLanguageFor(l.name)), isTrue, reason: l.name);
+      } else {
+        expect(() => ppocrLanguageFor(l.name), throwsUnsupportedError, reason: l.name);
+      }
     }
   });
 

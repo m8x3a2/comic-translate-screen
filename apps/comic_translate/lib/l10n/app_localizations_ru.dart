@@ -881,6 +881,41 @@ class AppLocalizationsRu extends AppLocalizations {
       'Язык оригинала определяется по буквам каждого пузыря (латиница, кириллица, японский, корейский, китайский). Английские страницы точнее читаются, если выбрать English.';
 
   @override
+  String get languageRecent => 'Недавние';
+
+  @override
+  String get languagePopular => 'Популярные';
+
+  @override
+  String get languageAll => 'Все языки…';
+
+  @override
+  String get languageSearch => 'Найти язык';
+
+  @override
+  String get languageNoMatch => 'Такого языка нет';
+
+  @override
+  String get languageNeedsOtherOcr => 'нужен другой OCR';
+
+  @override
+  String get languageNeedsOtherOcrHelp =>
+      '«Нужен другой OCR»: выбранный OCR не читает эту письменность. Под таким языком видно, какой OCR программы его читает; любую письменность читают модели, которые видят картинки («Нейросеть по ключу», «Вручную через чат»). OCR выбирается в «Настройки → Распознавание».';
+
+  @override
+  String languageReadBy(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Читают: $names',
+      many: 'Читают: $names',
+      few: 'Читают: $names',
+      one: 'Читает: $names',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get viewOriginal => 'Оригинал';
 
   @override
@@ -2925,18 +2960,25 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get modelOcrLatin =>
-      'Французский, немецкий, испанский, итальянский, нидерландский';
+      'Латиница: французский, немецкий, испанский, португальский, польский и другие';
 
   @override
   String get modelOcrLatinInfo =>
-      'Распознаёт текст на этих языках: латиница с надстрочными знаками (PaddleOCR).';
+      'Распознаёт латиницу с надстрочными знаками (PaddleOCR): французский, немецкий, испанский, итальянский, нидерландский, португальский, польский, чешский, хорватский, венгерский, турецкий, шведский, датский, норвежский, финский, индонезийский, малайский, филиппинский, узбекский.';
 
   @override
-  String get modelOcrEslav => 'Русский';
+  String get modelOcrEslav => 'Русский, украинский';
 
   @override
   String get modelOcrEslavInfo =>
-      'Распознаёт русский текст (PaddleOCR, кириллица). Нужна, если оригинал на русском.';
+      'Распознаёт русский и украинский текст (PaddleOCR, восточнославянская кириллица). Нужна, если оригинал на русском или украинском.';
+
+  @override
+  String get modelOcrCyrillic => 'Болгарский, сербский, казахский, монгольский';
+
+  @override
+  String get modelOcrCyrillicInfo =>
+      'Распознаёт кириллицу с буквами этих языков: ѝ, ђ, љ, њ, ћ, џ, ә, қ, ө, ү и другими (PaddleOCR, кириллическая модель).';
 
   @override
   String get modelOcrKorean => 'Корейский';

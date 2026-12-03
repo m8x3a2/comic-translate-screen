@@ -103,7 +103,9 @@ class SettingsTemplate {
     final tools = {...?(json['tools'] as Map?)?.cast<String, Object?>()}..remove('gpu_cpu_models');
     final ui = {...?(json['ui'] as Map?)?.cast<String, Object?>()}
       ..remove('text_panel_width')
-      ..remove('settings_last_view');
+      ..remove('settings_last_view')
+      ..remove('recent_sources')
+      ..remove('recent_targets');
     final plugins = {
       for (final e in ((json['plugins'] as Map?) ?? const {}).entries)
         if (!'${e.key}'.startsWith(AppSettings.ownServerStoragePrefix)) '${e.key}': e.value,

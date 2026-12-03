@@ -21,6 +21,7 @@ const defaultOcrInfo = PluginInfo(
   platforms: {PlatformId.windows, PlatformId.android, PlatformId.linux, PlatformId.macos},
   models: ['ppocr-v5-rec-en'],
   modelsForLanguage: _defaultOcrModels,
+  readsLanguage: ppocrReads,
 );
 
 /// Japanese: manga-ocr, plus PaddleOCR for paragraphs and large free text.

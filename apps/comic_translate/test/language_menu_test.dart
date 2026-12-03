@@ -151,7 +151,8 @@ void main() {
     return container;
   }
 
-  const sources = ['English', 'Korean', 'Japanese', 'French', 'Chinese', 'Russian', 'German'];
+  // Japanese chosen: "Auto", the recent (Japanese), then the popular ones.
+  const sources = ['Japanese', 'English', 'Korean', 'Chinese', 'Spanish', 'French', 'German'];
 
   for (final (textScale, brightness) in [(1.0, Brightness.light), (1.5, Brightness.dark)]) {
     testWidgets('screen settings at ${textScale}x, ${brightness.name}: Japanese stays chosen; the menu names each '
@@ -176,7 +177,15 @@ void main() {
 
       await tester.tap(field);
       await tester.pumpAndSettle();
-      await _expectRows(tester, _menuOf('日本語'), [l.screenSourceAuto, ...sources]);
+      final menu = _menuOf('日本語');
+      await _expectRows(tester, menu, [l.screenSourceAuto, ...sources]);
+      // Back up the list (the rows were checked down to its end).
+      await tester.scrollUntilVisible(
+        find.descendant(of: menu, matching: find.text('Japanese')),
+        -40,
+        scrollable: menu,
+      );
+      await tester.pumpAndSettle();
       // The settings menu is wide: the English name stands beside.
       expect(_beside(tester, '日本語', 'Japanese'), isTrue);
       expect(_beside(tester, '中文', 'Chinese'), isTrue);
@@ -188,6 +197,7 @@ void main() {
       await tester.pumpAndSettle();
       final settings = container.read(settingsProvider);
       expect(settings.screenTool.sourceLanguage, 'Korean');
+      expect(settings.recentSources, ['Korean'], reason: 'on top of the menu next time');
       expect(AppSettings.fromJson(settings.toJson()).screenTool.sourceLanguage, 'Korean', reason: 'saved as before');
       expect(find.text('한국어'), findsOneWidget);
       expect(find.text('Korean'), findsNothing);
@@ -195,8 +205,8 @@ void main() {
   }
 
   for (final textScale in [1.0, 1.5]) {
-    testWidgets('editor pickers at ${textScale}x: the narrow menu puts the English name under; the bar keeps its '
-        'height; the saved values are the English names', (tester) async {
+    testWidgets('editor pickers at ${textScale}x: a wider menu than the field, a long English name under; the bar '
+        'keeps its height; the saved values are the English names', (tester) async {
       window(tester, const Size(1280, 720));
       final page = File(p.join(dir.path, 'page.png'));
       await tester.runAsync(() => ImageCodec.writeFile(page.path, RgbImage.filled(60, 90, 255, 255, 255)));
@@ -249,7 +259,10 @@ void main() {
         scrollable: sourceMenu,
       );
       await tester.pumpAndSettle();
-      expect(_under(tester, '日本語', 'Japanese'), isTrue);
+      // The open menu is wider than the field: a short pair shares a line
+      // (with large text it goes under).
+      expect(textScale == 1.0 ? _beside(tester, '日本語', 'Japanese') : _under(tester, '日本語', 'Japanese'), isTrue);
+      expect(tester.getSize(sourceMenu).width, greaterThan(200), reason: 'wider than the 136 of the field');
       expect(tester.takeException(), isNull);
       final korean = find.descendant(of: sourceMenu, matching: find.text('한국어'));
       await tester.scrollUntilVisible(korean, -40, scrollable: sourceMenu);
@@ -264,9 +277,10 @@ void main() {
       final targetMenu = _menuOf('English');
       await _expectRows(tester, targetMenu, [
         'English',
-        'Korean',
-        'Japanese',
-        'French',
+        'Russian',
+        'Ukrainian',
+        'Spanish',
+        'Brazilian Portuguese',
         'Simplified Chinese',
         'Traditional Chinese',
       ]);

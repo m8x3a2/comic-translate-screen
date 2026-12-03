@@ -135,6 +135,36 @@ abstract final class ModelCatalog {
     ],
   );
 
+  /// PaddleOCR's Cyrillic model (Bulgarian, Serbian, Kazakh, Mongolian and
+  /// other Cyrillic alphabets), in ONNX as PaddlePaddle published it. Its
+  /// letters are the `character_dict` of the `.yml` beside it.
+  static const ppocrRecCyrillic = ModelSpec(
+    id: 'ppocr-v5-rec-cyrillic',
+    displayName: 'PP-OCRv5 recognizer, Cyrillic',
+    purpose: 'OCR for Bulgarian, Serbian, Kazakh, Mongolian',
+    license: 'Apache-2.0',
+    homepage: 'https://huggingface.co/PaddlePaddle/cyrillic_PP-OCRv5_mobile_rec_onnx',
+    memoryMb: 900,
+    files: [
+      ModelFile(
+        name: 'cyrillic_PP-OCRv5_mobile_rec.onnx',
+        url:
+            'https://huggingface.co/PaddlePaddle/cyrillic_PP-OCRv5_mobile_rec_onnx/resolve/'
+            '2cef88145434beb8afa9dd82d77d799eb1ad7b29/inference.onnx',
+        sha256: '5371ee1ddaa7983cc62d0818d99e982b6804638c85e4f960d59a574094e172e5',
+        size: 8048799,
+      ),
+      ModelFile(
+        name: 'cyrillic_PP-OCRv5_mobile_rec.yml',
+        url:
+            'https://huggingface.co/PaddlePaddle/cyrillic_PP-OCRv5_mobile_rec_onnx/resolve/'
+            '2cef88145434beb8afa9dd82d77d799eb1ad7b29/inference.yml',
+        sha256: '5c76cc91fa98410178a09f498db10050d0ec1634a660053d3005ab7be581f501',
+        size: 6991,
+      ),
+    ],
+  );
+
   static const ppocrRecKorean = ModelSpec(
     id: 'ppocr-v5-rec-korean',
     displayName: 'PP-OCRv5 recognizer, Korean',
@@ -644,6 +674,7 @@ abstract final class ModelCatalog {
     ppocrRecEn,
     ppocrRecLatin,
     ppocrRecEslav,
+    ppocrRecCyrillic,
     ppocrRecKorean,
     ppocrRecChinese,
     mangaOcr,

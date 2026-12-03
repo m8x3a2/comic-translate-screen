@@ -18,7 +18,10 @@ const mangaOcrInfo = PluginInfo(
   privacy: Privacy.local,
   platforms: {PlatformId.windows, PlatformId.android, PlatformId.linux, PlatformId.macos},
   models: ['manga-ocr-mobile'],
+  readsLanguage: _readsJapanese,
 );
+
+bool _readsJapanese(String sourceLanguage) => sourceLanguage == 'Japanese' || sourceLanguage == Languages.auto;
 
 final mangaOcrFactory = PluginFactory<OcrEngine>(mangaOcrInfo, (config, env) async {
   return MangaOcrEngine(env.models, log: env.log);

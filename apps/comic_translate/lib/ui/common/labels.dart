@@ -166,6 +166,7 @@ ModelGroup modelGroupOf(String id) => switch (id) {
   'ppocr-v5-rec-en' ||
   'ppocr-v5-rec-latin' ||
   'ppocr-v5-rec-eslav' ||
+  'ppocr-v5-rec-cyrillic' ||
   'ppocr-v5-rec-korean' ||
   'ppocr-v6-rec-small' ||
   'manga-ocr-mobile' ||
@@ -185,6 +186,7 @@ ModelGroup modelGroupOf(String id) => switch (id) {
   'ppocr-v5-rec-en' => (l.modelOcrEn, l.modelOcrEnInfo),
   'ppocr-v5-rec-latin' => (l.modelOcrLatin, l.modelOcrLatinInfo),
   'ppocr-v5-rec-eslav' => (l.modelOcrEslav, l.modelOcrEslavInfo),
+  'ppocr-v5-rec-cyrillic' => (l.modelOcrCyrillic, l.modelOcrCyrillicInfo),
   'ppocr-v5-rec-korean' => (l.modelOcrKorean, l.modelOcrKoreanInfo),
   'ppocr-v6-rec-small' => (l.modelOcrChinese, l.modelOcrChineseInfo),
   'manga-ocr-mobile' => (l.modelOcrJapanese, l.modelOcrJapaneseInfo),

@@ -3,6 +3,7 @@
 /// `modules/ocr/factory.py`.
 library;
 
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -20,6 +21,7 @@ const ppocrInfo = PluginInfo(
   platforms: {PlatformId.windows, PlatformId.android, PlatformId.linux, PlatformId.macos},
   models: ['ppocr-v5-rec-en'],
   modelsForLanguage: ppocrModelsFor,
+  readsLanguage: ppocrReads,
 );
 
 final ppocrFactory = PluginFactory<OcrEngine>(ppocrInfo, (config, env) async {
@@ -75,6 +77,7 @@ const ppocrRecModels = <String, (ModelSpec, String, String)>{
   'en': (ModelCatalog.ppocrRecEn, 'en_PP-OCRv5_rec_mobile_infer.onnx', 'ppocrv5_en_dict.txt'),
   'latin': (ModelCatalog.ppocrRecLatin, 'latin_PP-OCRv5_rec_mobile_infer.onnx', 'ppocrv5_latin_dict.txt'),
   'ru': (ModelCatalog.ppocrRecEslav, 'eslav_PP-OCRv5_rec_mobile_infer.onnx', 'ppocrv5_eslav_dict.txt'),
+  'cyrillic': (ModelCatalog.ppocrRecCyrillic, 'cyrillic_PP-OCRv5_mobile_rec.onnx', 'cyrillic_PP-OCRv5_mobile_rec.yml'),
   'ko': (ModelCatalog.ppocrRecKorean, 'korean_PP-OCRv5_rec_mobile_infer.onnx', 'ppocrv5_korean_dict.txt'),
   'ch': (ModelCatalog.ppocrRecChinese, 'PP-OCRv6_small_rec.onnx', 'PP-OCRv6_small_rec.txt'),
   'ja': (ModelCatalog.ppocrRecChinese, 'PP-OCRv6_small_rec.onnx', 'PP-OCRv6_small_rec.txt'),
@@ -82,15 +85,81 @@ const ppocrRecModels = <String, (ModelSpec, String, String)>{
 
 /// PP-OCR language for a source language (`OCRFactory._create_new_engine`).
 /// "Auto" has none: its blocks are routed by script ([ppocrLanguageForBucket]).
+///
+/// Languages added in this project go to the model PaddleOCR names for them
+/// (PP-OCRv5 multilingual table), when its letters hold the language's: the
+/// East Slavic one ("ru") for Ukrainian; the Cyrillic one for Bulgarian
+/// ("ѝ"), Serbian ("ђ љ њ ћ џ"), Kazakh ("ә ғ қ ң ө ұ ү һ") and Mongolian
+/// ("ө ү"), letters the East Slavic one lacks; the Latin one for the
+/// Latin-script languages whose letters its dictionary has. Not read here:
+/// Romanian and Vietnamese (the Latin dictionary lacks "ă ș ț" and most
+/// Vietnamese letters) and the scripts without a model in the program
+/// (Arabic, Devanagari, Thai, Greek, Hebrew).
 String ppocrLanguageFor(String sourceLanguage) => switch (sourceLanguage) {
   'English' => 'en',
   'Korean' => 'ko',
   'Chinese' => 'ch',
-  'Russian' => 'ru',
+  'Russian' || 'Ukrainian' => 'ru',
+  'Bulgarian' || 'Serbian' || 'Kazakh' || 'Mongolian' => 'cyrillic',
   'Japanese' => 'ja',
   'French' || 'Spanish' || 'Italian' || 'German' || 'Dutch' => 'latin',
+  'Portuguese' || 'Polish' || 'Czech' || 'Croatian' || 'Hungarian' || 'Turkish' => 'latin',
+  'Swedish' || 'Danish' || 'Norwegian' || 'Finnish' || 'Indonesian' || 'Malay' || 'Filipino' || 'Uzbek' => 'latin',
   _ => throw UnsupportedError('No OCR model for source language "$sourceLanguage".'),
 };
+
+/// Whether PaddleOCR reads [sourceLanguage] ("Auto" goes by script).
+bool ppocrReads(String sourceLanguage) {
+  if (sourceLanguage == Languages.auto) return true;
+  try {
+    ppocrLanguageFor(sourceLanguage);
+    return true;
+  } on UnsupportedError {
+    return false;
+  }
+}
+
+/// The letters of a recognizer, one per line: a dictionary file as it is,
+/// or the `character_dict` of a PaddleX `inference.yml` ([name] ends with
+/// `.yml`).
+String ppocrDictionary(String name, String text) => name.endsWith('.yml') ? paddleCharacterDict(text).join('\n') : text;
+
+/// The `character_dict` list of a PaddleX `inference.yml`, in order. PaddleX
+/// writes its items plain or in single quotes (`'#'`, `''''` for `'`); any
+/// other form is refused rather than misread.
+List<String> paddleCharacterDict(String yml) {
+  final lines = const LineSplitter().convert(yml);
+  final start = lines.indexWhere((l) => l.trim() == 'character_dict:');
+  if (start < 0) throw const FormatException('the model\'s .yml has no character_dict');
+  final item = RegExp(r'^(\s*)- (.*)$');
+  String? indent;
+  final out = <String>[];
+  for (final line in lines.skip(start + 1)) {
+    final m = item.firstMatch(line);
+    if (m == null || (indent != null && m[1] != indent)) break;
+    indent ??= m[1];
+    final v = m[2]!;
+    if (v.startsWith("'")) {
+      if (v.length < 3 || !v.endsWith("'")) throw FormatException('character_dict: $v');
+      out.add(v.substring(1, v.length - 1).replaceAll("''", "'"));
+    } else if (v.startsWith('"') || v.startsWith('[') || v.startsWith('{') || v.isEmpty) {
+      throw FormatException('character_dict: $v');
+    } else {
+      out.add(v);
+    }
+  }
+  if (out.isEmpty) throw const FormatException('the character_dict of the model\'s .yml is empty');
+  return out;
+}
+
+/// Bulgarian "ѝ" ("her") as the models read it: "й" (PaddleOCR's Cyrillic
+/// model has "ѝ" among its letters, yet gave it under 1 % on test lines).
+/// No Bulgarian word is a lone "й", and "ѝ" is always one on its own: a lone
+/// "й" becomes "ѝ" ("Й" becomes "Ѝ").
+String bulgarianStandaloneI(String text) => text.replaceAllMapped(
+  RegExp(r'(?<![\p{L}\p{M}\p{N}])[йЙ](?![\p{L}\p{M}\p{N}])', unicode: true),
+  (m) => m[0] == 'й' ? 'ѝ' : 'Ѝ',
+);
 
 /// PP-OCR language for an "Auto" OCR bucket (`script_factories`).
 String ppocrLanguageForBucket(String bucket) => switch (bucket) {
@@ -143,7 +212,12 @@ class PpocrEngine implements OcrEngine {
     final (spec, model, dict) = ppocrRecModels[lang]!;
     final modelPath = await _models.ensureFile(spec, model);
     final dictPath = await _models.ensureFile(spec, dict);
-    final r = PpocrRecognizer.open(modelPath, File(dictPath).readAsStringSync(), lang: lang, device: device);
+    final r = PpocrRecognizer.open(
+      modelPath,
+      ppocrDictionary(dict, File(dictPath).readAsStringSync()),
+      lang: lang,
+      device: device,
+    );
     log?.info('ocr_session', {
       'engine': 'ppocr',
       'lang': lang,
@@ -170,6 +244,13 @@ class PpocrEngine implements OcrEngine {
     final rec = await recognizer(ppocrLanguageFor(sourceLanguage));
     await context.cancel.checkpoint();
     rec.recognizeBlocks(image, blocks);
+    if (sourceLanguage == 'Bulgarian') {
+      for (final b in blocks) {
+        b
+          ..texts = [for (final t in b.texts) bulgarianStandaloneI(t)]
+          ..text = bulgarianStandaloneI(b.text);
+      }
+    }
   }
 
   @override

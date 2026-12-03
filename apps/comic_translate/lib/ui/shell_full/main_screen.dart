@@ -1401,53 +1401,68 @@ class _LanguagePickers extends ConsumerWidget {
       ref.read(settingsProvider.notifier).change((s) {
         if (source != null) s.sourceLanguage = source;
         if (target != null) s.targetLanguage = target;
+        s.rememberLanguages(source: source, target: target);
       });
       ref.read(workspaceProvider.notifier).setLanguages(source: source, target: target);
     }
 
-    Widget picker(
-      String tooltip,
-      String value,
-      List<(String, String)> options,
-      void Function(String v) apply,
-    ) => Tooltip(
+    // The OCR chosen: the source languages it cannot read are marked.
+    final registry = ref.watch(servicesProvider).registry;
+    final ocr = registry.contains(settings.ocr) ? registry.info(settings.ocr) : null;
+    Widget picker(String tooltip, LanguageMenu menu, void Function(String v) apply) => Tooltip(
       message: tooltip,
       child: SizedBox(
         width: 136,
         child: DropdownButton<String>(
-          value: value,
+          value: menu.value,
           isExpanded: true,
           underline: const SizedBox.shrink(),
           borderRadius: BorderRadius.circular(8),
-          // A language may take two lines in the narrow menu: each item
-          // is as tall as it needs (at least the usual 48).
+          // The open menu is wider than the field: the two names of most
+          // languages fit on one line. A longer one takes two lines: each
+          // item is as tall as it needs (at least the usual 48).
+          menuWidth: 260,
           itemHeight: null,
-          items: [
-            for (final (name, label) in options) DropdownMenuItem(value: name, child: languageMenuEntry(name, label)),
-          ],
-          selectedItemBuilder: (context) => [for (final (name, label) in options) languageSelectedEntry(name, label)],
-          onChanged: running ? null : (v) => apply(v!),
+          items: menu.items(context),
+          selectedItemBuilder: menu.selectedItems,
+          onChanged: running
+              ? null
+              : (v) async {
+                  if (v == null) return;
+                  if (v != languageMenuAll) return apply(v);
+                  final chosen = await menu.showAll(context);
+                  if (chosen != null) apply(chosen);
+                },
         ),
       ),
     );
-    final sources = [
-      (Languages.auto, l.languageAuto),
-      for (final lang in Languages.sources) (lang.name, lang.nativeLabel),
-    ];
-    final targets = [for (final lang in Languages.targets) (lang.name, lang.nativeLabel)];
+    final sources = LanguageMenu(
+      value: source,
+      languages: Languages.sources.toList(),
+      recent: settings.recentSources,
+      popular: Languages.popularSources,
+      autoLabel: l.languageAuto,
+      reads: ocr?.reads,
+      readers: ocrReaders(context, registry, settings.ocr),
+    );
+    final targets = LanguageMenu(
+      value: target,
+      languages: Languages.targets.toList(),
+      recent: settings.recentTargets,
+      popular: Languages.popularTargets,
+    );
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Flexible(
           child: picker(
             source == Languages.auto ? l.languageAutoHint : l.sourceLanguage,
-            source,
             sources,
             (v) => choose(source: v),
           ),
         ),
         const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Icon(Icons.arrow_forward, size: 18)),
-        Flexible(child: picker(l.targetLanguage, target, targets, (v) => choose(target: v))),
+        Flexible(child: picker(l.targetLanguage, targets, (v) => choose(target: v))),
         // Only while the pages have different languages.
         if (differ)
           IconButton(
