@@ -20,6 +20,7 @@ import 'common/phone_layout.dart';
 import '../screen/screen_mode.dart';
 import 'screen/screen_host.dart';
 import 'shell_full/main_screen.dart' show MainScreen, showInExplorer;
+import 'system_bars.dart';
 
 /// Shows messages from outside the widget tree (unexpected errors).
 final appMessengerKey = GlobalKey<ScaffoldMessengerState>();
@@ -141,18 +142,30 @@ class _ComicTranslateAppState extends ConsumerState<ComicTranslateApp> with Widg
     ref.listenManual(settingsProvider.select((s) => s.appIcon), (_, icon) => applyAppIcon(icon, paths));
     // Android: full screen when chosen; again after the program comes back.
     WidgetsBinding.instance.addObserver(this);
-    applySystemBars(immersive: ref.read(settingsProvider).immersive);
-    ref.listenManual(settingsProvider.select((s) => s.immersive), (_, on) => applySystemBars(immersive: on));
+    if (ref.read(settingsProvider).immersive) _bars.set(true);
+    ref.listenManual(settingsProvider.select((s) => s.immersive), (_, on) => _bars.set(on));
   }
+
+  final _bars = SystemBars();
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) applySystemBars(immersive: ref.read(settingsProvider).immersive);
+    if (state == AppLifecycleState.resumed && _bars.fullScreen) _bars.set(true);
+  }
+
+  /// The bars swiped in (the system padding grew): hidden again soon.
+  @override
+  void didChangeMetrics() {
+    final views = WidgetsBinding.instance.platformDispatcher.views;
+    if (views.isEmpty) return;
+    final p = views.first.viewPadding;
+    _bars.barsChanged(barsShown: p.top > 0 || p.bottom > 0 || p.left > 0 || p.right > 0);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _bars.dispose();
     HardwareKeyboard.instance.removeHandler(_onKey);
     _gpuFallbackSub.cancel();
     _webChatNoticeSub.cancel();
@@ -250,19 +263,6 @@ class SystemBarsFrame extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Android's status and navigation bars: hidden ([immersive]: a swipe from
-/// the edge shows them, laid out around like always, and they go again a
-/// moment later) or shown. Elsewhere: nothing.
-Future<void> applySystemBars({required bool immersive}) async {
-  if (!Platform.isAndroid) return;
-  await SystemChrome.setEnabledSystemUIMode(immersive ? SystemUiMode.immersive : SystemUiMode.edgeToEdge);
-  await SystemChrome.setSystemUIChangeCallback((shown) async {
-    if (!shown || !immersive) return;
-    await Future<void>.delayed(const Duration(seconds: 4));
-    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersive);
-  });
 }
 
 /// The whole interface [scale] times as large (Settings → General), and

@@ -22,6 +22,12 @@ const webAgentAsset = 'assets/web_chat/agent.js';
 const webRecipesAsset = 'assets/web_chat/recipes';
 const webExtensionAsset = 'assets/web_chat/extension';
 
+/// The end of the diagnostics: what they hold and what they do not.
+const webDiagnosticsPrivacy =
+    '(Included: the site, the browser mode, the stage and short error texts, with any address cut to its site '
+    'and path and any file path to the file\'s name. Not included: sign-in data, the query or fragment of an '
+    'address, the text of the conversation.)';
+
 /// "Transfer the sign-in" is off in releases: a page cannot put a site's
 /// protected (HttpOnly) cookies back as they were, so the transferred
 /// sign-in would be weaker than the site's own. Sign in to the site in its
@@ -135,7 +141,9 @@ class WebChatHost {
     try {
       return await _run(ask, recipe, cancel);
     } on TranslationException catch (e) {
-      lastFailures[recipe.id] = e.message;
+      // Kept for the exports only as they may show it: its kind and a
+      // short text, addresses cut to site and path.
+      lastFailures[recipe.id] = '(${e.kind.name}) ${safeText(e.message)}';
       rethrow;
     }
   }
@@ -236,10 +244,14 @@ class WebChatHost {
   /// a question is being asked in it or it already shows the site: it only
   /// comes to front, the user watches the sending and the answer. Otherwise
   /// it opens the recipe's start page and waits up to [timeout] for it.
+  /// A page whose last load failed is loaded anew. [again] ("Load again"):
+  /// a new load whatever the page shows, the last error forgotten; only a
+  /// question being asked keeps its page.
   Future<WebOpenStatus> openWindow(
     WebProfile profile,
     String recipeId, {
     String recipeFile = '',
+    bool again = false,
     void Function(WebOpenStatus status)? onState,
     Duration timeout = const Duration(seconds: 30),
     Duration tick = const Duration(milliseconds: 250),
@@ -264,12 +276,13 @@ class WebChatHost {
       return status;
     }
     final at = await page.currentUrl().catchError((Object _) => null);
-    final keep = busy(profile) || (at != null && recipe.covers(at));
+    // A failed load may leave the site's address in the window: not a page
+    // to keep.
+    final failedBefore = page is WebPageLoadErrors && (page as WebPageLoadErrors).loadError != null;
+    final keep = busy(profile) || (!again && !failedBefore && at != null && recipe.covers(at));
     try {
-      if (!keep) {
-        if (page case final WebPageLoadErrors errors) errors.clearLoadError();
-        await page.open(recipe.start);
-      }
+      if (page case final WebPageLoadErrors errors) errors.clearLoadError();
+      if (!keep) await page.open(recipe.start);
       await page.show();
     } on WebPageClosed {
       report(WebOpenStatus(WebOpenState.failed, site: site, detail: 'the browser window was closed'));
@@ -353,7 +366,7 @@ class WebChatHost {
         '- Site: ${recipe.name} (${recipe.host})',
         '- Recipe: ${ask.recipeFile.isNotEmpty ? 'own file ${p.basename(ask.recipeFile)}' : recipe.id}',
       ] else
-        '- Recipe: cannot be read: $recipeError',
+        '- Recipe: cannot be read: ${safeText(recipeError)}',
       '- Browser: ${switch (ask.browser) {
         WebBrowser.window => 'the program\'s window (WebView2), profile "${ask.profile.name}"',
         WebBrowser.own => 'own Chrome or Edge through the extension',
@@ -370,9 +383,11 @@ class WebChatHost {
     final open = recipe == null ? null : lastOpen[recipe.id];
     lines.add(
       '- Opening the site: ${open == null ? 'not tried since the program started' : '${open.state.name}'
-                '${open.kept ? ' (the open window was kept)' : ''}${open.detail.isEmpty ? '' : ': ${open.detail}'}'}',
+                '${open.kept ? ' (the open window was kept)' : ''}${open.detail.isEmpty ? '' : ': ${safeText(open.detail)}'}'}',
     );
-    if (recipe != null) lines.add('- Last failure of a question: ${lastFailures[recipe.id] ?? 'none recorded'}');
+    if (recipe != null) {
+      lines.add('- Last failure of a question: ${safeText(lastFailures[recipe.id] ?? 'none recorded')}');
+    }
     // What the page shows, if it can be read in a moment: never opened here.
     final page = recipe == null ? null : _existingPage(ask, recipe);
     if (page == null) {
@@ -384,7 +399,7 @@ class WebChatHost {
           .catchError((Object _) => null);
       lines.add('- Page address: ${at == null ? 'unknown (blank or not loaded)' : _plainUrl(at)}');
       if (at != null) lines.add('- On the recipe\'s site: ${recipe!.covers(at) ? 'yes' : 'no'}');
-      if (page case WebPageLoadErrors(:final loadError?)) lines.add('- Load error: $loadError');
+      if (page case WebPageLoadErrors(:final loadError?)) lines.add('- Load error: ${safeText(loadError)}');
       final ready = await page
           .call('ready', const {})
           .timeout(const Duration(seconds: 3), onTimeout: () => null)
@@ -393,13 +408,13 @@ class WebChatHost {
         '- Page agent: ${switch (ready) {
           {'ready': true} => 'answers, the page is loaded',
           {'ready': false} => 'answers, the page is still loading',
-          {'error': final e} => 'does not answer ($e)',
+          {'error': final e} => 'does not answer (${safeText('$e')})',
           _ => 'does not answer',
         }}',
       );
     }
     lines.add('');
-    lines.add('(No sign-in data, address queries or conversation text are included.)');
+    lines.add(webDiagnosticsPrivacy);
     return lines.join('\n');
   }
 
@@ -414,6 +429,27 @@ class WebChatHost {
     if (window == null || !window.isOpen(ask.profile)) return null;
     return window.openPage(ask.profile);
   }
+
+  /// What [text] (an error, a load failure) may show in an export: every
+  /// address cut to scheme, host and path (no query, fragment or user),
+  /// what follows a "?" or "#" elsewhere left out, a file path cut to the
+  /// file's name, at most [max] characters.
+  static String safeText(String text, {int max = 240}) {
+    var t = text.replaceAllMapped(_urlPattern, (m) {
+      final url = Uri.tryParse(m[0]!);
+      return url == null || !url.hasScheme ? '[address]' : _plainUrl(url);
+    });
+    t = t.replaceAllMapped(_queryPattern, (m) => m[1]!);
+    t = t.replaceAllMapped(_pathPattern, (m) => m[0]!.split(RegExp(r'[\\/]')).last);
+    t = t.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return t.length <= max ? t : '${t.substring(0, max)}…';
+  }
+
+  static final _urlPattern = RegExp(r'''[a-zA-Z][a-zA-Z0-9+.\-]*://[^\s"'<>()\[\]{}]+''');
+  static final _queryPattern = RegExp(r'''([^\s?#"'<>]+)[?#][^\s"'<>]+''');
+  static final _pathPattern = RegExp(
+    r'''(?<![\w/])(?:[A-Za-z]:[\\/]|\\\\|/(?:home|Users|root|tmp|var|mnt|data)/)[^\s"'<>]*''',
+  );
 
   /// [url] without its query, fragment or user: `https://site/path`.
   static String _plainUrl(Uri url) => url.hasAuthority ? '${url.origin}${url.path}' : url.scheme;
@@ -526,7 +562,7 @@ class WebChatHost {
       }
       probe = await page.call('probe', const {});
     } on Object catch (e) {
-      probe = 'the page could not be read: $e';
+      probe = 'the page could not be read: ${safeText('$e')}';
     }
     const json = JsonEncoder.withIndent('  ');
     return [
@@ -540,10 +576,10 @@ class WebChatHost {
       json.convert(recipe.json),
       '```',
       '',
-      'Its last failure: ${lastFailures[recipe.id] ?? 'none recorded'}',
+      'Its last failure: ${safeText(lastFailures[recipe.id] ?? 'none recorded')}',
       'Browser: ${ask.browser == WebBrowser.own ? 'own Chrome or Edge (extension)' : 'the program\'s window (WebView2)'}; '
           'opening the site: ${lastOpen[recipe.id]?.state.name ?? 'not tried'}'
-          '${lastOpen[recipe.id]?.detail.isNotEmpty == true ? ' (${lastOpen[recipe.id]!.detail})' : ''}',
+          '${lastOpen[recipe.id]?.detail.isNotEmpty == true ? ' (${safeText(lastOpen[recipe.id]!.detail)})' : ''}',
       '',
       'What the page offers now (visible fields, file fields and buttons):',
       '```json',

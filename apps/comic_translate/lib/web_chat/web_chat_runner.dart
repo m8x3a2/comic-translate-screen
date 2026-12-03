@@ -311,7 +311,7 @@ class WebChatRunner {
             final url = Uri.parse('${r['url']}');
             if (!recipe.covers(url)) {
               throw TranslationException(
-                'the recipe "${recipe.id}" asked to open $url, outside its sites',
+                'the recipe "${recipe.id}" asked to open ${url.hasAuthority ? "${url.origin}${url.path}" : url.scheme}, outside its sites',
                 kind: TranslationErrorKind.config,
               );
             }

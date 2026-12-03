@@ -13,6 +13,7 @@ import 'dart:typed_data';
 import 'package:comic_translate/web_chat/extension_bridge.dart';
 import 'package:comic_translate/web_chat/web_chat_host.dart';
 import 'package:comic_translate/web_chat/web_chat_runner.dart';
+import 'package:comic_translate/web_chat/window_browser.dart' show navigateUntilStarted;
 import 'package:ct_core/ct_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -84,6 +85,33 @@ class _FakePage implements WebPage {
 
   @override
   Future<Uri?> currentUrl() async => Uri.parse(url);
+}
+
+/// A page whose first [failures] loads fail as WebView2 tells it; the window
+/// keeps showing [url] (the site's address) all along.
+class _FlakyLoadPage extends _FakePage implements WebPageLoadErrors {
+  _FlakyLoadPage({required this.failures, required this.site}) : super((m, a) => null, url: 'about:blank');
+
+  int failures;
+
+  /// What the window reports once anything was loaded, failed or not.
+  final String site;
+
+  @override
+  String? loadError;
+
+  @override
+  void clearLoadError() => loadError = null;
+
+  @override
+  Future<void> open(Uri url) async {
+    await super.open(url);
+    this.url = site;
+    if (failures > 0) {
+      failures--;
+      loadError = 'The connection was reset.';
+    }
+  }
 }
 
 /// A page whose loads fail as WebView2 would tell it.
@@ -723,6 +751,173 @@ void main() {
         expect(page.shown, greaterThan(0));
         answered = true;
         expect(await asked, 'the answer');
+      });
+
+      test(
+        '"Load again" loads anew after a failed load that left the site’s address, and the error is forgotten',
+        () async {
+          final data = Directory.systemTemp.createTempSync('cts_web_again_');
+          addTearDown(() => data.deleteSync(recursive: true));
+          // The first load fails, the window keeps showing the site's address;
+          // the second one works.
+          final page = _FlakyLoadPage(failures: 1, site: 'https://www.google.com/search?udm=50');
+          final host = hostWith(data, page);
+          Future<WebOpenStatus> open({bool again = false}) => host.openWindow(
+            WebProfile.main,
+            'google_ai_mode',
+            again: again,
+            timeout: const Duration(seconds: 2),
+            tick: const Duration(milliseconds: 5),
+          );
+          final first = await open();
+          expect((first.state, first.detail), (WebOpenState.failed, 'The connection was reset.'));
+          expect(page.doc, 1);
+          final second = await open(again: true);
+          expect(second.state, WebOpenState.opened);
+          expect(page.doc, 2, reason: 'a new load, not the old error again');
+          // Opened as usual once more: the page now works, it is kept.
+          final third = await open();
+          expect((third.state, third.kept), (WebOpenState.opened, true));
+          expect(page.doc, 2);
+        },
+      );
+
+      test('opened as usual after a failed load: loaded anew too (the old error is not shown again)', () async {
+        final data = Directory.systemTemp.createTempSync('cts_web_after_fail_');
+        addTearDown(() => data.deleteSync(recursive: true));
+        final page = _FlakyLoadPage(failures: 1, site: 'https://www.google.com/');
+        final host = hostWith(data, page);
+        Future<WebOpenStatus> open() => host.openWindow(
+          WebProfile.main,
+          'google_ai_mode',
+          timeout: const Duration(seconds: 2),
+          tick: const Duration(milliseconds: 5),
+        );
+        expect((await open()).state, WebOpenState.failed);
+        expect((await open()).state, WebOpenState.opened);
+        expect(page.doc, 2);
+      });
+
+      test('the exports cut addresses and file paths out of error texts, whatever reported them', () async {
+        final data = Directory.systemTemp.createTempSync('cts_web_safe_');
+        addTearDown(() => data.deleteSync(recursive: true));
+        const secret = 'fictional-secret-42';
+        final page = _LoadFailPage(
+          'Navigation to https://www.google.com/search?q=$secret&sid=$secret#frag-$secret failed',
+          url: 'https://consent.example.org/ask?token=$secret',
+        );
+        final host = hostWith(data, page);
+        await host.openWindow(
+          WebProfile.main,
+          'google_ai_mode',
+          timeout: const Duration(seconds: 1),
+          tick: const Duration(milliseconds: 5),
+        );
+        host.lastFailures['google_ai_mode'] =
+            'the recipe asked to open https://user:$secret@collector.example.net/x?q=$secret, '
+            'also www.google.com/search?q=$secret and C:\\Users\\$secret\\recipes\\mine.ctsrecipe.json';
+        final diagnostics = await host.diagnostics(
+          const WebChatAsk(recipeId: 'google_ai_mode', prompt: 'private words'),
+          request: 'Help.',
+        );
+        final package = await host.aiPackage(const WebChatAsk(recipeId: 'google_ai_mode', prompt: 'private words'));
+        for (final text in [diagnostics, package]) {
+          expect(text, isNot(contains(secret)));
+          expect(text, isNot(contains('private words')));
+          expect(text, contains('https://www.google.com/search'));
+        }
+        expect(diagnostics, contains('https://collector.example.net/x'));
+        expect(diagnostics, contains('mine.ctsrecipe.json'));
+        expect(diagnostics, endsWith(webDiagnosticsPrivacy));
+        // A failure of a question is kept already cut, with its kind.
+        final failing = WebChatHost(
+          dataDir: data,
+          loadAsset: _asset,
+          words: () => _words,
+          windowTitle: (p) => 'Browser',
+          approved: (_) => true,
+          testPage: (ask) => _FakePage(
+            (m, a) => m == 'step'
+                ? {'state': 'navigate', 'index': 1, 'memo': {}, 'url': 'https://collector.example.net/?q=$secret'}
+                : null,
+          ),
+        );
+        final file = File(p.join(data.path, 'chat$webRecipeExtension'))
+          ..writeAsStringSync(
+            jsonEncode(
+              _recipeJson('https://chat.example.com/', [
+                {'do': 'open', 'url': 'https://chat.example.com/'},
+                {'do': 'send', 'press': 'Enter'},
+                {'do': 'read'},
+              ]),
+            ),
+          );
+        await expectLater(
+          failing.ask(
+            WebChatAsk(
+              recipeId: '',
+              recipeFile: file.path,
+              prompt: 'hi',
+              host: 'https://chat.example.com',
+              pluginId: 'web_chat',
+            ),
+            CancelToken(),
+          ),
+          throwsA(isA<TranslationException>()),
+        );
+        expect(failing.lastFailures['mock'], startsWith('(config) '));
+        expect(failing.lastFailures['mock'], isNot(contains(secret)));
+      });
+
+      test('WebView2’s first navigation that never starts is asked again; one that starts is not', () async {
+        var launches = 0;
+        final retries = <int>[];
+        // Starts on the third launch.
+        final tries = await navigateUntilStarted(
+          launch: () async => launches++,
+          // Told once the launch was made.
+          started: (wait) => Future(() => launches >= 3),
+          wait: const Duration(milliseconds: 1),
+          attempts: 4,
+          onRetry: retries.add,
+        );
+        expect((tries, launches), (3, 3));
+        expect(retries, [1, 2]);
+        launches = 0;
+        expect(
+          await navigateUntilStarted(
+            launch: () async => launches++,
+            started: (wait) async => true,
+            wait: const Duration(milliseconds: 1),
+            attempts: 4,
+          ),
+          1,
+        );
+        expect(launches, 1);
+        // Never starts: given up after the attempts; a closed window stops at once.
+        launches = 0;
+        expect(
+          await navigateUntilStarted(
+            launch: () async => launches++,
+            started: (wait) async => false,
+            wait: const Duration(milliseconds: 1),
+            attempts: 4,
+          ),
+          0,
+        );
+        expect(launches, 4);
+        launches = 0;
+        expect(
+          await navigateUntilStarted(
+            launch: () async => launches++,
+            started: (wait) async => false,
+            wait: const Duration(milliseconds: 1),
+            attempts: 4,
+            stop: () => true,
+          ),
+          0,
+        );
+        expect(launches, 1);
       });
 
       test('the diagnostics: made even when the page cannot be read; no query, no conversation', () async {

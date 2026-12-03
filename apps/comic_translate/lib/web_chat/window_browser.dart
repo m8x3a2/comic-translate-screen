@@ -72,6 +72,12 @@ class WindowBrowser {
     await view.addScriptToExecuteOnDocumentCreated(agentSource);
     final page = _WindowPage(view);
     _pages[profile] = page;
+    page.onNavigationRetry = (url, attempt) {
+      log.warn('web_window_navigate_again', {'profile': profile.name, 'host': url.host, 'attempt': attempt});
+    };
+    page.onNavigationLost = (url, attempts) {
+      log.warn('web_window_navigate_lost', {'profile': profile.name, 'host': url.host, 'attempts': attempts});
+    };
     page._errors = view.onLoadError.listen((e) {
       page.loadError = e.description.isEmpty ? e.kind.name : e.description;
       log.warn('web_window_load_error', {'profile': profile.name, 'kind': e.kind.name, 'detail': e.description});
@@ -164,7 +170,49 @@ class _WindowPage implements WebPage, WebPageLoadErrors {
   Future<void> open(Uri url) async {
     if (closed) throw const WebPageClosed();
     loadError = null;
-    await view.launch(url.toString());
+    // WebView2 may let the first navigation of a new window go without
+    // starting it (the window stayed dark until "Open the browser window"
+    // was pressed again, 2026-12-04): asked again until it starts.
+    final tries = await navigateUntilStarted(
+      launch: () => view.launch(url.toString(), triggerOnUrlRequestEvent: false),
+      started: _navigationStarted,
+      wait: navigationStartWait,
+      attempts: navigationAttempts,
+      onRetry: (attempt) => onNavigationRetry?.call(url, attempt),
+      stop: () => closed,
+    );
+    if (tries == 0) onNavigationLost?.call(url, navigationAttempts);
+  }
+
+  /// How long a navigation may take to start before it is asked again, and
+  /// how many times it is asked.
+  static const navigationStartWait = Duration(seconds: 3);
+  static const navigationAttempts = 4;
+
+  void Function(Uri url, int attempt)? onNavigationRetry;
+  void Function(Uri url, int attempts)? onNavigationLost;
+
+  /// Completes with true when the window reports a navigation (loading, or
+  /// another address) or a load error, with false after [wait].
+  Future<bool> _navigationStarted(Duration wait) {
+    final before = view.navigationState.value;
+    final done = Completer<bool>();
+    late final Timer timer;
+    late final void Function() check;
+    void finish(bool started) {
+      if (done.isCompleted) return;
+      timer.cancel();
+      view.navigationState.removeListener(check);
+      done.complete(started);
+    }
+
+    check = () {
+      final now = view.navigationState.value;
+      if (now.isLoading || now.url != before.url || loadError != null) finish(true);
+    };
+    timer = Timer(wait, () => finish(false));
+    view.navigationState.addListener(check);
+    return done.future;
   }
 
   @override
@@ -182,4 +230,25 @@ class _WindowPage implements WebPage, WebPageLoadErrors {
   /// As WebView2 reports it (its navigation state), not as the page says.
   @override
   Future<Uri?> currentUrl() async => closed ? null : Uri.tryParse(view.navigationState.value.url ?? '');
+}
+
+/// Calls [launch] until [started] (listening from before each call) tells
+/// the navigation began, at most [attempts] times; the attempt it began on,
+/// or 0 when it never did. [stop]: give up (the window was closed).
+Future<int> navigateUntilStarted({
+  required Future<void> Function() launch,
+  required Future<bool> Function(Duration wait) started,
+  required Duration wait,
+  required int attempts,
+  void Function(int attempt)? onRetry,
+  bool Function()? stop,
+}) async {
+  for (var attempt = 1; attempt <= attempts; attempt++) {
+    final began = started(wait);
+    await launch();
+    if (await began) return attempt;
+    if (stop?.call() ?? false) return 0;
+    if (attempt < attempts) onRetry?.call(attempt);
+  }
+  return 0;
 }

@@ -400,7 +400,7 @@ class _OpenWindowBoxState extends State<_OpenWindowBox> {
   WebChatAsk get _ask =>
       WebChatAsk(recipeId: widget.recipeId, recipeFile: widget.recipeFile, prompt: '', profile: widget.profile);
 
-  Future<void> _open() async {
+  Future<void> _open({bool again = false}) async {
     setState(() {
       _opening = true;
       _error = '';
@@ -410,6 +410,7 @@ class _OpenWindowBoxState extends State<_OpenWindowBox> {
         widget.profile,
         widget.recipeId,
         recipeFile: widget.recipeFile,
+        again: again,
         onState: (s) {
           if (mounted) setState(() => _status = s);
         },
@@ -509,7 +510,7 @@ class _OpenWindowBoxState extends State<_OpenWindowBox> {
             spacing: 8,
             children: [
               TextButton.icon(
-                onPressed: _opening ? null : _open,
+                onPressed: _opening ? null : () => _open(again: true),
                 icon: const Icon(Icons.refresh),
                 label: Text(l.webChatOpenRetry),
               ),
