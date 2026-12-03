@@ -37,6 +37,7 @@ import '../common/last_crash_dialog.dart';
 import '../common/labels.dart';
 import '../common/language_menu.dart';
 import '../common/panels.dart';
+import '../common/phone_layout.dart';
 import '../common/plugin_strings.dart';
 import '../settings/settings_place.dart';
 import '../settings/settings_screen.dart';
@@ -701,6 +702,8 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   Widget _withSettingsPanel(Widget body) {
     final section = ref.watch(settingsPanelProvider);
     if (section == null) return body;
+    // A phone: the settings take the place of the page.
+    if (isPhoneLayout(context)) return SettingsScreen(key: ValueKey(section), initial: section, panel: true);
     return LayoutBuilder(
       builder: (context, c) => Row(
         children: [
@@ -788,6 +791,22 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                           ? PageGrid(
                               onAddAt: running ? null : (i) => _pickFiles(at: i),
                               onPasteAt: running ? null : (i) => _paste(at: i),
+                            )
+                          : isPhoneLayout(context)
+                          ? _PhonePanes(
+                              pages: PageList(
+                                onAdd: running ? null : _pickFiles,
+                                onAddAt: running ? null : (i) => _pickFiles(at: i),
+                                onPasteAt: running ? null : (i) => _paste(at: i),
+                              ),
+                              text: ref.watch(translationReviewProvider)
+                                  ? const Column(
+                                      children: [
+                                        Expanded(child: TranslationReviewPanel()),
+                                        Expanded(flex: 2, child: TextPanel()),
+                                      ],
+                                    )
+                                  : const TextPanel(),
                             )
                           : LayoutBuilder(
                               builder: (context, c) => Row(
@@ -1184,75 +1203,147 @@ class _TopBar extends ConsumerWidget {
             child: Text(l.chatHelpMenu),
           ),
         ];
+        final phone = c.maxWidth < phoneLayoutWidth;
+        final openMenu = MenuAnchor(
+          menuChildren: [
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.insert_drive_file_outlined),
+              onPressed: onOpenFiles,
+              child: Text(l.openFiles),
+            ),
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.folder_open_outlined),
+              onPressed: onOpenFolder,
+              child: Text(l.openFolder),
+            ),
+            const Divider(),
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.auto_stories_outlined),
+              onPressed: () => onOpenProject(),
+              child: Text(l.openProject),
+            ),
+            if (recent.isNotEmpty)
+              SubmenuButton(
+                leadingIcon: const Icon(Icons.history),
+                menuChildren: [
+                  for (final path in recent)
+                    MenuItemButton(onPressed: () => onOpenProject(path), child: Text(p.basenameWithoutExtension(path))),
+                ],
+                child: Text(l.recentProjects),
+              ),
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.save_outlined),
+              onPressed: hasPages ? onSaveProject : null,
+              child: Text(l.saveProject),
+            ),
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.save_as_outlined),
+              onPressed: hasPages ? onSaveProjectAs : null,
+              child: Text(l.saveProjectAs),
+            ),
+            if (hasPages) ...[
+              const Divider(),
+              MenuItemButton(
+                leadingIcon: const Icon(Icons.close),
+                onPressed: running ? null : onCloseAll,
+                child: Text(l.closeAll),
+              ),
+            ],
+            if (tiny && hasPages) ...[const Divider(), ...chatItems],
+          ],
+          builder: (context, controller, _) {
+            void toggle() => controller.isOpen ? controller.close() : controller.open();
+            return compact
+                ? IconButton.filledTonal(
+                    tooltip: l.openFiles,
+                    onPressed: running ? null : toggle,
+                    icon: const Icon(Icons.folder_open),
+                  )
+                : FilledButton.tonalIcon(
+                    onPressed: running ? null : toggle,
+                    icon: const Icon(Icons.folder_open),
+                    label: Text(l.openFiles.replaceAll('…', '')),
+                  );
+          },
+        );
+        final translate = running
+            ? OutlinedButton.icon(
+                onPressed: (batch).stopping ? null : () => ref.read(batchProvider.notifier).stop(),
+                icon: const Icon(Icons.stop),
+                label: Text(batch.stopping ? l.stopping : l.stop),
+              )
+            : _TranslateButton(
+                enabled: hasPages && !ref.watch(stepsProvider).running,
+                // The smallest windows: the label is cut short.
+                compact: c.maxWidth < 1150,
+                onTranslate: onTranslate,
+              );
+        if (phone) {
+          // A phone held upright: the actions, then the languages.
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(8, 6, 4, 6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    openMenu,
+                    const Spacer(),
+                    translate,
+                    MenuAnchor(
+                      menuChildren: [
+                        if (last != null)
+                          MenuItemButton(
+                            leadingIcon: const Icon(Icons.fact_check_outlined),
+                            onPressed: () => showBatchReport(context, last),
+                            child: Text(l.report),
+                          ),
+                        MenuItemButton(
+                          leadingIcon: const Icon(Icons.rule),
+                          onPressed: hasPages ? () => ref.read(translationReviewProvider.notifier).open() : null,
+                          child: Text(l.translationReview),
+                        ),
+                        MenuItemButton(
+                          leadingIcon: const Icon(Icons.chat_bubble_outline),
+                          onPressed: () => showChats(context),
+                          child: Text(l.chatsWorkspace),
+                        ),
+                        MenuItemButton(
+                          leadingIcon: const Icon(Icons.save_alt),
+                          onPressed: ws.doneCount > 0 && !running ? onExport : null,
+                          child: Text(l.export),
+                        ),
+                      ],
+                      builder: (context, controller, _) => IconButton(
+                        tooltip: l.phoneMore,
+                        onPressed: () => controller.isOpen ? controller.close() : controller.open(),
+                        icon: const Icon(Icons.more_vert),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: l.settings,
+                      onPressed: running ? null : () => onSettings(),
+                      icon: const Icon(Icons.settings_outlined),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    const Flexible(child: _LanguagePickers()),
+                    const SizedBox(width: 8),
+                    _TranslatorChip(onTap: () => onSettings(SettingsSection.translator), compact: true),
+                  ],
+                ),
+              ],
+            ),
+          );
+        }
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           child: Row(
             children: [
-              MenuAnchor(
-                menuChildren: [
-                  MenuItemButton(
-                    leadingIcon: const Icon(Icons.insert_drive_file_outlined),
-                    onPressed: onOpenFiles,
-                    child: Text(l.openFiles),
-                  ),
-                  MenuItemButton(
-                    leadingIcon: const Icon(Icons.folder_open_outlined),
-                    onPressed: onOpenFolder,
-                    child: Text(l.openFolder),
-                  ),
-                  const Divider(),
-                  MenuItemButton(
-                    leadingIcon: const Icon(Icons.auto_stories_outlined),
-                    onPressed: () => onOpenProject(),
-                    child: Text(l.openProject),
-                  ),
-                  if (recent.isNotEmpty)
-                    SubmenuButton(
-                      leadingIcon: const Icon(Icons.history),
-                      menuChildren: [
-                        for (final path in recent)
-                          MenuItemButton(
-                            onPressed: () => onOpenProject(path),
-                            child: Text(p.basenameWithoutExtension(path)),
-                          ),
-                      ],
-                      child: Text(l.recentProjects),
-                    ),
-                  MenuItemButton(
-                    leadingIcon: const Icon(Icons.save_outlined),
-                    onPressed: hasPages ? onSaveProject : null,
-                    child: Text(l.saveProject),
-                  ),
-                  MenuItemButton(
-                    leadingIcon: const Icon(Icons.save_as_outlined),
-                    onPressed: hasPages ? onSaveProjectAs : null,
-                    child: Text(l.saveProjectAs),
-                  ),
-                  if (hasPages) ...[
-                    const Divider(),
-                    MenuItemButton(
-                      leadingIcon: const Icon(Icons.close),
-                      onPressed: running ? null : onCloseAll,
-                      child: Text(l.closeAll),
-                    ),
-                  ],
-                  if (tiny && hasPages) ...[const Divider(), ...chatItems],
-                ],
-                builder: (context, controller, _) {
-                  void toggle() => controller.isOpen ? controller.close() : controller.open();
-                  return compact
-                      ? IconButton.filledTonal(
-                          tooltip: l.openFiles,
-                          onPressed: running ? null : toggle,
-                          icon: const Icon(Icons.folder_open),
-                        )
-                      : FilledButton.tonalIcon(
-                          onPressed: running ? null : toggle,
-                          icon: const Icon(Icons.folder_open),
-                          label: Text(l.openFiles.replaceAll('…', '')),
-                        );
-                },
-              ),
+              openMenu,
               const SizedBox(width: 16),
               Expanded(
                 child: LayoutBuilder(
@@ -1297,19 +1388,7 @@ class _TopBar extends ConsumerWidget {
                 ),
                 const SizedBox(width: 8),
               ],
-              if (running)
-                OutlinedButton.icon(
-                  onPressed: (batch).stopping ? null : () => ref.read(batchProvider.notifier).stop(),
-                  icon: const Icon(Icons.stop),
-                  label: Text(batch.stopping ? l.stopping : l.stop),
-                )
-              else
-                _TranslateButton(
-                  enabled: hasPages && !ref.watch(stepsProvider).running,
-                  // The smallest windows: the label is cut short.
-                  compact: c.maxWidth < 1150,
-                  onTranslate: onTranslate,
-                ),
+              translate,
               if (last != null) ...[
                 const SizedBox(width: 8),
                 _ToolButton(
@@ -1563,12 +1642,14 @@ class _StatusBar extends ConsumerWidget {
               color: project.error != null ? theme.colorScheme.error : theme.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(width: 4),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: Text(
-                [if (project.name != null) project.name!, status].join(' · '),
-                style: project.error != null ? style?.copyWith(color: theme.colorScheme.error) : style,
-                overflow: TextOverflow.ellipsis,
+            Flexible(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: Text(
+                  [if (project.name != null) project.name!, status].join(' · '),
+                  style: project.error != null ? style?.copyWith(color: theme.colorScheme.error) : style,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
           ],
@@ -1596,8 +1677,11 @@ class _StatusBar extends ConsumerWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          SizedBox(width: 240, child: LinearProgressIndicator(value: value)),
-          saved,
+          SizedBox(
+            width: isPhoneLayout(context) ? 80 : 240,
+            child: LinearProgressIndicator(value: value),
+          ),
+          Flexible(child: saved),
         ],
       );
     } else {
@@ -1606,7 +1690,7 @@ class _StatusBar extends ConsumerWidget {
           Expanded(
             child: Text(ws.pages.isEmpty ? '' : l.pagesSummary('${ws.pages.length}', '${ws.doneCount}'), style: style),
           ),
-          saved,
+          Flexible(child: saved),
         ],
       );
     }
@@ -1679,6 +1763,51 @@ class _ResizableTextPanelState extends ConsumerState<_ResizableTextPanel> {
           ),
         ),
         SizedBox(width: width, child: widget.child),
+      ],
+    );
+  }
+}
+
+/// A phone held upright: one of the pages, the page or the text, switched
+/// at the bottom. Choosing a page in the list shows it.
+class _PhonePanes extends ConsumerStatefulWidget {
+  const _PhonePanes({required this.pages, required this.text});
+
+  final Widget pages;
+  final Widget text;
+
+  @override
+  ConsumerState<_PhonePanes> createState() => _PhonePanesState();
+}
+
+class _PhonePanesState extends ConsumerState<_PhonePanes> {
+  var _pane = 1;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    ref.listen(workspaceProvider.select((w) => w.current), (before, now) {
+      if (before != now && _pane == 0) setState(() => _pane = 1);
+    });
+    return Column(
+      children: [
+        Expanded(
+          child: switch (_pane) {
+            0 => widget.pages,
+            1 => const PageViewer(),
+            _ => widget.text,
+          },
+        ),
+        NavigationBar(
+          height: 60,
+          selectedIndex: _pane,
+          onDestinationSelected: (i) => setState(() => _pane = i),
+          destinations: [
+            NavigationDestination(icon: const Icon(Icons.view_list_outlined), label: l.panelPages),
+            NavigationDestination(icon: const Icon(Icons.image_outlined), label: l.phonePage),
+            NavigationDestination(icon: const Icon(Icons.notes), label: l.textPanel),
+          ],
+        ),
       ],
     );
   }

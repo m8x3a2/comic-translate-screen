@@ -3991,5 +3991,22 @@
   "webChatAiPackageSave": "Save the package to a file",
   "webChatSentAsk": "The message was sent before the check. If the chat already answers it, wait for the answer; if the message is not in the chat, send it again.",
   "webChatWaitAnswer": "Wait for the answer",
-  "webChatResend": "Send again"
+  "webChatResend": "Send again",
+  "webChatSession": "Transfer the sign-in…",
+  "webChatSessionTitle": "Transfer the sign-in to {site}",
+  "@webChatSessionTitle": {"placeholders": {"site": {"type": "String"}}},
+  "webChatSessionHow": "Sites where one signs in only through Google do not let one sign in inside the program's window. Sign in to the site in your usual browser, then copy the sign-in from there: the cookie export of the Cookie-Editor extension (\"Export\" → JSON), or a value from F12 → Application → Local Storage. Paste it here.",
+  "webChatSessionSite": "For this site: {help}",
+  "@webChatSessionSite": {"placeholders": {"help": {"type": "String"}}},
+  "webChatSessionField": "Cookies or token",
+  "webChatSessionWarning": "This is like the password of your account: never send it to anyone. The program puts it only into the profile of its browser window, for this site, and keeps it nowhere else. Signing out on the site or wiping the profile removes it.",
+  "webChatSessionApply": "Transfer",
+  "webChatSessionDone": "Transferred (cookies: {cookies}, entries: {storage}). The browser window is open: check that you are signed in.",
+  "@webChatSessionDone": {"placeholders": {"cookies": {"type": "int"}, "storage": {"type": "int"}}},
+  "phonePage": "Page",
+  "phoneMore": "More",
+  "phoneUi": "Interface on a phone held upright",
+  "phoneUiPhone": "For a phone",
+  "phoneUiDesktop": "As on the computer (smaller)",
+  "phoneUiHelp": "\"For a phone\": one panel at a time (pages, the page, the text), switched at the bottom. \"As on the computer\": the same window as on a computer, made smaller to fit the width of the screen. On its side the phone shows the computer's layout anyway."
 }

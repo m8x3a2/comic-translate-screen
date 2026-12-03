@@ -7030,4 +7030,55 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get webChatResend => 'Отправить снова';
+
+  @override
+  String get webChatSession => 'Перенести вход…';
+
+  @override
+  String webChatSessionTitle(String site) {
+    return 'Перенести вход на $site';
+  }
+
+  @override
+  String get webChatSessionHow =>
+      'Сайты, где вход только через Google, не пускают войти в окне программы. Войдите на сайт в своём обычном браузере и скопируйте оттуда вход: экспорт куки из расширения Cookie-Editor («Export» → JSON) или значение из F12 → Application → Local Storage. Вставьте его сюда.';
+
+  @override
+  String webChatSessionSite(String help) {
+    return 'Для этого сайта: $help';
+  }
+
+  @override
+  String get webChatSessionField => 'Куки или токен';
+
+  @override
+  String get webChatSessionWarning =>
+      'Это как пароль от вашего аккаунта: никому его не отправляйте. Программа кладёт его только в профиль своего окна браузера, для этого сайта, и больше нигде не хранит. Выход на сайте или «Сбросить» профиля его удалит.';
+
+  @override
+  String get webChatSessionApply => 'Перенести';
+
+  @override
+  String webChatSessionDone(int cookies, int storage) {
+    return 'Перенесено (куки: $cookies, записей: $storage). Окно браузера открыто: проверьте, что вы вошли.';
+  }
+
+  @override
+  String get phonePage => 'Страница';
+
+  @override
+  String get phoneMore => 'Ещё';
+
+  @override
+  String get phoneUi => 'Интерфейс на телефоне вертикально';
+
+  @override
+  String get phoneUiPhone => 'Для телефона';
+
+  @override
+  String get phoneUiDesktop => 'Как на компьютере (мельче)';
+
+  @override
+  String get phoneUiHelp =>
+      '«Для телефона» — одна панель за раз (страницы, страница, текст), переключение внизу. «Как на компьютере» — то же окно, что на компьютере, уменьшенное под ширину экрана. Положенный боком телефон и так показывает интерфейс компьютера.';
 }

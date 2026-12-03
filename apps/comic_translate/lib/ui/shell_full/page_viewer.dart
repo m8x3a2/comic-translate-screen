@@ -21,6 +21,7 @@ import '../../state/pipette.dart';
 import '../../state/shelf.dart';
 import '../../state/worker_pool.dart';
 import '../../state/workspace.dart';
+import '../common/phone_layout.dart';
 import '../common/content_kind_switch.dart';
 import '../common/key_bindings.dart';
 import '../common/labels.dart';
@@ -651,21 +652,31 @@ class _ToolBar extends ConsumerWidget {
               ),
               ContentKindSwitch(compact: true, onSwitched: (_) => _offerFindAgain(context, ref)),
               const SizedBox(width: 4),
-              Tooltip(
-                message: l.webtoonModeHelp,
-                child: FilterChip(
-                  avatar: const Icon(Icons.view_day_outlined, size: 18),
-                  label: Text(l.webtoonMode),
-                  selected: ws.webtoon,
-                  showCheckmark: false,
-                  onSelected: (on) => ref.read(workspaceProvider.notifier).setWebtoon(on),
+              // A phone: the strip as an icon, no keyboard shortcuts.
+              if (isPhoneLayout(context))
+                IconButton(
+                  tooltip: '${l.webtoonMode}\n${l.webtoonModeHelp}',
+                  isSelected: ws.webtoon,
+                  onPressed: () => ref.read(workspaceProvider.notifier).setWebtoon(!ws.webtoon),
+                  icon: const Icon(Icons.view_day_outlined),
+                )
+              else ...[
+                Tooltip(
+                  message: l.webtoonModeHelp,
+                  child: FilterChip(
+                    avatar: const Icon(Icons.view_day_outlined, size: 18),
+                    label: Text(l.webtoonMode),
+                    selected: ws.webtoon,
+                    showCheckmark: false,
+                    onSelected: (on) => ref.read(workspaceProvider.notifier).setWebtoon(on),
+                  ),
                 ),
-              ),
-              IconButton(
-                tooltip: l.shortcutsTooltip,
-                onPressed: () => showShortcuts(context),
-                icon: const Icon(Icons.keyboard_outlined),
-              ),
+                IconButton(
+                  tooltip: l.shortcutsTooltip,
+                  onPressed: () => showShortcuts(context),
+                  icon: const Icon(Icons.keyboard_outlined),
+                ),
+              ],
               IconButton(
                 tooltip: l.undo,
                 onPressed: ws.canUndo ? () => ref.read(workspaceProvider.notifier).undo() : null,

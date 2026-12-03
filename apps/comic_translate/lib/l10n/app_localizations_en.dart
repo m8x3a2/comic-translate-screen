@@ -6605,4 +6605,55 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get webChatResend => 'Send again';
+
+  @override
+  String get webChatSession => 'Transfer the sign-in…';
+
+  @override
+  String webChatSessionTitle(String site) {
+    return 'Transfer the sign-in to $site';
+  }
+
+  @override
+  String get webChatSessionHow =>
+      'Sites where one signs in only through Google do not let one sign in inside the program\'s window. Sign in to the site in your usual browser, then copy the sign-in from there: the cookie export of the Cookie-Editor extension (\"Export\" → JSON), or a value from F12 → Application → Local Storage. Paste it here.';
+
+  @override
+  String webChatSessionSite(String help) {
+    return 'For this site: $help';
+  }
+
+  @override
+  String get webChatSessionField => 'Cookies or token';
+
+  @override
+  String get webChatSessionWarning =>
+      'This is like the password of your account: never send it to anyone. The program puts it only into the profile of its browser window, for this site, and keeps it nowhere else. Signing out on the site or wiping the profile removes it.';
+
+  @override
+  String get webChatSessionApply => 'Transfer';
+
+  @override
+  String webChatSessionDone(int cookies, int storage) {
+    return 'Transferred (cookies: $cookies, entries: $storage). The browser window is open: check that you are signed in.';
+  }
+
+  @override
+  String get phonePage => 'Page';
+
+  @override
+  String get phoneMore => 'More';
+
+  @override
+  String get phoneUi => 'Interface on a phone held upright';
+
+  @override
+  String get phoneUiPhone => 'For a phone';
+
+  @override
+  String get phoneUiDesktop => 'As on the computer (smaller)';
+
+  @override
+  String get phoneUiHelp =>
+      '\"For a phone\": one panel at a time (pages, the page, the text), switched at the bottom. \"As on the computer\": the same window as on a computer, made smaller to fit the width of the screen. On its side the phone shows the computer\'s layout anyway.';
 }

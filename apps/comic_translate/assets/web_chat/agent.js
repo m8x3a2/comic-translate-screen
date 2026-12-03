@@ -30,6 +30,20 @@
   const Str = String;
   const HOST = lowerOf(location.hostname);
   const WEB = location.protocol === 'https:' || location.protocol === 'http:';
+  // For "transfer the sign-in", taken before the page's scripts too.
+  const setCookie = bindTo(Object.getOwnPropertyDescriptor(Document.prototype, 'cookie').set);
+  const setItem = bindTo(Storage.prototype.setItem);
+  // Pages without storage (sandboxed, data:) refuse even to show it.
+  let pageStorage = null;
+  try {
+    pageStorage = window.localStorage;
+  } catch (e) {
+    pageStorage = null;
+  }
+  const NewDate = Date;
+  const toUtc = bindTo(Date.prototype.toUTCString);
+  const testOf = bindTo(RegExp.prototype.test);
+  const indexOf = bindTo(String.prototype.indexOf);
 
   /** The recipe's sites: as the program sends them, else from the recipe. */
   function domainsOf(args) {
@@ -42,6 +56,10 @@
       return [];
     }
   }
+
+  /** Whether [host] is [domain] or under it. */
+  const under = (host, domain) =>
+    host === domain || (host.length > domain.length && sliceOf(host, host.length - domain.length - 1) === '.' + domain);
 
   /** Whether this document is on one of [domains] (a domain covers its subdomains). */
   function onSite(domains) {
@@ -660,6 +678,45 @@
   }
 
   /**
+   * "Transfer the sign-in": the cookies and local storage a user signed in
+   * elsewhere pasted, set in this document of the recipe's site (the
+   * program opens the page again after). A cookie of another subdomain, or
+   * with a name or value that would break the cookie line, is left out.
+   */
+  function session(args) {
+    if (!WEB || !onSite(domainsOf(args))) return { ok: false, error: 'the page is not on the site: ' + HOST };
+    let cookies = 0;
+    let storage = 0;
+    let skipped = 0;
+    const plain = /^[^;\r\n]*$/;
+    for (const c of args.cookies || []) {
+      const name = Str(c.name);
+      const value = Str(c.value);
+      const domain = c.domain ? lowerOf(Str(c.domain)) : '';
+      const fits = name && testOf(plain, name) && testOf(plain, value) && indexOf(name, '=') < 0;
+      if (!fits || (domain && !under(HOST, domain))) {
+        skipped++;
+        continue;
+      }
+      let line = name + '=' + value + '; path=' + (c.path ? Str(c.path) : '/');
+      // __Host- cookies may not name a domain.
+      if (domain && sliceOf(name, 0, 7) !== '__Host-') line += '; domain=' + domain;
+      if (c.expires) line += '; expires=' + toUtc(new NewDate(Str(c.expires)));
+      if (location.protocol === 'https:' && (c.secure !== false || c.sameSite === 'None')) line += '; secure';
+      if (c.sameSite) line += '; samesite=' + Str(c.sameSite);
+      setCookie(document, line);
+      cookies++;
+    }
+    const entries = args.storage || {};
+    if (!pageStorage && Object.keys(entries).length) return { ok: false, error: 'the page keeps no local storage' };
+    for (const key in entries) {
+      setItem(pageStorage, Str(key), Str(entries[key]));
+      storage++;
+    }
+    return { ok: true, cookies, storage, skipped };
+  }
+
+  /**
    * What the page offers, for fixing a recipe ("a package for an AI"): the
    * fields and buttons by their names, roles and attributes. Nothing the
    * user wrote or asked goes into it: not the address's query or hash (a
@@ -696,6 +753,7 @@
     ready: () => ({ ready: document.readyState !== 'loading', url: location.href, doc: docId }),
     step,
     probe,
+    session,
     problem: (args) => {
       shadowRoots = null;
       return problem(args.recipe, domainsOf(args));

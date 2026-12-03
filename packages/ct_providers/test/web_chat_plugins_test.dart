@@ -153,6 +153,23 @@ void main() {
     expect(again.single.untranslated, isTrue);
   });
 
+  test('every recipe of the program: its file, its site as the permission names it, nothing beyond it', () {
+    for (final MapEntry(key: id, value: known) in builtInWebRecipes.entries) {
+      final r = WebRecipe.parse(
+        File('../../apps/comic_translate/assets/web_chat/recipes/$id$webRecipeExtension').readAsStringSync(),
+      );
+      expect(r.id, id);
+      expect(r.host, known.host, reason: id);
+      expect(r.sendsOnlyTo(known.host), isNull, reason: id);
+      expect(webRecipeSetting.options.keys, contains(id));
+    }
+    // DeepSeek signs in through Google: its sign-in is transferred.
+    final deepseek = WebRecipe.parse(
+      File('../../apps/comic_translate/assets/web_chat/recipes/deepseek$webRecipeExtension').readAsStringSync(),
+    );
+    expect(deepseek.session?.localStorage, ['userToken']);
+  });
+
   test('the permission to send is asked for the site of the recipe', () async {
     expect(webChatOcrInfo.endpointFor(config(webChatOcrInfo))?.host, 'www.google.com');
     final dir = await Directory.systemTemp.createTemp('cts_recipe_');

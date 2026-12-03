@@ -20,6 +20,7 @@ import '../../state/app_state.dart';
 import '../../state/memory_need.dart';
 import '../../state/settings_reset.dart';
 import '../../render/text_renderer.dart' show defaultFontFamily;
+import '../common/phone_layout.dart';
 import '../common/content_kind_switch.dart';
 import '../common/fonts.dart';
 import '../shell_full/font_suggest.dart';
@@ -436,9 +437,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       SettingsSection.about: (Icons.info_outline, l.settingsAbout),
     };
     final locked = ref.watch(settingsProvider.select((s) => s.lockedParts));
+    // A phone: the sections as icons, as in the panel.
+    final narrow = widget.panel || isPhoneLayout(context);
     final Widget page = SingleChildScrollView(
       key: ValueKey(_section),
-      padding: widget.panel ? const EdgeInsets.fromLTRB(16, 16, 16, 24) : const EdgeInsets.fromLTRB(32, 24, 32, 32),
+      padding: narrow ? const EdgeInsets.fromLTRB(16, 16, 16, 24) : const EdgeInsets.fromLTRB(32, 24, 32, 32),
       child: Align(
         alignment: Alignment.topLeft,
         child: ConstrainedBox(
@@ -503,8 +506,74 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ref.listen(settingsSearchRequestProvider, (_, _) {
       if (widget.panel) _openSearch();
     });
+    // Narrow: the sections as icons, the names in tooltips.
+    Widget rail() => SizedBox(
+      width: 52,
+      child: ListView(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        children: [
+          _sideSwitch(context, compact: true),
+          for (final e in titles.entries)
+            if (screenSections.contains(e.key) == _screenSide)
+              IconButton(
+                tooltip: e.value.$2,
+                isSelected: e.key == _section && !_searching,
+                style: IconButton.styleFrom(
+                  backgroundColor: e.key == _section && !_searching ? theme.colorScheme.secondaryContainer : null,
+                ),
+                onPressed: () => setState(() {
+                  _section = e.key;
+                  _results = false;
+                }),
+                icon: Icon(e.value.$1),
+              ),
+        ],
+      ),
+    );
+    void toggleSearch() {
+      if (_panelSearch) {
+        _search.clear();
+        setState(() {
+          _panelSearch = false;
+          _results = false;
+        });
+      } else {
+        _openSearch();
+      }
+    }
+
+    if (!widget.panel && narrow) {
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(l.settings),
+          actions: [
+            IconButton(
+              tooltip: l.settingsSearchOpen,
+              isSelected: _panelSearch,
+              onPressed: toggleSearch,
+              icon: const Icon(Icons.search),
+            ),
+            const SizedBox(width: 4),
+          ],
+        ),
+        body: Column(
+          children: [
+            if (_panelSearch) Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 8), child: _searchField(context)),
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  rail(),
+                  const VerticalDivider(width: 1),
+                  Expanded(child: content),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     if (widget.panel) {
-      // Narrow: the sections as icons, the names in tooltips.
       return Material(
         color: theme.colorScheme.surface,
         child: Column(
@@ -519,17 +588,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   IconButton(
                     tooltip: l.settingsSearchOpen,
                     isSelected: _panelSearch,
-                    onPressed: () {
-                      if (_panelSearch) {
-                        _search.clear();
-                        setState(() {
-                          _panelSearch = false;
-                          _results = false;
-                        });
-                      } else {
-                        _openSearch();
-                      }
-                    },
+                    onPressed: toggleSearch,
                     icon: const Icon(Icons.search),
                   ),
                   IconButton(
@@ -551,31 +610,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SizedBox(
-                    width: 52,
-                    child: ListView(
-                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                      children: [
-                        _sideSwitch(context, compact: true),
-                        for (final e in titles.entries)
-                          if (screenSections.contains(e.key) == _screenSide)
-                            IconButton(
-                              tooltip: e.value.$2,
-                              isSelected: e.key == _section && !_searching,
-                              style: IconButton.styleFrom(
-                                backgroundColor: e.key == _section && !_searching
-                                    ? theme.colorScheme.secondaryContainer
-                                    : null,
-                              ),
-                              onPressed: () => setState(() {
-                                _section = e.key;
-                                _results = false;
-                              }),
-                              icon: Icon(e.value.$1),
-                            ),
-                      ],
-                    ),
-                  ),
+                  rail(),
                   const VerticalDivider(width: 1),
                   Expanded(child: content),
                 ],
@@ -961,6 +996,14 @@ class _GeneralSection extends ConsumerWidget {
               help: l.settingsViewHelp,
               onChanged: (v) => _change(ref, (s) => s.settingsView = v),
             ),
+            if (Platform.isAndroid)
+              _Dropdown(
+                label: l.phoneUi,
+                value: s.phoneUi,
+                options: {'phone': l.phoneUiPhone, 'desktop': l.phoneUiDesktop},
+                help: l.phoneUiHelp,
+                onChanged: (v) => _change(ref, (s) => s.phoneUi = v),
+              ),
             const GpuSwitch(),
           ],
         ),

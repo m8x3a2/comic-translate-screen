@@ -8,6 +8,8 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../common/phone_layout.dart';
+
 import '../../state/app_state.dart';
 import 'settings_screen.dart';
 
@@ -39,7 +41,8 @@ Route<void> _fullWindow(SettingsSection section) =>
 
 /// Opens the settings at [section], over the whole window or as the panel.
 void openSettings(BuildContext context, WidgetRef ref, [SettingsSection section = SettingsSection.general]) {
-  if (_asPanel(ref)) {
+  // A phone: no room beside the page.
+  if (_asPanel(ref) && !isPhoneLayout(context)) {
     ref.read(settingsPanelProvider.notifier).show(section);
   } else {
     Navigator.of(context).push(_fullWindow(section));

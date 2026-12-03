@@ -16,6 +16,7 @@ import '../state/gpu_check.dart' show shortGpuReason;
 import '../state/window_mode.dart';
 import '../web_chat/web_chat_provider.dart';
 import 'common/key_bindings.dart';
+import 'common/phone_layout.dart';
 import '../screen/screen_mode.dart';
 import 'screen/screen_host.dart';
 import 'shell_full/main_screen.dart' show MainScreen, showInExplorer;
@@ -171,7 +172,9 @@ class _ComicTranslateAppState extends ConsumerState<ComicTranslateApp> {
   Widget build(BuildContext context) {
     final theme = ref.watch(settingsProvider.select((s) => s.theme));
     final language = ref.watch(settingsProvider.select((s) => s.uiLanguage));
+    final desktopOnPhone = ref.watch(settingsProvider.select((s) => s.phoneUi)) == 'desktop';
     return MaterialApp(
+      builder: desktopOnPhone ? (context, child) => DesktopScale(child: child!) : null,
       title: AppInfo.name,
       scaffoldMessengerKey: appMessengerKey,
       debugShowCheckedModeBanner: false,
@@ -205,5 +208,43 @@ class _Home extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final screen = ref.watch(screenModeProvider);
     return Stack(children: [const MainScreen(), if (screen) const ScreenHostWidget()]);
+  }
+}
+
+/// "As on the computer" on a phone held upright: the computer's layout
+/// laid out [desktopWidth] wide and drawn smaller to fit the screen (dialogs
+/// and menus too). On its side, or on a computer, nothing changes.
+class DesktopScale extends StatelessWidget {
+  const DesktopScale({super.key, required this.child});
+
+  /// The narrowest computer window.
+  static const desktopWidth = 1024.0;
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    if (mq.size.width >= phoneLayoutWidth) return child;
+    final scale = mq.size.width / desktopWidth;
+    final size = mq.size / scale;
+    // FittedBox scales the drawing and the taps alike.
+    return FittedBox(
+      fit: BoxFit.contain,
+      alignment: Alignment.topLeft,
+      child: SizedBox.fromSize(
+        size: size,
+        child: MediaQuery(
+          data: mq.copyWith(
+            size: size,
+            devicePixelRatio: mq.devicePixelRatio * scale,
+            padding: mq.padding / scale,
+            viewPadding: mq.viewPadding / scale,
+            viewInsets: mq.viewInsets / scale,
+          ),
+          child: child,
+        ),
+      ),
+    );
   }
 }

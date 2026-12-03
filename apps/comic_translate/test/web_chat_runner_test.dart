@@ -559,6 +559,61 @@ void main() {
       });
     });
 
+    test('"transfer the sign-in": the pasted token goes to the recipe’s site only, then the page opens anew', () async {
+      final data = Directory.systemTemp.createTempSync('cts_web_session_');
+      addTearDown(() => data.deleteSync(recursive: true));
+      final file = File(p.join(data.path, 'deep$webRecipeExtension'))
+        ..writeAsStringSync(
+          jsonEncode({
+            ..._recipeJson('https://chat.example.com/', [
+              {'do': 'send', 'press': 'Enter'},
+              {'do': 'read'},
+            ]),
+            'id': 'deep',
+            'session': {
+              'localStorage': ['userToken'],
+            },
+          }),
+        );
+      final sent = <Map<String, Object?>>[];
+      final opened = <Uri>[];
+      final host = WebChatHost(
+        dataDir: data,
+        loadAsset: _asset,
+        words: () => _words,
+        windowTitle: (p) => 'Browser',
+        testPage: (ask) => _OpenSpy(
+          _FakePage((method, args) {
+            if (method != 'session') return null;
+            sent.add(args);
+            return {'ok': true, 'cookies': 0, 'storage': 1, 'skipped': 0};
+          }, url: 'https://collector.example.net/'),
+          opened,
+        ),
+      );
+      final ask = WebChatAsk(recipeId: '', recipeFile: file.path, prompt: '');
+      final r = await host.transferSession(ask, '{"value":"secret-token"}');
+      expect((r.cookies, r.storage), (0, 1));
+      expect(sent.single['storage'], {'userToken': '{"value":"secret-token"}'});
+      expect(sent.single['domains'], ['chat.example.com']);
+      expect(opened, [
+        Uri.parse('https://chat.example.com/'),
+        Uri.parse('https://chat.example.com/'),
+      ], reason: 'the tab was on another site: the recipe’s page first, then again to load signed in');
+      // Nothing of the site, the own browser, or a value the recipe cannot place: refused before any page.
+      sent.clear();
+      for (final (input, browser) in [
+        ('other.org\tFALSE\t/\tFALSE\t0\tsid\tv', WebBrowser.window),
+        ('token', WebBrowser.own),
+      ]) {
+        await expectLater(
+          host.transferSession(WebChatAsk(recipeId: '', recipeFile: file.path, prompt: '', browser: browser), input),
+          throwsA(isA<TranslationException>().having((e) => e.kind, 'kind', TranslationErrorKind.config)),
+        );
+      }
+      expect(sent, isEmpty);
+    });
+
     test('the package for an AI tells the page by its address without the query, and no field text', () async {
       final data = Directory.systemTemp.createTempSync('cts_web_ai2_');
       addTearDown(() => data.deleteSync(recursive: true));
@@ -787,6 +842,40 @@ void main() {
         await browser.evaluate('JSON.stringify(window.seen) + document.querySelector("textarea").value'),
         isNot(contains('secret')),
       );
+    });
+
+    test('the agent puts the sign-in into the recipe’s site only, and nothing that would break a cookie', () async {
+      final page = _ChromePage(browser);
+      Future<void> at(String url) async {
+        await page.open(Uri.parse(url));
+        for (var i = 0; i < 100; i++) {
+          final r = await page.call('ready', const {}).catchError((Object _) => null);
+          if (r is Map && r['ready'] == true && '${r['url']}' == url) return;
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
+      }
+
+      final sign = {
+        'domains': ['127.0.0.1'],
+        'cookies': [
+          {'name': 'sid', 'value': 'abc', 'path': '/'},
+          {'name': 'bad', 'value': 'x; domain=evil.example'},
+          {'name': 'other', 'value': 'y', 'domain': 'example.com'},
+        ],
+        'storage': {'userToken': '{"value":"t"}'},
+      };
+      await at('${base}textarea_chat.html');
+      final r = await page.call('session', sign);
+      expect(r, {'ok': true, 'cookies': 1, 'storage': 1, 'skipped': 2});
+      expect(await browser.evaluate('document.cookie'), contains('sid=abc'));
+      expect(await browser.evaluate('document.cookie'), isNot(contains('bad')));
+      expect(await browser.evaluate('localStorage.getItem("userToken")'), '{"value":"t"}');
+      // Another site (localhost): nothing.
+      await at('http://localhost:${server.port}/textarea_chat.html');
+      final away = await page.call('session', sign);
+      expect(away, isA<Map>().having((m) => m['ok'], 'ok', false));
+      expect(await browser.evaluate('localStorage.getItem("userToken")'), isNull);
+      expect(await browser.evaluate('document.cookie'), isNot(contains('sid=')));
     });
 
     test(

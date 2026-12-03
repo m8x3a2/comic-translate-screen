@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../app_info.dart';
 import '../bootstrap.dart';
@@ -12,7 +13,11 @@ import '../ui/app.dart';
 
 Future<void> guiMain(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
-  final services = AppServices.create();
+  // Android has no home folder for the program: its own one, which the
+  // system gives it (removed with the app).
+  final services = AppServices.create(
+    dataDirOverride: Platform.isAndroid ? (await getApplicationSupportDirectory()).path : null,
+  );
   await services.init();
   final log = services.appLog.child(stage: 'gui');
 

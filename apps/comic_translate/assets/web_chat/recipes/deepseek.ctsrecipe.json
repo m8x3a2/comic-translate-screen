@@ -1,0 +1,45 @@
+{
+  "format": "cts-web-recipe",
+  "version": 1,
+  "id": "deepseek",
+  "name": "DeepSeek",
+  "description": "chat.deepseek.com, text only. Sign-in: sign in in your own browser, then \"Transfer the sign-in\" (userToken). A draft: made without access to the live page, check it and fix with the browser's developer tools.",
+  "start": "https://chat.deepseek.com/",
+  "domains": ["chat.deepseek.com"],
+  "maxPromptChars": 30000,
+  "session": {
+    "localStorage": ["userToken"],
+    "help": "chat.deepseek.com in your browser → F12 → Application → Local Storage → https://chat.deepseek.com → userToken: copy its value as a whole."
+  },
+  "steps": [
+    {
+      "do": "waitFor",
+      "for": ["css:textarea#chat-input", "placeholder:DeepSeek", "css:textarea", "auto:input"],
+      "timeoutS": 40
+    },
+    {
+      "do": "type",
+      "into": ["css:textarea#chat-input", "placeholder:DeepSeek", "css:textarea", "auto:input"]
+    },
+    {
+      "do": "send",
+      "press": "Enter",
+      "timeoutS": 30
+    },
+    {
+      "do": "wait",
+      "busy": ["aria:Stop", "aria:Остановить"],
+      "stableMs": 4000,
+      "minMs": 3000,
+      "timeoutS": 300
+    },
+    {
+      "do": "read",
+      "from": ["auto:answer"]
+    }
+  ],
+  "problems": {
+    "login": ["url:/sign_in", "url:/login"],
+    "limit": ["text:Server is busy", "text:Сервер занят"]
+  }
+}

@@ -80,6 +80,20 @@ const _screenNames = [
   'historyOpen',
 ];
 
+/// The names the help of the chat site must call by their current wording.
+const _webChatNames = [
+  'webChatOpenWindow',
+  'webChatSession',
+  'webChatExtensionFolder',
+  'webChatNewCode',
+  'webChatRecipesFolder',
+  'webChatAiPackage',
+  'webChatAiPackageSave',
+  'webChatContinue',
+  'webChatWaitAnswer',
+  'webChatResend',
+];
+
 /// A UI string without its placeholders: "Copy the pictures ({count})" is
 /// "Copy the pictures".
 String _bare(String s) => s.replaceAll(RegExp(r'\s*\(\{\w+\}\)'), '').replaceAll(RegExp(r'\{\w+\}'), '').trim();
@@ -93,6 +107,19 @@ void main() {
       final missing = [
         for (final key in _exchangeNames)
           if (!help.contains(_bare(arb[key] as String))) '$key: ${_bare(arb[key] as String)}',
+      ];
+      expect(missing, isEmpty);
+    });
+  }
+
+  for (final language in helpLanguages) {
+    test('the chat site help in "$language" names the buttons as the app does', () {
+      final help = File(helpAsset(HelpTopic.webChat, language)).readAsStringSync().replaceAll(RegExp(r'\s+'), ' ');
+      final arb = jsonDecode(File('lib/l10n/app_$language.arb').readAsStringSync()) as Map<String, dynamic>;
+      final missing = [
+        for (final key in _webChatNames)
+          if (!help.toLowerCase().contains(_bare(arb[key] as String).toLowerCase()))
+            '$key: ${_bare(arb[key] as String)}',
       ];
       expect(missing, isEmpty);
     });

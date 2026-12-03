@@ -204,6 +204,69 @@ class WebChatHost {
     await (await window()).show(profile, recipe.start);
   }
 
+  /// "Transfer the sign-in": what the user pasted ([input]: a token, or the
+  /// cookies of a cookie extension) goes into the program's browser profile
+  /// of [ask], for its recipe's site only; then the site's page opens there.
+  /// For a site that signs in only through Google, which does not let one
+  /// sign in inside a program's window: the user signs in in their own
+  /// browser and brings the sign-in over. The values are kept nowhere else:
+  /// not in the log, a settings template or a package for an AI.
+  Future<({int cookies, int storage, int skipped})> transferSession(WebChatAsk ask, String input) async {
+    if (ask.browser == WebBrowser.own) {
+      throw TranslationException(
+        'your own browser keeps its own sign-in: sign in to the site there as usual',
+        kind: TranslationErrorKind.config,
+      );
+    }
+    final recipe = await recipeFor(ask);
+    final WebSession session;
+    try {
+      session = WebSession.parse(input, recipe);
+    } on FormatException catch (e) {
+      throw TranslationException(e.message, kind: TranslationErrorKind.config);
+    }
+    final page = testPage?.call(ask) ?? await (await window()).page(ask.profile);
+    await _onSite(page, recipe);
+    final r = await page.call('session', {...session.toJson(), 'domains': recipe.domains});
+    if (r is! Map || r['ok'] != true) {
+      throw TranslationException(
+        'the sign-in could not be put in: ${r is Map ? r['error'] : r}',
+        kind: TranslationErrorKind.other,
+      );
+    }
+    // The site reads its sign-in when its page loads.
+    await page.open(recipe.start);
+    await page.show();
+    final result = (
+      cookies: (r['cookies'] as num?)?.toInt() ?? 0,
+      storage: (r['storage'] as num?)?.toInt() ?? 0,
+      skipped: session.skipped + ((r['skipped'] as num?)?.toInt() ?? 0),
+    );
+    log.info('web_session_transfer', {
+      'recipe': recipe.id,
+      'profile': ask.profile.name,
+      'cookies': result.cookies,
+      'storage': result.storage,
+      'skipped': result.skipped,
+    });
+    return result;
+  }
+
+  /// [page] on a page of [recipe]'s site, loaded (opened when it is not).
+  Future<void> _onSite(WebPage page, WebRecipe recipe) async {
+    for (var i = 0; i < 150; i++) {
+      final at = await page.currentUrl().catchError((Object _) => null);
+      if (at == null || !recipe.covers(at)) {
+        if (i % 50 == 0) await page.open(recipe.start);
+      } else {
+        final r = await page.call('ready', const {}).catchError((Object _) => null);
+        if (r is Map && r['ready'] == true) return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
+    throw TranslationException('${recipe.host} did not open', kind: TranslationErrorKind.network);
+  }
+
   /// Everything a chat AI needs to fix the recipe of [ask] (its browser,
   /// profile and recipe): how recipes are written, the recipe, its last
   /// failure and what the page offers now (fields and buttons with their

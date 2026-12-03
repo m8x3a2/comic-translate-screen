@@ -95,6 +95,7 @@ class AppSettings {
     this.showNavigator = false,
     this.settingsView = 'full',
     this.settingsLastView = 'full',
+    this.phoneUi = 'phone',
     this.appIcon = 'green',
     this.allowAccessibility = false,
     this.recentSources = const [],
@@ -353,6 +354,10 @@ class AppSettings {
   String settingsView;
   String settingsLastView;
 
+  /// A phone held upright: `phone` (one panel at a time, two-row top bar)
+  /// or `desktop` (the computer's layout made smaller to fit the width).
+  String phoneUi;
+
   /// The icon of the window and taskbar: [appIcons] — `green` (the program's
   /// own, the translator), `blue`/`navy` (the spare cats) or `custom` (the user's picture,
   /// [AppPaths.customIcon]).
@@ -590,6 +595,7 @@ class AppSettings {
       if (showNavigator) 'show_navigator': true,
       if (settingsView != 'full') 'settings_view': settingsView,
       if (settingsLastView != 'full') 'settings_last_view': settingsLastView,
+      if (phoneUi != 'phone') 'phone_ui': phoneUi,
       if (appIcon != 'green') 'app_icon': appIcon,
       if (allowAccessibility) 'accessibility': true,
       if (recentSources.isNotEmpty) 'recent_sources': [...recentSources],
@@ -727,6 +733,7 @@ class AppSettings {
       showNavigator: ui['show_navigator'] == true,
       settingsView: const {'panel', 'last'}.contains(ui['settings_view']) ? ui['settings_view'] as String : 'full',
       settingsLastView: ui['settings_last_view'] == 'panel' ? 'panel' : 'full',
+      phoneUi: ui['phone_ui'] == 'desktop' ? 'desktop' : 'phone',
       appIcon: appIcons.contains(ui['app_icon']) ? ui['app_icon'] as String : 'green',
       allowAccessibility: ui['accessibility'] == true,
       recentSources: [...?(ui['recent_sources'] as List?)?.whereType<String>()],

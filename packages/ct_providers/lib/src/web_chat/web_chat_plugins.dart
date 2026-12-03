@@ -19,13 +19,14 @@ const webChatTranslatorId = 'web_chat';
 /// The recipes that come with the program: id → name and site.
 const builtInWebRecipes = <String, ({String name, String host})>{
   'google_ai_mode': (name: 'Google: AI Mode', host: 'www.google.com'),
+  'deepseek': (name: 'DeepSeek', host: 'chat.deepseek.com'),
 };
 
 const webRecipeSetting = ChoiceSetting(
   key: 'recipe',
   label: 'Site',
   help: 'The chat site that answers. No key: the site is used as in a browser.',
-  options: {'google_ai_mode': 'Google: AI Mode'},
+  options: {'google_ai_mode': 'Google: AI Mode', 'deepseek': 'DeepSeek (sign-in: transfer it)'},
   defaultValue: 'google_ai_mode',
 );
 

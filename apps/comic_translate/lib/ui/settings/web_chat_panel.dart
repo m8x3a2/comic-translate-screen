@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../web_chat/extension_bridge.dart';
 import '../../web_chat/web_chat_host.dart';
 import '../../web_chat/web_chat_provider.dart';
+import '../common/help_dialog.dart';
 import '../common/labels.dart';
 import '../shell_full/main_screen.dart' show showInExplorer;
 
@@ -55,6 +56,14 @@ class WebChatPanel extends ConsumerWidget {
           Text(l.webChatHow, style: theme.textTheme.bodySmall),
           const SizedBox(height: 4),
           Text(l.webChatRisk, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => showHelp(context, HelpTopic.webChat),
+              icon: const Icon(Icons.description_outlined),
+              label: Text(l.helpTitle),
+            ),
+          ),
           const SizedBox(height: 8),
           if (browser == WebBrowser.window)
             Wrap(
@@ -65,6 +74,31 @@ class WebChatPanel extends ConsumerWidget {
                   onPressed: () => act(() => host.openWindow(profile, recipeId, recipeFile: recipeFile)),
                   icon: const Icon(Icons.open_in_browser),
                   label: Text(l.webChatOpenWindow),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final ask = WebChatAsk(
+                      recipeId: recipeId,
+                      recipeFile: recipeFile,
+                      prompt: '',
+                      browser: browser,
+                      profile: profile,
+                    );
+                    final messenger = ScaffoldMessenger.of(context);
+                    final pasted = await showDialog<String>(
+                      context: context,
+                      builder: (_) => _SessionDialog(recipe: host.recipeFor(ask)),
+                    );
+                    if (pasted == null) return;
+                    await act(() async {
+                      final r = await host.transferSession(ask, pasted);
+                      messenger.showSnackBar(
+                        SnackBar(content: Text(l.webChatSessionDone(r.cookies, r.storage)), showCloseIcon: true),
+                      );
+                    });
+                  },
+                  icon: const Icon(Icons.key_outlined),
+                  label: Text(l.webChatSession),
                 ),
                 OutlinedButton.icon(
                   onPressed: () async {
@@ -263,4 +297,78 @@ String _shortBrowser(String agent) {
   final chrome = RegExp(r'Chrome/(\d+)').firstMatch(agent);
   if (chrome != null) return 'Chrome ${chrome[1]}';
   return agent.isEmpty ? '—' : agent;
+}
+
+/// "Transfer the sign-in": what to copy from the user's own browser, the
+/// field to paste it in and the warning. Gives the text pasted, or null.
+class _SessionDialog extends StatefulWidget {
+  const _SessionDialog({required this.recipe});
+
+  final Future<WebRecipe> recipe;
+
+  @override
+  State<_SessionDialog> createState() => _SessionDialogState();
+}
+
+class _SessionDialogState extends State<_SessionDialog> {
+  final _field = TextEditingController();
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    return FutureBuilder<WebRecipe>(
+      future: widget.recipe,
+      builder: (context, snap) {
+        final recipe = snap.data;
+        final help = recipe?.session?.help ?? '';
+        return AlertDialog(
+          title: Text(recipe == null ? l.webChatSession : l.webChatSessionTitle(recipe.host)),
+          content: SizedBox(
+            width: 520,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(l.webChatSessionHow),
+                  if (help.isNotEmpty) ...[const SizedBox(height: 8), Text(l.webChatSessionSite(help))],
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _field,
+                    minLines: 3,
+                    maxLines: 8,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    keyboardType: TextInputType.multiline,
+                    style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                    decoration: InputDecoration(labelText: l.webChatSessionField, border: const OutlineInputBorder()),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    l.webChatSessionWarning,
+                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
+            FilledButton(
+              onPressed: _field.text.trim().isEmpty ? null : () => Navigator.pop(context, _field.text),
+              child: Text(l.webChatSessionApply),
+            ),
+          ],
+        );
+      },
+    );
+  }
 }

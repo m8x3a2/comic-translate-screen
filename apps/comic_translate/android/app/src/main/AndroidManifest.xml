@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Online translators, model downloads, chat sites. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="comic_translate"
+        android:label="Comic Translate Screen"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

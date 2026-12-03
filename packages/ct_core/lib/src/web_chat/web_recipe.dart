@@ -47,7 +47,10 @@ const webRecipeGuide = '''How a recipe is written:
 - "problems": {"check": [...], "consent": [...], "login": [...], "limit": [...], "error": [...]}: locators that
   show the site wants something of the user (a robot check, cookies, a sign-in, a used-up limit).
 - The answer is read from the newest element after the user's message; auto:answer finds the one with the
-  labelled lines ([01-003] ...) the program asked for.''';
+  labelled lines ([01-003] ...) the program asked for.
+- "session" (optional): where the site keeps its sign-in, for "Transfer the sign-in" (a user signed in in
+  their own browser pastes it): {"localStorage": ["key", ...], "cookies": ["name", ...], "help": "where to
+  find it, for the user"}.''';
 
 /// The `format` of a recipe file.
 const webRecipeFormat = 'cts-web-recipe';
@@ -195,6 +198,38 @@ class WebStep {
   }
 }
 
+/// Where a site keeps its sign-in (a recipe's `session`): the keys of its
+/// local storage and the names of its cookies, and a word for the user on
+/// where to find them in their own browser.
+class WebSessionKeys {
+  const WebSessionKeys({this.localStorage = const [], this.cookies = const [], this.help = ''});
+
+  factory WebSessionKeys.fromJson(Map<String, Object?> json) {
+    List<String> names(String key) => switch (json[key]) {
+      null => const [],
+      final List<Object?> l when l.every((x) => x is String && x.trim().isNotEmpty) => [
+        for (final x in l) (x as String).trim(),
+      ],
+      _ => throw FormatException('"session.$key" is a list of names'),
+    };
+    final help = json['help'];
+    if (help != null && help is! String) throw const FormatException('"session.help" is a text');
+    final keys = WebSessionKeys(
+      localStorage: names('localStorage'),
+      cookies: names('cookies'),
+      help: help as String? ?? '',
+    );
+    if (keys.localStorage.isEmpty && keys.cookies.isEmpty) {
+      throw const FormatException('"session" names its "localStorage" keys or "cookies"');
+    }
+    return keys;
+  }
+
+  final List<String> localStorage;
+  final List<String> cookies;
+  final String help;
+}
+
 /// A recipe file read and checked.
 class WebRecipe {
   WebRecipe({
@@ -207,6 +242,7 @@ class WebRecipe {
     this.images = false,
     this.problems = const {},
     this.maxPromptChars = 0,
+    this.session,
     Map<String, Object?>? json,
   }) : json = json ?? const {};
 
@@ -229,6 +265,9 @@ class WebRecipe {
   final int maxPromptChars;
   final List<WebStep> steps;
   final Map<WebProblemKind, List<String>> problems;
+
+  /// Where the site keeps its sign-in, when the recipe says so.
+  final WebSessionKeys? session;
 
   /// The file as read, handed to the page agent as it is.
   final Map<String, Object?> json;
@@ -356,6 +395,11 @@ class WebRecipe {
       images: images,
       problems: problems,
       maxPromptChars: maxChars as int? ?? 0,
+      session: switch (map['session']) {
+        null => null,
+        final Map<Object?, Object?> m => WebSessionKeys.fromJson(m.cast<String, Object?>()),
+        _ => throw const FormatException('"session" is an object'),
+      },
       json: map,
     );
   }

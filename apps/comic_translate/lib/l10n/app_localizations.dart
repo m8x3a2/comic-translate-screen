@@ -11791,6 +11791,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Send again'**
   String get webChatResend;
+
+  /// No description provided for @webChatSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer the sign-in…'**
+  String get webChatSession;
+
+  /// No description provided for @webChatSessionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer the sign-in to {site}'**
+  String webChatSessionTitle(String site);
+
+  /// No description provided for @webChatSessionHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sites where one signs in only through Google do not let one sign in inside the program\'s window. Sign in to the site in your usual browser, then copy the sign-in from there: the cookie export of the Cookie-Editor extension (\"Export\" → JSON), or a value from F12 → Application → Local Storage. Paste it here.'**
+  String get webChatSessionHow;
+
+  /// No description provided for @webChatSessionSite.
+  ///
+  /// In en, this message translates to:
+  /// **'For this site: {help}'**
+  String webChatSessionSite(String help);
+
+  /// No description provided for @webChatSessionField.
+  ///
+  /// In en, this message translates to:
+  /// **'Cookies or token'**
+  String get webChatSessionField;
+
+  /// No description provided for @webChatSessionWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This is like the password of your account: never send it to anyone. The program puts it only into the profile of its browser window, for this site, and keeps it nowhere else. Signing out on the site or wiping the profile removes it.'**
+  String get webChatSessionWarning;
+
+  /// No description provided for @webChatSessionApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer'**
+  String get webChatSessionApply;
+
+  /// No description provided for @webChatSessionDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Transferred (cookies: {cookies}, entries: {storage}). The browser window is open: check that you are signed in.'**
+  String webChatSessionDone(int cookies, int storage);
+
+  /// No description provided for @phonePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Page'**
+  String get phonePage;
+
+  /// No description provided for @phoneMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get phoneMore;
+
+  /// No description provided for @phoneUi.
+  ///
+  /// In en, this message translates to:
+  /// **'Interface on a phone held upright'**
+  String get phoneUi;
+
+  /// No description provided for @phoneUiPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'For a phone'**
+  String get phoneUiPhone;
+
+  /// No description provided for @phoneUiDesktop.
+  ///
+  /// In en, this message translates to:
+  /// **'As on the computer (smaller)'**
+  String get phoneUiDesktop;
+
+  /// No description provided for @phoneUiHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'\"For a phone\": one panel at a time (pages, the page, the text), switched at the bottom. \"As on the computer\": the same window as on a computer, made smaller to fit the width of the screen. On its side the phone shows the computer\'s layout anyway.'**
+  String get phoneUiHelp;
 }
 
 class _AppLocalizationsDelegate

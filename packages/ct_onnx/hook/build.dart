@@ -16,10 +16,11 @@ void main(List<String> args) async {
     if (!input.config.buildCodeAssets) return;
     final code = input.config.code;
 
-    if (code.targetOS != OS.windows) {
-      // Android (onnxruntime-android AAR) arrives with the Android port.
+    if (code.targetOS == OS.android) {
+      await _android(input, output);
       return;
     }
+    if (code.targetOS != OS.windows) return;
     if (code.targetArchitecture != Architecture.x64) {
       throw UnsupportedError('ct_onnx: Windows ${code.targetArchitecture} is not supported yet');
     }
@@ -49,6 +50,30 @@ void main(List<String> args) async {
       ));
     }
   });
+}
+
+/// Android: `libonnxruntime.so` of the target ABI from the official AAR.
+Future<void> _android(BuildInput input, BuildOutputBuilder output) async {
+  final abi = switch (input.config.code.targetArchitecture) {
+    Architecture.arm64 => 'arm64-v8a',
+    Architecture.arm => 'armeabi-v7a',
+    Architecture.x64 => 'x86_64',
+    Architecture.ia32 => 'x86',
+    final other => throw UnsupportedError('ct_onnx: Android $other is not supported'),
+  };
+  final cacheDir = Directory.fromUri(
+    input.outputDirectoryShared.resolve('onnxruntime-android-${OrtNativeRelease.androidVersion}/'),
+  );
+  final aar = File.fromUri(cacheDir.uri.resolve('onnxruntime-android.aar'));
+  await _ensureDownloaded(Uri.parse(OrtNativeRelease.androidAarUrl), aar, OrtNativeRelease.androidAarSha256);
+  final archive = ZipDecoder().decodeBytes(await aar.readAsBytes());
+  final path = OrtNativeRelease.androidLibrary(abi);
+  final entry = archive.findFile(path) ?? (throw StateError('ct_onnx: $path not found in ${aar.path}'));
+  final outFile = File.fromUri(input.outputDirectory.resolve('libonnxruntime.so'));
+  await outFile.writeAsBytes(entry.content, flush: true);
+  output.assets.code.add(
+    CodeAsset(package: input.packageName, name: 'onnxruntime', linkMode: DynamicLoadingBundled(), file: outFile.uri),
+  );
 }
 
 Future<void> _ensureDownloaded(Uri url, File target, String sha256Hex) async {
