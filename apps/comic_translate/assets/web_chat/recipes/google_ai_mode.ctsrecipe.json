@@ -1,0 +1,58 @@
+{
+  "format": "cts-web-recipe",
+  "version": 1,
+  "id": "google_ai_mode",
+  "name": "Google: AI Mode",
+  "description": "Google Search AI Mode (google.com, udm=50). No sign-in needed. Locators made without access to the live page: check them on Windows and fix with the browser's developer tools.",
+  "start": "https://www.google.com/search?udm=50",
+  "domains": ["google.com"],
+  "images": true,
+  "maxPromptChars": 16000,
+  "steps": [
+    {
+      "do": "waitFor",
+      "for": ["placeholder:Задайте вопрос", "placeholder:Ask anything", "placeholder:Ask", "css:textarea", "auto:input"],
+      "timeoutS": 40
+    },
+    {
+      "do": "attach",
+      "into": ["css:input[type=file][accept*=image]", "auto:file"],
+      "via": ["input", "paste", "drop"],
+      "target": ["placeholder:Задайте вопрос", "placeholder:Ask anything", "css:textarea", "auto:input"],
+      "ms": 4000,
+      "timeoutS": 60
+    },
+    {
+      "do": "type",
+      "into": ["placeholder:Задайте вопрос", "placeholder:Ask anything", "placeholder:Ask", "css:textarea", "auto:input"]
+    },
+    {
+      "do": "send",
+      "click": ["aria:Отправить", "aria:Send", "aria:Submit", "css:button[type=submit]", "auto:send"],
+      "press": "Enter",
+      "timeoutS": 30
+    },
+    {
+      "do": "wait",
+      "busy": ["aria:Остановить", "aria:Stop generating", "aria:Stop"],
+      "stableMs": 3000,
+      "minMs": 2000,
+      "timeoutS": 180
+    },
+    {
+      "do": "read",
+      "from": ["auto:answer"]
+    }
+  ],
+  "problems": {
+    "check": [
+      "url:google\\.[a-z.]+/sorry/",
+      "css:iframe[src*='recaptcha']",
+      "css:#captcha-form",
+      "text:необычный трафик",
+      "text:unusual traffic"
+    ],
+    "consent": ["url:consent\\.google\\.", "css:form[action*='consent.google']"],
+    "login": ["url:accounts\\.google\\.com"]
+  }
+}

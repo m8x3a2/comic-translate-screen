@@ -141,7 +141,16 @@ class PipelineWorker {
   final String? runId;
 
   final Map<int, _Pending> _pending = {};
+
+  /// Questions of the worker's plugins to a chat site (see [webChat]) being
+  /// answered, to stop them when the step is cancelled.
+  final Map<int, CancelToken> _webAsks = {};
   final Completer<void> _closed = Completer();
+
+  /// The program window's browser: plugins in every worker ask chat sites
+  /// through it (`PluginContext.webChat`). Null (the command line, tests):
+  /// they are told that a chat site works only in the program window.
+  static WebChatPort? webChat;
   var _nextId = 0;
   var _disposed = false;
 
@@ -470,11 +479,44 @@ class PipelineWorker {
         _pending.remove(id)?.completer.complete(result);
       case _Failed(:final id, :final error, :final stack):
         _pending.remove(id)?.completer.completeError(error, StackTrace.fromString(stack));
+      case _WebAsk(:final id, :final ask):
+        unawaited(_answerWeb(id, ask));
+      case _WebCancel(:final id):
+        _webAsks.remove(id)?.cancel();
     }
+  }
+
+  /// Sends [ask] through [webChat] and its answer (or why there is none)
+  /// back to the worker.
+  Future<void> _answerWeb(int id, WebChatAsk ask) async {
+    final port = webChat;
+    final token = _webAsks[id] = CancelToken();
+    Object? error;
+    String? text;
+    try {
+      if (port == null) {
+        throw TranslationException('a chat site works only in the program window', kind: TranslationErrorKind.config);
+      }
+      text = await port(ask, token);
+    } on CancelledException catch (e) {
+      error = e;
+    } on TranslationException catch (e) {
+      error = e;
+    } on Object catch (e) {
+      error = TranslationException(e.toString());
+    } finally {
+      _webAsks.remove(id);
+    }
+    if (_disposed) return;
+    _toWorker.send(_WebAnswer(id, text, error));
   }
 
   void _onClosed() {
     _disposed = true;
+    for (final t in _webAsks.values) {
+      t.cancel();
+    }
+    _webAsks.clear();
     _fromWorker.close();
     if (!_closed.isCompleted) _closed.complete();
     for (final p in _pending.values) {
@@ -610,6 +652,16 @@ class _Save {
   final int renderMs;
 }
 
+/// The answer of the program window to a [_WebAsk]: [text], or [error] (a
+/// `TranslationException` or `CancelledException`).
+class _WebAnswer {
+  _WebAnswer(this.id, this.text, this.error);
+
+  final int id;
+  final String? text;
+  final Object? error;
+}
+
 class _Shutdown {
   _Shutdown(this.success, this.summary);
 
@@ -650,6 +702,21 @@ class _Stage {
 
   final int id;
   final String stage;
+}
+
+/// A plugin asks a chat site through the program window ([PipelineWorker.webChat]).
+class _WebAsk {
+  _WebAsk(this.id, this.ask);
+
+  final int id;
+  final WebChatAsk ask;
+}
+
+/// The step that asked was stopped.
+class _WebCancel {
+  _WebCancel(this.id);
+
+  final int id;
 }
 
 class _Done {
@@ -754,6 +821,22 @@ Future<void> _workerMain((SendPort, WorkerSetup) args) async {
   }
   toMain.send(_Ready(inbox.sendPort, recorder?.dir.path, recorder?.runId));
 
+  // Questions to a chat site waiting for the program window's answer.
+  final webAsks = <int, Completer<String>>{};
+  var nextWebAsk = 0;
+  Future<String> webChat(WebChatAsk ask, CancelToken cancel) {
+    cancel.throwIfCancelled();
+    final id = nextWebAsk++;
+    final answer = webAsks[id] = Completer<String>();
+    toMain.send(_WebAsk(id, ask));
+    cancel.onCancel(() {
+      if (webAsks.remove(id) == null) return;
+      toMain.send(_WebCancel(id));
+      answer.completeError(const CancelledException());
+    });
+    return answer.future;
+  }
+
   // The pages translated last, for "remember earlier pages of the chapter".
   final chapterMemory = ChapterMemory();
 
@@ -782,6 +865,7 @@ Future<void> _workerMain((SendPort, WorkerSetup) args) async {
           page: m.page,
           onUsage: settings.countUsageTo(usage?.record),
           onHistory: history?.record,
+          webChat: webChat,
         ),
         sourceLanguage: m.source,
         targetLanguage: m.target,
@@ -818,6 +902,7 @@ Future<void> _workerMain((SendPort, WorkerSetup) args) async {
           page: m.page,
           onUsage: settings.countUsageTo(usage?.record),
           onHistory: history?.record,
+          webChat: webChat,
         ),
       );
       // The letters are measured as after any reading.
@@ -843,6 +928,7 @@ Future<void> _workerMain((SendPort, WorkerSetup) args) async {
       page: m.page,
       onUsage: settings.countUsageTo(usage?.record),
       onHistory: history?.record,
+      webChat: webChat,
     );
     final blocks = m.blocks ?? const <TextBlock>[];
     switch (m.op) {
@@ -962,6 +1048,14 @@ Future<void> _workerMain((SendPort, WorkerSetup) args) async {
       case _Cancel m:
         log.info('job_cancel', {'job': m.id, 'running': cancels.containsKey(m.id)});
         cancels[m.id]?.cancel();
+      case _WebAnswer(:final id, :final text, :final error):
+        final answer = webAsks.remove(id);
+        if (answer == null) break;
+        if (error != null) {
+          answer.completeError(error);
+        } else {
+          answer.complete(text ?? '');
+        }
       case _Save m:
         enqueue(m.id, () async {
           for (final o in m.outputs) {

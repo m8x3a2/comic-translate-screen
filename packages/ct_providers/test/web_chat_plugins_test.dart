@@ -1,0 +1,170 @@
+// "Chat site in a browser": the plugins ask through PluginContext.webChat
+// (the program's window); here a fake site answers.
+
+import 'dart:io';
+
+import 'package:ct_core/ct_core.dart';
+import 'package:ct_providers/ct_providers.dart';
+import 'package:test/test.dart';
+
+void main() {
+  final asks = <WebChatAsk>[];
+  late List<Object> answers;
+  final history = <HistoryEntry>[];
+
+  setUp(() {
+    asks.clear();
+    history.clear();
+  });
+
+  PluginContext context({bool browser = true}) => PluginContext(
+    log: EventLog.silent(),
+    page: 'p1.png',
+    onHistory: (e) async => history.add(e),
+    webChat: browser
+        ? (ask, cancel) async {
+            asks.add(ask);
+            final a = answers.removeAt(0);
+            if (a is Exception) throw a;
+            return a as String;
+          }
+        : null,
+  );
+
+  PluginConfig config(PluginInfo info, [Map<String, Object?> values = const {}]) =>
+      PluginConfig.resolve(info.settings, values);
+
+  List<TextBlock> blocks() => [
+    TextBlock(xyxy: const BBox(10, 10, 60, 40)),
+    TextBlock(xyxy: const BBox(70, 10, 120, 40)),
+  ];
+  final page = RgbImage.filled(200, 60, 255, 255, 255);
+
+  test('reading and translating in one message: the sheet goes as a picture, the answer fills the bubbles', () async {
+    answers = ['Sure!\n[01-001] こんにちは --> Привет\n[01-002] さようなら --> Пока'];
+    final b = blocks();
+    await WebChatOcr(config(webChatOcrInfo, {'profile': 'clean', 'browser': 'own'})).recognizePages(
+      [OcrPage(page, b)],
+      sourceLanguage: 'Japanese',
+      translation: const ReadingTranslation(targetLanguage: 'Russian'),
+      context: context(),
+    );
+    expect([for (final x in b) x.text], ['こんにちは', 'さようなら']);
+    expect([for (final x in b) x.translation], ['Привет', 'Пока']);
+    final ask = asks.single;
+    expect(ask.recipeId, 'google_ai_mode');
+    expect(ask.profile, WebProfile.clean);
+    expect(ask.browser, WebBrowser.own);
+    expect(ask.images, hasLength(1));
+    expect(ask.images.single.sublist(1, 4), 'PNG'.codeUnits);
+    expect(ask.prompt, contains('Labels: [01-001] [01-002]'));
+    expect(ask.prompt, contains('into Russian'));
+    expect(ask.page, 'p1.png');
+    // The site the permission was given for goes with the question: the
+    // program sends only there.
+    expect(ask.host, 'www.google.com');
+    expect(history.single.host, 'www.google.com');
+    expect(history.single.image, isTrue);
+  });
+
+  test('a bubble the answer left out is asked for again on its own', () async {
+    answers = ['[01-001] こんにちは --> Привет', '[01-002] さようなら --> Пока'];
+    final b = blocks();
+    await WebChatOcr(config(webChatOcrInfo)).recognizePages(
+      [OcrPage(page, b)],
+      sourceLanguage: 'Japanese',
+      translation: const ReadingTranslation(targetLanguage: 'Russian'),
+      context: context(),
+    );
+    expect(asks, hasLength(2));
+    expect(asks.last.prompt, contains('Labels: [01-002]'));
+    expect(asks.last.prompt, isNot(contains('[01-001]')));
+    expect(b.last.translation, 'Пока');
+    expect(history.last.again, isTrue);
+  });
+
+  test('without the program window (the command line) the user is told so', () async {
+    answers = [];
+    await expectLater(
+      WebChatOcr(config(webChatOcrInfo))
+          .recognize(page, blocks(), sourceLanguage: 'Japanese', context: context(browser: false)),
+      throwsA(isA<TranslationException>().having((e) => e.kind, 'kind', TranslationErrorKind.config)),
+    );
+  });
+
+  test('a check the user did not pass reaches the step as it is, and the history keeps it', () async {
+    answers = [TranslationException('the site asks to pass a check', kind: TranslationErrorKind.config)];
+    await expectLater(
+      WebChatOcr(config(webChatOcrInfo)).recognize(page, blocks(), sourceLanguage: 'Japanese', context: context()),
+      throwsA(isA<TranslationException>().having((e) => e.message, 'message', contains('check'))),
+    );
+    expect(history.single.error, contains('check'));
+  });
+
+  test('translating text: labelled lines out, translations in; the page picture goes when asked', () async {
+    final b = [
+      TextBlock(xyxy: const BBox(0, 0, 10, 10), text: 'Hello!'),
+      TextBlock(xyxy: const BBox(0, 20, 10, 30)),
+      TextBlock(xyxy: const BBox(0, 40, 10, 50), text: 'Run, *now*!'),
+    ];
+    answers = ['```\n[01-001] Привет!\n[01-003] Беги, *сейчас*!\n```'];
+    await WebChatTranslator(config(webChatTranslatorInfo)).translate(
+      TranslationRequest(
+        blocks: b,
+        sourceLanguage: 'English',
+        targetLanguage: 'Russian',
+        pageImage: RgbImage.filled(3200, 1600, 255, 255, 255),
+      ),
+      context(),
+    );
+    final ask = asks.single;
+    expect(ask.prompt, contains('[01-001] Hello!'));
+    expect(ask.prompt, contains('[01-003] Run, *now*!'));
+    expect(ask.prompt, isNot(contains('[01-002]')), reason: 'a block without text is not sent');
+    expect(ask.images, hasLength(1));
+    final picture = ImageCodec.decode(ask.images.single);
+    expect((picture.width, picture.height), (1600, 800), reason: 'made smaller');
+    expect(b[0].translation, 'Привет!');
+    expect(b[1].translation, isEmpty);
+    expect(b[2].translation, 'Беги, сейчас!');
+    expect(b[2].style?.runs, isNotEmpty, reason: 'the starred word is bold');
+    expect(b.any((x) => x.untranslated), isFalse);
+  });
+
+  test('several pages in one request keep their labels; an answer with nothing is an error', () async {
+    final b = [
+      TextBlock(xyxy: const BBox(0, 0, 10, 10), text: 'One'),
+      TextBlock(xyxy: const BBox(0, 0, 10, 10), text: 'Two'),
+    ];
+    answers = ['[02-005] Один\n[03-001] Два'];
+    await WebChatTranslator(config(webChatTranslatorInfo)).translate(
+      TranslationRequest(blocks: b, sourceLanguage: 'English', targetLanguage: 'Russian', keys: ['02-005', '03-001']),
+      context(),
+    );
+    expect([for (final x in b) x.translation], ['Один', 'Два']);
+    answers = ['I cannot help with that.', 'Still no.'];
+    final again = [TextBlock(xyxy: const BBox(0, 0, 10, 10), text: 'Three')];
+    await expectLater(
+      WebChatTranslator(
+        config(webChatTranslatorInfo),
+      ).translate(TranslationRequest(blocks: again, sourceLanguage: 'English', targetLanguage: 'Russian'), context()),
+      throwsA(isA<NoTranslationsException>()),
+    );
+    expect(again.single.untranslated, isTrue);
+  });
+
+  test('the permission to send is asked for the site of the recipe', () async {
+    expect(webChatOcrInfo.endpointFor(config(webChatOcrInfo))?.host, 'www.google.com');
+    final dir = await Directory.systemTemp.createTemp('cts_recipe_');
+    addTearDown(() => dir.delete(recursive: true));
+    final own = File('${dir.path}/mine$webRecipeExtension')
+      ..writeAsStringSync('''{"format": "cts-web-recipe", "version": 1, "id": "mine", "name": "Mine",
+        "start": "https://chat.example.org/", "steps": [{"do": "send", "press": "Enter"}, {"do": "read"}]}''');
+    expect(
+      webChatTranslatorInfo.endpointFor(config(webChatTranslatorInfo, {'recipe_file': own.path}))?.host,
+      'chat.example.org',
+    );
+    expect(WebChatSettings(config(webChatTranslatorInfo, {'recipe_file': own.path})).host, 'chat.example.org');
+    expect(webChatTranslatorInfo.platforms, {PlatformId.windows});
+  });
+}

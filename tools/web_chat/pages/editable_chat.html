@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Mock chat: contenteditable, Enter and pictures</title>
+<!-- A contenteditable field sent with Enter (as many chats); pictures go in
+     through a hidden file field or a paste. The answer tells how many
+     pictures came. -->
+<style>body{font:15px sans-serif;margin:20px}#box{border:1px solid #999;min-height:40px;padding:6px}</style>
+<div id="log"></div>
+<div id="thumbs"></div>
+<button id="plus" aria-label="Add photo">+</button>
+<input type="file" id="file" accept="image/*" multiple hidden>
+<div id="box" contenteditable="true" aria-label="Message the chat"></div>
+<script>
+  const box = document.getElementById('box');
+  const file = document.getElementById('file');
+  const thumbs = document.getElementById('thumbs');
+  const log = document.getElementById('log');
+  let pictures = [];
+  function add(list) {
+    for (const f of list) if (f.type.startsWith('image/')) pictures.push(f);
+    thumbs.textContent = pictures.length + ' picture(s) ready';
+    thumbs.dataset.count = pictures.length;
+  }
+  document.getElementById('plus').onclick = () => file.click();
+  file.addEventListener('change', () => add(file.files));
+  box.addEventListener('paste', (e) => {
+    if (e.clipboardData && e.clipboardData.files.length) {
+      e.preventDefault();
+      add(e.clipboardData.files);
+    }
+  });
+  box.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.shiftKey) return;
+    e.preventDefault();
+    const q = box.innerText;
+    box.textContent = '';
+    const me = document.createElement('div');
+    me.className = 'user';
+    me.textContent = q;
+    log.append(me);
+    const n = pictures.length;
+    pictures = [];
+    thumbs.textContent = '';
+    setTimeout(() => {
+      const answer = document.createElement('section');
+      const labels = [...new Set(q.match(/\[\d{2}-\d{3}\]/g) || [])];
+      for (const [i, l] of labels.entries()) {
+        const li = document.createElement('li');
+        li.textContent = `${l} text ${i + 1} --> перевод ${i + 1} (pictures: ${n})`;
+        answer.append(li);
+      }
+      log.append(answer);
+    }, 600);
+  });
+</script>

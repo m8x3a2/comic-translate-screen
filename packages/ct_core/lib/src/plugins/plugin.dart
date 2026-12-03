@@ -5,6 +5,7 @@ import '../usage/key_status.dart';
 import '../usage/model_catalog.dart';
 import '../usage/translator_history.dart';
 import '../usage/usage_log.dart';
+import '../web_chat/web_chat.dart';
 import 'settings_schema.dart';
 
 /// What a plugin does in the pipeline. [reader]: an OCR engine that the
@@ -160,8 +161,15 @@ class PluginInfo {
 
 /// Runtime context passed to every plugin call.
 class PluginContext {
-  PluginContext({required this.log, CancelToken? cancel, this.recorder, this.page, this.onUsage, this.onHistory})
-    : cancel = cancel ?? CancelToken.none;
+  PluginContext({
+    required this.log,
+    CancelToken? cancel,
+    this.recorder,
+    this.page,
+    this.onUsage,
+    this.onHistory,
+    this.webChat,
+  }) : cancel = cancel ?? CancelToken.none;
 
   final EventLog log;
   final CancelToken cancel;
@@ -199,6 +207,10 @@ class PluginContext {
     }
   }
 
+  /// Asks a chat site in the program's browser (null: no browser here, as
+  /// in the command line).
+  final WebChatPort? webChat;
+
   PluginContext forPage(String page) => PluginContext(
     log: log.child(page: page),
     cancel: cancel,
@@ -206,6 +218,7 @@ class PluginContext {
     page: page,
     onUsage: onUsage,
     onHistory: onHistory,
+    webChat: webChat,
   );
 }
 

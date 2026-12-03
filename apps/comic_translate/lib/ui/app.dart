@@ -9,11 +9,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../app_info.dart';
 import '../bootstrap.dart';
 import '../l10n/app_localizations.dart';
-import '../pipeline/pipeline_worker.dart' show GpuFallback, gpuFallbacks;
+import '../pipeline/pipeline_worker.dart' show GpuFallback, PipelineWorker, gpuFallbacks;
 import '../state/app_icon.dart' show applyAppIcon;
 import '../state/app_state.dart';
 import '../state/gpu_check.dart' show shortGpuReason;
 import '../state/window_mode.dart';
+import '../web_chat/web_chat_provider.dart';
 import 'common/key_bindings.dart';
 import '../screen/screen_mode.dart';
 import 'screen/screen_host.dart';
@@ -110,6 +111,7 @@ class ComicTranslateApp extends ConsumerStatefulWidget {
 class _ComicTranslateAppState extends ConsumerState<ComicTranslateApp> {
   static const _seed = Color(0xFF3B6FE0);
   late final StreamSubscription<GpuFallback> _gpuFallbackSub;
+  late final StreamSubscription<String> _webChatNoticeSub;
 
   @override
   void initState() {
@@ -120,6 +122,14 @@ class _ComicTranslateAppState extends ConsumerState<ComicTranslateApp> {
     _gpuFallbackSub = gpuFallbacks.stream.listen(
       (f) => ref.read(settingsProvider.notifier).change((s) => s.gpuCpuModels[f.model] = shortGpuReason(f.reason)),
     );
+    // Plugins in the background workers ask chat sites through this
+    // window's browser; the site waiting for the user is told here.
+    PipelineWorker.webChat = ref.read(webChatHostProvider).ask;
+    _webChatNoticeSub = webChatNotices.stream.listen((text) {
+      appMessengerKey.currentState?.showSnackBar(
+        SnackBar(content: Text(text), duration: const Duration(seconds: 10), showCloseIcon: true),
+      );
+    });
     autoBugReportEnabled = ref.read(settingsProvider).autoBugReport;
     ref.listenManual(settingsProvider.select((s) => s.autoBugReport), (_, on) => autoBugReportEnabled = on);
     // The icon chosen in the settings (the exe itself always has the green one).
@@ -134,6 +144,8 @@ class _ComicTranslateAppState extends ConsumerState<ComicTranslateApp> {
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_onKey);
     _gpuFallbackSub.cancel();
+    _webChatNoticeSub.cancel();
+    PipelineWorker.webChat = null;
     super.dispose();
   }
 

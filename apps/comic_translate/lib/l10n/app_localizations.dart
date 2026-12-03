@@ -11581,6 +11581,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Waiting for the translation in the editor to finish'**
   String get screenWaitingEditor;
+
+  /// No description provided for @webChatHow.
+  ///
+  /// In en, this message translates to:
+  /// **'The site opens in a browser; the program types the question and takes the answer by itself. When the site asks for a check or a sign-in, the browser window shows: do it there, and the translation goes on.'**
+  String get webChatHow;
+
+  /// No description provided for @webChatRisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Sites do not like automation and their rules may forbid it: use them at your own risk. The program asks one question at a time, as a person would.'**
+  String get webChatRisk;
+
+  /// No description provided for @webChatOpenWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the browser window'**
+  String get webChatOpenWindow;
+
+  /// No description provided for @webChatResetClean.
+  ///
+  /// In en, this message translates to:
+  /// **'Wipe the “Clean” profile'**
+  String get webChatResetClean;
+
+  /// No description provided for @webChatResetAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete everything of the “Clean” profile (sign-ins, cookies, history)? Its window closes.'**
+  String get webChatResetAsk;
+
+  /// No description provided for @webChatResetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'The “Clean” profile is wiped.'**
+  String get webChatResetDone;
+
+  /// No description provided for @webChatExtensionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The extension for Chrome or Edge'**
+  String get webChatExtensionTitle;
+
+  /// No description provided for @webChatExtensionSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Press “Extension folder”. 2. In the browser open chrome://extensions (edge://extensions in Edge), turn on “Developer mode” and press “Load unpacked”: choose that folder. 3. Click the extension\'s icon and enter the code below.'**
+  String get webChatExtensionSteps;
+
+  /// No description provided for @webChatExtensionFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Extension folder'**
+  String get webChatExtensionFolder;
+
+  /// No description provided for @webChatCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code: {code}'**
+  String webChatCode(String code);
+
+  /// No description provided for @webChatCopyCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the code'**
+  String get webChatCopyCode;
+
+  /// No description provided for @webChatCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'The code is copied.'**
+  String get webChatCopied;
+
+  /// No description provided for @webChatNewCode.
+  ///
+  /// In en, this message translates to:
+  /// **'New code'**
+  String get webChatNewCode;
+
+  /// No description provided for @webChatNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'The extension is not connected: open the browser with the extension.'**
+  String get webChatNotConnected;
+
+  /// No description provided for @webChatConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected: {browser}'**
+  String webChatConnected(String browser);
+
+  /// No description provided for @webChatRecipesFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipes folder'**
+  String get webChatRecipesFolder;
+
+  /// No description provided for @webChatRecipesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A recipe is the file by which the program finds the field, the button and the answer on the site. When the site changes, fix the recipe (any chat AI can help: the browser window has developer tools, F12) and put it into this folder: a file of the same name replaces the program\'s recipe.'**
+  String get webChatRecipesHelp;
+
+  /// No description provided for @webChatBannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Comic Translate Screen'**
+  String get webChatBannerTitle;
+
+  /// No description provided for @webChatProblemCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'The site asks you to pass a check. Pass it in this window: the translation goes on by itself (or press “Continue”).'**
+  String get webChatProblemCheck;
+
+  /// No description provided for @webChatProblemConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'The site asks about cookies. Answer it: the translation goes on.'**
+  String get webChatProblemConsent;
+
+  /// No description provided for @webChatProblemLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'The site asks you to sign in. Sign in in this window (by e-mail: Google does not let anyone sign in inside a program\'s window), then press “Continue”.'**
+  String get webChatProblemLogin;
+
+  /// No description provided for @webChatProblemLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'The site says the limit is used up. Wait, or choose another profile or site, then press “Continue”.'**
+  String get webChatProblemLimit;
+
+  /// No description provided for @webChatProblemError.
+  ///
+  /// In en, this message translates to:
+  /// **'The site shows an error or the page left the site. Look at the window, then press “Continue”.'**
+  String get webChatProblemError;
+
+  /// No description provided for @webChatContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get webChatContinue;
+
+  /// No description provided for @webChatNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'{site}: the site waits for you in the browser window'**
+  String webChatNotice(String site);
+
+  /// No description provided for @webChatWindowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Comic Translate: browser ({profile})'**
+  String webChatWindowTitle(String profile);
+
+  /// No description provided for @webChatProfileMain.
+  ///
+  /// In en, this message translates to:
+  /// **'Mine'**
+  String get webChatProfileMain;
+
+  /// No description provided for @webChatProfileClean.
+  ///
+  /// In en, this message translates to:
+  /// **'Clean'**
+  String get webChatProfileClean;
+
+  /// No description provided for @webChatFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'It did not work: {error}'**
+  String webChatFailed(String error);
+
+  /// No description provided for @webChatAiPackage.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the package for an AI'**
+  String get webChatAiPackage;
+
+  /// No description provided for @webChatAiPackageCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied: paste it into the chat of any AI, then put the fixed recipe into the recipes folder.'**
+  String get webChatAiPackageCopied;
+
+  /// No description provided for @webChatAiPackageSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the package to a file'**
+  String get webChatAiPackageSave;
+
+  /// No description provided for @webChatSentAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'The message was sent before the check. If the chat already answers it, wait for the answer; if the message is not in the chat, send it again.'**
+  String get webChatSentAsk;
+
+  /// No description provided for @webChatWaitAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait for the answer'**
+  String get webChatWaitAnswer;
+
+  /// No description provided for @webChatResend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send again'**
+  String get webChatResend;
 }
 
 class _AppLocalizationsDelegate

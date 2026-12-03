@@ -6477,4 +6477,132 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get screenWaitingEditor => 'Waiting for the translation in the editor to finish';
+
+  @override
+  String get webChatHow =>
+      'The site opens in a browser; the program types the question and takes the answer by itself. When the site asks for a check or a sign-in, the browser window shows: do it there, and the translation goes on.';
+
+  @override
+  String get webChatRisk =>
+      'Sites do not like automation and their rules may forbid it: use them at your own risk. The program asks one question at a time, as a person would.';
+
+  @override
+  String get webChatOpenWindow => 'Open the browser window';
+
+  @override
+  String get webChatResetClean => 'Wipe the “Clean” profile';
+
+  @override
+  String get webChatResetAsk =>
+      'Delete everything of the “Clean” profile (sign-ins, cookies, history)? Its window closes.';
+
+  @override
+  String get webChatResetDone => 'The “Clean” profile is wiped.';
+
+  @override
+  String get webChatExtensionTitle => 'The extension for Chrome or Edge';
+
+  @override
+  String get webChatExtensionSteps =>
+      '1. Press “Extension folder”. 2. In the browser open chrome://extensions (edge://extensions in Edge), turn on “Developer mode” and press “Load unpacked”: choose that folder. 3. Click the extension\'s icon and enter the code below.';
+
+  @override
+  String get webChatExtensionFolder => 'Extension folder';
+
+  @override
+  String webChatCode(String code) {
+    return 'Code: $code';
+  }
+
+  @override
+  String get webChatCopyCode => 'Copy the code';
+
+  @override
+  String get webChatCopied => 'The code is copied.';
+
+  @override
+  String get webChatNewCode => 'New code';
+
+  @override
+  String get webChatNotConnected =>
+      'The extension is not connected: open the browser with the extension.';
+
+  @override
+  String webChatConnected(String browser) {
+    return 'Connected: $browser';
+  }
+
+  @override
+  String get webChatRecipesFolder => 'Recipes folder';
+
+  @override
+  String get webChatRecipesHelp =>
+      'A recipe is the file by which the program finds the field, the button and the answer on the site. When the site changes, fix the recipe (any chat AI can help: the browser window has developer tools, F12) and put it into this folder: a file of the same name replaces the program\'s recipe.';
+
+  @override
+  String get webChatBannerTitle => 'Comic Translate Screen';
+
+  @override
+  String get webChatProblemCheck =>
+      'The site asks you to pass a check. Pass it in this window: the translation goes on by itself (or press “Continue”).';
+
+  @override
+  String get webChatProblemConsent =>
+      'The site asks about cookies. Answer it: the translation goes on.';
+
+  @override
+  String get webChatProblemLogin =>
+      'The site asks you to sign in. Sign in in this window (by e-mail: Google does not let anyone sign in inside a program\'s window), then press “Continue”.';
+
+  @override
+  String get webChatProblemLimit =>
+      'The site says the limit is used up. Wait, or choose another profile or site, then press “Continue”.';
+
+  @override
+  String get webChatProblemError =>
+      'The site shows an error or the page left the site. Look at the window, then press “Continue”.';
+
+  @override
+  String get webChatContinue => 'Continue';
+
+  @override
+  String webChatNotice(String site) {
+    return '$site: the site waits for you in the browser window';
+  }
+
+  @override
+  String webChatWindowTitle(String profile) {
+    return 'Comic Translate: browser ($profile)';
+  }
+
+  @override
+  String get webChatProfileMain => 'Mine';
+
+  @override
+  String get webChatProfileClean => 'Clean';
+
+  @override
+  String webChatFailed(String error) {
+    return 'It did not work: $error';
+  }
+
+  @override
+  String get webChatAiPackage => 'Copy the package for an AI';
+
+  @override
+  String get webChatAiPackageCopied =>
+      'Copied: paste it into the chat of any AI, then put the fixed recipe into the recipes folder.';
+
+  @override
+  String get webChatAiPackageSave => 'Save the package to a file';
+
+  @override
+  String get webChatSentAsk =>
+      'The message was sent before the check. If the chat already answers it, wait for the answer; if the message is not in the chat, send it again.';
+
+  @override
+  String get webChatWaitAnswer => 'Wait for the answer';
+
+  @override
+  String get webChatResend => 'Send again';
 }

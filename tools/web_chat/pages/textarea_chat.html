@@ -1,0 +1,48 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Mock chat: textarea and a send button</title>
+<!-- The chat shows the user's message line by line (with its labels) and
+     writes the answer in pieces while a Stop button is shown. -->
+<style>body{font:15px sans-serif;margin:20px}.user{background:#eef;padding:8px}.answer{padding:8px}</style>
+<div id="log"></div>
+<textarea placeholder="Ask anything" rows="4" cols="60"></textarea>
+<button id="send" aria-label="Send" disabled>&#10148;</button>
+<script>
+  const ta = document.querySelector('textarea');
+  const send = document.getElementById('send');
+  const log = document.getElementById('log');
+  ta.addEventListener('input', () => (send.disabled = !ta.value.trim()));
+  send.addEventListener('click', () => {
+    const q = ta.value;
+    ta.value = '';
+    send.disabled = true;
+    const me = document.createElement('div');
+    me.className = 'user';
+    for (const line of q.split('\n')) {
+      const p = document.createElement('p');
+      p.textContent = line;
+      me.append(p);
+    }
+    log.append(me);
+    const stop = document.createElement('button');
+    stop.setAttribute('aria-label', 'Stop');
+    stop.textContent = '■';
+    document.body.append(stop);
+    const answer = document.createElement('div');
+    answer.className = 'answer';
+    log.append(answer);
+    const labels = [...new Set(q.match(/\[\d{2}-\d{3}\]/g) || [])];
+    let i = 0;
+    setTimeout(function more() {
+      if (i < labels.length) {
+        const p = document.createElement('p');
+        p.textContent = labels[i] + ' Перевод ' + (i + 1);
+        answer.append(p);
+        i++;
+        setTimeout(more, 250);
+      } else {
+        stop.remove();
+      }
+    }, 400);
+  });
+</script>

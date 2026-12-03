@@ -113,3 +113,5 @@ export 'src/usage/model_catalog.dart';
 export 'src/usage/translator_history.dart';
 export 'src/usage/usage_log.dart';
 export 'src/webtoon/seams.dart';
+export 'src/web_chat/web_chat.dart';
+export 'src/web_chat/web_recipe.dart';

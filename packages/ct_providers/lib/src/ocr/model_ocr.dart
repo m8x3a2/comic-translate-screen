@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'package:ct_core/ct_core.dart';
 
 import '../translation/openai_compatible.dart';
+import 'reading_parts.dart';
 import '../translation/http_request_editor.dart';
 import '../translation/openrouter.dart';
 
@@ -173,7 +174,7 @@ final openAiCompatibleOcrFactory = PluginFactory<OcrEngine>(
 /// Reads the blocks of pages in parts of a few dozen bubbles, each with one
 /// request (and one more for what its answer left out); translates them in
 /// the same requests when asked to.
-class ModelOcr implements PageOcr {
+class ModelOcr with ReadingInParts implements PageOcr {
   ModelOcr(
     this.info,
     this.client, {
@@ -212,16 +213,21 @@ class ModelOcr implements PageOcr {
   /// Sends the requests (the translator of the same service, its model and
   /// key).
   final OpenAiCompatibleTranslator client;
+  @override
   final bool resendMissing;
 
   /// Bubbles and pictures in one request at most.
+  @override
   final int maxBlocks;
+  @override
   final int maxPictures;
 
   /// Whole pages go along when translating.
+  @override
   final bool pagePictures;
 
   /// Translating, the model writes the translation alone.
+  @override
   final bool onlyTranslation;
 
   @override
@@ -232,119 +238,48 @@ class ModelOcr implements PageOcr {
     required PluginContext context,
   }) => recognizePages([OcrPage(image, blocks)], sourceLanguage: sourceLanguage, context: context);
 
+  /// The address of the chat requests, set before the parts are read.
+  Uri? _uri;
+
   @override
-  Future<void> recognizePages(
-    List<OcrPage> pages, {
-    required String sourceLanguage,
-    ReadingTranslation? translation,
-    required PluginContext context,
-  }) async {
-    final parts = readingParts([for (final p in pages) p.blocks.length], maxBlocks);
-    if (parts.isEmpty) return;
-    final uri = client.chatUri();
+  String get readingInstructions => client.comicPrompt;
+
+  @override
+  String get readingLogName => 'model_ocr';
+
+  @override
+  String get cutOffMessage =>
+      'the answer stopped at the length limit (finish_reason: length): raise "Maximum answer length"';
+
+  @override
+  void checkReady() {
+    _uri = client.chatUri();
     if (client.model.trim().isEmpty) {
       throw TranslationException(
         'choose the model that reads (Settings, Recognition)',
         kind: TranslationErrorKind.config,
       );
     }
-    final asked = translation != null && onlyTranslation && !translation.onlyTranslation
-        ? ReadingTranslation(
-            targetLanguage: translation.targetLanguage,
-            extraContext: translation.extraContext,
-            onlyTranslation: true,
-            allowEmpty: translation.allowEmpty,
-          )
-        : translation;
-    for (final part in parts) {
-      await _readPart(pages, part, sourceLanguage, asked, context, uri);
-    }
   }
 
-  /// [part] of [pages] in one request, or in halves when its pictures are
-  /// more than [maxPictures].
-  Future<void> _readPart(
-    List<OcrPage> pages,
-    ReadingPart part,
-    String sourceLanguage,
+  @override
+  Future<void> recognizePages(
+    List<OcrPage> pages, {
+    required String sourceLanguage,
     ReadingTranslation? translation,
-    PluginContext context,
-    Uri uri,
-  ) async {
-    final log = context.log.child(stage: 'ocr');
-    final count = part.fold(0, (n, p) => n + p.blocks.length);
-    // The pages of the part; the labels number them from 1.
-    final own = [for (final p in part) pages[p.page]];
-    ReadingRequest request(ReadingMissing? again) => readingRequest(
-      own,
-      sourceLanguage: sourceLanguage == Languages.auto ? 'original' : sourceLanguage,
-      only: [
-        for (final (k, p) in part.indexed)
-          again == null
-              ? p.blocks
-              : [
-                  for (final m in again)
-                    if (m.page == k) m.block,
-                ],
-      ],
-      translation: translation,
-      pagePictures: pagePictures && translation != null,
-      instructions: client.comicPrompt,
-    );
-    final first = request(null);
-    if (first.sheets.length > maxPictures && count > 1) {
-      final (a, b) = halveReadingPart(part);
-      log.info('model_ocr_split', {'blocks': count, 'pictures': first.sheets.length});
-      await _readPart(pages, a, sourceLanguage, translation, context, uri);
-      await _readPart(pages, b, sourceLanguage, translation, context, uri);
-      return;
-    }
-    var (missing, cut) = await _ask(own, first, context, uri, again: false);
-    if (missing.length == count && (cut || translation?.allowEmpty != true)) {
-      throw cut
-          ? TranslationException(
-              'the answer stopped at the length limit (finish_reason: length): raise "Maximum answer length"',
-              kind: TranslationErrorKind.cutOff,
-            )
-          : TranslationException(
-              'the model answered with no text for the bubbles',
-              kind: TranslationErrorKind.badReply,
-            );
-    }
-    if (resendMissing && missing.isNotEmpty && missing.length < count) {
-      log.info('model_ocr_resend', {'blocks': missing.length, 'of': count});
-      try {
-        (missing, _) = await _ask(own, request(missing), context, uri, again: true);
-      } on TranslationException catch (e) {
-        log.warn('model_ocr_resend_failed', {'error': e.message});
-      }
-    }
-    if (missing.isEmpty) return;
-    log.warn(translation == null ? 'model_ocr_unread' : 'model_ocr_left', {'blocks': missing.length, 'of': count});
-    for (final m in missing) {
-      final block = own[m.page].blocks[m.block];
-      if (translation == null || block.text.trim().isEmpty) {
-        // Not read: no text rather than the text of an earlier reading, which
-        // would look read anew ("Frames without text" offers to read them).
-        block.text = '';
-        if (translation != null) block.translation = '';
-      } else {
-        // Read but not translated: as a translator's bubble left out (its
-        // lettering stays, "not translated" tells).
-        block.untranslated = true;
-      }
-    }
-  }
+    required PluginContext context,
+  }) => readInParts(pages, sourceLanguage: sourceLanguage, translation: translation, context: context);
 
   /// One [request]; returns what the answer had nothing for, and whether it
   /// stopped at the length limit.
-  Future<(ReadingMissing, bool)> _ask(
+  @override
+  Future<(ReadingMissing, bool)> askReading(
     List<OcrPage> pages,
     ReadingRequest request,
-    PluginContext context,
-    Uri uri, {
+    PluginContext context, {
     required bool again,
   }) async {
+    final uri = _uri ?? client.chatUri();
     final payload = {
       'model': client.model,
       'messages': [

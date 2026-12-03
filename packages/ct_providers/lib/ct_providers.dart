@@ -22,3 +22,4 @@ export 'src/translation/openai_compatible.dart';
 export 'src/translation/openrouter.dart';
 export 'src/translation/offline_llm.dart';
 export 'src/translation/opus_mt.dart';
+export 'src/web_chat/web_chat_plugins.dart';

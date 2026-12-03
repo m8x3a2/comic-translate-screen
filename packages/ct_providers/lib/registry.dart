@@ -17,6 +17,7 @@ import 'src/translation/mock.dart';
 import 'src/translation/openai_compatible.dart';
 import 'src/translation/openrouter.dart';
 import 'src/translation/opus_mt.dart';
+import 'src/web_chat/web_chat_plugins.dart';
 
 /// Registers every built-in plugin. Adding a provider = one line here.
 void registerBuiltInPlugins(PluginRegistry registry) {
@@ -36,6 +37,8 @@ void registerBuiltInPlugins(PluginRegistry registry) {
   registry.register(mockTranslatorFactory);
   registry.register(opusMtFactory);
   registry.register(chatTranslatorFactory);
+  registry.register(webChatOcrFactory);
+  registry.register(webChatTranslatorFactory);
   registry.register(aotFactory);
   registry.register(lamaFactory);
   registry.register(comicTextDetectorFactory);

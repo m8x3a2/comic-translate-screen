@@ -1,0 +1,35 @@
+{
+  "name": {
+    "message": "Comic Translate Screen: chat sites"
+  },
+  "description": {
+    "message": "Lets Comic Translate Screen ask chat sites in this browser, in a window of its own. It does nothing in your other tabs."
+  },
+  "code": {
+    "message": "Code from the program (Settings, the chat site):"
+  },
+  "connect": {
+    "message": "Connect"
+  },
+  "connected": {
+    "message": "Connected to the program."
+  },
+  "waiting": {
+    "message": "Not connected: is the program open, with \"My Chrome or Edge\" chosen?"
+  },
+  "wrong": {
+    "message": "The program did not take the code, or something else answers on its port: copy the code again."
+  },
+  "none": {
+    "message": "Enter the code the program shows."
+  },
+  "about": {
+    "message": "The program asks the chat site in a window this extension opens; the page stays yours to look at. Nothing is sent anywhere but to the site and to the program on this computer (127.0.0.1)."
+  },
+  "allowAsk": {
+    "message": "The program asks to use this site:"
+  },
+  "allow": {
+    "message": "Allow"
+  }
+}

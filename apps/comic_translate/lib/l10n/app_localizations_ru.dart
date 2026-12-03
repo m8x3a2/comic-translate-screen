@@ -6902,4 +6902,132 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get screenWaitingEditor => 'Ждёт завершения перевода в редакторе';
+
+  @override
+  String get webChatHow =>
+      'Сайт открывается в браузере, программа сама вставляет вопрос и забирает ответ. Если сайт попросит пройти проверку или войти, окно браузера покажется: сделайте это там, и перевод продолжится.';
+
+  @override
+  String get webChatRisk =>
+      'Сайты не любят автоматизацию, их правила могут её запрещать: пользуйтесь на свой риск. Программа задаёт по одному вопросу за раз, как человек.';
+
+  @override
+  String get webChatOpenWindow => 'Открыть окно браузера';
+
+  @override
+  String get webChatResetClean => 'Сбросить профиль «Чистый»';
+
+  @override
+  String get webChatResetAsk =>
+      'Удалить всё из профиля «Чистый» (вход, cookies, историю)? Его окно закроется.';
+
+  @override
+  String get webChatResetDone => 'Профиль «Чистый» сброшен.';
+
+  @override
+  String get webChatExtensionTitle => 'Расширение для Chrome или Edge';
+
+  @override
+  String get webChatExtensionSteps =>
+      '1. Нажмите «Папка расширения». 2. В браузере откройте chrome://extensions (в Edge — edge://extensions), включите «Режим разработчика» и нажмите «Загрузить распакованное»: выберите эту папку. 3. Щёлкните значок расширения и введите код ниже.';
+
+  @override
+  String get webChatExtensionFolder => 'Папка расширения';
+
+  @override
+  String webChatCode(String code) {
+    return 'Код: $code';
+  }
+
+  @override
+  String get webChatCopyCode => 'Скопировать код';
+
+  @override
+  String get webChatCopied => 'Код скопирован.';
+
+  @override
+  String get webChatNewCode => 'Новый код';
+
+  @override
+  String get webChatNotConnected =>
+      'Расширение не подключено: откройте браузер с расширением.';
+
+  @override
+  String webChatConnected(String browser) {
+    return 'Подключено: $browser';
+  }
+
+  @override
+  String get webChatRecipesFolder => 'Папка рецептов';
+
+  @override
+  String get webChatRecipesHelp =>
+      'Рецепт — файл, по которому программа находит на сайте поле, кнопку и ответ. Если сайт изменился, исправьте рецепт (поможет любая нейросеть; в окне браузера есть инструменты разработчика, F12) и положите в эту папку: файл с тем же именем заменит рецепт программы.';
+
+  @override
+  String get webChatBannerTitle => 'Comic Translate Screen';
+
+  @override
+  String get webChatProblemCheck =>
+      'Сайт просит пройти проверку. Пройдите её в этом окне: перевод продолжится сам (или нажмите «Продолжить»).';
+
+  @override
+  String get webChatProblemConsent =>
+      'Сайт спрашивает про cookies. Ответьте, и перевод продолжится.';
+
+  @override
+  String get webChatProblemLogin =>
+      'Сайт просит войти. Войдите в этом окне (по почте: Google не пускает входить внутри окна программы), затем нажмите «Продолжить».';
+
+  @override
+  String get webChatProblemLimit =>
+      'Сайт сообщает, что лимит исчерпан. Подождите или выберите другой профиль или сайт, затем нажмите «Продолжить».';
+
+  @override
+  String get webChatProblemError =>
+      'Сайт показал ошибку или страница ушла с сайта. Посмотрите окно и нажмите «Продолжить».';
+
+  @override
+  String get webChatContinue => 'Продолжить';
+
+  @override
+  String webChatNotice(String site) {
+    return '$site: сайт ждёт вас в окне браузера';
+  }
+
+  @override
+  String webChatWindowTitle(String profile) {
+    return 'Comic Translate: браузер ($profile)';
+  }
+
+  @override
+  String get webChatProfileMain => 'Мой';
+
+  @override
+  String get webChatProfileClean => 'Чистый';
+
+  @override
+  String webChatFailed(String error) {
+    return 'Не получилось: $error';
+  }
+
+  @override
+  String get webChatAiPackage => 'Скопировать пакет для нейросети';
+
+  @override
+  String get webChatAiPackageCopied =>
+      'Скопировано: вставьте в чат любой нейросети, а исправленный рецепт положите в папку рецептов.';
+
+  @override
+  String get webChatAiPackageSave => 'Сохранить пакет в файл';
+
+  @override
+  String get webChatSentAsk =>
+      'Сообщение ушло до проверки. Если чат уже отвечает на него, дождитесь ответа; если сообщения в чате нет, отправьте снова.';
+
+  @override
+  String get webChatWaitAnswer => 'Ждать ответа';
+
+  @override
+  String get webChatResend => 'Отправить снова';
 }

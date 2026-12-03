@@ -1,0 +1,715 @@
+// Comic Translate Screen: the page agent of the web chat translator.
+//
+// Runs the steps of a site recipe (docs/WEB_CHAT.ru.md) in the page of a
+// chat site: finds the chat's field, puts the pictures and the prompt in,
+// sends, waits for the whole answer and reads it. The same file runs in the
+// program's browser window (WebView2) and, through the extension, in the
+// user's Chrome or Edge.
+//
+// The agent keeps no timers of its own: browsers slow the timers of hidden
+// tabs and windows down to once a minute. The program calls step() a few
+// times a second and keeps the state between the calls ("memo"), so a step
+// also survives the page loading anew after "send".
+//
+// No innerHTML anywhere: sites such as Google enforce Trusted Types.
+(() => {
+  'use strict';
+  const VERSION = 1;
+  if (window.__cts && window.__cts.version >= VERSION) return;
+
+  // Where this document is, taken before the page's own scripts run (the
+  // program puts the agent into a document first), and the built-in
+  // methods the check uses: what the page changes later cannot make another
+  // site look like the recipe's one.
+  const callOf = Function.prototype.call;
+  const bindTo = (f) => callOf.bind(f);
+  const sliceOf = bindTo(String.prototype.slice);
+  const lowerOf = bindTo(String.prototype.toLowerCase);
+  const hostnameOf = bindTo(Object.getOwnPropertyDescriptor(URL.prototype, 'hostname').get);
+  const NewUrl = URL;
+  const Str = String;
+  const HOST = lowerOf(location.hostname);
+  const WEB = location.protocol === 'https:' || location.protocol === 'http:';
+
+  /** The recipe's sites: as the program sends them, else from the recipe. */
+  function domainsOf(args) {
+    if (args.domains) return args.domains;
+    const recipe = args.recipe || {};
+    if (recipe.domains) return recipe.domains;
+    try {
+      return [hostnameOf(new NewUrl(Str(recipe.start)))];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  /** Whether this document is on one of [domains] (a domain covers its subdomains). */
+  function onSite(domains) {
+    for (let i = 0; i < domains.length; i++) {
+      const d = lowerOf(Str(domains[i]));
+      if (HOST === d || (HOST.length > d.length && sliceOf(HOST, HOST.length - d.length - 1) === '.' + d)) return true;
+    }
+    return false;
+  }
+
+  // A new id for every document: an answer element of an earlier document
+  // cannot be "the same" as one of this one.
+  const docId = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  const KINDS = new Set(['css', 'aria', 'placeholder', 'text', 'role', 'url', 'auto']);
+  const LABEL = /[\[［【]\s*\d{1,4}\s*[-‐‑‒–—―−－]\s*\d{1,4}\s*[\]］】]/g;
+  const local = { before: null, beforeDoc: null, banner: null, action: null, files: null };
+
+  // ---- Finding elements ----------------------------------------------------
+
+  // Open shadow roots, found once per call of step() (the page may change in
+  // between, not during one).
+  let shadowRoots = null;
+  function roots() {
+    if (shadowRoots) return shadowRoots;
+    const out = [document];
+    const walk = (node) => {
+      const walker = document.createTreeWalker(node, NodeFilter.SHOW_ELEMENT);
+      for (let n = walker.currentNode; n; n = walker.nextNode()) {
+        if (n.shadowRoot) {
+          out.push(n.shadowRoot);
+          walk(n.shadowRoot);
+        }
+      }
+    };
+    walk(document);
+    shadowRoots = out;
+    return out;
+  }
+
+  /** Every element of the document and of its open shadow roots that fits. */
+  function deepAll(selector) {
+    const out = [];
+    for (const root of roots()) {
+      let found;
+      try {
+        found = root.querySelectorAll(selector);
+      } catch (e) {
+        throw new Error('bad CSS selector: ' + selector);
+      }
+      for (const el of found) out.push(el);
+    }
+    return out;
+  }
+
+  function visible(el) {
+    if (!el || !el.isConnected) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) return false;
+    const cs = getComputedStyle(el);
+    return cs.visibility !== 'hidden' && cs.display !== 'none' && Number(cs.opacity) > 0.01;
+  }
+
+  function parse(locator) {
+    const s = String(locator).trim();
+    const m = /^([a-z]+):([\s\S]*)$/.exec(s);
+    return m && KINDS.has(m[1]) ? [m[1], m[2].trim()] : ['css', s];
+  }
+
+  const lower = (s) => String(s || '').toLowerCase();
+
+  function nameOf(el) {
+    const labelled = el.getAttribute('aria-labelledby');
+    let byId = '';
+    if (labelled) {
+      byId = labelled
+        .split(/\s+/)
+        .map((id) => document.getElementById(id))
+        .filter(Boolean)
+        .map((n) => n.innerText || n.textContent || '')
+        .join(' ');
+    }
+    return [el.getAttribute('aria-label'), el.getAttribute('title'), byId, el.getAttribute('alt')]
+      .filter(Boolean)
+      .join(' ')
+      .trim();
+  }
+
+  function placeholderOf(el) {
+    return [el.getAttribute('placeholder'), el.getAttribute('aria-placeholder'), el.getAttribute('data-placeholder')]
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  const EDITABLE =
+    'textarea, input:not([type]), input[type=text], input[type=search], [contenteditable=""], ' +
+    '[contenteditable=true], [contenteditable=plaintext-only], [role=textbox]';
+  const BUTTONS = 'button, [role=button], input[type=submit], input[type=button], a[href]';
+  const ROLES = {
+    textbox: EDITABLE,
+    button: 'button, [role=button], input[type=submit], input[type=button]',
+    link: 'a[href], [role=link]',
+  };
+
+  function byText(value) {
+    const want = lower(value);
+    const out = [];
+    for (const el of deepAll(BUTTONS + ', label, span, div, p, h1, h2, h3')) {
+      const t = lower(el.innerText || el.textContent);
+      if (t.includes(want)) out.push(el);
+    }
+    // The innermost first: a button rather than the page around it.
+    return out.filter((el) => !out.some((o) => o !== el && el.contains(o)));
+  }
+
+  function autoInput() {
+    const all = deepAll(EDITABLE).filter((el) => visible(el) && !el.disabled && !el.readOnly);
+    const focused = all.find((el) => el === document.activeElement || el.contains(document.activeElement));
+    if (focused) return [focused];
+    return all.sort((a, b) => area(b) - area(a)).slice(0, 1);
+  }
+
+  const area = (el) => {
+    const r = el.getBoundingClientRect();
+    return r.width * r.height;
+  };
+
+  function autoSend() {
+    const input = autoInput()[0];
+    const words = /send|submit|ask|search|go|отправ|спрос|найти|送信|发送|전송/i;
+    const buttons = deepAll(ROLES.button).filter((b) => visible(b) && words.test(nameOf(b) + ' ' + (b.innerText || '')));
+    if (input && input.form) {
+      const own = buttons.filter((b) => b.form === input.form);
+      if (own.length) return own;
+    }
+    if (!input) return buttons;
+    const c = input.getBoundingClientRect();
+    const dist = (b) => {
+      const r = b.getBoundingClientRect();
+      return Math.hypot(r.left + r.width / 2 - (c.left + c.width / 2), r.top + r.height / 2 - (c.top + c.height / 2));
+    };
+    return buttons.sort((a, b) => dist(a) - dist(b));
+  }
+
+  function autoFile() {
+    const all = deepAll('input[type=file]');
+    return all.sort((a, b) => Number(/image/.test(b.accept || '')) - Number(/image/.test(a.accept || '')));
+  }
+
+  /** The elements [locator] finds (visible ones unless [hidden]). */
+  function locate(locator, { hidden = false, marker = null } = {}) {
+    const [kind, value] = parse(locator);
+    let found;
+    switch (kind) {
+      case 'css':
+        found = deepAll(value);
+        break;
+      case 'aria':
+        found = deepAll('[aria-label], [title], [aria-labelledby], [alt]').filter((el) =>
+          lower(nameOf(el)).includes(lower(value)),
+        );
+        break;
+      case 'placeholder':
+        found = deepAll('[placeholder], [aria-placeholder], [data-placeholder]').filter((el) =>
+          lower(placeholderOf(el)).includes(lower(value)),
+        );
+        break;
+      case 'text':
+        found = byText(value);
+        break;
+      case 'role':
+        found = deepAll(ROLES[value] || `[role="${value}"]`);
+        break;
+      case 'url':
+        return new RegExp(value, 'i').test(location.href) ? [document.documentElement] : [];
+      case 'auto':
+        if (value === 'input') found = autoInput();
+        else if (value === 'send') found = autoSend();
+        else if (value === 'file') return autoFile();
+        else if (value === 'answer') return answerCandidates(marker).map((c) => c.el);
+        else found = [];
+        break;
+      default:
+        found = [];
+    }
+    return hidden ? found : found.filter(visible);
+  }
+
+  /** The first element the first fitting locator of [locators] finds. */
+  function find(locators, options = {}) {
+    for (const l of [].concat(locators || [])) {
+      const els = locate(l, options);
+      if (els.length) return { el: options.last ? els[els.length - 1] : els[0], locator: l };
+    }
+    return null;
+  }
+
+  // ---- The answer ----------------------------------------------------------
+
+  /** Distinct labels such as [01-003] in [text]. */
+  function labelsIn(text) {
+    const m = String(text || '').match(LABEL);
+    return m ? new Set(m.map((s) => s.replace(/\s+/g, '').replace(/[［【]/g, '[').replace(/[］】]/g, ']'))) : new Set();
+  }
+
+  /** Text nodes of the document and its shadow roots whose text passes [test]. */
+  function textNodes(test) {
+    const out = [];
+    for (const root of roots()) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (test(n.data)) out.push(n);
+      }
+    }
+    return out;
+  }
+
+  const inField = (el) => !!el.closest('textarea, input, [contenteditable=""], [contenteditable=true], [contenteditable=plaintext-only]');
+
+  /**
+   * The chat's copy of the user's message (the newest one): the element
+   * that holds the beginning of the prompt ([marker.start], spaces made
+   * single) and its end ([marker.tail], without spaces), or the beginning's
+   * own block when the chat shortens long messages.
+   */
+  function echoOf(marker) {
+    if (!marker || !marker.start) return null;
+    let echo = null;
+    for (const n of textNodes((t) => t.replace(/\s+/g, ' ').includes(marker.start))) {
+      const el = n.parentElement;
+      if (!el || inField(el)) continue;
+      let found = null;
+      let cur = el;
+      for (let i = 0; cur && cur !== document.body && i < 14; i++, cur = cur.parentElement) {
+        if (marker.tail && squash(cur.textContent).includes(marker.tail)) {
+          found = cur;
+          break;
+        }
+      }
+      // Without the end (a shortened copy) only the beginning's own element:
+      // its parent may hold the answer too.
+      echo = found || el;
+    }
+    return echo;
+  }
+
+  /**
+   * Elements that hold labelled lines of an answer, after the user's
+   * message and outside it: most labels first, the innermost of equals
+   * first. Found from the text nodes with a label up, so a page of
+   * thousands of elements stays quick.
+   */
+  function answerCandidates(marker) {
+    const echo = echoOf(marker);
+    const seen = new Set();
+    for (const n of textNodes((t) => {
+      LABEL.lastIndex = 0;
+      return LABEL.test(t);
+    })) {
+      let el = n.parentElement;
+      for (let i = 0; el && el !== document.body && el !== document.documentElement && i < 12; i++) {
+        seen.add(el);
+        el = el.parentElement;
+      }
+    }
+    LABEL.lastIndex = 0;
+    const out = [];
+    for (const el of seen) {
+      if (echo && (echo === el || echo.contains(el) || el.contains(echo))) continue;
+      if (echo && !(echo.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+      if (inField(el) || !visible(el)) continue;
+      const text = el.innerText || '';
+      const labels = labelsIn(text).size;
+      if (labels) out.push({ el, labels, size: text.length });
+    }
+    return out.sort((a, b) => b.labels - a.labels || a.size - b.size);
+  }
+
+  function isNew(el) {
+    return !(local.before && local.beforeDoc === docId && local.before.has(el));
+  }
+
+  /** The text of the newest answer: by the step's own locators, else by labels. */
+  function readAnswer(from, marker) {
+    const own = [].concat(from || []).filter((l) => parse(l)[0] !== 'auto');
+    for (const l of own) {
+      const els = locate(l).filter(isNew);
+      if (els.length) return clean(els[els.length - 1].innerText || els[els.length - 1].textContent);
+    }
+    const best = answerCandidates(marker).filter((c) => isNew(c.el));
+    return best.length ? clean(best[0].el.innerText) : '';
+  }
+
+  const clean = (s) => String(s || '').replace(/ /g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+
+  /** Remembers the answers already on the page before sending. */
+  function snapshot(from, marker) {
+    const els = new Set();
+    for (const l of [].concat(from || [])) {
+      for (const el of parse(l)[0] === 'auto' ? answerCandidates(marker).map((c) => c.el) : locate(l)) els.add(el);
+    }
+    local.before = els;
+    local.beforeDoc = docId;
+  }
+
+  // ---- Acting --------------------------------------------------------------
+
+  function setText(el, text) {
+    el.focus();
+    if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) {
+      const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, text);
+      el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      return;
+    }
+    const target = el.isContentEditable ? el : el.querySelector('[contenteditable]') || el;
+    target.focus();
+    const range = document.createRange();
+    range.selectNodeContents(target);
+    const sel = getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    let ok = false;
+    try {
+      ok = document.execCommand('insertText', false, text);
+    } catch (e) {
+      ok = false;
+    }
+    if (!ok || !typed(target, text)) {
+      const dt = new DataTransfer();
+      dt.setData('text/plain', text);
+      target.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    }
+    if (!typed(target, text)) {
+      target.textContent = text;
+      target.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }));
+    }
+  }
+
+  const squash = (s) => String(s || '').replace(/\s+/g, '');
+
+  function typed(el, text) {
+    const now = squash(el.value !== undefined && !el.isContentEditable ? el.value : el.innerText || el.textContent);
+    const want = squash(text);
+    return now.includes(want.slice(0, 40)) && now.length >= Math.min(want.length, 40);
+  }
+
+  function files(images) {
+    if (local.files && local.files.key === images.map((i) => i.name + i.base64.length).join('|')) return local.files.list;
+    const list = images.map((img) => {
+      const bin = atob(img.base64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new File([bytes], img.name, { type: img.type || 'image/png' });
+    });
+    local.files = { key: images.map((i) => i.name + i.base64.length).join('|'), list };
+    return list;
+  }
+
+  function attach(step, images, memo) {
+    const list = files(images);
+    const dt = new DataTransfer();
+    for (const f of list) dt.items.add(f);
+    const ways = [].concat(step.via || ['input', 'paste', 'drop']);
+    const errors = [];
+    for (const way of ways) {
+      try {
+        if (way === 'input') {
+          const hit = find([].concat(step.into || []).concat(['auto:file']), { hidden: true });
+          if (!hit) throw new Error('no file field');
+          hit.el.files = dt.files;
+          hit.el.dispatchEvent(new Event('input', { bubbles: true }));
+          hit.el.dispatchEvent(new Event('change', { bubbles: true }));
+        } else if (way === 'paste') {
+          const hit = find([].concat(step.target || []).concat(['auto:input']));
+          if (!hit) throw new Error('no field to paste into');
+          hit.el.focus();
+          hit.el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+        } else if (way === 'drop') {
+          const hit = find([].concat(step.target || []).concat(['auto:input']));
+          if (!hit) throw new Error('no place to drop on');
+          for (const type of ['dragenter', 'dragover', 'drop']) {
+            hit.el.dispatchEvent(new DragEvent(type, { dataTransfer: dt, bubbles: true, cancelable: true }));
+          }
+        } else {
+          throw new Error('unknown way ' + way);
+        }
+        memo.attachedBy = way;
+        return null;
+      } catch (e) {
+        errors.push(way + ': ' + e.message);
+      }
+    }
+    return errors.join('; ');
+  }
+
+  function disabled(el) {
+    return el.disabled || el.getAttribute('aria-disabled') === 'true';
+  }
+
+  function press(el, key) {
+    const code = key === 'Enter' ? 13 : 0;
+    for (const type of ['keydown', 'keypress', 'keyup']) {
+      el.dispatchEvent(new KeyboardEvent(type, { key, code: key, keyCode: code, which: code, bubbles: true, cancelable: true }));
+    }
+  }
+
+  // ---- Problems and the banner ---------------------------------------------
+
+  function problem(recipe, domains) {
+    if (WEB && !onSite(domains || domainsOf({ recipe }))) return { kind: 'error', detail: 'the page left the site: ' + HOST };
+    const problems = recipe.problems || {};
+    for (const kind of ['check', 'consent', 'login', 'limit', 'error']) {
+      for (const l of [].concat(problems[kind] || [])) {
+        const [k, v] = parse(l);
+        const hit = k === 'text' ? lower(document.body && document.body.innerText).includes(lower(v)) : locate(l).length > 0;
+        if (hit) return { kind, detail: l };
+      }
+    }
+    return null;
+  }
+
+  function banner(args) {
+    removeBanner();
+    local.action = null;
+    // In a corner, small: a check the user must pass stays clickable.
+    const host = document.createElement('div');
+    host.style.cssText = 'position:fixed;right:16px;bottom:16px;max-width:420px;z-index:2147483647;';
+    const root = host.attachShadow({ mode: 'open' });
+    const box = document.createElement('div');
+    box.style.cssText =
+      'padding:12px 16px;border-radius:10px;font:14px/1.4 system-ui,sans-serif;background:#1f2a44;color:#fff;' +
+      'box-shadow:0 4px 18px rgba(0,0,0,.35);display:flex;flex-wrap:wrap;gap:10px;align-items:center;';
+    const text = document.createElement('div');
+    text.style.flex = '1';
+    const title = document.createElement('b');
+    title.textContent = args.title || 'Comic Translate';
+    const body = document.createElement('div');
+    body.textContent = args.text || '';
+    text.append(title, body);
+    box.append(text);
+    for (const [action, label] of [
+      ['continue', args.continueLabel],
+      ['resend', args.resendLabel],
+      ['cancel', args.cancelLabel],
+    ]) {
+      if (!label) continue;
+      const b = document.createElement('button');
+      b.textContent = label;
+      b.style.cssText =
+        'font:inherit;padding:6px 14px;border-radius:6px;border:0;cursor:pointer;' +
+        (action === 'continue' ? 'background:#8ab4f8;color:#0b1b33;' : 'background:#3b4761;color:#fff;');
+      b.addEventListener('click', () => {
+        local.action = action;
+        removeBanner();
+      });
+      box.append(b);
+    }
+    root.append(box);
+    (document.body || document.documentElement).append(host);
+    local.banner = host;
+    return { shown: true };
+  }
+
+  function removeBanner() {
+    if (local.banner) local.banner.remove();
+    local.banner = null;
+  }
+
+  // ---- Steps ---------------------------------------------------------------
+
+  const DEFAULT_TIMEOUT_S = { wait: 180, attach: 60 };
+
+  /**
+   * Does what step [args.index] of [args.recipe] can do now. Returns
+   * {state, index, memo, ...}: "next" (go on with [index]), "wait" (call
+   * again soon), "navigate" (open [url], then go on), "done" ([text]),
+   * "problem" ([problem]) or "fail" ([error]).
+   */
+  function step(args) {
+    // First of all, before anything of the page has seen the message, its
+    // marks or the pictures: this document must be on the recipe's sites.
+    const domains = domainsOf(args);
+    if (!WEB) return { state: 'wait', index: args.index || 0, memo: args.memo || {}, doc: docId, why: 'no page yet' };
+    if (!onSite(domains)) {
+      return {
+        state: 'problem',
+        index: args.index || 0,
+        memo: args.memo || {},
+        doc: docId,
+        problem: { kind: 'error', detail: 'the page left the site: ' + HOST },
+      };
+    }
+    shadowRoots = null;
+    const recipe = args.recipe;
+    const memo = Object.assign({}, args.memo || {});
+    const now = Date.now();
+    const index = args.index || 0;
+    const marker = args.marker || null;
+    const out = (state, extra = {}) => Object.assign({ state, index, memo, doc: docId }, extra);
+    const trouble = problem(recipe, domains);
+    if (trouble) return out('problem', { problem: trouble });
+    const steps = recipe.steps || [];
+    if (index >= steps.length) return out('fail', { error: 'the recipe ended without "read"' });
+    const s = steps[index];
+    const started = (memo.started = memo.started || {});
+    if (!started[index]) started[index] = now;
+    const elapsed = now - started[index];
+    const timeout = (s.timeoutS != null ? s.timeoutS : DEFAULT_TIMEOUT_S[s.do] || 30) * 1000;
+    const late = elapsed > timeout;
+    const next = (extra = {}) => out('next', Object.assign({ index: index + 1 }, extra));
+    const wait = (why) => (late ? out('fail', { error: `step ${index + 1} (${s.do}): ${why}` }) : out('wait', { why }));
+    try {
+      switch (s.do) {
+        case 'open':
+          return next({ state: 'navigate', url: s.url || recipe.start });
+        case 'pause':
+          return elapsed >= (s.ms || 0) ? next() : out('wait', { why: 'pause' });
+        case 'waitFor':
+          return find(s.for) ? next() : wait('nothing found by ' + JSON.stringify(s.for));
+        case 'click': {
+          const hit = find(s.click);
+          if (!hit) return s.optional && late ? next() : wait('nothing to click: ' + JSON.stringify(s.click));
+          if (disabled(hit.el)) return wait('the button is disabled');
+          hit.el.click();
+          return next();
+        }
+        case 'attach': {
+          if (!args.images || !args.images.length) return next();
+          if (!memo.attached) {
+            if (s.button && !memo.opened) {
+              const b = find(s.button);
+              if (!b) return wait('no attach button: ' + JSON.stringify(s.button));
+              b.el.click();
+              memo.opened = now;
+              return out('wait', { why: 'attach menu' });
+            }
+            const error = attach(s, args.images, memo);
+            if (error) return wait('the pictures did not go in (' + error + ')');
+            memo.attached = now;
+          }
+          if (s.ready) {
+            return find(s.ready) ? next() : wait('the pictures are not shown: ' + JSON.stringify(s.ready));
+          }
+          return now - memo.attached >= (s.ms != null ? s.ms : 1500) ? next() : out('wait', { why: 'upload' });
+        }
+        case 'type': {
+          const hit = find([].concat(s.into || []).concat(s.into ? [] : ['auto:input']));
+          if (!hit) return wait('no field for the prompt: ' + JSON.stringify(s.into || 'auto:input'));
+          setText(hit.el, args.prompt || '');
+          if (!typed(hit.el.isContentEditable ? hit.el : hit.el, args.prompt || '') && !s.unchecked) {
+            return wait('the prompt did not go into the field');
+          }
+          return next();
+        }
+        case 'send': {
+          const from = readStepFrom(recipe);
+          if (!memo.sent) {
+            const hit = s.click ? find(s.click) : null;
+            if (hit && disabled(hit.el)) return wait('the send button is disabled');
+            snapshot(from, marker);
+            if (hit) {
+              hit.el.click();
+            } else if (s.submit) {
+              const field = find(s.into || ['auto:input']);
+              if (!field || !field.el.form) return wait('no form to submit');
+              field.el.form.requestSubmit();
+            } else if (s.press) {
+              const field = find(s.into || ['auto:input']);
+              if (!field) return wait('no field to press ' + s.press + ' in');
+              press(field.el, s.press);
+            } else {
+              return wait('no send button: ' + JSON.stringify(s.click));
+            }
+            memo.sent = now;
+            memo.sentDoc = docId;
+          }
+          return next();
+        }
+        case 'wait': {
+          const busy = s.busy ? find(s.busy) : null;
+          const text = readAnswer(readStepFrom(recipe), marker);
+          if (busy) {
+            memo.changed = now;
+            return wait('the chat is still writing');
+          }
+          if (!text) return wait('no answer yet');
+          if (text !== memo.last) {
+            memo.last = text;
+            memo.changed = now;
+            return out('wait', { why: 'the answer grows', length: text.length });
+          }
+          const stable = s.stableMs != null ? s.stableMs : 2500;
+          const min = s.minMs != null ? s.minMs : 0;
+          if (now - memo.changed < stable || now - (memo.sent || started[index]) < min) {
+            return out('wait', { why: 'the answer may grow' });
+          }
+          return next();
+        }
+        case 'read': {
+          const text = readAnswer(s.from, marker);
+          return text ? out('done', { text }) : wait('no answer found by ' + JSON.stringify(s.from || 'auto:answer'));
+        }
+        default:
+          return out('fail', { error: 'unknown step ' + s.do });
+      }
+    } catch (e) {
+      return out('fail', { error: `step ${index + 1} (${s.do}): ${e && e.message ? e.message : e}` });
+    }
+  }
+
+  /** Where the recipe reads its answer (the "read" step's locators). */
+  function readStepFrom(recipe) {
+    const read = (recipe.steps || []).find((s) => s.do === 'read');
+    return read && read.from ? read.from : ['auto:answer'];
+  }
+
+  /**
+   * What the page offers, for fixing a recipe ("a package for an AI"): the
+   * fields and buttons by their names, roles and attributes. Nothing the
+   * user wrote or asked goes into it: not the address's query or hash (a
+   * search page keeps the question there), not the page's title, not the
+   * text of fields; a button's own words only when it is no field.
+   */
+  function probe() {
+    shadowRoots = null;
+    const short = (s, n) => (s ? String(s).trim().slice(0, n) : undefined) || undefined;
+    const describe = (el, own) => ({
+      tag: el.tagName.toLowerCase(),
+      id: short(el.id, 60),
+      name: short(nameOf(el), 60),
+      placeholder: short(placeholderOf(el), 60),
+      role: el.getAttribute('role') || undefined,
+      type: el.getAttribute('type') || undefined,
+      accept: el.getAttribute('accept') || undefined,
+      testid: short(el.getAttribute('data-testid'), 60),
+      text: own && !inField(el) && !el.isContentEditable ? short(el.innerText, 40) : undefined,
+    });
+    return {
+      url: location.origin + location.pathname,
+      inputs: deepAll(EDITABLE).filter(visible).slice(0, 20).map((el) => describe(el, false)),
+      files: deepAll('input[type=file]').slice(0, 10).map((el) => describe(el, false)),
+      buttons: deepAll(ROLES.button).filter(visible).slice(0, 60).map((el) => describe(el, true)),
+    };
+  }
+
+  // Neither replaced nor deleted by the page's own scripts (the program puts
+  // the agent into a document before them).
+  const api = Object.freeze({
+    version: VERSION,
+    doc: () => docId,
+    ready: () => ({ ready: document.readyState !== 'loading', url: location.href, doc: docId }),
+    step,
+    probe,
+    problem: (args) => {
+      shadowRoots = null;
+      return problem(args.recipe, domainsOf(args));
+    },
+    banner,
+    bannerState: () => {
+      const action = local.action;
+      local.action = null;
+      return { action, shown: !!local.banner };
+    },
+    removeBanner: () => {
+      removeBanner();
+      return {};
+    },
+  });
+  Object.defineProperty(window, '__cts', { value: api, writable: false, configurable: false, enumerable: false });
+})();

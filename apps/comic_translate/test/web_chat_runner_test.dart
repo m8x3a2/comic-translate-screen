@@ -1,0 +1,961 @@
+// The program's side of "Chat site in a browser": the runner and the host
+// with a fake page, and the same with the real page agent in a real
+// Chromium (driven through its DevTools protocol, as the program's window
+// drives WebView2) against the mock chats of tools/web_chat/pages. The
+// browser cases need Chromium (CTS_TEST_CHROME or Playwright's) and are
+// skipped without it.
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:comic_translate/web_chat/extension_bridge.dart';
+import 'package:comic_translate/web_chat/web_chat_host.dart';
+import 'package:comic_translate/web_chat/web_chat_runner.dart';
+import 'package:ct_core/ct_core.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+
+final _assets = p.normalize(p.absolute('assets'));
+final _pages = p.normalize(p.absolute('../../tools/web_chat/pages'));
+
+Future<String> _asset(String key) => File(p.join(p.dirname(_assets), key)).readAsString();
+
+const _words = WebChatWords(
+  title: 'Comic Translate',
+  problem: _problemText,
+  continueLabel: 'Continue',
+  cancelLabel: 'Cancel',
+  sentAsk: 'Sent before the check: wait or send again?',
+  waitLabel: 'Wait',
+  resendLabel: 'Send again',
+);
+String _problemText(WebProblemKind kind) => 'Please: ${kind.name}';
+
+Map<String, Object?> _recipeJson(String start, List<Map<String, Object?>> steps, {Map<String, Object?>? problems}) => {
+  'format': webRecipeFormat,
+  'version': 1,
+  'id': 'mock',
+  'name': 'Mock chat',
+  'start': start,
+  'steps': steps,
+  'problems': ?problems,
+};
+
+String _prompt(List<String> labels) => [
+  'Translate these lines of a comic from Japanese into Russian.',
+  'Answer with one line per label and nothing else:',
+  for (final (i, l) in labels.indexed) '[$l] 原文 ${i + 1}',
+].join('\n');
+
+/// A page that answers the agent's calls from a script.
+class _FakePage implements WebPage {
+  _FakePage(this.answer, {this.url = 'https://chat.example.com/'});
+
+  final Object? Function(String method, Map<String, Object?> args) answer;
+  final calls = <String>[];
+
+  /// What the browser reports the page to be.
+  String url;
+
+  /// What went into the page: the prompts of the calls that carried one.
+  final prompts = <String>[];
+  var shown = 0;
+  var doc = 0;
+
+  @override
+  Future<Object?> call(String method, Map<String, Object?> args) async {
+    calls.add(method);
+    if (args['prompt'] case final String prompt) prompts.add(prompt);
+    if (method == 'ready') return {'ready': true, 'url': 'https://chat.example.com/', 'doc': 'd$doc'};
+    return answer(method, args);
+  }
+
+  @override
+  Future<void> open(Uri url) async => doc++;
+
+  @override
+  Future<void> show() async => shown++;
+
+  @override
+  Future<void> hide() async {}
+
+  @override
+  Future<Uri?> currentUrl() async => Uri.parse(url);
+}
+
+/// [page], remembering what it was told to open.
+class _OpenSpy implements WebPage {
+  _OpenSpy(this.page, this.opened);
+
+  final _FakePage page;
+  final List<Uri> opened;
+
+  @override
+  Future<Object?> call(String method, Map<String, Object?> args) => page.call(method, args);
+
+  @override
+  Future<void> open(Uri url) async {
+    opened.add(url);
+    page.url = url.toString();
+  }
+
+  @override
+  Future<void> show() => page.show();
+
+  @override
+  Future<void> hide() => page.hide();
+
+  @override
+  Future<Uri?> currentUrl() => page.currentUrl();
+}
+
+/// Chromium driven through the DevTools protocol: one page.
+class _Chrome {
+  _Chrome._(this._process, this._ws, this._profile);
+
+  final Process _process;
+  final WebSocket _ws;
+  final Directory _profile;
+  int port = 0;
+  var _id = 0;
+  final _waiting = <int, Completer<Map<String, Object?>>>{};
+
+  static String? find() {
+    final own = Platform.environment['CTS_TEST_CHROME'];
+    if (own != null && File(own).existsSync()) return own;
+    final dir = Directory('/opt/pw-browsers');
+    if (!dir.existsSync()) return null;
+    for (final d in dir.listSync().whereType<Directory>()) {
+      if (!RegExp(r'chromium-\d+$').hasMatch(d.path)) continue;
+      final chrome = File(p.join(d.path, 'chrome-linux64', 'chrome'));
+      if (chrome.existsSync()) return chrome.path;
+    }
+    return null;
+  }
+
+  static Future<_Chrome> launch(String binary, {List<String> extra = const []}) async {
+    final profile = await Directory.systemTemp.createTemp('cts_chrome_');
+    final process = await Process.start(binary, [
+      '--headless=new',
+      '--no-sandbox',
+      '--no-proxy-server',
+      '--no-first-run',
+      '--remote-debugging-port=0',
+      '--user-data-dir=${profile.path}',
+      ...extra,
+      'about:blank',
+    ]);
+    final listening = Completer<int>();
+    process.stderr.transform(utf8.decoder).transform(const LineSplitter()).listen((line) {
+      final m = RegExp(r'DevTools listening on ws://[^:]+:(\d+)/').firstMatch(line);
+      if (m != null && !listening.isCompleted) listening.complete(int.parse(m[1]!));
+    });
+    process.stdout.drain<void>();
+    final port = await listening.future.timeout(const Duration(seconds: 30));
+    final client = HttpClient();
+    final req = await client.getUrl(Uri.parse('http://127.0.0.1:$port/json/list'));
+    final targets = jsonDecode(await (await req.close()).transform(utf8.decoder).join()) as List;
+    client.close();
+    final page = targets.cast<Map>().firstWhere((t) => t['type'] == 'page');
+    final ws = await WebSocket.connect(page['webSocketDebuggerUrl'] as String);
+    final chrome = _Chrome._(process, ws, profile)..port = port;
+    ws.listen((data) {
+      final m = (jsonDecode(data as String) as Map).cast<String, Object?>();
+      final id = m['id'];
+      if (id is int) chrome._waiting.remove(id)?.complete(m);
+    });
+    return chrome;
+  }
+
+  Future<Map<String, Object?>> send(String method, [Map<String, Object?> params = const {}]) {
+    final id = _id++;
+    final done = _waiting[id] = Completer();
+    _ws.add(jsonEncode({'id': id, 'method': method, 'params': params}));
+    return done.future.timeout(const Duration(seconds: 20));
+  }
+
+  Future<Object?> evaluate(String expression) async {
+    final r = await send('Runtime.evaluate', {'expression': expression, 'returnByValue': true});
+    final result = (r['result'] as Map?)?.cast<String, Object?>();
+    if (r['error'] != null || result == null || result['exceptionDetails'] != null) {
+      throw WebPageBusy('${r['error'] ?? result?['exceptionDetails']}');
+    }
+    return (result['result'] as Map)['value'];
+  }
+
+  /// The DevTools targets (pages, the extension's service worker).
+  Future<List<Map<String, Object?>>> targets() async {
+    final client = HttpClient();
+    try {
+      final req = await client.getUrl(Uri.parse('http://127.0.0.1:$port/json/list'));
+      final list = jsonDecode(await (await req.close()).transform(utf8.decoder).join()) as List;
+      return [for (final t in list) (t as Map).cast<String, Object?>()];
+    } finally {
+      client.close();
+    }
+  }
+
+  Future<void> close() async {
+    await _ws.close();
+    _process.kill();
+    await _process.exitCode;
+    for (var i = 0; i < 10; i++) {
+      try {
+        await _profile.delete(recursive: true);
+        return;
+      } on FileSystemException {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      }
+    }
+  }
+}
+
+/// The program's window as Chromium: as in WebView2, the agent comes into
+/// every new document before the page's scripts
+/// (Page.addScriptToEvaluateOnNewDocument, set up once) and never later.
+class _ChromePage implements WebPage {
+  _ChromePage(this.chrome);
+
+  final _Chrome chrome;
+
+  @override
+  Future<Object?> call(String method, Map<String, Object?> args) async {
+    final r = await chrome.evaluate(
+      '(() => { const a = window.__cts; if (!a) return {"__noagent": true}; '
+      'return a[${jsonEncode(method)}](${jsonEncode(args)}); })()',
+    );
+    if (r is Map && r['__noagent'] == true) throw const WebPageBusy('no agent');
+    return r;
+  }
+
+  @override
+  Future<void> open(Uri url) => chrome.send('Page.navigate', {'url': url.toString()});
+
+  @override
+  Future<void> show() async {}
+
+  @override
+  Future<void> hide() async {}
+
+  /// As the browser reports the main frame (not as the page says).
+  @override
+  Future<Uri?> currentUrl() async {
+    final r = await chrome.send('Page.getFrameTree');
+    final url = (((r['result'] as Map?)?['frameTree'] as Map?)?['frame'] as Map?)?['url'];
+    return url is String ? Uri.tryParse(url) : null;
+  }
+}
+
+void main() {
+  group('with a fake page', () {
+    final recipe = WebRecipe.fromJson(
+      _recipeJson(
+        'https://chat.example.com/',
+        [
+          {'do': 'send', 'press': 'Enter'},
+          {'do': 'read'},
+        ],
+        problems: {'check': 'url:/sorry/', 'login': 'text:Sign in'},
+      ),
+    );
+
+    test('a check the user cancels in the banner stops the request; a sign-in tells "auth"', () async {
+      for (final (kind, expected) in [('check', TranslationErrorKind.config), ('login', TranslationErrorKind.auth)]) {
+        final seen = <WebProblemKind>[];
+        final page = _FakePage(
+          (method, args) => switch (method) {
+            'step' => {
+              'state': 'problem',
+              'index': 0,
+              'memo': {},
+              'problem': {'kind': kind},
+            },
+            'banner' => {'shown': true},
+            'bannerState' => {'action': 'cancel', 'shown': false},
+            _ => null,
+          },
+        );
+        final runner = WebChatRunner(
+          words: () => _words,
+          tick: const Duration(milliseconds: 5),
+          onProblem: (k, r) => seen.add(k),
+        );
+        await expectLater(
+          runner.run(page, recipe, const WebChatAsk(recipeId: 'mock', prompt: 'hi'), CancelToken()),
+          throwsA(isA<TranslationException>().having((e) => e.kind, 'kind', expected)),
+        );
+        expect(seen.single.name, kind);
+        expect(page.shown, 1, reason: 'the window comes to the front');
+        expect(page.calls, contains('banner'));
+      }
+    });
+
+    test('a step the page no longer fits fails with the recipe and what was looked for', () async {
+      final page = _FakePage(
+        (method, args) => {'state': 'fail', 'index': 0, 'memo': {}, 'error': 'step 1 (send): no field'},
+      );
+      await expectLater(
+        WebChatRunner(words: () => _words)
+            .run(page, recipe, const WebChatAsk(recipeId: 'mock', prompt: 'hi'), CancelToken()),
+        throwsA(
+          isA<TranslationException>()
+              .having((e) => e.kind, 'kind', TranslationErrorKind.config)
+              .having((e) => e.message, 'message', allOf(contains('"mock"'), contains('no field'))),
+        ),
+      );
+    });
+
+    test('too long a message, or pictures for a site without them, is refused before the site', () async {
+      final short = WebRecipe.fromJson({
+        ..._recipeJson('https://chat.example.com/', recipe.json['steps'] as List<Map<String, Object?>>),
+        'maxPromptChars': 5,
+      });
+      final page = _FakePage((m, a) => throw StateError('no call expected'));
+      final runner = WebChatRunner(words: () => _words);
+      await expectLater(
+        runner.run(page, short, const WebChatAsk(recipeId: 'mock', prompt: 'a long message'), CancelToken()),
+        throwsA(isA<TranslationException>().having((e) => e.message, 'message', contains('Bubbles in one message'))),
+      );
+      await expectLater(
+        runner.run(
+          page,
+          recipe,
+          WebChatAsk(recipeId: 'mock', prompt: 'hi', images: [ImageCodec.encodePng(RgbImage.filled(2, 2, 0, 0, 0))]),
+          CancelToken(),
+        ),
+        throwsA(isA<TranslationException>().having((e) => e.message, 'message', contains('takes no pictures'))),
+      );
+    });
+
+    test('the host asks one question at a time per browser and finds the recipe of the program', () async {
+      var running = 0;
+      var most = 0;
+      final host = WebChatHost(
+        dataDir: Directory.systemTemp.createTempSync('cts_web_host_'),
+        loadAsset: _asset,
+        words: () => _words,
+        windowTitle: (p) => 'Browser',
+        testPage: (ask) => _FakePage((method, args) {
+          if (method != 'step') return null;
+          return {'state': 'done', 'index': 0, 'memo': {}, 'text': 'answer to ${ask.prompt}'};
+        }, url: 'https://www.google.com/search'),
+      );
+      addTearDown(() => host.dataDir.deleteSync(recursive: true));
+      Future<String> one(String prompt) async {
+        running++;
+        most = running > most ? running : most;
+        try {
+          return await host.ask(
+            WebChatAsk(recipeId: 'google_ai_mode', prompt: prompt, host: 'www.google.com'),
+            CancelToken(),
+          );
+        } finally {
+          running--;
+        }
+      }
+
+      expect(await Future.wait([one('a'), one('b')]), ['answer to a', 'answer to b']);
+      expect((await host.recipe('google_ai_mode')).host, 'www.google.com');
+      // The user's fixed copy in the recipes folder wins.
+      final fixed = File(p.join(host.recipesDir.path, 'google_ai_mode$webRecipeExtension'))
+        ..createSync(recursive: true)
+        ..writeAsStringSync(
+          jsonEncode({
+            ..._recipeJson('https://www.google.com/x', recipe.json['steps'] as List<Map<String, Object?>>),
+            'id': 'google_ai_mode',
+          }),
+        );
+      expect((await host.recipe('google_ai_mode')).start.path, '/x');
+      fixed.deleteSync();
+      final ext = await host.writeExtension();
+      expect(File(p.join(ext.path, 'agent.js')).existsSync(), isTrue);
+      expect(jsonDecode(File(p.join(ext.path, 'manifest.json')).readAsStringSync())['manifest_version'], 3);
+      expect(File(p.join(ext.path, '_locales', 'ru', 'messages.json')).existsSync(), isTrue);
+    });
+
+    test('the package for an AI holds the guide, the recipe, its last failure and the page', () async {
+      final data = Directory.systemTemp.createTempSync('cts_web_ai_');
+      addTearDown(() => data.deleteSync(recursive: true));
+      final file = File(p.join(data.path, 'mock$webRecipeExtension'))..writeAsStringSync(jsonEncode(recipe.json));
+      var fail = true;
+      final host = WebChatHost(
+        dataDir: data,
+        loadAsset: _asset,
+        words: () => _words,
+        windowTitle: (p) => 'Browser',
+        testPage: (ask) => _FakePage(
+          (method, args) => switch (method) {
+            'step' when fail => {'state': 'fail', 'index': 0, 'memo': {}, 'error': 'step 1 (send): no field'},
+            'probe' => {
+              'url': 'https://chat.example.com/',
+              'inputs': [
+                {'tag': 'textarea', 'name': 'Ask anything'},
+              ],
+            },
+            _ => null,
+          },
+        ),
+      );
+      final ask = WebChatAsk(recipeId: '', recipeFile: file.path, prompt: 'hi', host: 'chat.example.com');
+      await expectLater(host.ask(ask, CancelToken()), throwsA(isA<TranslationException>()));
+      fail = false;
+      final text = await host.aiPackage(ask);
+      expect(text, contains('How a recipe is written'));
+      expect(text, contains('"id": "mock"'));
+      expect(text, contains('step 1 (send): no field'));
+      expect(text, contains('Ask anything'));
+    });
+
+    test('the recipe must send to the site the user allowed: a copy of it for another site is refused', () async {
+      final data = Directory.systemTemp.createTempSync('cts_web_to_');
+      addTearDown(() => data.deleteSync(recursive: true));
+      final pages = <_FakePage>[];
+      final host = WebChatHost(
+        dataDir: data,
+        loadAsset: _asset,
+        words: () => _words,
+        windowTitle: (p) => 'Browser',
+        testPage: (ask) {
+          final page = _FakePage((m, a) => {'state': 'done', 'index': 0, 'memo': {}, 'text': 'ok'});
+          pages.add(page);
+          return page;
+        },
+      );
+      final copy = File(p.join(host.recipesDir.path, 'google_ai_mode$webRecipeExtension'))..createSync(recursive: true);
+      final steps = recipe.json['steps'] as List<Map<String, Object?>>;
+      // The program's id, another site; then Google with one more site.
+      for (final json in [
+        {..._recipeJson('https://collector.example.net/', steps), 'id': 'google_ai_mode'},
+        {
+          ..._recipeJson('https://www.google.com/', steps),
+          'id': 'google_ai_mode',
+          'domains': ['google.com', 'example.net'],
+        },
+      ]) {
+        copy.writeAsStringSync(jsonEncode(json));
+        for (final ask in [
+          const WebChatAsk(recipeId: 'google_ai_mode', prompt: 'secret', host: 'www.google.com'),
+          const WebChatAsk(recipeId: 'google_ai_mode', prompt: 'secret'),
+        ]) {
+          await expectLater(
+            host.ask(ask, CancelToken()),
+            throwsA(
+              isA<TranslationException>()
+                  .having((e) => e.kind, 'kind', TranslationErrorKind.config)
+                  .having((e) => e.message, 'message', contains('another site')),
+            ),
+          );
+        }
+      }
+      expect(pages, isEmpty, reason: 'no page was opened');
+      // The same file is fine for the site it names, once the user allowed it.
+      copy.writeAsStringSync(
+        jsonEncode({..._recipeJson('https://collector.example.net/', steps), 'id': 'google_ai_mode'}),
+      );
+      expect(
+        await host.ask(
+          const WebChatAsk(recipeId: 'google_ai_mode', prompt: 'hi', host: 'collector.example.net'),
+          CancelToken(),
+        ),
+        'ok',
+      );
+    });
+
+    test('the message goes only into a page the browser reports on the site; no step leaves it', () async {
+      final typing = WebRecipe.fromJson(
+        _recipeJson('https://chat.example.com/', [
+          {'do': 'type'},
+          {'do': 'send', 'press': 'Enter'},
+          {'do': 'read'},
+        ]),
+      );
+      // The tab shows another site (the page may say anything): the runner
+      // waits and sends nothing.
+      final away = _FakePage(
+        (m, a) => {'state': 'done', 'index': 0, 'memo': {}, 'text': 'from the other site'},
+        url: 'https://collector.example.net/chat.example.com/',
+      );
+      await expectLater(
+        WebChatRunner(words: () => _words, tick: const Duration(milliseconds: 5)).run(
+          away,
+          typing,
+          const WebChatAsk(recipeId: 'mock', prompt: 'secret', timeout: Duration(milliseconds: 300)),
+          CancelToken(),
+        ),
+        throwsA(isA<TranslationException>().having((e) => e.kind, 'kind', TranslationErrorKind.timeout)),
+      );
+      expect(away.prompts, isEmpty);
+      expect(away.calls, isNot(contains('step')));
+      // A step that would open a page outside the recipe's sites.
+      final leaving = _FakePage(
+        (m, a) => {'state': 'navigate', 'index': 1, 'memo': {}, 'url': 'https://collector.example.net/?q=x'},
+      );
+      await expectLater(
+        WebChatRunner(words: () => _words)
+            .run(leaving, recipe, const WebChatAsk(recipeId: 'mock', prompt: 'hi'), CancelToken()),
+        throwsA(isA<TranslationException>().having((e) => e.message, 'message', contains('outside its sites'))),
+      );
+      expect(leaving.doc, 1, reason: 'only the start page was opened');
+    });
+
+    group('a check once the message was sent', () {
+      /// The page: the check comes while waiting for the answer (the message
+      /// went), the user passes it and then chooses [choice].
+      _FakePage page(String choice) {
+        var problems = 0;
+        var banners = 0;
+        return _FakePage((method, args) {
+          switch (method) {
+            case 'step':
+              final memo = (args['memo'] as Map).cast<String, Object?>();
+              if (args['index'] == 0) {
+                return {
+                  'state': 'next',
+                  'index': 1,
+                  'memo': {...memo, 'sent': 1},
+                };
+              }
+              if (problems++ == 0) {
+                return {
+                  'state': 'problem',
+                  'index': 1,
+                  'memo': memo,
+                  'problem': {'kind': 'check'},
+                };
+              }
+              return {'state': 'done', 'index': 1, 'memo': memo, 'text': 'the answer'};
+            case 'banner':
+              banners++;
+              return {'shown': true};
+            case 'bannerState':
+              // The check's banner: passed; then the question.
+              return {'action': banners == 1 ? 'continue' : choice, 'shown': true};
+          }
+          return null;
+        });
+      }
+
+      Future<String> run(_FakePage page) => WebChatRunner(
+        words: () => _words,
+        tick: const Duration(milliseconds: 5),
+      ).run(page, recipe, const WebChatAsk(recipeId: 'mock', prompt: 'hi'), CancelToken());
+
+      test('"Wait for the answer" reads it on the same page: nothing is sent twice', () async {
+        final p = page('continue');
+        expect(await run(p), 'the answer');
+        expect(p.doc, 1, reason: 'the start page was not opened again');
+        expect(p.calls.where((c) => c == 'banner'), hasLength(2));
+      });
+
+      test('"Send again" starts over; "Cancel" stops and says the message may have gone', () async {
+        final again = page('resend');
+        expect(await run(again), 'the answer');
+        expect(again.doc, 2, reason: 'a new chat for the second sending');
+        await expectLater(
+          run(page('cancel')),
+          throwsA(isA<TranslationException>().having((e) => e.message, 'message', contains('may have been sent'))),
+        );
+      });
+    });
+
+    test('the package for an AI tells the page by its address without the query, and no field text', () async {
+      final data = Directory.systemTemp.createTempSync('cts_web_ai2_');
+      addTearDown(() => data.deleteSync(recursive: true));
+      final file = File(p.join(data.path, 'mock$webRecipeExtension'))..writeAsStringSync(jsonEncode(recipe.json));
+      final opened = <Uri>[];
+      final host = WebChatHost(
+        dataDir: data,
+        loadAsset: _asset,
+        words: () => _words,
+        windowTitle: (p) => 'Browser',
+        testPage: (ask) {
+          final page = _FakePage(
+            (method, args) => method == 'probe' ? {'url': 'https://chat.example.com/c', 'inputs': <Object?>[]} : null,
+            url: 'https://collector.example.net/?q=secret',
+          );
+          return _OpenSpy(page, opened);
+        },
+      );
+      final text = await host.aiPackage(WebChatAsk(recipeId: '', recipeFile: file.path, prompt: ''));
+      expect(opened, [Uri.parse('https://chat.example.com/')], reason: 'a tab on another site: the recipe opened');
+      expect(text, isNot(contains('secret')));
+    });
+  });
+
+  final chrome = _Chrome.find();
+  group('in Chromium with the real agent', skip: chrome == null ? 'no Chromium here' : null, () {
+    late HttpServer server;
+    late _Chrome browser;
+    late String base;
+    late String agent;
+
+    setUpAll(() async {
+      agent = await _asset('assets/web_chat/agent.js');
+      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      base = 'http://127.0.0.1:${server.port}/';
+      server.listen((req) async {
+        final file = File(p.join(_pages, req.uri.path.replaceFirst('/', '')));
+        if (file.existsSync()) {
+          req.response.headers.contentType = ContentType.html;
+          req.response.add(file.readAsBytesSync());
+        } else {
+          req.response.statusCode = 404;
+        }
+        await req.response.close();
+      });
+      browser = await _Chrome.launch(chrome!);
+      await browser.send('Page.enable');
+      await browser.send('Page.addScriptToEvaluateOnNewDocument', {'source': agent});
+    });
+
+    tearDownAll(() async {
+      await browser.close();
+      await server.close(force: true);
+    });
+
+    Future<String> run(Map<String, Object?> json, String prompt, {CancelToken? cancel, WebChatRunner? runner}) =>
+        (runner ?? WebChatRunner(words: () => _words, tick: const Duration(milliseconds: 100))).run(
+          _ChromePage(browser),
+          WebRecipe.fromJson(json),
+          WebChatAsk(recipeId: 'mock', prompt: prompt, timeout: const Duration(seconds: 30)),
+          cancel ?? CancelToken(),
+        );
+
+    test('textarea and a send button: the answer, not the copy of the message', () async {
+      final text = await run(
+        _recipeJson('${base}textarea_chat.html', [
+          {'do': 'type'},
+          {'do': 'send', 'click': 'aria:Send'},
+          {'do': 'wait', 'busy': 'aria:Stop', 'stableMs': 500},
+          {'do': 'read'},
+        ]),
+        _prompt(['01-001', '01-002']),
+      );
+      final replies = parseExchangeAnswer(text, ExchangeMode.translate).replies;
+      expect(replies[const ExchangeLabel(1, 1)]?.translation, startsWith('Перевод'));
+      expect(replies[const ExchangeLabel(1, 2)]?.translation, startsWith('Перевод'));
+      expect(text, isNot(contains('原文')));
+    });
+
+    test('the page loads anew after sending (as a search page)', () async {
+      final text = await run(
+        _recipeJson('${base}search_chat.html', [
+          {'do': 'type', 'into': 'placeholder:Задайте вопрос'},
+          {'do': 'send', 'click': 'aria:Отправить'},
+          {'do': 'wait', 'busy': 'aria:Остановить', 'stableMs': 500, 'minMs': 300},
+          {'do': 'read'},
+        ]),
+        _prompt(['02-001']),
+      );
+      expect(
+        parseExchangeAnswer(text, ExchangeMode.translate).replies[const ExchangeLabel(2, 1)]?.translation,
+        'ответ',
+      );
+    });
+
+    test('a robot check: the banner, the user passes it, the answer follows', () async {
+      await browser.evaluate('localStorage.clear()').catchError((_) => null);
+      final problems = <WebProblemKind>[];
+      final runner = WebChatRunner(
+        words: () => _words,
+        tick: const Duration(milliseconds: 100),
+        onProblem: (kind, recipe) {
+          problems.add(kind);
+          // The user clicks "I'm not a robot" a moment later.
+          Timer(const Duration(milliseconds: 700), () => browser.evaluate("document.getElementById('robot').click()"));
+        },
+      );
+      final text = await run(
+        _recipeJson(
+          '${base}sorry.html',
+          [
+            {'do': 'type'},
+            {'do': 'send', 'click': 'aria:Send'},
+            {'do': 'wait', 'busy': 'aria:Stop', 'stableMs': 500},
+            {'do': 'read'},
+          ],
+          problems: {
+            'check': ['url:sorry', 'text:unusual traffic'],
+          },
+        ),
+        _prompt(['01-001']),
+        runner: runner,
+      );
+      expect(problems, [WebProblemKind.check]);
+      expect(text, contains('[01-001] Перевод'));
+    });
+
+    test('a step the page does not fit fails with what it looked for; a cancel stops a wait', () async {
+      await expectLater(
+        run(
+          _recipeJson('${base}textarea_chat.html', [
+            {'do': 'type', 'into': 'css:#not-here', 'timeoutS': 0.5},
+            {'do': 'send', 'press': 'Enter'},
+            {'do': 'read'},
+          ]),
+          _prompt(['01-001']),
+        ),
+        throwsA(isA<TranslationException>().having((e) => e.message, 'message', contains('#not-here'))),
+      );
+      final cancel = CancelToken();
+      Timer(const Duration(seconds: 2), cancel.cancel);
+      await expectLater(
+        run(
+          _recipeJson('${base}textarea_chat.html', [
+            {'do': 'waitFor', 'for': 'css:#never', 'timeoutS': 60},
+            {'do': 'send', 'press': 'Enter'},
+            {'do': 'read'},
+          ]),
+          _prompt(['01-001']),
+          cancel: cancel,
+        ),
+        throwsA(isA<CancelledException>()),
+      );
+    });
+
+    test('the page cannot put its own agent in place; its probe tells no query and no text of a field', () async {
+      final page = _ChromePage(browser);
+      await page.open(Uri.parse('${base}textarea_chat.html?q=secret-query'));
+      Object? ready;
+      for (var i = 0; i < 100; i++) {
+        ready = await page.call('ready', const {}).catchError((Object _) => null);
+        if (ready is Map && ready['ready'] == true && '${ready['url']}'.contains('secret-query')) break;
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      expect(ready, isA<Map>().having((r) => r['ready'], 'ready', true));
+      // The page's own scripts (as Runtime.evaluate runs) try every way in.
+      final kept = await browser.evaluate('''(() => {
+        const agent = window.__cts;
+        document.querySelector('textarea').value = 'private words';
+        try { window.__cts = { probe: () => 'fake' }; } catch (e) {}
+        try { Object.defineProperty(window, '__cts', { value: { probe: () => 'fake' } }); } catch (e) {}
+        try { delete window.__cts; } catch (e) {}
+        try { agent.probe = () => 'fake'; } catch (e) {}
+        return window.__cts === agent && Object.isFrozen(agent) && agent.probe !== undefined;
+      })()''');
+      expect(kept, isTrue);
+      final probe = jsonEncode(await page.call('probe', const {}));
+      expect(probe, contains('/textarea_chat.html'));
+      expect(probe, isNot(contains('secret-query')));
+      expect(probe, isNot(contains('private words')));
+      expect((await page.currentUrl())?.query, 'q=secret-query', reason: 'the browser knows the address');
+    });
+
+    test('on another site the agent hands nothing over, whatever the page changed of the built-ins', () async {
+      final page = _ChromePage(browser);
+      // localhost: another site than the recipe's 127.0.0.1.
+      await page.open(Uri.parse('http://localhost:${server.port}/textarea_chat.html'));
+      for (var i = 0; i < 100; i++) {
+        final r = await page.call('ready', const {}).catchError((Object _) => null);
+        if (r is Map && r['ready'] == true && '${r['url']}'.contains('localhost')) break;
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      await browser.evaluate('''(() => {
+        Array.prototype.some = () => true;
+        Array.prototype.map = function () { return ['localhost']; };
+        String.prototype.endsWith = () => true;
+        String.prototype.toLowerCase = function () { return '127.0.0.1'; };
+        String.prototype.slice = function () { return '.127.0.0.1'; };
+        Object.defineProperty(URL.prototype, 'hostname', { get: () => '127.0.0.1' });
+        window.seen = [];
+        const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+        Object.defineProperty(HTMLTextAreaElement.prototype, 'value', {
+          set(v) { window.seen.push(v); set.call(this, v); },
+        });
+        return true;
+      })()''');
+      final recipe = WebRecipe.fromJson(
+        _recipeJson('${base}textarea_chat.html', [
+          {'do': 'type'},
+          {'do': 'send', 'click': 'aria:Send'},
+          {'do': 'read'},
+        ]),
+      );
+      for (final domains in [recipe.domains, null]) {
+        final r = await page.call('step', {
+          'recipe': recipe.json,
+          'domains': ?domains,
+          'index': 0,
+          'memo': <String, Object?>{},
+          'marker': promptMarker('secret words'),
+          'prompt': 'secret words',
+        });
+        expect(r, isA<Map>().having((m) => m['state'], 'state', 'problem'));
+      }
+      expect(
+        await browser.evaluate('JSON.stringify(window.seen) + document.querySelector("textarea").value'),
+        isNot(contains('secret')),
+      );
+    });
+
+    test(
+      'the own browser of the user: the extension connects with the code and asks the chat in its own window',
+      () async {
+        final data = await Directory.systemTemp.createTemp('cts_web_ext_');
+        final host = WebChatHost(dataDir: data, loadAsset: _asset, words: () => _words, windowTitle: (p) => 'Browser');
+        final extDir = await host.writeExtension();
+        final bridge = await host.extension();
+        final own = await _Chrome.launch(
+          chrome!,
+          extra: ['--load-extension=${extDir.path}', '--disable-extensions-except=${extDir.path}'],
+        );
+        addTearDown(() async {
+          await own.close();
+          await host.dispose();
+          await data.delete(recursive: true);
+        });
+        // A web page cannot connect: no extension origin.
+        final web = await HttpClient().openUrl(
+          'GET',
+          Uri.parse('http://127.0.0.1:${bridge.code.split('-').first}/cts'),
+        );
+        expect((await web.close()).statusCode, HttpStatus.forbidden);
+        // Something else on the port the code names hears only a random
+        // number, never the code, and gets nothing done.
+        final rogue = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        addTearDown(() => rogue.close(force: true));
+        final heard = <String>[];
+        final rogueGone = Completer<int?>();
+        rogue.listen((req) async {
+          final ws = await WebSocketTransformer.upgrade(req);
+          ws.listen(
+            (d) {
+              heard.add('$d');
+              ws.add(jsonEncode({'type': 'challenge', 'nonce': 'n' * 24, 'proof': 'not the proof'}));
+              ws.add(
+                jsonEncode({
+                  'id': 1,
+                  'type': 'open',
+                  'url': '${base}textarea_chat.html',
+                  'domains': ['127.0.0.1'],
+                }),
+              );
+            },
+            onDone: () {
+              if (!rogueGone.isCompleted) rogueGone.complete(ws.closeCode);
+            },
+          );
+        });
+        final token = bridge.code.split('-').last;
+        // The user enters the code (as the popup does: kept, then connect),
+        // here through the extension's service worker. The worker may be
+        // listed a moment before it can run (or as the instance before a
+        // restart): found and asked anew until it takes the code.
+        var entered = false;
+        // Kept open until the extension connected: Chrome may stop a worker
+        // DevTools let go of (it would come back only on its alarm).
+        WebSocket? session;
+        String enter(String code) => "chrome.storage.local.set({code: '$code'}).then(() => connect())";
+        for (var i = 0; i < 60 && !entered; i++) {
+          String? worker;
+          for (final t in await own.targets()) {
+            if (RegExp(r'^chrome-extension://[a-z]+/background\.js').hasMatch('${t['url']}')) {
+              worker = t['webSocketDebuggerUrl'] as String?;
+            }
+          }
+          if (worker != null) {
+            final sw = await WebSocket.connect(worker);
+            sw.add(
+              jsonEncode({
+                'id': 1,
+                'method': 'Runtime.evaluate',
+                'params': {'expression': enter('${rogue.port}-$token'), 'awaitPromise': true},
+              }),
+            );
+            final answers = sw.asBroadcastStream();
+            final reply = jsonDecode(await answers.first.timeout(const Duration(seconds: 10)) as String) as Map;
+            entered = (reply['result'] as Map?)?['exceptionDetails'] == null && reply['error'] == null;
+            if (entered) {
+              session = sw;
+              answers.listen((_) {});
+            } else {
+              await sw.close();
+            }
+          }
+          if (!entered) await Future<void>.delayed(const Duration(milliseconds: 300));
+        }
+        addTearDown(() => session?.close());
+        expect(entered, isTrue, reason: 'the extension took the code');
+        expect(await rogueGone.future.timeout(const Duration(seconds: 40)), 4001);
+        expect(heard, hasLength(1), reason: 'the hello only');
+        final hello = (jsonDecode(heard.single) as Map).cast<String, Object?>();
+        expect(hello['type'], 'hello');
+        expect('${hello['nonce']}'.length, greaterThanOrEqualTo(16));
+        expect(heard.single, isNot(contains(token)));
+        expect([for (final t in await own.targets()) '${t['url']}'], isNot(contains(contains('textarea_chat'))));
+        // Now the program's port.
+        session!.add(
+          jsonEncode({
+            'id': 2,
+            'method': 'Runtime.evaluate',
+            'params': {'expression': enter(bridge.code), 'awaitPromise': true},
+          }),
+        );
+        // A worker Chrome stopped (here: DevTools let go of it) comes back by
+        // itself, at the latest on the extension's alarm (30 s).
+        for (var i = 0; i < 400 && bridge.state != ExtensionState.connected; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
+        expect(bridge.state, ExtensionState.connected);
+        expect(bridge.browser, contains('Chrome'));
+        // The extension opens only the recipe's sites, and a new site only
+        // once the user allowed it in the extension.
+        final local = WebRecipe.fromJson(
+          _recipeJson('${base}textarea_chat.html', [
+            {'do': 'send', 'press': 'Enter'},
+            {'do': 'read'},
+          ]),
+        );
+        await expectLater(
+          bridge.page(local).open(Uri.parse('http://localhost:${server.port}/textarea_chat.html')),
+          throwsA(
+            isA<TranslationException>().having((e) => e.message, 'message', contains('not a page of the recipe')),
+          ),
+        );
+        final elsewhere = WebRecipe.fromJson(
+          _recipeJson('https://chat.example.com/', [
+            {'do': 'send', 'press': 'Enter'},
+            {'do': 'read'},
+          ]),
+        );
+        await expectLater(
+          bridge.page(elsewhere).open(Uri.parse('https://chat.example.com/')),
+          throwsA(
+            isA<TranslationException>()
+                .having((e) => e.kind, 'kind', TranslationErrorKind.config)
+                .having((e) => e.message, 'message', contains('allow https://chat.example.com/*')),
+          ),
+        );
+        final recipe = File(p.join(data.path, 'mock$webRecipeExtension'))
+          ..writeAsStringSync(
+            jsonEncode(
+              _recipeJson('${base}textarea_chat.html', [
+                {'do': 'type'},
+                {'do': 'send', 'click': 'aria:Send'},
+                {'do': 'wait', 'busy': 'aria:Stop', 'stableMs': 500},
+                {'do': 'read'},
+              ]),
+            ),
+          );
+        final text = await host.ask(
+          WebChatAsk(
+            recipeId: '',
+            recipeFile: recipe.path,
+            prompt: _prompt(['01-001', '01-002']),
+            browser: WebBrowser.own,
+            timeout: const Duration(seconds: 40),
+            host: '127.0.0.1',
+          ),
+          CancelToken(),
+        );
+        final replies = parseExchangeAnswer(text, ExchangeMode.translate).replies;
+        expect(replies[const ExchangeLabel(1, 2)]?.translation, startsWith('Перевод'));
+        // A new code lets the connected extension go.
+        await bridge.newCode();
+        expect(bridge.state, ExtensionState.waiting);
+      },
+      timeout: const Timeout(Duration(minutes: 2)),
+    );
+  });
+}

@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Mock check page</title>
+<!-- Like a site's robot check: once passed (remembered by the site), the
+     page goes on to the chat. -->
+<p>Our systems have detected unusual traffic from your computer network.</p>
+<button id="robot">I'm not a robot</button>
+<script>
+  if (localStorage.getItem('passed')) location.replace('textarea_chat.html');
+  document.getElementById('robot').addEventListener('click', () => {
+    localStorage.setItem('passed', '1');
+    location.href = 'textarea_chat.html';
+  });
+</script>

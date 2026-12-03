@@ -7,7 +7,7 @@ import 'dart:io';
 
 import 'package:ct_core/ct_core.dart';
 import 'package:ct_providers/ct_providers.dart'
-    show httpRequestSpec, llmPromptSetting, llmStreamSetting, resolveOfflineLevel;
+    show httpRequestSpec, llmPromptSetting, llmStreamSetting, resolveOfflineLevel, webChatOcrId, webChatTranslatorId;
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
@@ -29,6 +29,7 @@ import '../common/labels.dart';
 import '../common/language_menu.dart';
 import '../common/plugin_form.dart';
 import '../common/plugin_strings.dart';
+import 'web_chat_panel.dart';
 import '../common/translator_history_dialog.dart';
 import '../shell_full/main_screen.dart' show showInExplorer;
 import '../shell_full/prompt_presets.dart';
@@ -1104,6 +1105,7 @@ class _TranslatorSection extends ConsumerWidget {
                   ...?template?.overrides.keys,
                 },
               ),
+            if (info != null && info.id == webChatTranslatorId) WebChatPanel(info, config!.values),
             if (info?.field(llmStreamSetting.key) != null)
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -1554,6 +1556,7 @@ class _ScreenSection extends ConsumerWidget {
                   if (ownOcr && profile != null) ...{'api_url', 'api_key', 'chat_path', 'models_path'},
                 },
               ),
+            if (info != null && info.id == webChatOcrId) WebChatPanel(info, screen.pluginValues(info.id)),
             if (info != null && info.privacy.sendsData && info.field('model') != null) PriceHint(info.id, model),
             ListTile(
               contentPadding: EdgeInsets.zero,
@@ -2189,6 +2192,7 @@ class _OcrSection extends ConsumerWidget {
                 if (ownOcr && profile != null) ...{'api_url', 'api_key', 'chat_path', 'models_path'},
               },
             ),
+          if (info != null && info.id == webChatOcrId) WebChatPanel(info, s.pluginValues(info.id)),
           if (info?.field(llmPromptSetting.key) != null)
             ModelPromptButton(pluginId: info!.id, storageId: info.id, reader: true),
           if (info != null && info.privacy.sendsData && info.field('model') != null)
