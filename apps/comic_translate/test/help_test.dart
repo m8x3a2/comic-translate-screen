@@ -83,7 +83,9 @@ const _screenNames = [
 /// The names the help of the chat site must call by their current wording.
 const _webChatNames = [
   'webChatOpenWindow',
-  'webChatSession',
+  'webChatOpenRetry',
+  'webChatOpenInBrowser',
+  'webChatDiagnostics',
   'webChatExtensionFolder',
   'webChatNewCode',
   'webChatRecipesFolder',
