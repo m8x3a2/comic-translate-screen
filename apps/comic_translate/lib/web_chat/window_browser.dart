@@ -142,7 +142,7 @@ class _WindowPage implements WebPage {
       if (closed) throw const WebPageClosed();
       throw WebPageBusy(e.message ?? e.code);
     }
-    if (result is Map && result['__noagent'] == true) throw const WebPageBusy('no agent');
+    if (result is Map && result['__noagent'] == true) throw const WebPageBusy.notRun('no agent');
     return result;
   }
 

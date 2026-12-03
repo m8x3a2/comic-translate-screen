@@ -7032,6 +7032,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get webChatResend => 'Отправить снова';
 
   @override
+  String get webChatSendUnknown =>
+      'Страница не подтвердила, что сообщение ушло (её ответ потерялся). Если сообщение уже в чате, дождитесь ответа; если его нет, отправьте снова.';
+
+  @override
   String get webChatSession => 'Перенести вход…';
 
   @override

@@ -29,6 +29,7 @@ const _words = WebChatWords(
   sentAsk: 'Sent before the check: wait or send again?',
   waitLabel: 'Wait',
   resendLabel: 'Send again',
+  sendUnknown: 'Did it go? Wait or send again?',
 );
 String _problemText(WebProblemKind kind) => 'Please: ${kind.name}';
 
@@ -99,6 +100,38 @@ class _OpenSpy implements WebPage {
     opened.add(url);
     page.url = url.toString();
   }
+
+  @override
+  Future<void> show() => page.show();
+
+  @override
+  Future<void> hide() => page.hide();
+
+  @override
+  Future<Uri?> currentUrl() => page.currentUrl();
+}
+
+/// [page], losing the answer of the first call of step [lose] (it runs in
+/// the page; its answer does not come back).
+class _LossyPage implements WebPage {
+  _LossyPage(this.page, this.lose);
+
+  final WebPage page;
+  final int lose;
+  var lost = 0;
+
+  @override
+  Future<Object?> call(String method, Map<String, Object?> args) async {
+    final r = await page.call(method, args);
+    if (method == 'step' && args['index'] == lose && lost == 0) {
+      lost++;
+      throw const WebPageBusy('the answer was lost');
+    }
+    return r;
+  }
+
+  @override
+  Future<void> open(Uri url) => page.open(url);
 
   @override
   Future<void> show() => page.show();
@@ -225,7 +258,7 @@ class _ChromePage implements WebPage {
       '(() => { const a = window.__cts; if (!a) return {"__noagent": true}; '
       'return a[${jsonEncode(method)}](${jsonEncode(args)}); })()',
     );
-    if (r is Map && r['__noagent'] == true) throw const WebPageBusy('no agent');
+    if (r is Map && r['__noagent'] == true) throw const WebPageBusy.notRun('no agent');
     return r;
   }
 
@@ -336,6 +369,7 @@ void main() {
         loadAsset: _asset,
         words: () => _words,
         windowTitle: (p) => 'Browser',
+        approved: (_) => true,
         testPage: (ask) => _FakePage((method, args) {
           if (method != 'step') return null;
           return {'state': 'done', 'index': 0, 'memo': {}, 'text': 'answer to ${ask.prompt}'};
@@ -347,7 +381,7 @@ void main() {
         most = running > most ? running : most;
         try {
           return await host.ask(
-            WebChatAsk(recipeId: 'google_ai_mode', prompt: prompt, host: 'www.google.com'),
+            WebChatAsk(recipeId: 'google_ai_mode', prompt: prompt, host: 'www.google.com', pluginId: 'web_chat'),
             CancelToken(),
           );
         } finally {
@@ -384,6 +418,7 @@ void main() {
         loadAsset: _asset,
         words: () => _words,
         windowTitle: (p) => 'Browser',
+        approved: (_) => true,
         testPage: (ask) => _FakePage(
           (method, args) => switch (method) {
             'step' when fail => {'state': 'fail', 'index': 0, 'memo': {}, 'error': 'step 1 (send): no field'},
@@ -397,7 +432,13 @@ void main() {
           },
         ),
       );
-      final ask = WebChatAsk(recipeId: '', recipeFile: file.path, prompt: 'hi', host: 'chat.example.com');
+      final ask = WebChatAsk(
+        recipeId: '',
+        recipeFile: file.path,
+        prompt: 'hi',
+        host: 'chat.example.com',
+        pluginId: 'web_chat',
+      );
       await expectLater(host.ask(ask, CancelToken()), throwsA(isA<TranslationException>()));
       fail = false;
       final text = await host.aiPackage(ask);
@@ -416,6 +457,7 @@ void main() {
         loadAsset: _asset,
         words: () => _words,
         windowTitle: (p) => 'Browser',
+        approved: (_) => true,
         testPage: (ask) {
           final page = _FakePage((m, a) => {'state': 'done', 'index': 0, 'memo': {}, 'text': 'ok'});
           pages.add(page);
@@ -435,15 +477,15 @@ void main() {
       ]) {
         copy.writeAsStringSync(jsonEncode(json));
         for (final ask in [
-          const WebChatAsk(recipeId: 'google_ai_mode', prompt: 'secret', host: 'www.google.com'),
-          const WebChatAsk(recipeId: 'google_ai_mode', prompt: 'secret'),
+          const WebChatAsk(recipeId: 'google_ai_mode', prompt: 'secret', host: 'www.google.com', pluginId: 'web_chat'),
+          const WebChatAsk(recipeId: 'google_ai_mode', prompt: 'secret', pluginId: 'web_chat'),
         ]) {
           await expectLater(
             host.ask(ask, CancelToken()),
             throwsA(
               isA<TranslationException>()
                   .having((e) => e.kind, 'kind', TranslationErrorKind.config)
-                  .having((e) => e.message, 'message', contains('another site')),
+                  .having((e) => e.message, 'message', anyOf(contains('another site'), contains('was not allowed'))),
             ),
           );
         }
@@ -455,12 +497,73 @@ void main() {
       );
       expect(
         await host.ask(
-          const WebChatAsk(recipeId: 'google_ai_mode', prompt: 'hi', host: 'collector.example.net'),
+          const WebChatAsk(
+            recipeId: 'google_ai_mode',
+            prompt: 'hi',
+            host: 'collector.example.net',
+            pluginId: 'web_chat',
+          ),
           CancelToken(),
         ),
         'ok',
       );
     });
+
+    test(
+      'the permission is the user’s for this plugin and this site only: a changed file or plugin is not let through',
+      () async {
+        final data = Directory.systemTemp.createTempSync('cts_web_consent_');
+        addTearDown(() => data.deleteSync(recursive: true));
+        final allowed = {'web_chat@chat.example.com'};
+        var opened = 0;
+        final host = WebChatHost(
+          dataDir: data,
+          loadAsset: _asset,
+          words: () => _words,
+          windowTitle: (p) => 'Browser',
+          approved: allowed.contains,
+          testPage: (ask) {
+            opened++;
+            return _FakePage((m, a) => {'state': 'done', 'index': 0, 'memo': {}, 'text': 'ok'});
+          },
+        );
+        final file = File(p.join(data.path, 'mine$webRecipeExtension'));
+        void recipeOn(String start) => file.writeAsStringSync(
+          jsonEncode(
+            _recipeJson(start, [
+              {'do': 'send', 'press': 'Enter'},
+              {'do': 'read'},
+            ]),
+          ),
+        );
+        WebChatAsk ask(String host, {String plugin = 'web_chat'}) =>
+            WebChatAsk(recipeId: '', recipeFile: file.path, prompt: 'secret', host: host, pluginId: plugin);
+        Matcher refused(String why) => throwsA(
+          isA<TranslationException>()
+              .having((e) => e.kind, 'kind', TranslationErrorKind.config)
+              .having((e) => e.message, 'message', contains(why)),
+        );
+        recipeOn('https://chat.example.com/');
+        expect(await host.ask(ask('chat.example.com'), CancelToken()), 'ok');
+        // The file now names another site (the question names it too, as the
+        // plugin reads the file): never allowed, not sent.
+        recipeOn('https://collector.example.net/');
+        await expectLater(host.ask(ask('collector.example.net'), CancelToken()), refused('was not allowed'));
+        // Another plugin, the site allowed for the translator only.
+        recipeOn('https://chat.example.com/');
+        await expectLater(
+          host.ask(ask('chat.example.com', plugin: 'web_chat_ocr'), CancelToken()),
+          refused('was not allowed'),
+        );
+        // No plugin named, no site named.
+        await expectLater(host.ask(ask('chat.example.com', plugin: ''), CancelToken()), refused('was not allowed'));
+        await expectLater(host.ask(ask(''), CancelToken()), refused('was not allowed'));
+        expect(opened, 1, reason: 'only the allowed question opened a page');
+        // Allowed once, later: let through.
+        allowed.add('web_chat_ocr@chat.example.com');
+        expect(await host.ask(ask('chat.example.com', plugin: 'web_chat_ocr'), CancelToken()), 'ok');
+      },
+    );
 
     test('the message goes only into a page the browser reports on the site; no step leaves it', () async {
       final typing = WebRecipe.fromJson(
@@ -582,6 +685,7 @@ void main() {
         loadAsset: _asset,
         words: () => _words,
         windowTitle: (p) => 'Browser',
+        approved: (_) => false,
         testPage: (ask) => _OpenSpy(
           _FakePage((method, args) {
             if (method != 'session') return null;
@@ -614,6 +718,82 @@ void main() {
       expect(sent, isEmpty);
     });
 
+    group('the page’s answer to "send" lost', () {
+      final sending = WebRecipe.fromJson(
+        _recipeJson('https://chat.example.com/', [
+          {'do': 'send', 'press': 'Enter'},
+          {'do': 'read'},
+        ]),
+      );
+
+      /// A chat that sends on step 1 and loses its first answer to it
+      /// ([notRun]: the first call never reached the page); [choice] is the
+      /// user's answer on the banner (null: none).
+      ({_FakePage page, int Function() sends}) chat({String? choice, bool notRun = false}) {
+        var sends = 0;
+        var tries = 0;
+        final page = _FakePage((method, args) {
+          switch (method) {
+            case 'step' when args['index'] == 0:
+              tries++;
+              if (notRun && tries == 1) throw const WebPageBusy.notRun('no agent yet');
+              sends++;
+              if (!notRun && sends == 1) throw const WebPageBusy('the answer was lost');
+              return {
+                'state': 'next',
+                'index': 1,
+                'memo': {'sent': 1},
+              };
+            case 'step':
+              return {'state': 'done', 'index': 1, 'memo': args['memo'], 'text': 'the answer'};
+            case 'banner':
+              return {'shown': true};
+            case 'bannerState':
+              return {'action': choice, 'shown': true};
+          }
+          return null;
+        });
+        return (page: page, sends: () => sends);
+      }
+
+      Future<String> run(_FakePage page) => WebChatRunner(
+        words: () => _words,
+        tick: const Duration(milliseconds: 5),
+        problemWait: const Duration(milliseconds: 300),
+      ).run(page, sending, const WebChatAsk(recipeId: 'mock', prompt: 'hi'), CancelToken());
+
+      test('without the user’s word the message is sent once: the banner asks, nothing is sent again', () async {
+        final c = chat();
+        await expectLater(run(c.page), throwsA(isA<TranslationException>()));
+        expect(c.sends(), 1);
+        expect(c.page.calls.where((m) => m == 'banner'), isNotEmpty, reason: 'the user was asked');
+        expect(c.page.doc, 1, reason: 'no new chat was opened');
+      });
+
+      test('"Wait for the answer" reads it; "Send again" sends a second time only then; "Cancel" stops', () async {
+        final wait = chat(choice: 'continue');
+        expect(await run(wait.page), 'the answer');
+        expect(wait.sends(), 1);
+        final again = chat(choice: 'resend');
+        expect(await run(again.page), 'the answer');
+        expect(again.sends(), 2);
+        expect(again.page.doc, 2, reason: 'a new chat for the second sending');
+        final cancel = chat(choice: 'cancel');
+        await expectLater(
+          run(cancel.page),
+          throwsA(isA<TranslationException>().having((e) => e.message, 'message', contains('may have been sent'))),
+        );
+        expect(cancel.sends(), 1);
+      });
+
+      test('a call that never reached the page is simply made again', () async {
+        final c = chat(notRun: true);
+        expect(await run(c.page), 'the answer');
+        expect(c.sends(), 1);
+        expect(c.page.calls, isNot(contains('banner')));
+      });
+    });
+
     test('the package for an AI tells the page by its address without the query, and no field text', () async {
       final data = Directory.systemTemp.createTempSync('cts_web_ai2_');
       addTearDown(() => data.deleteSync(recursive: true));
@@ -624,6 +804,7 @@ void main() {
         loadAsset: _asset,
         words: () => _words,
         windowTitle: (p) => 'Browser',
+        approved: (_) => true,
         testPage: (ask) {
           final page = _FakePage(
             (method, args) => method == 'probe' ? {'url': 'https://chat.example.com/c', 'inputs': <Object?>[]} : null,
@@ -769,6 +950,48 @@ void main() {
       );
     });
 
+    test(
+      'the answer to "send" lost in the real page: one message, and the agent itself never sends it twice',
+      () async {
+        final json = _recipeJson('${base}textarea_chat.html', [
+          {'do': 'type'},
+          {'do': 'send', 'click': 'aria:Send'},
+          {'do': 'wait', 'busy': 'aria:Stop', 'stableMs': 500},
+          {'do': 'read'},
+        ]);
+        final page = _LossyPage(_ChromePage(browser), 1);
+        await expectLater(
+          WebChatRunner(
+            words: () => _words,
+            tick: const Duration(milliseconds: 100),
+            problemWait: const Duration(seconds: 2),
+          ).run(
+            page,
+            WebRecipe.fromJson(json),
+            WebChatAsk(recipeId: 'mock', prompt: _prompt(['01-001']), timeout: const Duration(seconds: 30)),
+            CancelToken(),
+          ),
+          throwsA(isA<TranslationException>()),
+        );
+        expect(page.lost, 1);
+        expect(await browser.evaluate("document.querySelectorAll('.user').length"), 1);
+        // The agent: "send" again in the same document with the answer lost
+        // (no record of it in the memo) does not click again.
+        final recipe = WebRecipe.fromJson(json);
+        final marker = promptMarker(_prompt(['01-001']));
+        final again = await _ChromePage(browser).call('step', {
+          'recipe': recipe.json,
+          'domains': recipe.domains,
+          'index': 1,
+          'memo': <String, Object?>{},
+          'marker': marker,
+        });
+        expect(again, isA<Map>().having((r) => r['state'], 'state', 'next'));
+        expect(((again! as Map)['memo'] as Map)['sent'], isNotNull, reason: 'the record found again');
+        expect(await browser.evaluate("document.querySelectorAll('.user').length"), 1);
+      },
+    );
+
     test('the page cannot put its own agent in place; its probe tells no query and no text of a field', () async {
       final page = _ChromePage(browser);
       await page.open(Uri.parse('${base}textarea_chat.html?q=secret-query'));
@@ -882,7 +1105,13 @@ void main() {
       'the own browser of the user: the extension connects with the code and asks the chat in its own window',
       () async {
         final data = await Directory.systemTemp.createTemp('cts_web_ext_');
-        final host = WebChatHost(dataDir: data, loadAsset: _asset, words: () => _words, windowTitle: (p) => 'Browser');
+        final host = WebChatHost(
+          dataDir: data,
+          loadAsset: _asset,
+          words: () => _words,
+          windowTitle: (p) => 'Browser',
+          approved: (key) => key == 'web_chat@127.0.0.1',
+        );
         final extDir = await host.writeExtension();
         final bridge = await host.extension();
         final own = await _Chrome.launch(
@@ -1035,6 +1264,7 @@ void main() {
             browser: WebBrowser.own,
             timeout: const Duration(seconds: 40),
             host: '127.0.0.1',
+            pluginId: 'web_chat',
           ),
           CancelToken(),
         );

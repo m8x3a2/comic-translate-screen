@@ -187,7 +187,7 @@ PluginEndpoint webChatEndpoint(PluginConfig config) {
 
 /// What a plugin's settings tell about the asking.
 class WebChatSettings {
-  WebChatSettings(PluginConfig config)
+  WebChatSettings(PluginConfig config, {this.pluginId = ''})
     : recipeId = config.value<String>(webRecipeSetting.key),
       recipeFile = (config.values[webRecipeFileSetting.key] as String? ?? '').trim(),
       browser = WebBrowser.values.byName(config.value<String>(webBrowserSetting.key)),
@@ -206,6 +206,9 @@ class WebChatSettings {
   final String host;
   final String instructions;
 
+  /// The plugin these are the settings of: the permission to send is its.
+  final String pluginId;
+
   /// The recipe's name for the history ("model").
   String get name => recipeFile.isNotEmpty ? recipeFile.split(RegExp(r'[\\/]')).last : recipeId;
 
@@ -222,6 +225,7 @@ class WebChatSettings {
     // What the user allowed sending to; the program checks the recipe that
     // runs against it.
     host: host,
+    pluginId: pluginId,
   );
 
   /// The browser of the program's window, or an error the user can act on.
@@ -288,7 +292,7 @@ Future<String> _askSite(
 /// to the site as pictures.
 class WebChatOcr with ReadingInParts implements PageOcr {
   WebChatOcr(PluginConfig config)
-    : settings = WebChatSettings(config),
+    : settings = WebChatSettings(config, pluginId: webChatOcrId),
       resendMissing = config.value<bool>(_webResend.key),
       maxBlocks = config.value<int>(_webMaxBlocks.key),
       maxPictures = config.value<int>(_webMaxPictures.key),
@@ -369,7 +373,7 @@ const webPagePicturePx = 1600;
 /// the page image" is on.
 class WebChatTranslator implements Translator {
   WebChatTranslator(PluginConfig config)
-    : settings = WebChatSettings(config),
+    : settings = WebChatSettings(config, pluginId: webChatTranslatorId),
       resendMissing = config.value<bool>(_webResend.key);
 
   final WebChatSettings settings;

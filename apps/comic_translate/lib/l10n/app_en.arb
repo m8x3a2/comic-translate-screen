@@ -3992,6 +3992,7 @@
   "webChatSentAsk": "The message was sent before the check. If the chat already answers it, wait for the answer; if the message is not in the chat, send it again.",
   "webChatWaitAnswer": "Wait for the answer",
   "webChatResend": "Send again",
+  "webChatSendUnknown": "The page did not confirm that the message went (its answer was lost). If the message is in the chat, wait for the answer; if it is not, send it again.",
   "webChatSession": "Transfer the sign-in…",
   "webChatSessionTitle": "Transfer the sign-in to {site}",
   "@webChatSessionTitle": {"placeholders": {"site": {"type": "String"}}},

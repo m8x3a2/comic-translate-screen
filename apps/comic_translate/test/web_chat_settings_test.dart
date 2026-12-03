@@ -30,6 +30,7 @@ class _QuietHost extends WebChatHost {
         loadAsset: (key) async => '',
         words: () => throw UnimplementedError(),
         windowTitle: (p) => '',
+        approved: (_) => false,
       );
 
   @override

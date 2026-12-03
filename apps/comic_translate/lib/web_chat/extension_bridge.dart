@@ -9,6 +9,9 @@
 /// code itself never goes over the connection: each side proves it knows it
 /// (HMAC-SHA-256 over both sides' random numbers), the program first, so
 /// something else on the port learns nothing and a stranger cannot pass.
+/// After that every message both ways is sealed: signed with a key of this
+/// connection (from the code and both numbers) and numbered, so a message
+/// put in, changed or played again ends the connection.
 library;
 
 import 'dart:async';
@@ -39,6 +42,7 @@ class ExtensionBridge {
 
   HttpServer? _server;
   WebSocket? _socket;
+  _Seal? _seal;
   String _token = '';
   String _browser = '';
   var _nextId = 0;
@@ -91,6 +95,7 @@ class ExtensionBridge {
     await _save();
     await _socket?.close(4001, 'new code');
     _socket = null;
+    _seal = null;
     _states.add(state);
   }
 
@@ -129,6 +134,7 @@ class ExtensionBridge {
         try {
           m = (jsonDecode(data as String) as Map).cast<String, Object?>();
         } on Object {
+          if (trusted) socket.close(4003, 'not sealed');
           return;
         }
         if (!trusted) {
@@ -141,7 +147,9 @@ class ExtensionBridge {
             theirs = nonce;
             hello = m;
             mine = base64Encode(List.generate(16, (_) => Random.secure().nextInt(256)));
-            socket.add(jsonEncode({'type': 'challenge', 'nonce': mine, 'proof': proofOf(_token, 'app', theirs!, mine!)}));
+            socket.add(
+              jsonEncode({'type': 'challenge', 'nonce': mine, 'proof': proofOf(_token, 'app', theirs!, mine!)}),
+            );
             return;
           }
           final proof = m['proof'];
@@ -152,33 +160,26 @@ class ExtensionBridge {
           }
           trusted = true;
           timer.cancel();
-          _accept(socket, hello!);
+          _accept(socket, hello!, _Seal(sessionKey(_token, theirs!, mine!)));
           return;
         }
         if (socket != _socket) return;
-        final id = (m['id'] as num?)?.toInt();
-        final call = id == null ? null : _calls.remove(id);
-        if (call == null) return;
-        if (m['ok'] == true) {
-          call.complete(m['result']);
-        } else if (m['permission'] is String) {
-          call.completeError(
-            TranslationException(
-              'allow ${m['permission']} in the extension: click its icon in the browser, then "Allow"',
-              kind: TranslationErrorKind.config,
-            ),
-          );
-        } else if (m['refused'] == true) {
-          call.completeError(TranslationException('the extension refused: ${m['error']}', kind: TranslationErrorKind.config));
-        } else {
-          final error = '${m['error'] ?? 'failed'}';
-          call.completeError(error.contains('closed') ? const WebPageClosed() : WebPageBusy(error));
+        final seal = _seal!;
+        final payload = unseal(seal.key, 'ext', data);
+        final seq = payload?['seq'];
+        if (payload == null || seq is! int || seq != seal.received + 1) {
+          log.warn('extension_bridge_tampered', {});
+          socket.close(4003, 'not sealed');
+          return;
         }
+        seal.received = seq;
+        handleReply(payload);
       },
       onDone: () {
         timer.cancel();
         if (socket == _socket) {
           _socket = null;
+          _seal = null;
           _browser = '';
           for (final c in _calls.values) {
             c.completeError(const WebPageClosed());
@@ -190,6 +191,68 @@ class ExtensionBridge {
       },
     );
   }
+
+  /// A sealed answer of the extension to a request.
+  void handleReply(Map<String, Object?> m) {
+    final id = (m['id'] as num?)?.toInt();
+    final call = id == null ? null : _calls.remove(id);
+    if (call == null) return;
+    if (m['ok'] == true) {
+      call.complete(m['result']);
+    } else if (m['permission'] is String) {
+      call.completeError(
+        TranslationException(
+          'allow ${m['permission']} in the extension: click its icon in the browser, then "Allow"',
+          kind: TranslationErrorKind.config,
+        ),
+      );
+    } else if (m['refused'] == true) {
+      call.completeError(
+        TranslationException('the extension refused: ${m['error']}', kind: TranslationErrorKind.config),
+      );
+    } else {
+      final error = '${m['error'] ?? 'failed'}';
+      call.completeError(
+        error.contains('closed')
+            ? const WebPageClosed()
+            : m['notRun'] == true
+            ? WebPageBusy.notRun(error)
+            : WebPageBusy(error),
+      );
+    }
+  }
+
+  /// The key that seals the messages of one connection: HMAC-SHA-256 of
+  /// `session|extension's number|program's number` with [secret].
+  static List<int> sessionKey(String secret, String extensionNonce, String programNonce) =>
+      Hmac(sha256, utf8.encode(secret)).convert(utf8.encode('session|$extensionNonce|$programNonce')).bytes;
+
+  /// [payload] (with its `seq`) sealed by [side] (`app`, `ext`):
+  /// `{"p": payload as JSON, "m": HMAC-SHA-256 of "side|p", Base64}`.
+  static String seal(List<int> key, String side, Map<String, Object?> payload) {
+    final p = jsonEncode(payload);
+    return jsonEncode({'p': p, 'm': base64Encode(Hmac(sha256, key).convert(utf8.encode('$side|$p')).bytes)});
+  }
+
+  /// The payload of a message sealed by [side], or null when the seal does
+  /// not hold.
+  static Map<String, Object?>? unseal(List<int> key, String side, String data) {
+    try {
+      final env = (jsonDecode(data) as Map).cast<String, Object?>();
+      final p = env['p'];
+      final m = env['m'];
+      if (p is! String || m is! String) return null;
+      final expected = base64Encode(Hmac(sha256, key).convert(utf8.encode('$side|$p')).bytes);
+      if (!_same(m, expected)) return null;
+      return (jsonDecode(p) as Map).cast<String, Object?>();
+    } on Object {
+      return null;
+    }
+  }
+
+  /// [payload] to the extension, sealed and numbered.
+  void _send(WebSocket socket, _Seal seal, Map<String, Object?> payload) =>
+      socket.add(ExtensionBridge.seal(seal.key, 'app', {...payload, 'seq': ++seal.sent}));
 
   /// What one side sends to show it knows [secret]: HMAC-SHA-256 of
   /// `side|extension's number|program's number`, Base64.
@@ -207,16 +270,17 @@ class ExtensionBridge {
     return diff == 0;
   }
 
-  void _accept(WebSocket socket, Map<String, Object?> hello) {
+  void _accept(WebSocket socket, Map<String, Object?> hello, _Seal seal) {
     final old = _socket;
     _socket = socket;
+    _seal = seal;
     _browser = '${hello['browser'] ?? ''}';
     old?.close(4002, 'another extension connected');
-    socket.add(jsonEncode({'type': 'welcome'}));
+    _send(socket, seal, {'type': 'welcome'});
     _ping?.cancel();
     // Messages keep the extension's service worker awake.
     _ping = Timer.periodic(const Duration(seconds: 20), (_) {
-      if (_socket == socket) socket.add(jsonEncode({'type': 'ping'}));
+      if (_socket == socket) _send(socket, seal, {'type': 'ping'});
     });
     log.info('extension_bridge_connected', {'version': '${hello['version'] ?? ''}'});
     _states.add(state);
@@ -225,10 +289,11 @@ class ExtensionBridge {
   /// Asks the extension to do [type] with [args]; its result.
   Future<Object?> request(String type, Map<String, Object?> args, {Duration timeout = const Duration(seconds: 60)}) {
     final socket = _socket;
-    if (socket == null) throw const WebPageClosed();
+    final seal = _seal;
+    if (socket == null || seal == null) throw const WebPageClosed();
     final id = _nextId++;
     final done = _calls[id] = Completer<Object?>();
-    socket.add(jsonEncode({'id': id, 'type': type, ...args}));
+    _send(socket, seal, {'id': id, 'type': type, ...args});
     return done.future.timeout(
       timeout,
       onTimeout: () {
@@ -304,4 +369,13 @@ class _ExtensionPage implements WebPage {
     if (bridge.state != ExtensionState.connected) return;
     await bridge.request('hide', const {});
   }
+}
+
+/// The seal of the connection: its key and the numbers sent and received.
+class _Seal {
+  _Seal(this.key);
+
+  final List<int> key;
+  int sent = 0;
+  int received = 0;
 }

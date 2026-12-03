@@ -6607,6 +6607,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get webChatResend => 'Send again';
 
   @override
+  String get webChatSendUnknown =>
+      'The page did not confirm that the message went (its answer was lost). If the message is in the chat, wait for the answer; if it is not, send it again.';
+
+  @override
   String get webChatSession => 'Transfer the sign-in…';
 
   @override

@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import '../state/app_state.dart';
+import '../state/batch.dart' show networkApproved;
 import 'web_chat_host.dart';
 import 'web_chat_runner.dart';
 
@@ -40,10 +41,12 @@ final webChatHostProvider = Provider<WebChatHost>((ref) {
         sentAsk: w.webChatSentAsk,
         waitLabel: w.webChatWaitAnswer,
         resendLabel: w.webChatResend,
+        sendUnknown: w.webChatSendUnknown,
       );
     },
     windowTitle: (profile) =>
         l().webChatWindowTitle(profile == WebProfile.main ? l().webChatProfileMain : l().webChatProfileClean),
+    approved: (key) => networkApproved(ref, key),
     onProblem: (kind, recipe) => webChatNotices.add(l().webChatNotice(recipe.name)),
     log: services.appLog.child(stage: 'web_chat'),
   );

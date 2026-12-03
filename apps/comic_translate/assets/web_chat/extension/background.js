@@ -11,7 +11,9 @@
 //   proves it knows the secret (HMAC-SHA-256 over both sides' random
 //   numbers), the program first: something else listening on the port gets
 //   nothing, and the extension takes no request before the program proved
-//   itself.
+//   itself. After that every message both ways is sealed (signed with a key
+//   of this connection, numbered): one put in, changed or played again ends
+//   the connection.
 // - The agent runs in the extension's isolated world: the page's scripts
 //   cannot reach it or put something in its place.
 // - Before a request goes into the page, the tab's document (as the browser
@@ -27,9 +29,40 @@ let work = null; // { windowId, tabId }
 const enc = new TextEncoder();
 const b64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes)));
 
-async function hmac(secret, text) {
+async function hmacRaw(secret, text) {
   const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  return b64(await crypto.subtle.sign('HMAC', key, enc.encode(text)));
+  return crypto.subtle.sign('HMAC', key, enc.encode(text));
+}
+
+async function hmac(secret, text) {
+  return b64(await hmacRaw(secret, text));
+}
+
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+/** [obj] sealed and numbered, to the program; in the order called. */
+function send(ws, session, obj) {
+  session.out = session.out.then(async () => {
+    const p = JSON.stringify(Object.assign({}, obj, { seq: ++session.sent }));
+    const m = b64(await crypto.subtle.sign('HMAC', session.key, enc.encode('ext|' + p)));
+    if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ p, m }));
+  });
+  return session.out;
+}
+
+/** A sealed message of the program, or null when its seal or number does not hold. */
+async function unseal(session, data) {
+  try {
+    const env = JSON.parse(data);
+    if (typeof env.p !== 'string' || typeof env.m !== 'string') return null;
+    if (!(await crypto.subtle.verify('HMAC', session.key, unb64(env.m), enc.encode('app|' + env.p)))) return null;
+    const m = JSON.parse(env.p);
+    if (m.seq !== session.received + 1) return null;
+    session.received = m.seq;
+    return m;
+  } catch (e) {
+    return null;
+  }
 }
 
 async function setState(state) {
@@ -49,7 +82,16 @@ async function connect() {
     return;
   }
   socket = ws;
-  const session = { secret, nonce: b64(crypto.getRandomValues(new Uint8Array(16))), trusted: false };
+  const session = {
+    secret,
+    nonce: b64(crypto.getRandomValues(new Uint8Array(16))),
+    trusted: false,
+    key: null,
+    sent: 0,
+    received: 0,
+    in: Promise.resolve(),
+    out: Promise.resolve(),
+  };
   ws.onopen = () =>
     ws.send(
       JSON.stringify({
@@ -59,7 +101,10 @@ async function connect() {
         browser: navigator.userAgent,
       }),
     );
-  ws.onmessage = (e) => handle(ws, session, e.data);
+  // One message at a time: the seal and the number are checked in order.
+  ws.onmessage = (e) => {
+    session.in = session.in.then(() => receive(ws, session, e.data));
+  };
   ws.onclose = (e) => {
     if (socket === ws) socket = null;
     setState(e.code === 4001 ? 'wrong' : 'waiting');
@@ -71,27 +116,47 @@ async function connect() {
   ws.onerror = () => {};
 }
 
-async function handle(ws, session, data) {
+async function receive(ws, session, data) {
+  if (session.trusted) {
+    const m = await unseal(session, data);
+    if (!m) {
+      ws.close(4003, 'not sealed');
+      return;
+    }
+    // Not awaited: a long request does not hold up the next message.
+    handle(ws, session, m);
+    return;
+  }
   let m;
   try {
     m = JSON.parse(data);
   } catch (e) {
+    ws.close(4001, 'not the program');
     return;
   }
-  if (!session.trusted) {
+  {
     // The program proves it knows the secret first; anything else ends it.
     const expected = m && m.type === 'challenge' && (await hmac(session.secret, `app|${session.nonce}|${m.nonce}`));
     if (!expected || expected !== m.proof) {
       ws.close(4001, 'not the program');
       return;
     }
+    session.key = await crypto.subtle.importKey(
+      'raw',
+      await hmacRaw(session.secret, `session|${session.nonce}|${m.nonce}`),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['sign', 'verify'],
+    );
     session.trusted = true;
     ws.send(JSON.stringify({ type: 'proof', proof: await hmac(session.secret, `ext|${session.nonce}|${m.nonce}`) }));
-    return;
   }
+}
+
+async function handle(ws, session, m) {
   if (m.type === 'welcome') return setState('connected');
   if (m.type === 'ping') return;
-  const reply = (body) => ws.readyState === WebSocket.OPEN && ws.send(JSON.stringify(Object.assign({ id: m.id }, body)));
+  const reply = (body) => send(ws, session, Object.assign({ id: m.id }, body));
   try {
     switch (m.type) {
       case 'open':
@@ -119,7 +184,7 @@ async function handle(ws, session, data) {
     const message = String((e && e.message) || e);
     // A page in the middle of loading cannot run scripts: the program asks again.
     const busy = /Frame|navigat|loading|No tab|showing error page|Cannot access|context|document/i.test(message);
-    return reply({ ok: false, busy, error: message });
+    return reply({ ok: false, busy, notRun: !!(e && e.notRun), error: message });
   }
 }
 
@@ -175,15 +240,29 @@ async function open(url, domains) {
   return { ok: true, result: null };
 }
 
+/** An error before the request reached the page: asking again is safe. */
+function notRun(message) {
+  const e = new Error(message);
+  e.notRun = true;
+  return e;
+}
+
 async function call(method, args, domains) {
-  if (!work) throw new Error('No tab yet');
+  if (!work) throw notRun('No tab yet');
   // The document the tab shows now, as the browser knows it: the request goes
   // only there, and only on the recipe's sites.
-  const frame = await chrome.webNavigation.getFrame({ tabId: work.tabId, frameId: 0 });
-  if (!frame || !covered(frame.url, domains)) throw new Error('the tab is not on the site (loading or left): ' + (frame ? originOf(frame.url) : 'none'));
-  const target = { tabId: work.tabId, documentIds: [frame.documentId] };
-  const [{ result: present } = {}] = await chrome.scripting.executeScript({ target, func: () => !!globalThis.__cts });
-  if (!present) await chrome.scripting.executeScript({ target, files: ['agent.js'] });
+  let target;
+  try {
+    const frame = await chrome.webNavigation.getFrame({ tabId: work.tabId, frameId: 0 });
+    if (!frame || !covered(frame.url, domains)) {
+      throw notRun('the tab is not on the site (loading or left): ' + (frame ? originOf(frame.url) : 'none'));
+    }
+    target = { tabId: work.tabId, documentIds: [frame.documentId] };
+    const [{ result: present } = {}] = await chrome.scripting.executeScript({ target, func: () => !!globalThis.__cts });
+    if (!present) await chrome.scripting.executeScript({ target, files: ['agent.js'] });
+  } catch (e) {
+    throw e && e.notRun ? e : notRun(String((e && e.message) || e));
+  }
   const [{ result } = {}] = await chrome.scripting.executeScript({
     target,
     func: (m, a) => globalThis.__cts[m](a),

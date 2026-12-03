@@ -13,9 +13,15 @@ import 'package:ct_core/ct_core.dart';
 
 /// A page the agent cannot be reached in right now (it is loading).
 class WebPageBusy implements Exception {
-  const WebPageBusy([this.reason = '']);
+  /// The request may have run in the page before its answer was lost.
+  const WebPageBusy([this.reason = '']) : notRun = false;
+
+  /// The request did not reach the page (no agent there yet, the tab is
+  /// elsewhere): asking again is safe.
+  const WebPageBusy.notRun([this.reason = '']) : notRun = true;
 
   final String reason;
+  final bool notRun;
 
   @override
   String toString() => 'the page is busy: $reason';
@@ -60,6 +66,7 @@ class WebChatWords {
     required this.sentAsk,
     required this.waitLabel,
     required this.resendLabel,
+    required this.sendUnknown,
   });
 
   final String title;
@@ -74,6 +81,10 @@ class WebChatWords {
   final String sentAsk;
   final String waitLabel;
   final String resendLabel;
+
+  /// The page's answer to "send" was lost: did the message go? Wait for its
+  /// answer or send it again?
+  final String sendUnknown;
 }
 
 /// What the user chose after a check that came once the message was sent.
@@ -179,7 +190,9 @@ class WebChatRunner {
             continue;
           }
         }
-        final Object? raw;
+        Object? raw;
+        // The answer to "send" lost: the message may have gone.
+        var lost = false;
         try {
           raw = await page.call('step', {
             'recipe': recipe.json,
@@ -192,16 +205,42 @@ class WebChatRunner {
             if (step.kind == WebStepKind.type) 'prompt': ask.prompt,
             if (step.kind == WebStepKind.attach) 'images': images,
           });
-        } on WebPageBusy {
-          await _sleep(cancel);
-          continue;
+        } on WebPageBusy catch (e) {
+          if (step.kind != WebStepKind.send || e.notRun) {
+            await _sleep(cancel);
+            continue;
+          }
+          lost = true;
         } on WebPageClosed {
           throw TranslationException('the browser window was closed', kind: TranslationErrorKind.other);
         }
-        if (raw is! Map) {
-          await _sleep(cancel);
+        if (!lost && raw is! Map) {
+          if (step.kind != WebStepKind.send) {
+            await _sleep(cancel);
+            continue;
+          }
+          lost = true;
+        }
+        if (lost) {
+          // Never sent again by itself: the user says whether it went.
+          log.warn('web_chat_send_unknown', {'recipe': recipe.id, 'step': index + 1});
+          sw.stop();
+          final choice = await _ask(page, recipe, cancel, words().sendUnknown);
+          sw
+            ..reset()
+            ..start();
+          if (choice == _AfterSent.resend) break;
+          index++;
+          memo = {
+            ...memo,
+            'sent': DateTime.now().millisecondsSinceEpoch,
+            'changed': null,
+            'last': null,
+            'started': <String, Object?>{},
+          };
           continue;
         }
+        raw as Map;
         final r = raw.cast<String, Object?>();
         memo = (r['memo'] as Map?)?.cast<String, Object?>() ?? memo;
         switch (r['state']) {
@@ -239,7 +278,7 @@ class WebChatRunner {
             // Once the message may have gone, starting over could send it
             // twice: the user says whether to wait for its answer or send it
             // again.
-            if (memo['sent'] != null && await _afterSent(page, recipe, cancel) == _AfterSent.wait) {
+            if (memo['sent'] != null && await _ask(page, recipe, cancel, words().sentAsk) == _AfterSent.wait) {
               reopen = false;
               // The step's own time starts anew after the check.
               memo = {...memo, 'changed': null, 'last': null, 'started': <String, Object?>{}};
@@ -358,13 +397,15 @@ class WebChatRunner {
     );
   }
 
-  /// The banner's question after a check that came once the message was
-  /// sent: wait for the answer on the page, send again, or stop.
-  Future<_AfterSent> _afterSent(WebPage page, WebRecipe recipe, CancelToken cancel) async {
+  /// The banner's question when it is not known whether the message went
+  /// ([text]: after a check that came once it was sent, or the page's
+  /// answer to "send" lost): wait for the answer on the page, send again,
+  /// or stop. Nothing is sent again without the user's word.
+  Future<_AfterSent> _ask(WebPage page, WebRecipe recipe, CancelToken cancel, String text) async {
     final w = words();
     final banner = {
       'title': w.title,
-      'text': w.sentAsk,
+      'text': text,
       'continueLabel': w.waitLabel,
       'resendLabel': w.resendLabel,
       'cancelLabel': w.cancelLabel,
@@ -388,7 +429,7 @@ class WebChatRunner {
               return _AfterSent.resend;
             case 'cancel':
               throw TranslationException(
-                'stopped at ${recipe.host} after a check; the message may have been sent',
+                'stopped at ${recipe.host}; the message may have been sent',
                 kind: TranslationErrorKind.config,
               );
           }

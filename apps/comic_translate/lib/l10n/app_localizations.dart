@@ -11792,6 +11792,12 @@ abstract class AppLocalizations {
   /// **'Send again'**
   String get webChatResend;
 
+  /// No description provided for @webChatSendUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'The page did not confirm that the message went (its answer was lost). If the message is in the chat, wait for the answer; if it is not, send it again.'**
+  String get webChatSendUnknown;
+
   /// No description provided for @webChatSession.
   ///
   /// In en, this message translates to:

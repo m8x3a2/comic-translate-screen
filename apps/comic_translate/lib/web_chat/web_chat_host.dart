@@ -38,6 +38,7 @@ class WebChatHost {
     required this.loadAsset,
     required this.words,
     required this.windowTitle,
+    required this.approved,
     this.onProblem,
     EventLog? log,
     this.testPage,
@@ -50,6 +51,10 @@ class WebChatHost {
   final Future<String> Function(String key) loadAsset;
   final WebChatWords Function() words;
   final String Function(WebProfile profile) windowTitle;
+
+  /// Whether the user allowed a plugin to send to a site (`plugin@host`,
+  /// always or once since the program started): nothing goes anywhere else.
+  final bool Function(String approvalKey) approved;
 
   /// The site wants something of the user (the main window tells it).
   final void Function(WebProblemKind kind, WebRecipe recipe)? onProblem;
@@ -116,7 +121,7 @@ class WebChatHost {
   Future<String> _ask(WebChatAsk ask, CancelToken cancel) async {
     cancel.throwIfCancelled();
     final recipe = await recipeFor(ask);
-    checkRecipient(recipe, ask);
+    checkRecipient(recipe, ask, approved: approved);
     try {
       return await _run(ask, recipe, cancel);
     } on TranslationException catch (e) {
@@ -146,13 +151,22 @@ class WebChatHost {
     return _runner.run(page, recipe, ask, cancel);
   }
 
-  /// Refuses [ask] when its recipe would send elsewhere than to the site the
-  /// user allowed ([WebChatAsk.host]): a recipe file or a copy in the
-  /// recipes folder changed after the permission was given.
-  static void checkRecipient(WebRecipe recipe, WebChatAsk ask) {
+  /// Refuses [ask] unless the user allowed its plugin to send to its site
+  /// ([WebChatAsk.approvalKey], once or always: [approved]) and its recipe
+  /// sends there and nowhere else ([WebChatAsk.host]): a recipe file or a
+  /// copy in the recipes folder may have changed after the permission was
+  /// given.
+  static void checkRecipient(WebRecipe recipe, WebChatAsk ask, {required bool Function(String key) approved}) {
     final sends = ask.prompt.isNotEmpty || ask.images.isNotEmpty;
     if (!sends) return;
-    final why = ask.host.isEmpty ? 'no site was allowed' : recipe.sendsOnlyTo(ask.host);
+    if (ask.host.isEmpty || ask.pluginId.isEmpty || !approved(ask.approvalKey)) {
+      throw TranslationException(
+        'sending to ${ask.host.isEmpty ? 'the site' : ask.host} was not allowed: start the translation again '
+        'and allow it when asked',
+        kind: TranslationErrorKind.config,
+      );
+    }
+    final why = recipe.sendsOnlyTo(ask.host);
     if (why == null) return;
     throw TranslationException(
       'the recipe "${recipe.id}" would send to another site than the one allowed (${ask.host}): $why. '

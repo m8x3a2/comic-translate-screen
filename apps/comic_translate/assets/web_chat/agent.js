@@ -75,7 +75,7 @@
   const docId = Math.random().toString(36).slice(2) + Date.now().toString(36);
   const KINDS = new Set(['css', 'aria', 'placeholder', 'text', 'role', 'url', 'auto']);
   const LABEL = /[\[［【]\s*\d{1,4}\s*[-‐‑‒–—―−－]\s*\d{1,4}\s*[\]］】]/g;
-  const local = { before: null, beforeDoc: null, banner: null, action: null, files: null };
+  const local = { before: null, beforeDoc: null, banner: null, action: null, files: null, sent: null };
 
   // ---- Finding elements ----------------------------------------------------
 
@@ -617,6 +617,14 @@
         }
         case 'send': {
           const from = readStepFrom(recipe);
+          // Sent already in this document (the answer saying so was lost):
+          // the same message is not sent twice.
+          const same = local.sent && marker && local.sent.start === marker.start && local.sent.tail === marker.tail;
+          if (!memo.sent && same) {
+            memo.sent = local.sent.at;
+            memo.sentDoc = docId;
+            return next();
+          }
           if (!memo.sent) {
             const hit = s.click ? find(s.click) : null;
             if (hit && disabled(hit.el)) return wait('the send button is disabled');
@@ -636,6 +644,7 @@
             }
             memo.sent = now;
             memo.sentDoc = docId;
+            local.sent = { start: marker ? marker.start : '', tail: marker ? marker.tail : '', at: now };
           }
           return next();
         }

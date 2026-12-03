@@ -35,8 +35,10 @@ void main() {
     return (ws, StreamIterator<Object?>(ws));
   }
 
-  Future<Map<String, Object?>> next(StreamIterator<Object?> messages) async {
+  /// The next message ([raw]: as it came, under `raw`).
+  Future<Map<String, Object?>> next(StreamIterator<Object?> messages, {bool raw = false}) async {
     expect(await messages.moveNext().timeout(const Duration(seconds: 5)), isTrue);
+    if (raw) return {'raw': messages.current};
     return (jsonDecode(messages.current! as String) as Map).cast<String, Object?>();
   }
 
@@ -53,10 +55,64 @@ void main() {
     // Not connected before the extension proved itself.
     expect(bridge.state, ExtensionState.waiting);
     ws.add(jsonEncode({'type': 'proof', 'proof': ExtensionBridge.proofOf(token, 'ext', mine, theirs)}));
-    expect((await next(messages))['type'], 'welcome');
+    // From now on every message is sealed with the key of this connection.
+    final key = ExtensionBridge.sessionKey(token, mine, theirs);
+    final welcome = ExtensionBridge.unseal(key, 'app', (await next(messages, raw: true))['raw']! as String);
+    expect(welcome, {'type': 'welcome', 'seq': 1});
     expect(bridge.state, ExtensionState.connected);
     expect(bridge.browser, 'Chrome');
     await ws.close();
+  });
+
+  /// A connection that passed the handshake, with its key.
+  Future<(WebSocket, StreamIterator<Object?>, List<int>)> connected() async {
+    final token = bridge.code.split('-').last;
+    final (ws, messages) = await connect();
+    const mine = 'extension-number-0123456789';
+    ws.add(jsonEncode({'type': 'hello', 'nonce': mine}));
+    final theirs = (await next(messages))['nonce']! as String;
+    ws.add(jsonEncode({'type': 'proof', 'proof': ExtensionBridge.proofOf(token, 'ext', mine, theirs)}));
+    await next(messages, raw: true);
+    return (ws, messages, ExtensionBridge.sessionKey(token, mine, theirs));
+  }
+
+  test('after the handshake requests and answers are sealed and numbered both ways', () async {
+    final (ws, messages, key) = await connected();
+    final answer = bridge.request('url', const {});
+    final request = ExtensionBridge.unseal(key, 'app', (await next(messages, raw: true))['raw']! as String)!;
+    expect(request['type'], 'url');
+    expect(request['seq'], 2, reason: 'welcome was 1');
+    ws.add(
+      ExtensionBridge.seal(key, 'ext', {'id': request['id'], 'ok': true, 'result': 'https://x.example/', 'seq': 1}),
+    );
+    expect(await answer, 'https://x.example/');
+    await ws.close();
+  });
+
+  test('an answer changed, played again, unsealed or sealed with another key ends the connection', () async {
+    for (final bad in ['changed', 'again', 'unsealed', 'other key']) {
+      final (ws, messages, key) = await connected();
+      final answer = bridge.request('url', const {});
+      final request = ExtensionBridge.unseal(key, 'app', (await next(messages, raw: true))['raw']! as String)!;
+      final reply = {'id': request['id'], 'ok': true, 'result': 'https://x.example/', 'seq': 1};
+      final sealed = ExtensionBridge.seal(key, 'ext', reply);
+      switch (bad) {
+        case 'changed':
+          final env = (jsonDecode(sealed) as Map).cast<String, Object?>();
+          ws.add(jsonEncode({...env, 'p': (env['p']! as String).replaceFirst('x.example', 'evil.example')}));
+        case 'again':
+          ws.add(sealed);
+          await expectLater(answer, completion('https://x.example/'));
+          ws.add(sealed);
+        case 'unsealed':
+          ws.add(jsonEncode(reply));
+        case 'other key':
+          ws.add(ExtensionBridge.seal(ExtensionBridge.sessionKey('not-the-code', 'a', 'b'), 'ext', reply));
+      }
+      expect(await messages.moveNext().timeout(const Duration(seconds: 5)), isFalse, reason: bad);
+      expect(ws.closeCode, 4003, reason: bad);
+      if (bad != 'again') await expectLater(answer, throwsA(anything), reason: bad);
+    }
   });
 
   test('a wrong proof, the program\'s own proof sent back, or the old hello with the code are refused', () async {

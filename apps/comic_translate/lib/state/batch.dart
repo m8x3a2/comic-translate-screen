@@ -800,6 +800,18 @@ Future<bool> checkPluginKey(Ref ref, BatchUi ui, String id, {AppSettings? connec
   return false;
 }
 
+/// The permissions to send the user gave since the program started
+/// (`plugin@host`, "once" included; "always" ones are in the settings too).
+/// A plugin that checks its recipient itself (the chat site) sends only to
+/// these.
+final networkApprovalsProvider = Provider<Set<String>>((ref) => <String>{});
+
+/// Whether plugin `id` may send to `host` now (as [PluginEndpoint.approvalKey]
+/// names it): allowed always, or once since the program started.
+bool networkApproved(Ref ref, String approvalKey) =>
+    ref.read(settingsProvider).approvedNetworkPlugins.contains(approvalKey) ||
+    ref.read(networkApprovalsProvider).contains(approvalKey);
+
 /// Asks before plugin [id] sends data off the device (once, or always for
 /// this plugin and address).
 Future<bool> approvePluginNetwork(
@@ -828,6 +840,7 @@ Future<bool> approvePluginNetwork(
         break;
     }
   }
+  ref.read(networkApprovalsProvider).add(key);
   onAllowed?.call(key);
   return true;
 }
