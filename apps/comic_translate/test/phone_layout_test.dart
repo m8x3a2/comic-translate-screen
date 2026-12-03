@@ -9,6 +9,7 @@ import 'package:comic_translate/l10n/app_localizations.dart';
 import 'package:comic_translate/state/app_state.dart';
 import 'package:comic_translate/state/workspace.dart';
 import 'package:comic_translate/ui/app.dart';
+import 'package:comic_translate/ui/common/phone_layout.dart';
 import 'package:comic_translate/ui/shell_full/page_list.dart';
 import 'package:comic_translate/ui/shell_full/page_viewer.dart';
 import 'package:comic_translate/ui/shell_full/text_panel.dart';
@@ -44,10 +45,14 @@ void main() {
     }
   });
 
-  Widget app({String phoneUi = 'phone'}) => ProviderScope(
+  Widget app({String phoneUi = 'phone', double scale = 1.0}) => ProviderScope(
     overrides: [
       servicesProvider.overrideWithValue(services),
-      initialSettingsProvider.overrideWithValue(fakeSettings()..phoneUi = phoneUi),
+      initialSettingsProvider.overrideWithValue(
+        fakeSettings()
+          ..phoneUi = phoneUi
+          ..uiScale = scale,
+      ),
       workerRegistryProvider.overrideWithValue(fakeRegistry),
     ],
     child: const ComicTranslateApp(),
@@ -120,5 +125,125 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(_l.settings), findsWidgets);
     expect(overflows, isEmpty);
+  });
+
+  // An overflow or another error drawn fails the test by itself (flutter_test).
+  Future<ProviderContainer> withPage(WidgetTester tester) async {
+    await tester.pump();
+    final page = File(p.join(dir.path, 'page.png'));
+    await tester.runAsync(() => ImageCodec.writeFile(page.path, RgbImage.filled(60, 90, 255, 255, 255)));
+    final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+    await tester.runAsync(() => container.read(workspaceProvider.notifier).addInputs([page.path]));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    return container;
+  }
+
+  /// A phone of [size] logical pixels, its status bar, navigation and cutout
+  /// in [padding] (logical too).
+  void phone(WidgetTester tester, Size size, {EdgeInsets padding = EdgeInsets.zero}) {
+    const dpr = 2.625;
+    tester.view.physicalSize = size * dpr;
+    tester.view.devicePixelRatio = dpr;
+    tester.view.padding = FakeViewPadding(
+      left: padding.left * dpr,
+      top: padding.top * dpr,
+      right: padding.right * dpr,
+      bottom: padding.bottom * dpr,
+    );
+    tester.view.viewPadding = tester.view.padding;
+    addTearDown(tester.view.reset);
+  }
+
+  for (final (name, size, padding) in [
+    ('upright', const Size(412, 915), const EdgeInsets.only(top: 32, bottom: 24)),
+    // On its side the navigation is at a side, the cutout at the other.
+    ('on its side', const Size(915, 412), const EdgeInsets.only(left: 36, top: 24, right: 48)),
+  ]) {
+    for (final phoneUi in ['phone', 'desktop']) {
+      testWidgets('$name, "$phoneUi", interface at 80 %: nothing under the system bars or the cutout', (tester) async {
+        phone(tester, size, padding: padding);
+        await tester.pumpWidget(app(phoneUi: phoneUi, scale: 0.8));
+        await withPage(tester);
+        final settings = tester.getRect(find.byTooltip(_l.settings).first);
+        expect(settings.top, greaterThanOrEqualTo(padding.top), reason: 'below the status bar');
+        expect(settings.right, lessThanOrEqualTo(size.width - padding.right));
+        for (final e in find.byType(IconButton).evaluate()) {
+          final r = tester.getRect(find.byWidget(e.widget).first);
+          if (r.isEmpty) continue;
+          expect(r.left, greaterThanOrEqualTo(padding.left - 0.5), reason: 'clear of the cutout and the side bar');
+          expect(r.bottom, lessThanOrEqualTo(size.height - padding.bottom + 0.5));
+        }
+        await tester.tap(find.byTooltip(_l.settings).first);
+        await tester.pumpAndSettle();
+        expect(find.text(_l.settings), findsWidgets);
+      });
+    }
+  }
+
+  testWidgets('interface at 70 % on its side: more room; turned upright, taps on buttons, a menu and its item land', (
+    tester,
+  ) async {
+    phone(tester, const Size(915, 412), padding: const EdgeInsets.only(left: 36, top: 24));
+    await tester.pumpWidget(app(scale: 0.7));
+    final container = await withPage(tester);
+    // Laid out larger, drawn smaller: the window is wider than the screen.
+    expect(MediaQuery.sizeOf(tester.element(find.byType(PageViewer))).width, closeTo((915 - 36) / 0.7, 1));
+    expect(find.byType(TextPanel), findsOneWidget);
+    // The panel title stays on one line.
+    final title = tester.getSize(find.descendant(of: find.byType(TextPanel), matching: find.text(_l.textPanel)).first);
+    expect(title.height, lessThan(30));
+    // Turned upright.
+    phone(tester, const Size(412, 915), padding: const EdgeInsets.only(top: 32, bottom: 24));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(_l.settings).first);
+    await tester.pumpAndSettle();
+    // A menu of the settings: it opens where it is drawn, its item is taken.
+    final theme = find.widgetWithText(DropdownButtonFormField<String>, _l.theme);
+    await tester.ensureVisible(theme);
+    await tester.pumpAndSettle();
+    await tester.tap(theme);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_l.themeDark).last);
+    await tester.pumpAndSettle();
+    expect(container.read(settingsProvider).theme, 'dark');
+  });
+
+  testWidgets('the size is kept in the settings and goes back to 100 %; the keyboard breaks nothing', (tester) async {
+    phone(tester, const Size(412, 915), padding: const EdgeInsets.only(top: 32, bottom: 24));
+    await tester.pumpWidget(app());
+    final container = await withPage(tester);
+    final width = MediaQuery.sizeOf(tester.element(find.byType(PageViewer))).width;
+    await tester.runAsync(() => container.read(settingsProvider.notifier).change((s) => s.uiScale = 0.6));
+    await tester.pumpAndSettle();
+    // 412 / 0.6 would be 686, too narrow for the computer's toolbars: laid
+    // out as wide as the phone's layout goes instead.
+    expect(MediaQuery.sizeOf(tester.element(find.byType(Scaffold).first)).width, closeTo(phoneLayoutWidth - 1, 1));
+    expect(find.byType(NavigationBar), findsOneWidget);
+    final saved = AppSettings.fromJson(container.read(settingsProvider).toJson());
+    expect(saved.uiScale, 0.6);
+    await tester.runAsync(() => container.read(settingsProvider.notifier).change((s) => s.uiScale = 1.0));
+    await tester.pumpAndSettle();
+    expect(MediaQuery.sizeOf(tester.element(find.byType(Scaffold).first)).width, closeTo(width, 0.5));
+    expect(container.read(settingsProvider).toJson().toString(), isNot(contains('ui_scale')));
+    // The keyboard comes up (over the bottom of the screen).
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300 * 2.625);
+    await tester.pumpAndSettle();
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+  });
+
+  test('the window is never laid out too narrow for the computer’s toolbars', () {
+    for (final width in [300.0, 412.0, 599.0, 640.0, 831.0, 915.0, 1280.0]) {
+      for (final scale in AppSettings.uiScales) {
+        for (final desktop in [false, true]) {
+          final laid = width / AppScale.factorFor(width, scale: scale, desktopOnPhone: desktop);
+          expect(laid < phoneLayoutWidth || laid >= desktopMinWidth - 0.01, isTrue, reason: '$width × $scale');
+        }
+      }
+    }
+    // A phone on its side, the cutout and the side bar taken: drawn a little smaller.
+    expect(AppScale.factorFor(831, scale: 1, desktopOnPhone: false), closeTo(831 / desktopMinWidth, 1e-9));
+    expect(AppScale.factorFor(1280, scale: 1, desktopOnPhone: false), 1.0);
   });
 }

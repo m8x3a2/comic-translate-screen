@@ -84,7 +84,15 @@ class _PageListState extends ConsumerState<PageList> {
           child: Row(
             children: [
               PanelToggle(Panels.pages, label: l.panelPages),
-              Expanded(child: Text(l.panelPages, style: Theme.of(context).textTheme.titleSmall)),
+              Expanded(
+                child: Text(
+                  l.panelPages,
+                  style: Theme.of(context).textTheme.titleSmall,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
               PageSortButton(enabled: !running && ws.pages.length > 1),
               IconButton(
                 tooltip: l.pageGridOpen,

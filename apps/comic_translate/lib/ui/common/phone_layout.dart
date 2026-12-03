@@ -7,4 +7,9 @@ import 'package:flutter/widgets.dart';
 
 const phoneLayoutWidth = 600.0;
 
+/// The narrowest window the computer's layout fits (its toolbars): between
+/// [phoneLayoutWidth] and this the program is drawn a little smaller instead
+/// ([AppScale]), or a little larger in the phone's layout.
+const desktopMinWidth = 900.0;
+
 bool isPhoneLayout(BuildContext context) => MediaQuery.sizeOf(context).width < phoneLayoutWidth;

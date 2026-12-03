@@ -94,7 +94,15 @@ class _TextPanelState extends ConsumerState<TextPanel> {
               return Row(
                 children: [
                   PanelToggle(Panels.text, label: l.textPanel),
-                  Expanded(child: Text(l.textPanel, style: theme.textTheme.titleSmall)),
+                  Expanded(
+                    child: Text(
+                      l.textPanel,
+                      style: theme.textTheme.titleSmall,
+                      maxLines: 1,
+                      softWrap: false,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                   IconButton(
                     tooltip: l.splitWords,
                     onPressed: busy || blocks.isEmpty ? null : () => _splitWords(context, ref),

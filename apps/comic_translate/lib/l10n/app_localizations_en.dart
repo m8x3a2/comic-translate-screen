@@ -6709,4 +6709,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get webChatErrorHelp => 'Chat site in a browser: help';
+
+  @override
+  String get uiScale => 'Interface size';
+
+  @override
+  String get uiScaleHelp => 'The whole interface smaller or larger: buttons, panels, menus and dialogs, in every layout and position. The page in the viewer keeps its own zoom. 100 % is the usual size.';
+
+  @override
+  String get immersive => 'Full screen (hide the status bar)';
+
+  @override
+  String get immersiveHelp => 'The status bar and the navigation buttons are hidden. Swipe from the edge of the screen to show them for a moment; the program\'s buttons move out from under them.';
 }

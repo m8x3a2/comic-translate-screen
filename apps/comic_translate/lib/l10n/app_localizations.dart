@@ -11971,6 +11971,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Chat site in a browser: help'**
   String get webChatErrorHelp;
+
+  /// No description provided for @uiScale.
+  ///
+  /// In en, this message translates to:
+  /// **'Interface size'**
+  String get uiScale;
+
+  /// No description provided for @uiScaleHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole interface smaller or larger: buttons, panels, menus and dialogs, in every layout and position. The page in the viewer keeps its own zoom. 100 % is the usual size.'**
+  String get uiScaleHelp;
+
+  /// No description provided for @immersive.
+  ///
+  /// In en, this message translates to:
+  /// **'Full screen (hide the status bar)'**
+  String get immersive;
+
+  /// No description provided for @immersiveHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The status bar and the navigation buttons are hidden. Swipe from the edge of the screen to show them for a moment; the program's buttons move out from under them.'**
+  String get immersiveHelp;
 }
 
 class _AppLocalizationsDelegate

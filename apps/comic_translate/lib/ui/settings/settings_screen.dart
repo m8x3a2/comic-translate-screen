@@ -996,6 +996,15 @@ class _GeneralSection extends ConsumerWidget {
               help: l.settingsViewHelp,
               onChanged: (v) => _change(ref, (s) => s.settingsView = v),
             ),
+            _Dropdown<double>(
+              label: l.uiScale,
+              value: s.uiScale,
+              options: {for (final v in AppSettings.uiScales) v: '${(v * 100).round()} %'},
+              help: l.uiScaleHelp,
+              onChanged: (v) => _change(ref, (s) => s.uiScale = v),
+            ),
+            if (Platform.isAndroid)
+              _switch(l.immersive, s.immersive, (v) => _change(ref, (s) => s.immersive = v), help: l.immersiveHelp),
             if (Platform.isAndroid)
               _Dropdown(
                 label: l.phoneUi,

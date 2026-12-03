@@ -7142,4 +7142,16 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get webChatErrorHelp => 'Чат-сайт в браузере: справка';
+
+  @override
+  String get uiScale => 'Масштаб интерфейса';
+
+  @override
+  String get uiScaleHelp => 'Весь интерфейс мельче или крупнее: кнопки, панели, меню и диалоги, в любой раскладке и положении экрана. Масштаб страницы в просмотрщике — отдельно. 100 % — обычный размер.';
+
+  @override
+  String get immersive => 'Полный экран (скрыть строку состояния)';
+
+  @override
+  String get immersiveHelp => 'Строка состояния и кнопки навигации скрыты. Проведите от края экрана, чтобы ненадолго показать их; кнопки программы при этом сдвигаются и не закрываются.';
 }

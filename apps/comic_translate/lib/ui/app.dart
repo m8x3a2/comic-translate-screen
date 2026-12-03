@@ -109,7 +109,7 @@ class ComicTranslateApp extends ConsumerStatefulWidget {
   ConsumerState<ComicTranslateApp> createState() => _ComicTranslateAppState();
 }
 
-class _ComicTranslateAppState extends ConsumerState<ComicTranslateApp> {
+class _ComicTranslateAppState extends ConsumerState<ComicTranslateApp> with WidgetsBindingObserver {
   static const _seed = Color(0xFF3B6FE0);
   late final StreamSubscription<GpuFallback> _gpuFallbackSub;
   late final StreamSubscription<String> _webChatNoticeSub;
@@ -139,10 +139,20 @@ class _ComicTranslateAppState extends ConsumerState<ComicTranslateApp> {
     setWindowAccessible(ref.read(settingsProvider).allowAccessibility);
     ref.listenManual(settingsProvider.select((s) => s.allowAccessibility), (_, on) => setWindowAccessible(on));
     ref.listenManual(settingsProvider.select((s) => s.appIcon), (_, icon) => applyAppIcon(icon, paths));
+    // Android: full screen when chosen; again after the program comes back.
+    WidgetsBinding.instance.addObserver(this);
+    applySystemBars(immersive: ref.read(settingsProvider).immersive);
+    ref.listenManual(settingsProvider.select((s) => s.immersive), (_, on) => applySystemBars(immersive: on));
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) applySystemBars(immersive: ref.read(settingsProvider).immersive);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     HardwareKeyboard.instance.removeHandler(_onKey);
     _gpuFallbackSub.cancel();
     _webChatNoticeSub.cancel();
@@ -173,8 +183,13 @@ class _ComicTranslateAppState extends ConsumerState<ComicTranslateApp> {
     final theme = ref.watch(settingsProvider.select((s) => s.theme));
     final language = ref.watch(settingsProvider.select((s) => s.uiLanguage));
     final desktopOnPhone = ref.watch(settingsProvider.select((s) => s.phoneUi)) == 'desktop';
+    final scale = ref.watch(settingsProvider.select((s) => s.uiScale));
     return MaterialApp(
-      builder: desktopOnPhone ? (context, child) => DesktopScale(child: child!) : null,
+      // The system's bars and the cutout never cover the program; inside
+      // what is left, the interface is as large as chosen.
+      builder: (context, child) => SystemBarsFrame(
+        child: AppScale(scale: scale, desktopOnPhone: desktopOnPhone, child: child!),
+      ),
       title: AppInfo.name,
       scaffoldMessengerKey: appMessengerKey,
       debugShowCheckedModeBanner: false,
@@ -211,40 +226,101 @@ class _Home extends ConsumerWidget {
   }
 }
 
-/// "As on the computer" on a phone held upright: the computer's layout
-/// laid out [desktopWidth] wide and drawn smaller to fit the screen (dialogs
-/// and menus too). On its side, or on a computer, nothing changes.
-class DesktopScale extends StatelessWidget {
-  const DesktopScale({super.key, required this.child});
-
-  /// The narrowest computer window.
-  static const desktopWidth = 1024.0;
+/// The system's bars (status, navigation, the camera cutout, in either
+/// position) never cover the program: it is laid out inside them, their
+/// strips in the program's colour with icons that can be read on it. Under
+/// the keyboard the pages resize as before (their own [Scaffold]).
+class SystemBarsFrame extends StatelessWidget {
+  const SystemBarsFrame({super.key, required this.child});
 
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final mq = MediaQuery.of(context);
-    if (mq.size.width >= phoneLayoutWidth) return child;
-    final scale = mq.size.width / desktopWidth;
-    final size = mq.size / scale;
-    // FittedBox scales the drawing and the taps alike.
-    return FittedBox(
-      fit: BoxFit.contain,
-      alignment: Alignment.topLeft,
-      child: SizedBox.fromSize(
-        size: size,
-        child: MediaQuery(
-          data: mq.copyWith(
-            size: size,
-            devicePixelRatio: mq.devicePixelRatio * scale,
-            padding: mq.padding / scale,
-            viewPadding: mq.viewPadding / scale,
-            viewInsets: mq.viewInsets / scale,
-          ),
-          child: child,
-        ),
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: theme.colorScheme.surface,
+      ),
+      child: ColoredBox(
+        color: theme.colorScheme.surface,
+        child: SafeArea(child: child),
       ),
     );
   }
+}
+
+/// Android's status and navigation bars: hidden ([immersive]: a swipe from
+/// the edge shows them, laid out around like always, and they go again a
+/// moment later) or shown. Elsewhere: nothing.
+Future<void> applySystemBars({required bool immersive}) async {
+  if (!Platform.isAndroid) return;
+  await SystemChrome.setEnabledSystemUIMode(immersive ? SystemUiMode.immersive : SystemUiMode.edgeToEdge);
+  await SystemChrome.setSystemUIChangeCallback((shown) async {
+    if (!shown || !immersive) return;
+    await Future<void>.delayed(const Duration(seconds: 4));
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersive);
+  });
+}
+
+/// The whole interface [scale] times as large (Settings → General), and
+/// "As on the computer" on a phone held upright: the computer's layout laid
+/// out [desktopWidth] wide and drawn smaller to fit the screen. Dialogs and
+/// menus too; the taps land where they are drawn.
+class AppScale extends StatelessWidget {
+  const AppScale({super.key, required this.scale, required this.desktopOnPhone, required this.child});
+
+  /// The narrowest computer window.
+  static const desktopWidth = 1024.0;
+
+  final double scale;
+  final bool desktopOnPhone;
+  final Widget child;
+
+  /// How much smaller (below 1) or larger the interface is drawn in a
+  /// window [width] logical pixels wide. The window it is laid out in is
+  /// never between the phone's layout and the narrowest computer one
+  /// ([desktopMinWidth]): there the computer's toolbars would not fit, so
+  /// it is drawn a little smaller (or, nearer the phone's, a little larger
+  /// in the phone's layout).
+  static double factorFor(double width, {required double scale, required bool desktopOnPhone}) {
+    if (width <= 0) return 1.0;
+    final factor = desktopOnPhone && width < phoneLayoutWidth ? scale * width / desktopWidth : scale;
+    final laid = width / factor;
+    if (laid < phoneLayoutWidth || laid >= desktopMinWidth) return factor;
+    final towardsPhone = !desktopOnPhone && laid < (phoneLayoutWidth + desktopMinWidth) / 2;
+    return towardsPhone ? width / (phoneLayoutWidth - 1) : width / desktopMinWidth;
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final mq = MediaQuery.of(context);
+      // What is left inside the system's bars, not the whole screen.
+      final room = c.biggest.isFinite ? c.biggest : mq.size;
+      if (room.isEmpty) return child;
+      final factor = factorFor(room.width, scale: scale, desktopOnPhone: desktopOnPhone);
+      final size = room / factor;
+      final data = mq.copyWith(
+        size: size,
+        devicePixelRatio: mq.devicePixelRatio * factor,
+        padding: mq.padding / factor,
+        viewPadding: mq.viewPadding / factor,
+        viewInsets: mq.viewInsets / factor,
+        systemGestureInsets: mq.systemGestureInsets / factor,
+      );
+      if (factor == 1.0) return MediaQuery(data: data, child: child);
+      // FittedBox scales the drawing and the taps alike.
+      return FittedBox(
+        fit: BoxFit.contain,
+        alignment: Alignment.topLeft,
+        child: SizedBox.fromSize(
+          size: size,
+          child: MediaQuery(data: data, child: child),
+        ),
+      );
+    },
+  );
 }

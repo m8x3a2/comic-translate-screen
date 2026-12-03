@@ -4026,5 +4026,9 @@
   "webChatDiagnostics": "Copy diagnostics for an AI",
   "webChatDiagnosticsCopied": "Copied: paste it into the chat of any AI.",
   "webChatDiagnosticsRequest": "Help me set up the web chat in Comic Translate Screen. Using the diagnostics below, explain in simple words at which stage loading stopped. Give one next step: where to click and what should appear. If the diagnostics are not enough, ask only what is needed for the next step.",
-  "webChatErrorHelp": "Chat site in a browser: help"
+  "webChatErrorHelp": "Chat site in a browser: help",
+  "uiScale": "Interface size",
+  "uiScaleHelp": "The whole interface smaller or larger: buttons, panels, menus and dialogs, in every layout and position. The page in the viewer keeps its own zoom. 100 % is the usual size.",
+  "immersive": "Full screen (hide the status bar)",
+  "immersiveHelp": "The status bar and the navigation buttons are hidden. Swipe from the edge of the screen to show them for a moment; the program's buttons move out from under them."
 }

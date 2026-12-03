@@ -96,6 +96,8 @@ class AppSettings {
     this.settingsView = 'full',
     this.settingsLastView = 'full',
     this.phoneUi = 'phone',
+    this.uiScale = 1.0,
+    this.immersive = false,
     this.appIcon = 'green',
     this.allowAccessibility = false,
     this.recentSources = const [],
@@ -358,10 +360,22 @@ class AppSettings {
   /// or `desktop` (the computer's layout made smaller to fit the width).
   String phoneUi;
 
+  /// The whole interface larger or smaller ([uiScales]; 1: as designed), in
+  /// every layout and position, dialogs and menus included. The page in the
+  /// viewer keeps its own zoom.
+  double uiScale;
+
+  /// Android: the status and navigation bars hidden (full screen); a swipe
+  /// from the edge shows them for a moment.
+  bool immersive;
+
   /// The icon of the window and taskbar: [appIcons] — `green` (the program's
   /// own, the translator), `blue`/`navy` (the spare cats) or `custom` (the user's picture,
   /// [AppPaths.customIcon]).
   String appIcon;
+
+  /// The sizes of the interface the settings offer ([uiScale]).
+  static const uiScales = [0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.25];
 
   static const appIcons = ['green', 'blue', 'navy', 'custom'];
 
@@ -596,6 +610,8 @@ class AppSettings {
       if (settingsView != 'full') 'settings_view': settingsView,
       if (settingsLastView != 'full') 'settings_last_view': settingsLastView,
       if (phoneUi != 'phone') 'phone_ui': phoneUi,
+      if (uiScale != 1.0) 'ui_scale': uiScale,
+      if (immersive) 'immersive': true,
       if (appIcon != 'green') 'app_icon': appIcon,
       if (allowAccessibility) 'accessibility': true,
       if (recentSources.isNotEmpty) 'recent_sources': [...recentSources],
@@ -734,6 +750,11 @@ class AppSettings {
       settingsView: const {'panel', 'last'}.contains(ui['settings_view']) ? ui['settings_view'] as String : 'full',
       settingsLastView: ui['settings_last_view'] == 'panel' ? 'panel' : 'full',
       phoneUi: ui['phone_ui'] == 'desktop' ? 'desktop' : 'phone',
+      uiScale: switch (ui['ui_scale']) {
+        final num v when AppSettings.uiScales.contains(v.toDouble()) => v.toDouble(),
+        _ => 1.0,
+      },
+      immersive: ui['immersive'] == true,
       appIcon: appIcons.contains(ui['app_icon']) ? ui['app_icon'] as String : 'green',
       allowAccessibility: ui['accessibility'] == true,
       recentSources: [...?(ui['recent_sources'] as List?)?.whereType<String>()],
