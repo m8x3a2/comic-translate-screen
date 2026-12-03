@@ -72,18 +72,25 @@ class WindowBrowser {
     await view.addScriptToExecuteOnDocumentCreated(agentSource);
     final page = _WindowPage(view);
     _pages[profile] = page;
-    unawaited(view.onClose.then((_) => page.closed = true));
+    page._errors = view.onLoadError.listen((e) {
+      page.loadError = e.description.isEmpty ? e.kind.name : e.description;
+      log.warn('web_window_load_error', {'profile': profile.name, 'kind': e.kind.name, 'detail': e.description});
+    });
+    unawaited(
+      view.onClose.then((_) {
+        page.closed = true;
+        unawaited(page._errors?.cancel());
+      }),
+    );
     log.info('web_window_open', {'profile': profile.name, 'hidden': hidden});
     return page;
   }
 
-  /// Opens the window of [profile] at [url] and puts it in front (the
-  /// settings' "Open the browser").
-  Future<void> show(WebProfile profile, Uri url) async {
-    final page = await this.page(profile);
-    await page.open(url);
-    await page.show();
-  }
+  /// Whether the window of [profile] is open.
+  bool isOpen(WebProfile profile) => !(_pages[profile]?.closed ?? true);
+
+  /// The page of the open window of [profile] (null: none is open).
+  WebPage? openPage(WebProfile profile) => isOpen(profile) ? _pages[profile] : null;
 
   /// Closes the window of [profile] and deletes its folder: cookies,
   /// sign-ins, history, everything.
@@ -118,11 +125,18 @@ class WindowBrowser {
   }
 }
 
-class _WindowPage implements WebPage {
+class _WindowPage implements WebPage, WebPageLoadErrors {
   _WindowPage(this.view);
 
   final Webview view;
   bool closed = false;
+  StreamSubscription<WebviewLoadError>? _errors;
+
+  @override
+  String? loadError;
+
+  @override
+  void clearLoadError() => loadError = null;
 
   @override
   Future<Object?> call(String method, Map<String, Object?> args) async {
@@ -149,6 +163,7 @@ class _WindowPage implements WebPage {
   @override
   Future<void> open(Uri url) async {
     if (closed) throw const WebPageClosed();
+    loadError = null;
     await view.launch(url.toString());
   }
 

@@ -29,10 +29,14 @@
   const NewUrl = URL;
   const Str = String;
   const HOST = lowerOf(location.hostname);
+  // The exact address (scheme, host, port) the permission to send names.
+  const ORIGIN = lowerOf(Str(location.origin));
   const WEB = location.protocol === 'https:' || location.protocol === 'http:';
   // For "transfer the sign-in", taken before the page's scripts too.
   const setCookie = bindTo(Object.getOwnPropertyDescriptor(Document.prototype, 'cookie').set);
+  const getCookie = bindTo(Object.getOwnPropertyDescriptor(Document.prototype, 'cookie').get);
   const setItem = bindTo(Storage.prototype.setItem);
+  const getItem = bindTo(Storage.prototype.getItem);
   // Pages without storage (sandboxed, data:) refuse even to show it.
   let pageStorage = null;
   try {
@@ -60,6 +64,12 @@
   /** Whether [host] is [domain] or under it. */
   const under = (host, domain) =>
     host === domain || (host.length > domain.length && sliceOf(host, host.length - domain.length - 1) === '.' + domain);
+
+  /** Whether this document is at one of [origins] exactly. */
+  function allowedHere(origins) {
+    for (let i = 0; i < origins.length; i++) if (lowerOf(Str(origins[i])) === ORIGIN) return true;
+    return false;
+  }
 
   /** Whether this document is on one of [domains] (a domain covers its subdomains). */
   function onSite(domains) {
@@ -565,6 +575,12 @@
     const steps = recipe.steps || [];
     if (index >= steps.length) return out('fail', { error: 'the recipe ended without "read"' });
     const s = steps[index];
+    // The message is typed, attached and sent only on an address the user
+    // allowed (the program checks the page too, and sends nothing for it
+    // elsewhere).
+    if ((s.do === 'type' || s.do === 'attach' || s.do === 'send') && args.origins && !allowedHere(args.origins)) {
+      return out('wait', { why: 'not an allowed address: ' + ORIGIN });
+    }
     const started = (memo.started = memo.started || {});
     if (!started[index]) started[index] = now;
     const elapsed = now - started[index];
@@ -694,15 +710,18 @@
    */
   function session(args) {
     if (!WEB || !onSite(domainsOf(args))) return { ok: false, error: 'the page is not on the site: ' + HOST };
+    // Counted only when the browser shows it took them (read back); a
+    // cookie it refused (a path elsewhere, a "secure" rule) is "failed".
     let cookies = 0;
     let storage = 0;
     let skipped = 0;
+    let failed = 0;
     const plain = /^[^;\r\n]*$/;
     for (const c of args.cookies || []) {
       const name = Str(c.name);
       const value = Str(c.value);
       const domain = c.domain ? lowerOf(Str(c.domain)) : '';
-      const fits = name && testOf(plain, name) && testOf(plain, value) && indexOf(name, '=') < 0;
+      const fits = name && testOf(plain, name) && testOf(plain, value) && indexOf(name, '=') < 0 && c.httpOnly !== true;
       if (!fits || (domain && !under(HOST, domain))) {
         skipped++;
         continue;
@@ -714,15 +733,29 @@
       if (location.protocol === 'https:' && (c.secure !== false || c.sameSite === 'None')) line += '; secure';
       if (c.sameSite) line += '; samesite=' + Str(c.sameSite);
       setCookie(document, line);
-      cookies++;
+      if (indexOf('; ' + Str(getCookie(document)) + ';', '; ' + name + '=' + value + ';') >= 0) {
+        cookies++;
+      } else {
+        failed++;
+      }
     }
     const entries = args.storage || {};
     if (!pageStorage && Object.keys(entries).length) return { ok: false, error: 'the page keeps no local storage' };
     for (const key in entries) {
-      setItem(pageStorage, Str(key), Str(entries[key]));
-      storage++;
+      const k = Str(key);
+      const v = Str(entries[key]);
+      try {
+        setItem(pageStorage, k, v);
+      } catch (e) {
+        // Full, or refused: counted as failed below.
+      }
+      if (getItem(pageStorage, k) === v) {
+        storage++;
+      } else {
+        failed++;
+      }
     }
-    return { ok: true, cookies, storage, skipped };
+    return { ok: true, cookies, storage, skipped, failed };
   }
 
   /**

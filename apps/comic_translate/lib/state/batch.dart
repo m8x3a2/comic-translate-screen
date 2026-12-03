@@ -8,6 +8,8 @@ import 'package:ct_providers/ct_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import '../screen/screen_mode.dart' show screenModeProvider;
+import '../screen/screen_pipeline.dart' show screenOcrApprovalProvider, screenTranslatorApprovalProvider;
 import '../pipeline/page_pipeline.dart';
 import '../pipeline/pipeline_worker.dart';
 import 'app_state.dart';
@@ -253,10 +255,12 @@ class BatchNotifier extends Notifier<BatchState> {
     final exportDirs = <String>{};
     final pool = ref.read(workerPoolProvider);
     PipelineWorker? worker;
+    // "Allowed once": for this run, its pages included.
+    final network = NetworkRun(ref.read(onceApprovalsProvider));
     try {
       if (!await checkTranslatorKey(ref, ui) ||
-          !await approveTranslatorNetwork(ref, ui) ||
-          !await checkReaderNetwork(ref, ui)) {
+          !await approveTranslatorNetwork(ref, ui, run: network) ||
+          !await checkReaderNetwork(ref, ui, run: network)) {
         state = BatchIdle(last);
         return;
       }
@@ -471,6 +475,7 @@ class BatchNotifier extends Notifier<BatchState> {
       log.error('batch_failed', e, st);
       ui.showError(e);
     } finally {
+      network.close();
       final cancelled = cancel.isCancelled;
       if (worker != null) {
         pool.release(worker);
@@ -767,16 +772,16 @@ Future<bool> checkTranslatorKey(Ref ref, BatchUi ui) => checkPluginKey(ref, ui, 
 
 /// Asks before the translator sends data off the device (once, or always
 /// for this translator and address).
-Future<bool> approveTranslatorNetwork(Ref ref, BatchUi ui) {
+Future<bool> approveTranslatorNetwork(Ref ref, BatchUi ui, {NetworkRun? run}) {
   final settings = ref.read(settingsProvider);
-  return approvePluginNetwork(ref, ui, settings.translator, sendsImage: settings.sendPageImage);
+  return approvePluginNetwork(ref, ui, settings.translator, sendsImage: settings.sendPageImage, run: run);
 }
 
 /// [checkTranslatorKey] and [approveTranslatorNetwork] for the reading, when
 /// a model reads through the network (it is sent the pictures).
-Future<bool> checkReaderNetwork(Ref ref, BatchUi ui) async {
+Future<bool> checkReaderNetwork(Ref ref, BatchUi ui, {NetworkRun? run}) async {
   final id = ref.read(settingsProvider).ocr;
-  return await checkPluginKey(ref, ui, id) && await approvePluginNetwork(ref, ui, id, sendsImage: true);
+  return await checkPluginKey(ref, ui, id) && await approvePluginNetwork(ref, ui, id, sendsImage: true, run: run);
 }
 
 /// Plugin [id] that sends data to a service without its key would fail
@@ -800,26 +805,72 @@ Future<bool> checkPluginKey(Ref ref, BatchUi ui, String id, {AppSettings? connec
   return false;
 }
 
-/// The permissions to send the user gave since the program started
-/// (`plugin@host`, "once" included; "always" ones are in the settings too).
-/// A plugin that checks its recipient itself (the chat site) sends only to
-/// these.
-final networkApprovalsProvider = Provider<Set<String>>((ref) => <String>{});
+/// The permissions to send the user gave "once": each lasts while the run
+/// that asked for it works (its pages included) and ends with it, so the
+/// next run asks again. "Always" ones are only in the settings: taking one
+/// away there counts at once.
+class OnceApprovals {
+  final Map<String, int> _held = {};
+
+  bool contains(String approvalKey) => (_held[approvalKey] ?? 0) > 0;
+
+  void _hold(String approvalKey) => _held[approvalKey] = (_held[approvalKey] ?? 0) + 1;
+
+  void _release(String approvalKey) {
+    final n = (_held[approvalKey] ?? 0) - 1;
+    if (n > 0) {
+      _held[approvalKey] = n;
+    } else {
+      _held.remove(approvalKey);
+    }
+  }
+}
+
+final onceApprovalsProvider = Provider<OnceApprovals>((ref) => OnceApprovals());
+
+/// One run of the program (a batch, the editor's steps): the permissions to
+/// send it was given "once" ([approvePluginNetwork]), until [close].
+class NetworkRun {
+  NetworkRun(this._once);
+
+  final OnceApprovals _once;
+  final List<String> _keys = [];
+
+  void hold(String approvalKey) {
+    _once._hold(approvalKey);
+    _keys.add(approvalKey);
+  }
+
+  /// The run ended: its "once" permissions end with it.
+  void close() {
+    for (final k in _keys) {
+      _once._release(k);
+    }
+    _keys.clear();
+  }
+}
 
 /// Whether plugin `id` may send to `host` now (as [PluginEndpoint.approvalKey]
-/// names it): allowed always, or once since the program started.
+/// names it): allowed always (the settings as they are now), or once for a
+/// run that is working; for the Screen Translator, for its session while it
+/// is on.
 bool networkApproved(Ref ref, String approvalKey) =>
     ref.read(settingsProvider).approvedNetworkPlugins.contains(approvalKey) ||
-    ref.read(networkApprovalsProvider).contains(approvalKey);
+    ref.read(onceApprovalsProvider).contains(approvalKey) ||
+    (ref.read(screenModeProvider) &&
+        (ref.read(screenOcrApprovalProvider).contains(approvalKey) ||
+            ref.read(screenTranslatorApprovalProvider).contains(approvalKey)));
 
 /// Asks before plugin [id] sends data off the device (once, or always for
-/// this plugin and address).
+/// this plugin and address). "Once" lasts for [run] only (nothing without
+/// it: the caller checks the answer itself).
 Future<bool> approvePluginNetwork(
   Ref ref,
   BatchUi ui,
   String id, {
   required bool sendsImage,
   AppSettings? connection,
+  NetworkRun? run,
   void Function(String approvalKey)? onAllowed,
 }) async {
   final services = ref.read(servicesProvider);
@@ -834,13 +885,13 @@ Future<bool> approvePluginNetwork(
       case NetworkChoice.cancel:
         return false;
       case NetworkChoice.once:
+        run?.hold(key);
         break;
       case NetworkChoice.always:
         await ref.read(settingsProvider.notifier).change((s) => s.approvedNetworkPlugins.add(key));
         break;
     }
   }
-  ref.read(networkApprovalsProvider).add(key);
   onAllowed?.call(key);
   return true;
 }

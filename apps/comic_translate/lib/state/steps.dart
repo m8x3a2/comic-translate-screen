@@ -245,12 +245,16 @@ class StepsNotifier extends Notifier<StepState> {
     final services = ref.read(servicesProvider);
     final workspace = ref.read(workspaceProvider.notifier);
     final log = services.appLog.child(stage: 'edit');
+    // "Allowed once": for this run, its pages included.
+    final network = NetworkRun(ref.read(onceApprovalsProvider));
     if (plans.values.any((s) => s.any((x) => x == ManualStep.translate && !viaChat(x))) &&
-        (!await checkTranslatorKey(ref, ui) || !await approveTranslatorNetwork(ref, ui))) {
+        (!await checkTranslatorKey(ref, ui) || !await approveTranslatorNetwork(ref, ui, run: network))) {
+      network.close();
       return;
     }
     if (plans.values.any((s) => s.any((x) => x == ManualStep.recognize && !viaChat(x))) &&
-        !await checkReaderNetwork(ref, ui)) {
+        !await checkReaderNetwork(ref, ui, run: network)) {
+      network.close();
       return;
     }
     final cancel = _cancel = CancelToken();
@@ -777,6 +781,7 @@ class StepsNotifier extends Notifier<StepState> {
       log.error('step_failed', e, st, {'step': step.name, 'page': start.name});
       ui.showError(e);
     } finally {
+      network.close();
       if (worker != null) pool.release(worker);
       _cancel = null;
       state = StepState(last: result);

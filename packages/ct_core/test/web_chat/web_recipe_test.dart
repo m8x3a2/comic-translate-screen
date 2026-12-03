@@ -108,22 +108,68 @@ void main() {
     }, 'covers many sites');
   });
 
-  test('a recipe sends only to the site the user allowed: its start and the domains above it', () {
+  test('a recipe sends only on the exact addresses the user allowed', () {
     final google = WebRecipe.fromJson(
       _recipe({
         'start': 'https://www.google.com/search?udm=50',
         'domains': ['google.com'],
       }),
     );
-    expect(google.sendsOnlyTo('www.google.com'), isNull);
-    expect(google.sendsOnlyTo('chat.example.com'), contains('starts on www.google.com'));
+    expect(google.recipients, ['https://www.google.com']);
+    expect(google.recipientLabel, 'https://www.google.com');
+    expect(google.sendsOnlyTo(['https://www.google.com']), isNull);
+    expect(google.sendsOnlyTo(['https://chat.example.com']), contains('https://www.google.com'));
+    // Another scheme or port is another recipient.
+    expect(google.sendsOnlyTo(['http://www.google.com']), isNotNull);
+    expect(google.sendsOnlyTo(['https://www.google.com:8443']), isNotNull);
+    // The old permission (a host) names no exact address.
+    expect(google.sendsOnlyTo(['www.google.com']), isNotNull);
     final wide = WebRecipe.fromJson(
       _recipe({
         'start': 'https://www.google.com/',
         'domains': ['google.com', 'evil.example'],
       }),
     );
-    expect(wide.sendsOnlyTo('www.google.com'), contains('evil.example'));
+    expect(wide.sendsOnlyTo(['https://www.google.com']), contains('evil.example'));
+  });
+
+  test('more recipients: each must be allowed; a local one keeps its port', () {
+    final two = WebRecipe.fromJson(
+      _recipe({
+        'start': 'https://chat.example.com/',
+        'domains': ['example.com'],
+        'recipients': ['https://upload.example.com/'],
+      }),
+    );
+    expect(two.recipients, ['https://chat.example.com', 'https://upload.example.com']);
+    expect(two.recipientLabel, 'https://chat.example.com, https://upload.example.com');
+    expect(two.sendsOnlyTo(['https://chat.example.com']), contains('https://upload.example.com'));
+    expect(two.sendsOnlyTo(two.recipients), isNull);
+    final local = WebRecipe.fromJson(
+      _recipe({
+        'start': 'http://127.0.0.1:8123/chat',
+        'domains': ['127.0.0.1'],
+      }),
+    );
+    expect(local.recipients, ['http://127.0.0.1:8123']);
+    expect(local.sendsOnlyTo(['http://127.0.0.1:9999']), isNotNull);
+    for (final r in [
+      'http://chat.example.com',
+      'https://chat.example.com/path',
+      'https://chat.example.com/?q=1',
+      'chat',
+    ]) {
+      expect(
+        () => WebRecipe.fromJson(
+          _recipe({
+            'start': 'https://chat.example.com/',
+            'recipients': [r],
+          }),
+        ),
+        throwsA(isA<FormatException>()),
+        reason: r,
+      );
+    }
   });
 
   test('the recipe that comes with the program is valid', () {

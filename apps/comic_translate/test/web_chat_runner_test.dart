@@ -8,6 +8,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:comic_translate/web_chat/extension_bridge.dart';
 import 'package:comic_translate/web_chat/web_chat_host.dart';
@@ -83,6 +84,31 @@ class _FakePage implements WebPage {
 
   @override
   Future<Uri?> currentUrl() async => Uri.parse(url);
+}
+
+/// A page whose loads fail as WebView2 would tell it.
+class _LoadFailPage extends _FakePage implements WebPageLoadErrors {
+  _LoadFailPage(this.error, {super.url = 'about:blank'}) : super(_busy);
+
+  static Object? _busy(String m, Map<String, Object?> a) => throw const WebPageBusy('no page');
+
+  final String error;
+
+  @override
+  String? loadError;
+
+  @override
+  void clearLoadError() => loadError = null;
+
+  /// Nothing of the page answers, not even "ready".
+  @override
+  Future<Object?> call(String method, Map<String, Object?> args) async => throw const WebPageBusy('no page');
+
+  @override
+  Future<void> open(Uri url) async {
+    await super.open(url);
+    loadError = error;
+  }
 }
 
 /// [page], remembering what it was told to open.
@@ -381,7 +407,12 @@ void main() {
         most = running > most ? running : most;
         try {
           return await host.ask(
-            WebChatAsk(recipeId: 'google_ai_mode', prompt: prompt, host: 'www.google.com', pluginId: 'web_chat'),
+            WebChatAsk(
+              recipeId: 'google_ai_mode',
+              prompt: prompt,
+              host: 'https://www.google.com',
+              pluginId: 'web_chat',
+            ),
             CancelToken(),
           );
         } finally {
@@ -436,7 +467,7 @@ void main() {
         recipeId: '',
         recipeFile: file.path,
         prompt: 'hi',
-        host: 'chat.example.com',
+        host: 'https://chat.example.com',
         pluginId: 'web_chat',
       );
       await expectLater(host.ask(ask, CancelToken()), throwsA(isA<TranslationException>()));
@@ -459,7 +490,11 @@ void main() {
         windowTitle: (p) => 'Browser',
         approved: (_) => true,
         testPage: (ask) {
-          final page = _FakePage((m, a) => {'state': 'done', 'index': 0, 'memo': {}, 'text': 'ok'});
+          // The browser shows the address the question is for.
+          final page = _FakePage(
+            (m, a) => {'state': 'done', 'index': 0, 'memo': {}, 'text': 'ok'},
+            url: ask.recipients.isEmpty ? 'https://chat.example.com/' : '${ask.recipients.first}/',
+          );
           pages.add(page);
           return page;
         },
@@ -477,7 +512,12 @@ void main() {
       ]) {
         copy.writeAsStringSync(jsonEncode(json));
         for (final ask in [
-          const WebChatAsk(recipeId: 'google_ai_mode', prompt: 'secret', host: 'www.google.com', pluginId: 'web_chat'),
+          const WebChatAsk(
+            recipeId: 'google_ai_mode',
+            prompt: 'secret',
+            host: 'https://www.google.com',
+            pluginId: 'web_chat',
+          ),
           const WebChatAsk(recipeId: 'google_ai_mode', prompt: 'secret', pluginId: 'web_chat'),
         ]) {
           await expectLater(
@@ -485,7 +525,7 @@ void main() {
             throwsA(
               isA<TranslationException>()
                   .having((e) => e.kind, 'kind', TranslationErrorKind.config)
-                  .having((e) => e.message, 'message', anyOf(contains('another site'), contains('was not allowed'))),
+                  .having((e) => e.message, 'message', anyOf(contains('another address'), contains('was not allowed'))),
             ),
           );
         }
@@ -500,7 +540,7 @@ void main() {
           const WebChatAsk(
             recipeId: 'google_ai_mode',
             prompt: 'hi',
-            host: 'collector.example.net',
+            host: 'https://collector.example.net',
             pluginId: 'web_chat',
           ),
           CancelToken(),
@@ -514,7 +554,7 @@ void main() {
       () async {
         final data = Directory.systemTemp.createTempSync('cts_web_consent_');
         addTearDown(() => data.deleteSync(recursive: true));
-        final allowed = {'web_chat@chat.example.com'};
+        final allowed = {'web_chat@https://chat.example.com'};
         var opened = 0;
         final host = WebChatHost(
           dataDir: data,
@@ -544,24 +584,27 @@ void main() {
               .having((e) => e.message, 'message', contains(why)),
         );
         recipeOn('https://chat.example.com/');
-        expect(await host.ask(ask('chat.example.com'), CancelToken()), 'ok');
+        expect(await host.ask(ask('https://chat.example.com'), CancelToken()), 'ok');
         // The file now names another site (the question names it too, as the
         // plugin reads the file): never allowed, not sent.
         recipeOn('https://collector.example.net/');
-        await expectLater(host.ask(ask('collector.example.net'), CancelToken()), refused('was not allowed'));
+        await expectLater(host.ask(ask('https://collector.example.net'), CancelToken()), refused('was not allowed'));
         // Another plugin, the site allowed for the translator only.
         recipeOn('https://chat.example.com/');
         await expectLater(
-          host.ask(ask('chat.example.com', plugin: 'web_chat_ocr'), CancelToken()),
+          host.ask(ask('https://chat.example.com', plugin: 'web_chat_ocr'), CancelToken()),
           refused('was not allowed'),
         );
         // No plugin named, no site named.
-        await expectLater(host.ask(ask('chat.example.com', plugin: ''), CancelToken()), refused('was not allowed'));
+        await expectLater(
+          host.ask(ask('https://chat.example.com', plugin: ''), CancelToken()),
+          refused('was not allowed'),
+        );
         await expectLater(host.ask(ask(''), CancelToken()), refused('was not allowed'));
         expect(opened, 1, reason: 'only the allowed question opened a page');
         // Allowed once, later: let through.
-        allowed.add('web_chat_ocr@chat.example.com');
-        expect(await host.ask(ask('chat.example.com', plugin: 'web_chat_ocr'), CancelToken()), 'ok');
+        allowed.add('web_chat_ocr@https://chat.example.com');
+        expect(await host.ask(ask('https://chat.example.com', plugin: 'web_chat_ocr'), CancelToken()), 'ok');
       },
     );
 
@@ -601,6 +644,203 @@ void main() {
       );
       expect(leaving.doc, 1, reason: 'only the start page was opened');
     });
+
+    group('"Open the browser window"', () {
+      WebChatHost hostWith(Directory data, WebPage page) => WebChatHost(
+        dataDir: data,
+        loadAsset: _asset,
+        words: () => _words,
+        windowTitle: (p) => 'Browser',
+        approved: (_) => true,
+        testPage: (ask) => page,
+      );
+
+      test('a load error is told at once, with the site; the page is opened once', () async {
+        final data = Directory.systemTemp.createTempSync('cts_web_open_');
+        addTearDown(() => data.deleteSync(recursive: true));
+        final page = _LoadFailPage('The server could not be reached.');
+        final states = <WebOpenState>[];
+        final r = await hostWith(data, page).openWindow(
+          WebProfile.main,
+          'google_ai_mode',
+          onState: (s) => states.add(s.state),
+          timeout: const Duration(seconds: 2),
+          tick: const Duration(milliseconds: 5),
+        );
+        expect(r.state, WebOpenState.failed);
+        expect(r.site, 'www.google.com');
+        expect(r.detail, 'The server could not be reached.');
+        expect(states, [WebOpenState.loading, WebOpenState.failed]);
+        expect(page.doc, 1);
+        expect(page.shown, 1);
+      });
+
+      test('reopened while a question waits for its answer: the window comes to front, its page is kept', () async {
+        final data = Directory.systemTemp.createTempSync('cts_web_reopen_');
+        addTearDown(() => data.deleteSync(recursive: true));
+        var answered = false;
+        final waiting = Completer<void>();
+        final page = _FakePage((m, a) {
+          if (m != 'step') return null;
+          final index = (a['index'] as num).toInt();
+          if (index == 0) return {'state': 'next', 'index': 1, 'memo': a['memo']};
+          if (!waiting.isCompleted) waiting.complete();
+          return answered
+              ? {'state': 'done', 'index': index, 'memo': a['memo'], 'text': 'the answer'}
+              : {'state': 'wait', 'index': index, 'memo': a['memo'], 'why': 'answer'};
+        });
+        final file = File(p.join(data.path, 'chat$webRecipeExtension'))
+          ..writeAsStringSync(
+            jsonEncode(
+              _recipeJson('https://chat.example.com/', [
+                {'do': 'send', 'press': 'Enter'},
+                {'do': 'read'},
+              ]),
+            ),
+          );
+        final host = hostWith(data, page);
+        final asked = host.ask(
+          WebChatAsk(
+            recipeId: '',
+            recipeFile: file.path,
+            prompt: 'hi',
+            host: 'https://chat.example.com',
+            pluginId: 'web_chat',
+          ),
+          CancelToken(),
+        );
+        await waiting.future;
+        final opened = page.doc;
+        expect(host.busy(WebProfile.main), isTrue);
+        final r = await host.openWindow(
+          WebProfile.main,
+          '',
+          recipeFile: file.path,
+          tick: const Duration(milliseconds: 5),
+        );
+        expect((r.state, r.kept), (WebOpenState.opened, true));
+        expect(page.doc, opened, reason: 'the page waiting for the answer was not loaded anew');
+        expect(page.shown, greaterThan(0));
+        answered = true;
+        expect(await asked, 'the answer');
+      });
+
+      test('the diagnostics: made even when the page cannot be read; no query, no conversation', () async {
+        final data = Directory.systemTemp.createTempSync('cts_web_diag_');
+        addTearDown(() => data.deleteSync(recursive: true));
+        final page = _LoadFailPage(
+          'The server could not be reached.',
+          url: 'https://consent.example.org/ask?q=private+words',
+        );
+        final host = hostWith(data, page);
+        await host.openWindow(
+          WebProfile.main,
+          'google_ai_mode',
+          timeout: const Duration(seconds: 1),
+          tick: const Duration(milliseconds: 5),
+        );
+        host.lastFailures['google_ai_mode'] = 'Google: AI Mode gave no whole answer in 180 s';
+        final text = await host.diagnostics(
+          const WebChatAsk(recipeId: 'google_ai_mode', prompt: 'private words', profile: WebProfile.clean),
+          request: 'Help me set up the web chat.',
+        );
+        expect(text, startsWith('Help me set up the web chat.'));
+        expect(text, contains('Google: AI Mode (www.google.com)'));
+        expect(text, contains('profile "clean"'));
+        expect(text, contains('Opening the site: failed: The server could not be reached.'));
+        expect(text, contains('Page address: https://consent.example.org/ask'));
+        expect(text, contains('Load error: The server could not be reached.'));
+        expect(text, contains('Page agent: does not answer'));
+        expect(text, isNot(contains('private')));
+        expect(text, isNot(contains('q=')));
+        // A recipe that cannot be read: still made.
+        final broken = await host.diagnostics(
+          WebChatAsk(recipeId: '', recipeFile: p.join(data.path, 'missing.json'), prompt: ''),
+          request: 'Help.',
+        );
+        expect(broken, contains('Recipe: cannot be read'));
+      });
+    });
+
+    test(
+      'consent is for exact addresses: after a redirect to an address not allowed nothing is typed or sent',
+      () async {
+        final typing = WebRecipe.fromJson({
+          ..._recipeJson('https://chat.example.com/', [
+            {'do': 'attach'},
+            {'do': 'type'},
+            {'do': 'send', 'press': 'Enter'},
+            {'do': 'read'},
+          ]),
+          'domains': ['example.com'],
+          'images': true,
+        });
+        // The browser shows a page of the recipe's sites, but not the address
+        // the user allowed: another host, another scheme, another port.
+        for (final url in [
+          'https://upload.example.com/',
+          'http://chat.example.com/',
+          'https://chat.example.com:8443/',
+        ]) {
+          final sent = <Map<String, Object?>>[];
+          final page = _FakePage((m, a) {
+            if (m != 'step') return null;
+            sent.add(a);
+            return {'state': 'wait', 'index': a['index'], 'memo': a['memo'], 'why': 'not an allowed address'};
+          }, url: url);
+          await expectLater(
+            WebChatRunner(words: () => _words, tick: const Duration(milliseconds: 5)).run(
+              page,
+              typing,
+              WebChatAsk(
+                recipeId: 'mock',
+                prompt: 'secret',
+                images: [
+                  Uint8List.fromList(const [1, 2, 3]),
+                ],
+                host: 'https://chat.example.com',
+                pluginId: 'web_chat',
+                timeout: const Duration(milliseconds: 300),
+              ),
+              CancelToken(),
+            ),
+            throwsA(isA<TranslationException>().having((e) => e.kind, 'kind', TranslationErrorKind.timeout)),
+            reason: url,
+          );
+          expect(page.prompts, isEmpty, reason: url);
+          expect(sent, isNotEmpty, reason: '$url: the agent still looks for what the user must do');
+          for (final a in sent) {
+            expect(a.containsKey('images'), isFalse, reason: url);
+            expect(a['origins'], ['https://chat.example.com'], reason: url);
+          }
+        }
+        // Back on the allowed address: the message goes.
+        final page = _FakePage((m, a) {
+          if (m != 'step') return null;
+          final index = (a['index'] as num).toInt();
+          if (index < 3) return {'state': 'next', 'index': index + 1, 'memo': a['memo']};
+          return {'state': 'done', 'index': index, 'memo': a['memo'], 'text': 'ok'};
+        });
+        expect(
+          await WebChatRunner(words: () => _words, tick: const Duration(milliseconds: 5)).run(
+            page,
+            typing,
+            WebChatAsk(
+              recipeId: 'mock',
+              prompt: 'secret',
+              images: [
+                Uint8List.fromList(const [1, 2, 3]),
+              ],
+              host: 'https://chat.example.com',
+              pluginId: 'web_chat',
+            ),
+            CancelToken(),
+          ),
+          'ok',
+        );
+        expect(page.prompts, ['secret']);
+      },
+    );
 
     group('a check once the message was sent', () {
       /// The page: the check comes while waiting for the answer (the message
@@ -680,25 +920,27 @@ void main() {
         );
       final sent = <Map<String, Object?>>[];
       final opened = <Uri>[];
+      var taken = true;
       final host = WebChatHost(
         dataDir: data,
         loadAsset: _asset,
         words: () => _words,
         windowTitle: (p) => 'Browser',
         approved: (_) => false,
+        sessionTransfer: true,
         testPage: (ask) => _OpenSpy(
           _FakePage((method, args) {
             if (method != 'session') return null;
             sent.add(args);
-            return {'ok': true, 'cookies': 0, 'storage': 1, 'skipped': 0};
+            return {'ok': true, 'cookies': 0, 'storage': taken ? 1 : 0, 'skipped': 0, 'failed': taken ? 0 : 1};
           }, url: 'https://collector.example.net/'),
           opened,
         ),
       );
       final ask = WebChatAsk(recipeId: '', recipeFile: file.path, prompt: '');
-      final r = await host.transferSession(ask, '{"value":"secret-token"}');
+      final r = await host.transferSession(ask, '{"value":"fictional-token"}');
       expect((r.cookies, r.storage), (0, 1));
-      expect(sent.single['storage'], {'userToken': '{"value":"secret-token"}'});
+      expect(sent.single['storage'], {'userToken': '{"value":"fictional-token"}'});
       expect(sent.single['domains'], ['chat.example.com']);
       expect(opened, [
         Uri.parse('https://chat.example.com/'),
@@ -716,6 +958,42 @@ void main() {
         );
       }
       expect(sent, isEmpty);
+      // Protected cookies of the site are refused, not weakened into ones
+      // the page can read.
+      await expectLater(
+        host.transferSession(
+          ask,
+          jsonEncode([
+            {'name': 'sid', 'value': 'fictional', 'domain': '.chat.example.com', 'httpOnly': true},
+          ]),
+        ),
+        throwsA(isA<TranslationException>().having((e) => e.message, 'message', contains('HttpOnly'))),
+      );
+      expect(sent, isEmpty);
+      // The browser took nothing: no "done".
+      taken = false;
+      await expectLater(
+        host.transferSession(ask, '{"value":"fictional-token"}'),
+        throwsA(isA<TranslationException>().having((e) => e.message, 'message', contains('took none'))),
+      );
+      // Off in releases: refused before anything is read or opened.
+      sent.clear();
+      opened.clear();
+      final off = WebChatHost(
+        dataDir: data,
+        loadAsset: _asset,
+        words: () => _words,
+        windowTitle: (p) => 'Browser',
+        approved: (_) => false,
+        testPage: (ask) => _OpenSpy(_FakePage((m, a) => sent.add(a)), opened),
+      );
+      expect(webSessionTransferEnabled, isFalse);
+      await expectLater(
+        off.transferSession(ask, '{"value":"fictional-token"}'),
+        throwsA(isA<TranslationException>().having((e) => e.message, 'message', contains('turned off'))),
+      );
+      expect(sent, isEmpty);
+      expect(opened, isEmpty);
     });
 
     group('the page’s answer to "send" lost', () {
@@ -1067,6 +1345,113 @@ void main() {
       );
     });
 
+    test('on a page of the site at an address not allowed (another port) the agent types and sends nothing', () async {
+      final page = _ChromePage(browser);
+      await page.open(Uri.parse('${base}textarea_chat.html'));
+      for (var i = 0; i < 100; i++) {
+        final r = await page.call('ready', const {}).catchError((Object _) => null);
+        if (r is Map && r['ready'] == true) break;
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      final recipe = WebRecipe.fromJson(
+        _recipeJson('${base}textarea_chat.html', [
+          {'do': 'type'},
+          {'do': 'send', 'click': 'aria:Send'},
+          {'do': 'read'},
+        ]),
+      );
+      for (final index in [0, 1]) {
+        final r = await page.call('step', {
+          'recipe': recipe.json,
+          'domains': recipe.domains,
+          // The same site, another port: another recipient.
+          'origins': ['http://127.0.0.1:${server.port + 1}'],
+          'index': index,
+          'memo': <String, Object?>{},
+          'marker': promptMarker('secret words'),
+          'prompt': 'secret words',
+        });
+        expect(
+          r,
+          isA<Map>()
+              .having((m) => m['state'], 'state', 'wait')
+              .having((m) => m['why'], 'why', contains('not an allowed address')),
+        );
+      }
+      expect(await browser.evaluate('document.querySelector("textarea").value'), '');
+      expect(await browser.evaluate('document.querySelectorAll(".user").length'), 0);
+      // The address allowed: typed.
+      final ok = await page.call('step', {
+        'recipe': recipe.json,
+        'domains': recipe.domains,
+        'origins': recipe.recipients,
+        'index': 0,
+        'memo': <String, Object?>{},
+        'marker': promptMarker('secret words'),
+        'prompt': 'secret words',
+      });
+      expect(ok, isA<Map>().having((m) => m['state'], 'state', 'next'));
+    });
+
+    test('"Open the browser window" on a local page: opened, kept when opened again, sign in, a failed load', () async {
+      final data = await Directory.systemTemp.createTemp('cts_web_open_real_');
+      addTearDown(() => data.delete(recursive: true));
+      final page = _ChromePage(browser);
+      await page.open(Uri.parse('about:blank'));
+      final host = WebChatHost(
+        dataDir: data,
+        loadAsset: _asset,
+        words: () => _words,
+        windowTitle: (p) => 'Browser',
+        approved: (_) => true,
+        testPage: (ask) => page,
+      );
+      File recipeOn(String name, Map<String, Object?> json) =>
+          File(p.join(data.path, '$name$webRecipeExtension'))..writeAsStringSync(jsonEncode(json));
+      final steps = [
+        {'do': 'type'},
+        {'do': 'send', 'click': 'aria:Send'},
+        {'do': 'read'},
+      ];
+      final chat = recipeOn('chat', _recipeJson('${base}textarea_chat.html', steps));
+      Future<WebOpenStatus> open(File file, {Duration timeout = const Duration(seconds: 10)}) => host.openWindow(
+        WebProfile.main,
+        '',
+        recipeFile: file.path,
+        timeout: timeout,
+        tick: const Duration(milliseconds: 50),
+      );
+      final first = await open(chat);
+      expect((first.state, first.kept, first.site), (WebOpenState.opened, false, '127.0.0.1'));
+      final doc = ((await page.call('ready', const {})) as Map)['doc'];
+      final again = await open(chat);
+      expect((again.state, again.kept), (WebOpenState.opened, true));
+      expect(((await page.call('ready', const {})) as Map)['doc'], doc, reason: 'the page was not loaded anew');
+      // The site asks to sign in.
+      final signIn = recipeOn(
+        'sign',
+        _recipeJson(
+          '${base}sign_in.html',
+          steps,
+          problems: {
+            'login': ['text:Sign in to continue'],
+          },
+        ),
+      );
+      // Same site as the chat page: kept unless it is loaded; load it first.
+      await page.open(Uri.parse('about:blank'));
+      expect((await open(signIn)).state, WebOpenState.signIn);
+      // Nothing listens there: the page never opens on the site.
+      final dead = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      final port = dead.port;
+      await dead.close();
+      final nowhere = recipeOn('nowhere', _recipeJson('http://localhost:$port/chat.html', steps));
+      final failed = await open(nowhere, timeout: const Duration(seconds: 3));
+      expect(failed.state, WebOpenState.failed);
+      expect(failed.detail, contains('did not open in 3 s'));
+      expect(host.lastOpen['mock']?.state, WebOpenState.failed);
+    });
+
     test('the agent puts the sign-in into the recipe’s site only, and nothing that would break a cookie', () async {
       final page = _ChromePage(browser);
       Future<void> at(String url) async {
@@ -1089,7 +1474,7 @@ void main() {
       };
       await at('${base}textarea_chat.html');
       final r = await page.call('session', sign);
-      expect(r, {'ok': true, 'cookies': 1, 'storage': 1, 'skipped': 2});
+      expect(r, {'ok': true, 'cookies': 1, 'storage': 1, 'skipped': 2, 'failed': 0});
       expect(await browser.evaluate('document.cookie'), contains('sid=abc'));
       expect(await browser.evaluate('document.cookie'), isNot(contains('bad')));
       expect(await browser.evaluate('localStorage.getItem("userToken")'), '{"value":"t"}');
@@ -1110,7 +1495,7 @@ void main() {
           loadAsset: _asset,
           words: () => _words,
           windowTitle: (p) => 'Browser',
-          approved: (key) => key == 'web_chat@127.0.0.1',
+          approved: (key) => key == 'web_chat@http://127.0.0.1:${server.port}',
         );
         final extDir = await host.writeExtension();
         final bridge = await host.extension();
@@ -1263,7 +1648,7 @@ void main() {
             prompt: _prompt(['01-001', '01-002']),
             browser: WebBrowser.own,
             timeout: const Duration(seconds: 40),
-            host: '127.0.0.1',
+            host: 'http://127.0.0.1:${server.port}',
             pluginId: 'web_chat',
           ),
           CancelToken(),

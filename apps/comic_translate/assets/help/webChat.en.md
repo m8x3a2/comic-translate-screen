@@ -10,7 +10,10 @@ translates.
 2. Choose the site and the browser:
    - **The program's browser window**: a window of its own, with the profiles "Mine" (stays signed in) and "Clean";
    - **My Chrome or Edge (extension)**: your browser, signed in as you are (below).
-3. "Open the browser window": look at the site. If it asks about cookies or for a check, answer once.
+3. "Open the browser window". Under the button you see which site opens and how it goes: "Loading…",
+   "The page opened", "Sign in" or "Could not open". If the site asks about cookies or for a check,
+   answer once in the window. It did not open: "Load again", or "Open in my usual browser" (does the
+   site open at all?).
 4. Translate as usual. On the first request the program asks whether it may send to the site.
 
 ## When the site asks for something
@@ -19,13 +22,11 @@ The window comes to the front with a note in its corner. Pass the check in the w
 translation goes on by itself (or "Continue"; "Cancel" stops). If the check came after the message
 was sent, the program does not send it again by itself: "Wait for the answer" or "Send again".
 
-## A site that signs in only through Google
+## Signing in to the site
 
-Google does not let one sign in inside a program's window. Sign in to the site in your usual
-browser and click "Transfer the sign-in…": paste the cookie export of the Cookie-Editor
-extension ("Export" → JSON), or the value the recipe names (DeepSeek: `userToken` from F12 →
-Application → Local Storage). The sign-in goes only into the profile of the program's window,
-for this site only. It is like the password of your account: never send it to anyone.
+Sign in right in the program's browser window, as on any site: by e-mail or phone. Google does
+not let one sign in inside a program's window, so for a site that signs in only through Google
+choose "My Chrome or Edge": you are signed in there already. AI Mode needs no sign-in.
 
 ## Your own Chrome or Edge
 
@@ -33,6 +34,14 @@ for this site only. It is like the password of your account: never send it to an
 mode", "Load unpacked" → this folder → click the extension's icon and enter the code shown in the
 settings. "New code" lets the connected extension go. The extension opens a new site only after
 "Allow" in its window.
+
+## If you are stuck
+
+"Copy diagnostics for an AI" (under "Open the browser window") copies a ready request and short
+diagnostics: the site, the browser, where opening stopped and why. Paste it into any chat AI: it
+tells the next step. The diagnostics hold no sign-in data, no address queries, no conversation.
+While a translation runs in the window, "Open the browser window" only brings it to front: the page
+stays, you watch the message go and the answer come.
 
 ## If the site changed
 

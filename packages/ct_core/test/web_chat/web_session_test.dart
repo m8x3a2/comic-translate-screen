@@ -67,15 +67,16 @@ void main() {
     expect(() => WebSession.parse('just a value', r), throwsFormatException, reason: 'two keys: which one?');
   });
 
-  test('a Cookie-Editor export: only the cookies of the recipe’s sites, with their attributes', () {
+  test('a Cookie-Editor export: only the cookies of the recipe’s sites, with their attributes; HttpOnly refused', () {
     final export = jsonEncode([
+      {'domain': '.example.com', 'name': 'guard', 'value': 'fictional', 'httpOnly': true},
       {
         'domain': '.example.com',
         'name': 'sid',
         'value': 'v1',
         'path': '/',
         'secure': true,
-        'httpOnly': true,
+        'httpOnly': false,
         'expirationDate': 1893456000,
         'sameSite': 'no_restriction',
       },
@@ -85,6 +86,7 @@ void main() {
     final s = WebSession.parse(export, _recipe());
     expect([for (final c in s.cookies) c.name], ['sid', 'pref']);
     expect(s.skipped, 1);
+    expect(s.refused, 1, reason: 'a protected cookie is not weakened into one the page can read');
     final sid = s.cookies.first;
     expect(sid.domain, 'example.com');
     expect(sid.expires, DateTime.utc(2030));
@@ -94,15 +96,21 @@ void main() {
     expect(s.toJson()['cookies'], hasLength(2));
   });
 
-  test('cookies.txt (Netscape), HttpOnly lines included; nothing of the site is an error', () {
+  test('cookies.txt (Netscape): HttpOnly lines refused; nothing of the site is an error', () {
     const txt =
         '# Netscape HTTP Cookie File\n'
-        '#HttpOnly_.example.com\tTRUE\t/\tTRUE\t1893456000\tsid\tv1\n'
+        '#HttpOnly_.example.com\tTRUE\t/\tTRUE\t1893456000\tguard\tfictional\n'
+        '.example.com\tTRUE\t/\tTRUE\t1893456000\tsid\tv1\n'
         'other.org\tFALSE\t/\tFALSE\t0\tz\tq\n';
     final s = WebSession.parse(txt, _recipe());
     expect(s.cookies.single.name, 'sid');
     expect(s.cookies.single.secure, isTrue);
     expect(s.skipped, 1);
+    expect(s.refused, 1);
+    expect(
+      () => WebSession.parse('#HttpOnly_.example.com\tTRUE\t/\tTRUE\t0\tguard\tfictional', _recipe()),
+      throwsA(isA<FormatException>().having((e) => e.message, 'message', contains('HttpOnly'))),
+    );
     expect(
       () => WebSession.parse('other.org\tFALSE\t/\tFALSE\t0\tz\tq', _recipe()),
       throwsA(isA<FormatException>().having((e) => e.message, 'message', contains('nothing for chat.example.com'))),

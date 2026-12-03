@@ -56,6 +56,49 @@ abstract interface class WebPage {
   Future<Uri?> currentUrl();
 }
 
+/// A page that tells why it did not load (the program's window: WebView2
+/// reports a failed navigation; a page without that cannot).
+abstract interface class WebPageLoadErrors {
+  /// The last failed load since [clearLoadError], in short; null: none.
+  String? get loadError;
+  void clearLoadError();
+}
+
+/// Where opening the site in the browser stands ("Open the browser window").
+enum WebOpenState {
+  /// The page is loading.
+  loading,
+
+  /// The page of the site opened and its agent answers.
+  opened,
+
+  /// The site wants the user to sign in.
+  signIn,
+
+  /// The site asks for a check or a consent the user answers in the window.
+  check,
+
+  /// The page did not open: a load error, or nothing in time.
+  failed,
+}
+
+class WebOpenStatus {
+  const WebOpenStatus(this.state, {required this.site, this.detail = '', this.kept = false});
+
+  final WebOpenState state;
+
+  /// The site as the user knows it (`www.google.com`).
+  final String site;
+
+  /// Why it failed, in short (a load error, "no answer in 30 s").
+  final String detail;
+
+  /// The window was open already: its page was kept, only brought to front.
+  final bool kept;
+
+  bool get done => state != WebOpenState.loading;
+}
+
 /// What the agent's banner says to the user, in the interface language.
 class WebChatWords {
   const WebChatWords({
@@ -150,6 +193,9 @@ class WebChatRunner {
         {'name': 'picture_${i + 1}.png', 'type': 'image/png', 'base64': base64Encode(png)},
     ];
     final marker = promptMarker(ask.prompt);
+    // The exact addresses allowed for this question (the recipe's, which
+    // [WebChatHost.checkRecipient] found among the allowed ones).
+    final recipients = ask.recipients.isEmpty ? recipe.recipients : ask.recipients;
     // Time spent on the user's checks does not count.
     var budget = ask.timeout;
     final sw = Stopwatch()..start();
@@ -180,14 +226,26 @@ class WebChatRunner {
         cancel.throwIfCancelled();
         spend();
         final step = recipe.steps[index];
-        final carries = step.kind == WebStepKind.type || step.kind == WebStepKind.attach;
-        // The prompt and the pictures go only into a page of the recipe's
-        // sites, as the browser reports it (the agent checks again).
+        // The prompt and the pictures are typed, attached and sent only on a
+        // page at an address the user allowed, as the browser reports it now
+        // (after any redirect); the agent checks its document again. On
+        // another page of the recipe's sites (a sign-in, a check) the step
+        // runs without them: the agent only looks for what the user must do.
+        final carries =
+            step.kind == WebStepKind.type || step.kind == WebStepKind.attach || step.kind == WebStepKind.send;
+        var withhold = false;
         if (carries) {
           final at = await page.currentUrl();
           if (at == null || !recipe.covers(at)) {
             await _sleep(cancel);
             continue;
+          }
+          if (!recipients.contains(webOrigin(at))) {
+            withhold = true;
+            if (lastWhy != 'not allowed: ${webOrigin(at)}') {
+              lastWhy = 'not allowed: ${webOrigin(at)}';
+              log.info('web_chat_wait', {'recipe': recipe.id, 'step': index + 1, 'why': lastWhy});
+            }
           }
         }
         Object? raw;
@@ -199,14 +257,15 @@ class WebChatRunner {
             // The agent checks them first, with what it took before the
             // page's scripts ran.
             'domains': recipe.domains,
+            'origins': recipients,
             'index': index,
             'memo': memo,
             'marker': marker,
-            if (step.kind == WebStepKind.type) 'prompt': ask.prompt,
-            if (step.kind == WebStepKind.attach) 'images': images,
+            if (step.kind == WebStepKind.type && !withhold) 'prompt': ask.prompt,
+            if (step.kind == WebStepKind.attach && !withhold) 'images': images,
           });
         } on WebPageBusy catch (e) {
-          if (step.kind != WebStepKind.send || e.notRun) {
+          if (step.kind != WebStepKind.send || e.notRun || withhold) {
             await _sleep(cancel);
             continue;
           }
@@ -215,7 +274,7 @@ class WebChatRunner {
           throw TranslationException('the browser window was closed', kind: TranslationErrorKind.other);
         }
         if (!lost && raw is! Map) {
-          if (step.kind != WebStepKind.send) {
+          if (step.kind != WebStepKind.send || withhold) {
             await _sleep(cancel);
             continue;
           }
@@ -442,7 +501,10 @@ class WebChatRunner {
       }
       await Future<void>.delayed(tick * 2);
     }
-    throw TranslationException('no answer to "wait or send again" at ${recipe.host}', kind: TranslationErrorKind.config);
+    throw TranslationException(
+      'no answer to "wait or send again" at ${recipe.host}',
+      kind: TranslationErrorKind.config,
+    );
   }
 
   static TranslationErrorKind _kindOf(WebProblemKind kind) => switch (kind) {

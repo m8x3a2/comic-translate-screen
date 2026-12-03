@@ -23,6 +23,7 @@ class WebCookie {
     this.expires,
     this.secure = true,
     this.sameSite = '',
+    this.httpOnly = false,
   });
 
   final String name;
@@ -39,6 +40,11 @@ class WebCookie {
   /// `Strict`, `Lax`, `None` or empty.
   final String sameSite;
 
+  /// The site keeps it away from its own scripts. A page cannot set such a
+  /// cookie: it would become one the page's scripts can read, so it is
+  /// refused ([WebSession.refused]), not weakened.
+  final bool httpOnly;
+
   Map<String, Object?> toJson() => {
     'name': name,
     'value': value,
@@ -52,7 +58,7 @@ class WebCookie {
 
 /// What goes into the browser for one recipe's site.
 class WebSession {
-  const WebSession({this.cookies = const [], this.storage = const {}, this.skipped = 0});
+  const WebSession({this.cookies = const [], this.storage = const {}, this.skipped = 0, this.refused = 0});
 
   final List<WebCookie> cookies;
 
@@ -61,6 +67,10 @@ class WebSession {
 
   /// Cookies of other sites in what was pasted (left out).
   final int skipped;
+
+  /// Protected cookies (HttpOnly) of the site: the program cannot put them
+  /// in as the site set them, so it leaves them out.
+  final int refused;
 
   bool get isEmpty => cookies.isEmpty && storage.isEmpty;
 
@@ -91,12 +101,15 @@ class WebSession {
     final cookies = <WebCookie>[];
     final storage = <String, String>{};
     var skipped = 0;
+    var refused = 0;
     void cookie(WebCookie c) {
       final host = c.domain.isEmpty ? recipe.start.host : c.domain;
-      if (recipe.covers(Uri(scheme: 'https', host: host))) {
-        cookies.add(c);
-      } else {
+      if (!recipe.covers(Uri(scheme: 'https', host: host))) {
         skipped++;
+      } else if (c.httpOnly) {
+        refused++;
+      } else {
+        cookies.add(c);
       }
     }
 
@@ -148,9 +161,14 @@ class WebSession {
           named(_onlyKey(keys), _unquote(text));
         }
     }
-    final result = WebSession(cookies: cookies, storage: storage, skipped: skipped);
+    final result = WebSession(cookies: cookies, storage: storage, skipped: skipped, refused: refused);
     if (result.isEmpty) {
-      throw FormatException('nothing for ${recipe.host} in what was pasted ($skipped cookies of other sites)');
+      throw FormatException(
+        refused > 0
+            ? 'the sign-in of ${recipe.host} is in protected (HttpOnly) cookies, which the program cannot put in '
+                  'safely: sign in to the site in its window instead'
+            : 'nothing for ${recipe.host} in what was pasted ($skipped cookies of other sites)',
+      );
     }
     return result;
   }
@@ -188,6 +206,7 @@ class WebSession {
       path: m['path'] is String && (m['path']! as String).isNotEmpty ? m['path']! as String : '/',
       expires: expires is num ? DateTime.fromMillisecondsSinceEpoch((expires * 1000).round(), isUtc: true) : null,
       secure: m['secure'] != false,
+      httpOnly: m['httpOnly'] == true,
       sameSite: switch ('${m['sameSite'] ?? ''}'.toLowerCase()) {
         'strict' => 'Strict',
         'lax' => 'Lax',
@@ -200,7 +219,8 @@ class WebSession {
   /// `domain  flag  path  secure  expiry  name  value` (tabs).
   static WebCookie _fromNetscape(String line) {
     final f = line.split('\t');
-    final domain = f[0].startsWith('#HttpOnly_') ? f[0].substring('#HttpOnly_'.length) : f[0];
+    final httpOnly = f[0].startsWith('#HttpOnly_');
+    final domain = httpOnly ? f[0].substring('#HttpOnly_'.length) : f[0];
     final expiry = int.tryParse(f[4]) ?? 0;
     return WebCookie(
       name: f[5],
@@ -209,6 +229,7 @@ class WebSession {
       path: f[2].isEmpty ? '/' : f[2],
       secure: f[3].toUpperCase() == 'TRUE',
       expires: expiry > 0 ? DateTime.fromMillisecondsSinceEpoch(expiry * 1000, isUtc: true) : null,
+      httpOnly: httpOnly,
     );
   }
 

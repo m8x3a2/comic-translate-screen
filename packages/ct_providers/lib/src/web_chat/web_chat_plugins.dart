@@ -16,17 +16,18 @@ import '../translation/openai_compatible.dart' show llmPromptSetting;
 const webChatOcrId = 'web_chat_ocr';
 const webChatTranslatorId = 'web_chat';
 
-/// The recipes that come with the program: id → name and site.
-const builtInWebRecipes = <String, ({String name, String host})>{
-  'google_ai_mode': (name: 'Google: AI Mode', host: 'www.google.com'),
-  'deepseek': (name: 'DeepSeek', host: 'chat.deepseek.com'),
+/// The recipes that come with the program: id → name, site and the exact
+/// addresses it sends on (as `WebRecipe.recipientLabel` gives them).
+const builtInWebRecipes = <String, ({String name, String host, String recipients})>{
+  'google_ai_mode': (name: 'Google: AI Mode', host: 'www.google.com', recipients: 'https://www.google.com'),
+  'deepseek': (name: 'DeepSeek', host: 'chat.deepseek.com', recipients: 'https://chat.deepseek.com'),
 };
 
 const webRecipeSetting = ChoiceSetting(
   key: 'recipe',
   label: 'Site',
   help: 'The chat site that answers. No key: the site is used as in a browser.',
-  options: {'google_ai_mode': 'Google: AI Mode', 'deepseek': 'DeepSeek (sign-in: transfer it)'},
+  options: {'google_ai_mode': 'Google: AI Mode', 'deepseek': 'DeepSeek (sign in in its window)'},
   defaultValue: 'google_ai_mode',
 );
 
@@ -171,18 +172,19 @@ final webChatTranslatorFactory = PluginFactory<Translator>(
   (config, env) async => WebChatTranslator(config),
 );
 
-/// The site of [config]'s recipe: what the permission to send is asked for.
+/// The exact addresses of [config]'s recipe (`WebRecipe.recipientLabel`):
+/// what the permission to send is asked for and the dialog shows.
 PluginEndpoint webChatEndpoint(PluginConfig config) {
   final file = (config.values[webRecipeFileSetting.key] as String? ?? '').trim();
   if (file.isNotEmpty) {
     try {
-      return PluginEndpoint(Privacy.cloud, WebRecipe.parse(File(file).readAsStringSync()).host);
+      return PluginEndpoint(Privacy.cloud, WebRecipe.parse(File(file).readAsStringSync()).recipientLabel);
     } on Object {
       return const PluginEndpoint(Privacy.cloud, '');
     }
   }
   final id = config.values[webRecipeSetting.key] as String? ?? webRecipeSetting.defaultValue;
-  return PluginEndpoint(Privacy.cloud, builtInWebRecipes[id]?.host ?? '');
+  return PluginEndpoint(Privacy.cloud, builtInWebRecipes[id]?.recipients ?? '');
 }
 
 /// What a plugin's settings tell about the asking.

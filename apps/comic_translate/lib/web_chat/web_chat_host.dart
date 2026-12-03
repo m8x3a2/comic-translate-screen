@@ -22,6 +22,12 @@ const webAgentAsset = 'assets/web_chat/agent.js';
 const webRecipesAsset = 'assets/web_chat/recipes';
 const webExtensionAsset = 'assets/web_chat/extension';
 
+/// "Transfer the sign-in" is off in releases: a page cannot put a site's
+/// protected (HttpOnly) cookies back as they were, so the transferred
+/// sign-in would be weaker than the site's own. Sign in to the site in its
+/// window, or use your own browser through the extension.
+const webSessionTransferEnabled = false;
+
 /// The files of the extension (assets/web_chat/extension), the agent added.
 const webExtensionFiles = [
   'manifest.json',
@@ -42,7 +48,11 @@ class WebChatHost {
     this.onProblem,
     EventLog? log,
     this.testPage,
+    this.sessionTransfer = webSessionTransferEnabled,
   }) : log = log ?? EventLog.silent();
+
+  /// Whether [transferSession] works ([webSessionTransferEnabled]; tests).
+  final bool sessionTransfer;
 
   /// The program's data folder; everything goes under `web_chat`.
   final Directory dataDir;
@@ -151,25 +161,27 @@ class WebChatHost {
     return _runner.run(page, recipe, ask, cancel);
   }
 
-  /// Refuses [ask] unless the user allowed its plugin to send to its site
-  /// ([WebChatAsk.approvalKey], once or always: [approved]) and its recipe
-  /// sends there and nowhere else ([WebChatAsk.host]): a recipe file or a
-  /// copy in the recipes folder may have changed after the permission was
-  /// given.
+  /// Refuses [ask] unless the user allowed its plugin to send to its exact
+  /// addresses ([WebChatAsk.approvalKey], always or once for this run:
+  /// [approved]) and its recipe sends on these and nowhere else
+  /// ([WebChatAsk.recipients]): a recipe file or a copy in the recipes folder
+  /// may have changed after the permission was given. The page the browser
+  /// shows is checked against them before each typing and sending
+  /// ([WebChatRunner]).
   static void checkRecipient(WebRecipe recipe, WebChatAsk ask, {required bool Function(String key) approved}) {
     final sends = ask.prompt.isNotEmpty || ask.images.isNotEmpty;
     if (!sends) return;
-    if (ask.host.isEmpty || ask.pluginId.isEmpty || !approved(ask.approvalKey)) {
+    if (ask.recipients.isEmpty || ask.pluginId.isEmpty || !approved(ask.approvalKey)) {
       throw TranslationException(
         'sending to ${ask.host.isEmpty ? 'the site' : ask.host} was not allowed: start the translation again '
         'and allow it when asked',
         kind: TranslationErrorKind.config,
       );
     }
-    final why = recipe.sendsOnlyTo(ask.host);
+    final why = recipe.sendsOnlyTo(ask.recipients);
     if (why == null) return;
     throw TranslationException(
-      'the recipe "${recipe.id}" would send to another site than the one allowed (${ask.host}): $why. '
+      'the recipe "${recipe.id}" would send to another address than the ones allowed (${ask.host}): $why. '
       'A copy in the recipes folder may fix a recipe, not move it to another site; for another site '
       'choose its own recipe file, and the program asks again',
       kind: TranslationErrorKind.config,
@@ -211,12 +223,200 @@ class WebChatHost {
     }
   }
 
-  /// The settings' "Open the browser": the window of [profile] at the
-  /// recipe's site, in front.
-  Future<void> openWindow(WebProfile profile, String recipeId, {String recipeFile = ''}) async {
+  /// What the last "Open the browser window" came to, by recipe (for the
+  /// diagnostics).
+  final Map<String, WebOpenStatus> lastOpen = {};
+
+  /// Whether a question is being asked in the window of [profile] now.
+  bool busy(WebProfile profile) => _queues.containsKey('window:${profile.name}');
+
+  /// The settings' "Open the browser window": the window of [profile] in
+  /// front, at the recipe's site, and how that went ([onState] on each
+  /// change; the last one is returned). An open window keeps its page when
+  /// a question is being asked in it or it already shows the site: it only
+  /// comes to front, the user watches the sending and the answer. Otherwise
+  /// it opens the recipe's start page and waits up to [timeout] for it.
+  Future<WebOpenStatus> openWindow(
+    WebProfile profile,
+    String recipeId, {
+    String recipeFile = '',
+    void Function(WebOpenStatus status)? onState,
+    Duration timeout = const Duration(seconds: 30),
+    Duration tick = const Duration(milliseconds: 250),
+  }) async {
     final recipe = await recipeFor(WebChatAsk(recipeId: recipeId, recipeFile: recipeFile, prompt: ''));
-    await (await window()).show(profile, recipe.start);
+    final site = recipe.host;
+    WebOpenStatus status = WebOpenStatus(WebOpenState.loading, site: site);
+    void report(WebOpenStatus next) {
+      status = next;
+      lastOpen[recipe.id] = next;
+      onState?.call(next);
+    }
+
+    report(status);
+    final WebPage page;
+    try {
+      page =
+          testPage?.call(WebChatAsk(recipeId: recipeId, recipeFile: recipeFile, prompt: '', profile: profile)) ??
+          await (await window()).page(profile);
+    } on TranslationException catch (e) {
+      report(WebOpenStatus(WebOpenState.failed, site: site, detail: e.message));
+      return status;
+    }
+    final at = await page.currentUrl().catchError((Object _) => null);
+    final keep = busy(profile) || (at != null && recipe.covers(at));
+    try {
+      if (!keep) {
+        if (page case final WebPageLoadErrors errors) errors.clearLoadError();
+        await page.open(recipe.start);
+      }
+      await page.show();
+    } on WebPageClosed {
+      report(WebOpenStatus(WebOpenState.failed, site: site, detail: 'the browser window was closed'));
+      return status;
+    }
+    final sw = Stopwatch()..start();
+    while (true) {
+      final next = await _openState(page, recipe, keep);
+      if (next != null) {
+        report(next);
+        break;
+      }
+      if (sw.elapsed >= timeout) {
+        report(
+          WebOpenStatus(
+            WebOpenState.failed,
+            site: site,
+            kept: keep,
+            detail: 'the page did not open in ${timeout.inSeconds} s',
+          ),
+        );
+        break;
+      }
+      await Future<void>.delayed(tick);
+    }
+    log.info('web_window_state', {
+      'recipe': recipe.id,
+      'profile': profile.name,
+      'state': status.state.name,
+      'kept': keep,
+      if (status.detail.isNotEmpty) 'detail': status.detail,
+    });
+    return status;
   }
+
+  /// Where [page] stands for [recipe] now; null while it still loads.
+  Future<WebOpenStatus?> _openState(WebPage page, WebRecipe recipe, bool kept) async {
+    final site = recipe.host;
+    if (page case WebPageLoadErrors(:final loadError?)) {
+      return WebOpenStatus(WebOpenState.failed, site: site, detail: loadError, kept: kept);
+    }
+    final at = await page.currentUrl().catchError((Object _) => null);
+    if (at == null || !recipe.covers(at)) return null;
+    final ready = await page.call('ready', const {}).catchError((Object _) => null);
+    if (ready is! Map || ready['ready'] != true) return null;
+    final problem = await page
+        .call('problem', {'recipe': recipe.json, 'domains': recipe.domains})
+        .catchError((Object _) => null);
+    final kind = problem is Map ? WebProblemKind.values.where((k) => k.name == problem['kind']).firstOrNull : null;
+    return WebOpenStatus(
+      switch (kind) {
+        WebProblemKind.login => WebOpenState.signIn,
+        WebProblemKind.check || WebProblemKind.consent => WebOpenState.check,
+        _ => WebOpenState.opened,
+      },
+      site: site,
+      kept: kept,
+    );
+  }
+
+  /// Diagnostics for a chat AI that helps the user set the chat site up,
+  /// after [request] (in the user's language): the site, the browser mode,
+  /// where opening stopped and why, in short. Made even when the page cannot
+  /// be read; it opens nothing. Without sign-in data, the query of any
+  /// address (only scheme, host and path) or anything of the conversation.
+  Future<String> diagnostics(WebChatAsk ask, {required String request, String program = ''}) async {
+    WebRecipe? recipe;
+    String recipeError = '';
+    try {
+      recipe = await recipeFor(ask);
+    } on TranslationException catch (e) {
+      recipeError = e.message;
+    }
+    final lines = <String>[
+      request,
+      '',
+      '## Diagnostics (Comic Translate Screen, chat site in a browser)',
+      if (program.isNotEmpty) '- Program: $program',
+      '- System: ${Platform.operatingSystem}',
+      if (recipe != null) ...[
+        '- Site: ${recipe.name} (${recipe.host})',
+        '- Recipe: ${ask.recipeFile.isNotEmpty ? 'own file ${p.basename(ask.recipeFile)}' : recipe.id}',
+      ] else
+        '- Recipe: cannot be read: $recipeError',
+      '- Browser: ${switch (ask.browser) {
+        WebBrowser.window => 'the program\'s window (WebView2), profile "${ask.profile.name}"',
+        WebBrowser.own => 'own Chrome or Edge through the extension',
+      }}',
+    ];
+    if (ask.browser == WebBrowser.window) {
+      final available = Platform.isWindows ? await WindowBrowser.available().catchError((Object _) => false) : false;
+      lines.add('- WebView2 installed: ${available ? 'yes' : 'no'}');
+      lines.add('- Window open: ${_window?.isOpen(ask.profile) == true ? 'yes' : 'no'}');
+    } else {
+      final bridge = _extension;
+      lines.add('- Extension: ${bridge == null ? 'not started' : bridge.state.name}');
+    }
+    final open = recipe == null ? null : lastOpen[recipe.id];
+    lines.add(
+      '- Opening the site: ${open == null ? 'not tried since the program started' : '${open.state.name}'
+                '${open.kept ? ' (the open window was kept)' : ''}${open.detail.isEmpty ? '' : ': ${open.detail}'}'}',
+    );
+    if (recipe != null) lines.add('- Last failure of a question: ${lastFailures[recipe.id] ?? 'none recorded'}');
+    // What the page shows, if it can be read in a moment: never opened here.
+    final page = recipe == null ? null : _existingPage(ask, recipe);
+    if (page == null) {
+      lines.add('- Page: no browser window is open');
+    } else {
+      final at = await page
+          .currentUrl()
+          .timeout(const Duration(seconds: 3), onTimeout: () => null)
+          .catchError((Object _) => null);
+      lines.add('- Page address: ${at == null ? 'unknown (blank or not loaded)' : _plainUrl(at)}');
+      if (at != null) lines.add('- On the recipe\'s site: ${recipe!.covers(at) ? 'yes' : 'no'}');
+      if (page case WebPageLoadErrors(:final loadError?)) lines.add('- Load error: $loadError');
+      final ready = await page
+          .call('ready', const {})
+          .timeout(const Duration(seconds: 3), onTimeout: () => null)
+          .catchError((Object e) => {'error': '$e'});
+      lines.add(
+        '- Page agent: ${switch (ready) {
+          {'ready': true} => 'answers, the page is loaded',
+          {'ready': false} => 'answers, the page is still loading',
+          {'error': final e} => 'does not answer ($e)',
+          _ => 'does not answer',
+        }}',
+      );
+    }
+    lines.add('');
+    lines.add('(No sign-in data, address queries or conversation text are included.)');
+    return lines.join('\n');
+  }
+
+  /// The page of [ask] when its browser is open already, else null.
+  WebPage? _existingPage(WebChatAsk ask, WebRecipe recipe) {
+    if (testPage case final test?) return test(ask);
+    if (ask.browser == WebBrowser.own) {
+      final bridge = _extension;
+      return bridge != null && bridge.state == ExtensionState.connected ? bridge.page(recipe) : null;
+    }
+    final window = _window;
+    if (window == null || !window.isOpen(ask.profile)) return null;
+    return window.openPage(ask.profile);
+  }
+
+  /// [url] without its query, fragment or user: `https://site/path`.
+  static String _plainUrl(Uri url) => url.hasAuthority ? '${url.origin}${url.path}' : url.scheme;
 
   /// "Transfer the sign-in": what the user pasted ([input]: a token, or the
   /// cookies of a cookie extension) goes into the program's browser profile
@@ -225,7 +425,21 @@ class WebChatHost {
   /// sign in inside a program's window: the user signs in in their own
   /// browser and brings the sign-in over. The values are kept nowhere else:
   /// not in the log, a settings template or a package for an AI.
-  Future<({int cookies, int storage, int skipped})> transferSession(WebChatAsk ask, String input) async {
+  ///
+  /// Counted are only the entries the browser shows it took ([cookies],
+  /// [storage]); [failed] it did not take, [refused] protected cookies left
+  /// out, [skipped] those of other sites. Off in releases
+  /// ([webSessionTransferEnabled]).
+  Future<({int cookies, int storage, int skipped, int failed, int refused})> transferSession(
+    WebChatAsk ask,
+    String input,
+  ) async {
+    if (!sessionTransfer) {
+      throw TranslationException(
+        'transferring a sign-in is turned off: sign in to the site in its window, or use your own browser',
+        kind: TranslationErrorKind.config,
+      );
+    }
     if (ask.browser == WebBrowser.own) {
       throw TranslationException(
         'your own browser keeps its own sign-in: sign in to the site there as usual',
@@ -255,13 +469,24 @@ class WebChatHost {
       cookies: (r['cookies'] as num?)?.toInt() ?? 0,
       storage: (r['storage'] as num?)?.toInt() ?? 0,
       skipped: session.skipped + ((r['skipped'] as num?)?.toInt() ?? 0),
+      failed: (r['failed'] as num?)?.toInt() ?? 0,
+      refused: session.refused,
     );
+    if (result.cookies + result.storage == 0) {
+      throw TranslationException(
+        'the browser took none of the sign-in (${result.failed} refused by it, ${result.refused} protected cookies '
+        'left out): sign in to the site in its window instead',
+        kind: TranslationErrorKind.other,
+      );
+    }
     log.info('web_session_transfer', {
       'recipe': recipe.id,
       'profile': ask.profile.name,
       'cookies': result.cookies,
       'storage': result.storage,
       'skipped': result.skipped,
+      'failed': result.failed,
+      'refused': result.refused,
     });
     return result;
   }
@@ -316,6 +541,9 @@ class WebChatHost {
       '```',
       '',
       'Its last failure: ${lastFailures[recipe.id] ?? 'none recorded'}',
+      'Browser: ${ask.browser == WebBrowser.own ? 'own Chrome or Edge (extension)' : 'the program\'s window (WebView2)'}; '
+          'opening the site: ${lastOpen[recipe.id]?.state.name ?? 'not tried'}'
+          '${lastOpen[recipe.id]?.detail.isNotEmpty == true ? ' (${lastOpen[recipe.id]!.detail})' : ''}',
       '',
       'What the page offers now (visible fields, file fields and buttons):',
       '```json',

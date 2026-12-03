@@ -62,8 +62,9 @@ void main() {
     expect(ask.page, 'p1.png');
     // The site the permission was given for goes with the question: the
     // program sends only there.
-    expect(ask.host, 'www.google.com');
-    expect(history.single.host, 'www.google.com');
+    expect(ask.host, 'https://www.google.com');
+    expect(ask.recipients, ['https://www.google.com']);
+    expect(history.single.host, 'https://www.google.com');
     expect(history.single.image, isTrue);
   });
 
@@ -160,7 +161,8 @@ void main() {
       );
       expect(r.id, id);
       expect(r.host, known.host, reason: id);
-      expect(r.sendsOnlyTo(known.host), isNull, reason: id);
+      expect(r.recipientLabel, known.recipients, reason: id);
+      expect(r.sendsOnlyTo(r.recipients), isNull, reason: id);
       expect(webRecipeSetting.options.keys, contains(id));
     }
     // DeepSeek signs in through Google: its sign-in is transferred.
@@ -170,8 +172,8 @@ void main() {
     expect(deepseek.session?.localStorage, ['userToken']);
   });
 
-  test('the permission to send is asked for the site of the recipe', () async {
-    expect(webChatOcrInfo.endpointFor(config(webChatOcrInfo))?.host, 'www.google.com');
+  test('the permission to send is asked for the exact address of the recipe', () async {
+    expect(webChatOcrInfo.endpointFor(config(webChatOcrInfo))?.host, 'https://www.google.com');
     final dir = await Directory.systemTemp.createTemp('cts_recipe_');
     addTearDown(() => dir.delete(recursive: true));
     final own = File('${dir.path}/mine$webRecipeExtension')
@@ -179,9 +181,12 @@ void main() {
         "start": "https://chat.example.org/", "steps": [{"do": "send", "press": "Enter"}, {"do": "read"}]}''');
     expect(
       webChatTranslatorInfo.endpointFor(config(webChatTranslatorInfo, {'recipe_file': own.path}))?.host,
-      'chat.example.org',
+      'https://chat.example.org',
     );
-    expect(WebChatSettings(config(webChatTranslatorInfo, {'recipe_file': own.path})).host, 'chat.example.org');
+    expect(
+      WebChatSettings(config(webChatTranslatorInfo, {'recipe_file': own.path})).host,
+      'https://chat.example.org',
+    );
     expect(webChatTranslatorInfo.platforms, {PlatformId.windows});
   });
 }

@@ -10,6 +10,7 @@ import '../../state/app_state.dart';
 import '../../state/batch.dart';
 import '../../state/exchange.dart';
 import '../../state/workspace.dart';
+import '../common/help_dialog.dart';
 import '../common/labels.dart';
 import '../common/plugin_strings.dart';
 import '../settings/own_server_key_field.dart' show keySlotLabel;
@@ -229,8 +230,20 @@ class DialogBatchUi implements BatchUi {
       ModelDownloadException(:final message) => l.downloadFailed(message),
       _ => l.runFailed(reasonLabel(l, skipReasonFor(error))),
     };
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(text), showCloseIcon: true, duration: const Duration(seconds: 10)));
+    // The chat site in a browser failed: its help (how to open the site,
+    // the diagnostics for an AI) one click away.
+    final settings = ProviderScope.containerOf(context, listen: false).read(settingsProvider);
+    final webChat = {settings.translator, settings.ocr}.any((id) => id == 'web_chat' || id == 'web_chat_ocr');
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(text),
+        showCloseIcon: true,
+        duration: const Duration(seconds: 10),
+        action: webChat && error is TranslationException
+            ? SnackBarAction(label: l.webChatErrorHelp, onPressed: () => showHelp(context, HelpTopic.webChat))
+            : null,
+      ),
+    );
   }
 }
 

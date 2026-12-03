@@ -10,10 +10,12 @@ import 'package:ct_core/ct_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../web_chat/extension_bridge.dart';
 import '../../web_chat/web_chat_host.dart';
 import '../../web_chat/web_chat_provider.dart';
+import '../../web_chat/web_chat_runner.dart' show WebOpenState, WebOpenStatus;
 import '../common/help_dialog.dart';
 import '../common/labels.dart';
 import '../shell_full/main_screen.dart' show showInExplorer;
@@ -65,41 +67,43 @@ class WebChatPanel extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 8),
+          if (browser == WebBrowser.window) ...[
+            _OpenWindowBox(host: host, profile: profile, recipeId: recipeId, recipeFile: recipeFile),
+            const SizedBox(height: 8),
+          ],
           if (browser == WebBrowser.window)
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                OutlinedButton.icon(
-                  onPressed: () => act(() => host.openWindow(profile, recipeId, recipeFile: recipeFile)),
-                  icon: const Icon(Icons.open_in_browser),
-                  label: Text(l.webChatOpenWindow),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    final ask = WebChatAsk(
-                      recipeId: recipeId,
-                      recipeFile: recipeFile,
-                      prompt: '',
-                      browser: browser,
-                      profile: profile,
-                    );
-                    final messenger = ScaffoldMessenger.of(context);
-                    final pasted = await showDialog<String>(
-                      context: context,
-                      builder: (_) => _SessionDialog(recipe: host.recipeFor(ask)),
-                    );
-                    if (pasted == null) return;
-                    await act(() async {
-                      final r = await host.transferSession(ask, pasted);
-                      messenger.showSnackBar(
-                        SnackBar(content: Text(l.webChatSessionDone(r.cookies, r.storage)), showCloseIcon: true),
+                if (webSessionTransferEnabled)
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final ask = WebChatAsk(
+                        recipeId: recipeId,
+                        recipeFile: recipeFile,
+                        prompt: '',
+                        browser: browser,
+                        profile: profile,
                       );
-                    });
-                  },
-                  icon: const Icon(Icons.key_outlined),
-                  label: Text(l.webChatSession),
-                ),
+                      final messenger = ScaffoldMessenger.of(context);
+                      final pasted = await showDialog<String>(
+                        context: context,
+                        builder: (_) => _SessionDialog(recipe: host.recipeFor(ask)),
+                      );
+                      if (pasted == null) return;
+                      await act(() async {
+                        final r = await host.transferSession(ask, pasted);
+                        final done = l.webChatSessionDone(r.cookies, r.storage);
+                        final left = r.failed + r.refused;
+                        messenger.showSnackBar(
+                          SnackBar(content: Text(left > 0 ? '$done (−$left)' : done), showCloseIcon: true),
+                        );
+                      });
+                    },
+                    icon: const Icon(Icons.key_outlined),
+                    label: Text(l.webChatSession),
+                  ),
                 OutlinedButton.icon(
                   onPressed: () async {
                     final yes = await showDialog<bool>(
@@ -369,6 +373,171 @@ class _SessionDialogState extends State<_SessionDialog> {
           ],
         );
       },
+    );
+  }
+}
+
+/// "Open the browser window" with the short way there, where opening stands
+/// (the site, loading, opened, sign in, failed) and, when it is stuck, load
+/// again, the usual browser and the diagnostics for an AI.
+class _OpenWindowBox extends StatefulWidget {
+  const _OpenWindowBox({required this.host, required this.profile, required this.recipeId, required this.recipeFile});
+
+  final WebChatHost host;
+  final WebProfile profile;
+  final String recipeId;
+  final String recipeFile;
+
+  @override
+  State<_OpenWindowBox> createState() => _OpenWindowBoxState();
+}
+
+class _OpenWindowBoxState extends State<_OpenWindowBox> {
+  WebOpenStatus? _status;
+  String _error = '';
+  bool _opening = false;
+
+  WebChatAsk get _ask =>
+      WebChatAsk(recipeId: widget.recipeId, recipeFile: widget.recipeFile, prompt: '', profile: widget.profile);
+
+  Future<void> _open() async {
+    setState(() {
+      _opening = true;
+      _error = '';
+    });
+    try {
+      final last = await widget.host.openWindow(
+        widget.profile,
+        widget.recipeId,
+        recipeFile: widget.recipeFile,
+        onState: (s) {
+          if (mounted) setState(() => _status = s);
+        },
+      );
+      if (mounted) setState(() => _status = last);
+    } on TranslationException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } on Object catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _opening = false);
+    }
+  }
+
+  Future<void> _inBrowser() async {
+    try {
+      final recipe = await widget.host.recipeFor(_ask);
+      await launchUrl(recipe.start, mode: LaunchMode.externalApplication);
+    } on Object catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    }
+  }
+
+  Future<void> _diagnostics() async {
+    final l = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    final text = await widget.host.diagnostics(_ask, request: l.webChatDiagnosticsRequest);
+    await Clipboard.setData(ClipboardData(text: text));
+    messenger.showSnackBar(SnackBar(content: Text(l.webChatDiagnosticsCopied)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final small = theme.textTheme.bodySmall;
+    final status = _status;
+    final failed = _error.isNotEmpty || status?.state == WebOpenState.failed;
+    final (IconData icon, Color? color, String text) = switch (status) {
+      _ when _error.isNotEmpty => (Icons.error_outline, theme.colorScheme.error, l.webChatOpenFailed(_error)),
+      null => (Icons.info_outline, null, ''),
+      WebOpenStatus(state: WebOpenState.loading) => (Icons.hourglass_top, null, l.webChatOpenLoading),
+      WebOpenStatus(state: WebOpenState.opened, kept: true) => (
+        Icons.check_circle_outline,
+        Colors.green,
+        l.webChatOpenKept,
+      ),
+      WebOpenStatus(state: WebOpenState.opened) => (Icons.check_circle_outline, Colors.green, l.webChatOpenOpened),
+      WebOpenStatus(state: WebOpenState.signIn) => (Icons.login, theme.colorScheme.tertiary, l.webChatOpenSignIn),
+      WebOpenStatus(state: WebOpenState.check) => (
+        Icons.fact_check_outlined,
+        theme.colorScheme.tertiary,
+        l.webChatOpenCheck,
+      ),
+      WebOpenStatus(state: WebOpenState.failed, :final detail) => (
+        Icons.error_outline,
+        theme.colorScheme.error,
+        l.webChatOpenFailed(detail),
+      ),
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(l.webChatSteps, style: small),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            FilledButton.tonalIcon(
+              onPressed: _opening ? null : _open,
+              icon: const Icon(Icons.open_in_browser),
+              label: Text(l.webChatOpenWindow),
+            ),
+            if (status != null) Text(l.webChatOpenSite(status.site), style: small),
+          ],
+        ),
+        if (text.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (_opening && status?.state == WebOpenState.loading)
+                const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              else
+                Icon(icon, size: 18, color: color),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(text, style: small?.copyWith(color: color)),
+              ),
+            ],
+          ),
+        ],
+        if (failed)
+          Wrap(
+            spacing: 8,
+            children: [
+              TextButton.icon(
+                onPressed: _opening ? null : _open,
+                icon: const Icon(Icons.refresh),
+                label: Text(l.webChatOpenRetry),
+              ),
+              TextButton.icon(
+                onPressed: _inBrowser,
+                icon: const Icon(Icons.public),
+                label: Text(l.webChatOpenInBrowser),
+              ),
+            ],
+          ),
+        const SizedBox(height: 4),
+        Text(l.webChatStuck, style: small),
+        Wrap(
+          spacing: 8,
+          children: [
+            TextButton.icon(
+              onPressed: _diagnostics,
+              icon: const Icon(Icons.medical_information_outlined),
+              label: Text(l.webChatDiagnostics),
+            ),
+            TextButton.icon(
+              onPressed: () => showHelp(context, HelpTopic.webChat),
+              icon: const Icon(Icons.help_outline),
+              label: Text(l.helpTitle),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

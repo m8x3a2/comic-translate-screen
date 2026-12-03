@@ -11881,6 +11881,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'\"For a phone\": one panel at a time (pages, the page, the text), switched at the bottom. \"As on the computer\": the same window as on a computer, made smaller to fit the width of the screen. On its side the phone shows the computer\'s layout anyway.'**
   String get phoneUiHelp;
+
+  /// No description provided for @webChatOpenSite.
+  ///
+  /// In en, this message translates to:
+  /// **'Site: {site}'**
+  String webChatOpenSite(String site);
+
+  /// No description provided for @webChatOpenLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading…'**
+  String get webChatOpenLoading;
+
+  /// No description provided for @webChatOpenOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'The page opened. Leave the window open to watch the translation.'**
+  String get webChatOpenOpened;
+
+  /// No description provided for @webChatOpenKept.
+  ///
+  /// In en, this message translates to:
+  /// **'The window was open: it is in front, its page is kept.'**
+  String get webChatOpenKept;
+
+  /// No description provided for @webChatOpenSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in: the site asks for it in the browser window.'**
+  String get webChatOpenSignIn;
+
+  /// No description provided for @webChatOpenCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'The site asks for a check or about cookies: answer it in the window.'**
+  String get webChatOpenCheck;
+
+  /// No description provided for @webChatOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open: {detail}'**
+  String webChatOpenFailed(String detail);
+
+  /// No description provided for @webChatOpenRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Load again'**
+  String get webChatOpenRetry;
+
+  /// No description provided for @webChatOpenInBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in my usual browser'**
+  String get webChatOpenInBrowser;
+
+  /// No description provided for @webChatSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Choose the site above.  2. \"Open the browser window\".  3. Wait for \"The page opened\" (sign in if asked).  4. Translate as usual.'**
+  String get webChatSteps;
+
+  /// No description provided for @webChatStuck.
+  ///
+  /// In en, this message translates to:
+  /// **'Stuck? Copy the diagnostics and paste them into any chat AI: it explains the next step.'**
+  String get webChatStuck;
+
+  /// No description provided for @webChatDiagnostics.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy diagnostics for an AI'**
+  String get webChatDiagnostics;
+
+  /// No description provided for @webChatDiagnosticsCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied: paste it into the chat of any AI.'**
+  String get webChatDiagnosticsCopied;
+
+  /// No description provided for @webChatDiagnosticsRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Help me set up the web chat in Comic Translate Screen. Using the diagnostics below, explain in simple words at which stage loading stopped. Give one next step: where to click and what should appear. If the diagnostics are not enough, ask only what is needed for the next step.'**
+  String get webChatDiagnosticsRequest;
+
+  /// No description provided for @webChatErrorHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat site in a browser: help'**
+  String get webChatErrorHelp;
 }
 
 class _AppLocalizationsDelegate

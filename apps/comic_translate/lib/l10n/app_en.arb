@@ -4009,5 +4009,22 @@
   "phoneUi": "Interface on a phone held upright",
   "phoneUiPhone": "For a phone",
   "phoneUiDesktop": "As on the computer (smaller)",
-  "phoneUiHelp": "\"For a phone\": one panel at a time (pages, the page, the text), switched at the bottom. \"As on the computer\": the same window as on a computer, made smaller to fit the width of the screen. On its side the phone shows the computer's layout anyway."
+  "phoneUiHelp": "\"For a phone\": one panel at a time (pages, the page, the text), switched at the bottom. \"As on the computer\": the same window as on a computer, made smaller to fit the width of the screen. On its side the phone shows the computer's layout anyway.",
+  "webChatOpenSite": "Site: {site}",
+  "@webChatOpenSite": {"placeholders": {"site": {"type": "String"}}},
+  "webChatOpenLoading": "Loading…",
+  "webChatOpenOpened": "The page opened. Leave the window open to watch the translation.",
+  "webChatOpenKept": "The window was open: it is in front, its page is kept.",
+  "webChatOpenSignIn": "Sign in: the site asks for it in the browser window.",
+  "webChatOpenCheck": "The site asks for a check or about cookies: answer it in the window.",
+  "webChatOpenFailed": "Could not open: {detail}",
+  "@webChatOpenFailed": {"placeholders": {"detail": {"type": "String"}}},
+  "webChatOpenRetry": "Load again",
+  "webChatOpenInBrowser": "Open in my usual browser",
+  "webChatSteps": "1. Choose the site above.  2. \"Open the browser window\".  3. Wait for \"The page opened\" (sign in if asked).  4. Translate as usual.",
+  "webChatStuck": "Stuck? Copy the diagnostics and paste them into any chat AI: it explains the next step.",
+  "webChatDiagnostics": "Copy diagnostics for an AI",
+  "webChatDiagnosticsCopied": "Copied: paste it into the chat of any AI.",
+  "webChatDiagnosticsRequest": "Help me set up the web chat in Comic Translate Screen. Using the diagnostics below, explain in simple words at which stage loading stopped. Give one next step: where to click and what should appear. If the diagnostics are not enough, ask only what is needed for the next step.",
+  "webChatErrorHelp": "Chat site in a browser: help"
 }

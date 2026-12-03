@@ -7085,4 +7085,61 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get phoneUiHelp =>
       '«Для телефона» — одна панель за раз (страницы, страница, текст), переключение внизу. «Как на компьютере» — то же окно, что на компьютере, уменьшенное под ширину экрана. Положенный боком телефон и так показывает интерфейс компьютера.';
+
+  @override
+  String webChatOpenSite(String site) {
+    return 'Сайт: $site';
+  }
+
+  @override
+  String get webChatOpenLoading => 'Загрузка…';
+
+  @override
+  String get webChatOpenOpened =>
+      'Страница открылась. Окно можно оставить открытым и смотреть, как идёт перевод.';
+
+  @override
+  String get webChatOpenKept =>
+      'Окно уже было открыто: оно впереди, страница сохранена.';
+
+  @override
+  String get webChatOpenSignIn =>
+      'Нужно войти: сайт просит вход в окне браузера.';
+
+  @override
+  String get webChatOpenCheck =>
+      'Сайт просит проверку или спрашивает про cookies: ответьте в окне.';
+
+  @override
+  String webChatOpenFailed(String detail) {
+    return 'Не удалось открыть: $detail';
+  }
+
+  @override
+  String get webChatOpenRetry => 'Загрузить снова';
+
+  @override
+  String get webChatOpenInBrowser => 'Открыть в обычном браузере';
+
+  @override
+  String get webChatSteps =>
+      '1. Выберите сайт выше.  2. «Открыть окно браузера».  3. Дождитесь «Страница открылась» (войдите, если сайт просит).  4. Переводите как обычно.';
+
+  @override
+  String get webChatStuck =>
+      'Застряли? Скопируйте диагностику и вставьте в любой чат-ИИ: он подскажет следующий шаг.';
+
+  @override
+  String get webChatDiagnostics => 'Скопировать диагностику для ИИ';
+
+  @override
+  String get webChatDiagnosticsCopied =>
+      'Скопировано: вставьте в чат любого ИИ.';
+
+  @override
+  String get webChatDiagnosticsRequest =>
+      'Помоги мне настроить веб-чат в Comic Translate Screen. По приложенной диагностике объясни простыми словами, на каком этапе остановилась загрузка. Дай один следующий шаг, укажи, где нажать и что должно появиться. Если диагностики мало, спроси только то, что нужно для следующего шага.';
+
+  @override
+  String get webChatErrorHelp => 'Чат-сайт в браузере: справка';
 }

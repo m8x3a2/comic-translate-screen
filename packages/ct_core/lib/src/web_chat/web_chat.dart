@@ -59,12 +59,20 @@ class WebChatAsk {
   /// The page asked for, for the log.
   final String page;
 
-  /// The site to send to (the plugin's endpoint host): it must be one the
-  /// user allowed this plugin to send to, and the recipe that runs must send
-  /// there and nowhere else (see `WebRecipe.sendsOnlyTo`). A question with a
-  /// prompt or pictures and no host is refused; the settings' buttons that
-  /// only open the site send nothing.
+  /// The exact addresses to send to (the plugin's endpoint host: the
+  /// recipe's `WebRecipe.recipientLabel`, as the user was asked about it):
+  /// they must be ones the user allowed this plugin to send to, the recipe
+  /// that runs must send there and nowhere else (see `WebRecipe.sendsOnlyTo`),
+  /// and the message goes only into a page the browser shows at one of them.
+  /// A question with a prompt or pictures and no host is refused; the
+  /// settings' buttons that only open the site send nothing.
   final String host;
+
+  /// [host] as a list of origins (`https://www.google.com`).
+  List<String> get recipients => [
+    for (final r in host.split(','))
+      if (r.trim().isNotEmpty) r.trim().toLowerCase(),
+  ];
 
   /// The plugin that asks (`web_chat`, `web_chat_ocr`). With [host] it names
   /// the permission to send ([approvalKey]): the program sends only when the

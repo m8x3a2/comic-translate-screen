@@ -6660,4 +6660,53 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get phoneUiHelp =>
       '\"For a phone\": one panel at a time (pages, the page, the text), switched at the bottom. \"As on the computer\": the same window as on a computer, made smaller to fit the width of the screen. On its side the phone shows the computer\'s layout anyway.';
+
+  @override
+  String webChatOpenSite(String site) {
+    return 'Site: $site';
+  }
+
+  @override
+  String get webChatOpenLoading => 'Loading…';
+
+  @override
+  String get webChatOpenOpened => 'The page opened. Leave the window open to watch the translation.';
+
+  @override
+  String get webChatOpenKept => 'The window was open: it is in front, its page is kept.';
+
+  @override
+  String get webChatOpenSignIn => 'Sign in: the site asks for it in the browser window.';
+
+  @override
+  String get webChatOpenCheck => 'The site asks for a check or about cookies: answer it in the window.';
+
+  @override
+  String webChatOpenFailed(String detail) {
+    return 'Could not open: $detail';
+  }
+
+  @override
+  String get webChatOpenRetry => 'Load again';
+
+  @override
+  String get webChatOpenInBrowser => 'Open in my usual browser';
+
+  @override
+  String get webChatSteps => '1. Choose the site above.  2. "Open the browser window".  3. Wait for "The page opened" (sign in if asked).  4. Translate as usual.';
+
+  @override
+  String get webChatStuck => 'Stuck? Copy the diagnostics and paste them into any chat AI: it explains the next step.';
+
+  @override
+  String get webChatDiagnostics => 'Copy diagnostics for an AI';
+
+  @override
+  String get webChatDiagnosticsCopied => 'Copied: paste it into the chat of any AI.';
+
+  @override
+  String get webChatDiagnosticsRequest => 'Help me set up the web chat in Comic Translate Screen. Using the diagnostics below, explain in simple words at which stage loading stopped. Give one next step: where to click and what should appear. If the diagnostics are not enough, ask only what is needed for the next step.';
+
+  @override
+  String get webChatErrorHelp => 'Chat site in a browser: help';
 }

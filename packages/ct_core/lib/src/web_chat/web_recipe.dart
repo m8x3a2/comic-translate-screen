@@ -36,7 +36,9 @@ import 'dart:convert';
 /// "copy the package for an AI").
 const webRecipeGuide = '''How a recipe is written:
 - "format": "cts-web-recipe", "version": 1, "id" (a-z 0-9 _ - .), "name", "start" (https:// page of the chat),
-  "domains" (sites the agent may act on; a domain covers its subdomains), "images": true when it sends pictures.
+  "domains" (sites the agent may act on; a domain covers its subdomains), "images": true when it sends pictures,
+  "recipients" (optional: more exact addresses like https://chat.example.com the message may be typed and sent on;
+  the start page's address always is one; the user is asked about each).
 - "steps", done in order; each is an object with "do":
   waitFor {for}; click {click}; attach {into, via: ["input","paste","drop"], target, button, ready, ms};
   type {into}; send {click | press: "Enter" | submit: true}; wait {busy, stableMs, minMs, timeoutS};
@@ -108,6 +110,31 @@ enum WebProblemKind {
 
 /// Sites on this computer may be plain http:// (a local chat, the tests).
 const _loopback = {'127.0.0.1', 'localhost'};
+
+/// Joins the addresses in the permission to send ([WebRecipe.recipientLabel]).
+const webRecipientSeparator = ', ';
+
+/// The exact address of [url] as the permission names it: scheme, host and
+/// port when not the usual one (`https://www.google.com`,
+/// `http://127.0.0.1:8080`).
+String webOrigin(Uri url) => url.origin.toLowerCase();
+
+/// One of "recipients": an https:// address (http:// on this computer)
+/// without a path, as [webOrigin] writes it.
+String _recipient(String text) {
+  final url = Uri.tryParse(text.trim());
+  final local = url != null && url.scheme == 'http' && _loopback.contains(url.host);
+  if (url == null ||
+      (url.scheme != 'https' && !local) ||
+      url.host.isEmpty ||
+      (url.path.isNotEmpty && url.path != '/') ||
+      url.hasQuery ||
+      url.hasFragment ||
+      url.userInfo.isNotEmpty) {
+    throw FormatException('"recipients": "$text" is not an address like https://chat.example.com');
+  }
+  return webOrigin(url);
+}
 
 /// The usual second-level names under country domains (`co.uk`).
 const _publicSecondLevel = {'co', 'com', 'org', 'net', 'gov', 'edu', 'ac', 'or', 'ne', 'go', 'gob', 'nic', 'mil'};
@@ -238,13 +265,15 @@ class WebRecipe {
     required this.start,
     required this.domains,
     required this.steps,
+    List<String>? recipients,
     this.description = '',
     this.images = false,
     this.problems = const {},
     this.maxPromptChars = 0,
     this.session,
     Map<String, Object?>? json,
-  }) : json = json ?? const {};
+  }) : json = json ?? const {},
+       recipients = {webOrigin(start), ...?recipients}.toList();
 
   /// Stable id (`google_ai_mode`): the setting stores it.
   final String id;
@@ -272,19 +301,34 @@ class WebRecipe {
   /// The file as read, handed to the page agent as it is.
   final Map<String, Object?> json;
 
-  /// The host shown to the user and remembered with the permission to send.
+  /// The exact addresses (scheme, host and port: `https://www.google.com`)
+  /// the message and the pictures may be typed and sent on: the start page's
+  /// one and those the recipe names in "recipients". The user is asked about
+  /// these ([recipientLabel]); the program checks the page the browser shows
+  /// against them before each typing, attaching and sending.
+  final List<String> recipients;
+
+  /// [recipients] as the permission to send names them and the dialog shows
+  /// them (`https://www.google.com`; several joined by ", ").
+  String get recipientLabel => recipients.join(webRecipientSeparator);
+
+  /// The site's name for messages (`www.google.com`).
   String get host => start.host;
 
-  /// Null when the recipe sends only to [approvedHost], the site the user
-  /// allowed: it starts on that site, and every domain it may act on is
-  /// that site or a domain above it (`google.com` for `www.google.com`).
-  /// Otherwise why not, for the error. A recipe in the recipes folder may fix
-  /// a site's recipe but not move it elsewhere.
-  String? sendsOnlyTo(String approvedHost) {
-    final allowed = approvedHost.toLowerCase();
-    if (start.host.toLowerCase() != allowed) return 'it starts on ${start.host}, not on $allowed';
+  /// Null when the recipe sends only to addresses the user allowed
+  /// ([approved], exact origins): each of its [recipients] is one, and every
+  /// domain it may act on is the host of a recipient or a domain above it
+  /// (`google.com` for `www.google.com`). Otherwise why not, for the error.
+  /// A recipe in the recipes folder may fix a site's recipe but not send
+  /// elsewhere.
+  String? sendsOnlyTo(List<String> approved) {
+    final allowed = {for (final a in approved) a.toLowerCase()};
+    for (final r in recipients) {
+      if (!allowed.contains(r)) return 'it would send on $r, which was not allowed';
+    }
+    final hosts = [for (final r in recipients) Uri.parse(r).host];
     for (final d in domains) {
-      if (allowed != d && !allowed.endsWith('.$d')) return 'it may act on $d, beyond $allowed';
+      if (!hosts.any((h) => h == d || h.endsWith('.$d'))) return 'it may act on $d, beyond ${hosts.join(', ')}';
     }
     return null;
   }
@@ -395,6 +439,11 @@ class WebRecipe {
       images: images,
       problems: problems,
       maxPromptChars: maxChars as int? ?? 0,
+      recipients: switch (map['recipients']) {
+        null => null,
+        final List<Object?> l => [for (final r in l) _recipient('$r')],
+        _ => throw const FormatException('"recipients" is a list of addresses'),
+      },
       session: switch (map['session']) {
         null => null,
         final Map<Object?, Object?> m => WebSessionKeys.fromJson(m.cast<String, Object?>()),
