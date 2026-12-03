@@ -26,6 +26,7 @@ import '../shell_full/font_suggest.dart';
 import '../common/help_dialog.dart';
 import '../common/info_hint.dart';
 import '../common/labels.dart';
+import '../common/language_menu.dart';
 import '../common/plugin_form.dart';
 import '../common/plugin_strings.dart';
 import '../common/translator_history_dialog.dart';
@@ -743,6 +744,7 @@ class _Dropdown<T> extends StatelessWidget {
     required this.onChanged,
     this.help,
     this.info,
+    this.menuLabel,
   });
 
   final String label;
@@ -751,6 +753,10 @@ class _Dropdown<T> extends StatelessWidget {
   final T value;
   final Map<T, String> options;
   final ValueChanged<T> onChanged;
+
+  /// How the open menu shows an option (the closed field keeps its short
+  /// label); null: by the label alone.
+  final Widget Function(T value, String label)? menuLabel;
 
   @override
   Widget build(BuildContext context) =>
@@ -764,9 +770,12 @@ class _Dropdown<T> extends StatelessWidget {
       for (final e in options.entries)
         DropdownMenuItem(
           value: e.key,
-          child: Text(e.value, overflow: TextOverflow.ellipsis),
+          child: menuLabel?.call(e.key, e.value) ?? Text(e.value, overflow: TextOverflow.ellipsis),
         ),
     ],
+    selectedItemBuilder: menuLabel == null
+        ? null
+        : (context) => [for (final e in options.entries) languageSelectedEntry(e.key, e.value)],
     onChanged: (v) {
       if (v != null) onChanged(v);
     },
@@ -1881,6 +1890,7 @@ class _ScreenMain extends ConsumerWidget {
                 },
                 onChanged: (v) => tool((t) => t.copyWith(sourceLanguage: v)),
                 help: l.screenSourceHelp,
+                menuLabel: languageMenuEntry,
               ),
               _Dropdown<ScreenContent>(
                 label: l.screenContentLabel,

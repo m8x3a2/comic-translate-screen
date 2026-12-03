@@ -35,6 +35,7 @@ import '../common/help_dialog.dart';
 import '../common/key_bindings.dart';
 import '../common/last_crash_dialog.dart';
 import '../common/labels.dart';
+import '../common/language_menu.dart';
 import '../common/panels.dart';
 import '../common/plugin_strings.dart';
 import '../settings/settings_place.dart';
@@ -1404,27 +1405,31 @@ class _LanguagePickers extends ConsumerWidget {
       ref.read(workspaceProvider.notifier).setLanguages(source: source, target: target);
     }
 
-    Widget picker(String tooltip, String value, List<(String, String)> options, void Function(String v) apply) =>
-        Tooltip(
-          message: tooltip,
-          child: SizedBox(
-            width: 136,
-            child: DropdownButton<String>(
-              value: value,
-              isExpanded: true,
-              underline: const SizedBox.shrink(),
-              borderRadius: BorderRadius.circular(8),
-              items: [
-                for (final (name, label) in options)
-                  DropdownMenuItem(
-                    value: name,
-                    child: Text(label, overflow: TextOverflow.ellipsis),
-                  ),
-              ],
-              onChanged: running ? null : (v) => apply(v!),
-            ),
-          ),
-        );
+    Widget picker(
+      String tooltip,
+      String value,
+      List<(String, String)> options,
+      void Function(String v) apply,
+    ) => Tooltip(
+      message: tooltip,
+      child: SizedBox(
+        width: 136,
+        child: DropdownButton<String>(
+          value: value,
+          isExpanded: true,
+          underline: const SizedBox.shrink(),
+          borderRadius: BorderRadius.circular(8),
+          // A language may take two lines in the narrow menu: each item
+          // is as tall as it needs (at least the usual 48).
+          itemHeight: null,
+          items: [
+            for (final (name, label) in options) DropdownMenuItem(value: name, child: languageMenuEntry(name, label)),
+          ],
+          selectedItemBuilder: (context) => [for (final (name, label) in options) languageSelectedEntry(name, label)],
+          onChanged: running ? null : (v) => apply(v!),
+        ),
+      ),
+    );
     final sources = [
       (Languages.auto, l.languageAuto),
       for (final lang in Languages.sources) (lang.name, lang.nativeLabel),
