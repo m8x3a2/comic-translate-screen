@@ -45,6 +45,26 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "comic_translate/files").setMethodCallHandler { call, result ->
             files.handle(call, result)
         }
+        // "Delete the program…": the system's uninstall dialog (its own app
+        // settings where that does not open).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cts/app").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "uninstall" -> {
+                    val pkg = android.net.Uri.parse("package:$packageName")
+                    try {
+                        @Suppress("DEPRECATION")
+                        startActivity(Intent(Intent.ACTION_DELETE, pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    } catch (e: Exception) {
+                        startActivity(
+                            Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cts/system_bars").setMethodCallHandler { call, result ->
             when (call.method) {
                 "setFullScreen" -> {
@@ -64,6 +84,13 @@ class MainActivity : FlutterActivity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == ScreenTool.PROJECTION_REQUEST) screen?.onProjectionResult(resultCode, data)
         files.onResult(requestCode, resultCode, data)
+    }
+
+    // Back while the chat site's window is shown in the app goes to it, not to
+    // the screen under it.
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (webChat?.onBackKey(event) == true) return true
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onPause() {

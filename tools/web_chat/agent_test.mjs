@@ -487,6 +487,29 @@ await check('send: sibling parts inside one main stay apart; a plain pair in bod
   assert.equal(r.clicked, 'Send', JSON.stringify(r));
 });
 
+await check('Google: its cookie dialog over the page on the same site is a consent, not an open page', async (page) => {
+  await page.goto(base + 'textarea_chat.html');
+  await page.evaluate((src) => (0, eval)(src), agent);
+  const google = JSON.parse(readFileSync(new URL('../../apps/comic_translate/assets/web_chat/recipes/google_ai_mode.ctsrecipe.json', import.meta.url)));
+  const recipe = Object.assign({}, google, { domains: ['127.0.0.1'] });
+  const ask = () => page.evaluate((r) => window.__cts.problem({ recipe: r, domains: ['127.0.0.1'] }), recipe);
+  // The page as it is: no dialog, nothing wanted.
+  assert.equal(await ask(), null);
+  // The dialog Google shows (Polish here), the address the same.
+  await page.evaluate(() => {
+    const d = document.createElement('div');
+    d.setAttribute('role', 'dialog');
+    d.setAttribute('aria-modal', 'true');
+    d.innerHTML = '<button id="W0wltc">Odrzuć wszystko</button><button id="L2AGLb">Zaakceptuj wszystko</button>';
+    document.body.appendChild(d);
+  });
+  const p = await ask();
+  assert.equal(p && p.kind, 'consent', JSON.stringify(p));
+  // Accepted: the dialog goes, nothing wanted any more.
+  await page.evaluate(() => document.querySelector('[role=dialog]').remove());
+  assert.equal(await ask(), null);
+});
+
 await browser.close();
 server.close();
 for (const [status, name, ms, error] of results) {

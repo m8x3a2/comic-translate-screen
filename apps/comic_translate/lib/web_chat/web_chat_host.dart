@@ -418,7 +418,7 @@ class WebChatHost {
       ] else
         '- Recipe: cannot be read: ${safeText(recipeError)}',
       '- Browser: ${switch (ask.browser) {
-        WebBrowser.window => 'the program\'s window (${Platform.isAndroid ? 'Android System WebView' : 'WebView2'}), profile "${ask.profile.name}"',
+        WebBrowser.window => 'the program\'s window ($windowEngine), profile "${ask.profile.name}"',
         WebBrowser.own => 'own Chrome or Edge through the extension',
       }}',
     ];
@@ -693,7 +693,7 @@ class WebChatHost {
       '```',
       '',
       'Its last failure: ${safeText(lastFailures[recipe.id] ?? 'none recorded')}',
-      'Browser: ${ask.browser == WebBrowser.own ? 'own Chrome or Edge (extension)' : 'the program\'s window (WebView2)'}; '
+      'Browser: ${ask.browser == WebBrowser.own ? 'own Chrome or Edge (extension)' : 'the program\'s window ($windowEngine)'}; '
           'opening the site: ${lastOpen[recipe.id]?.state.name ?? 'not tried'}'
           '${lastOpen[recipe.id]?.detail.isNotEmpty == true ? ' (${safeText(lastOpen[recipe.id]!.detail)})' : ''}',
       '',
@@ -819,6 +819,18 @@ class WebChatHost {
   /// The developer tools of [profile]'s browser window (for a recipe: the
   /// field, the button and the answer's block).
   Future<void> openDevTools(WebProfile profile) async => (await window()).openDevTools(profile);
+
+  /// Whether the "Clean" profile works here: not on an Android WebView that
+  /// keeps one profile for both windows.
+  Future<bool> cleanAvailable() async {
+    if (!Platform.isAndroid) return true;
+    final w = await window();
+    return w is! AndroidBrowser || await w.profilesApart() != false;
+  }
+
+  /// The engine of the program's window here, as diagnostics and the
+  /// packages for an AI name it.
+  static String get windowEngine => Platform.isAndroid ? 'Android System WebView' : 'WebView2';
 
   /// Whether [openDevTools] works here (Windows).
   bool get hasDevTools => !Platform.isAndroid;

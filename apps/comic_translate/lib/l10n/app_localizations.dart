@@ -10226,11 +10226,6 @@ abstract class AppLocalizations {
   /// **'Clean up data'**
   String get cleanupTitle;
 
-  /// No description provided for @cleanupHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete, by choice, what the program keeps on this computer: models, logs, history, caches… Before uninstalling, choose everything.'**
-  String get cleanupHelp;
 
   /// No description provided for @cleanupOpen.
   ///
@@ -10244,11 +10239,6 @@ abstract class AppLocalizations {
   /// **'Choose what to delete. Nothing is chosen at first; you will be asked once more.'**
   String get cleanupIntro;
 
-  /// No description provided for @cleanupModels.
-  ///
-  /// In en, this message translates to:
-  /// **'Models'**
-  String get cleanupModels;
 
   /// No description provided for @cleanupLogs.
   ///
@@ -12627,6 +12617,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close'**
   String get webChatBarClose;
+
+  /// No description provided for @webChatCleanUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'"Clean" is not available on this phone: its Android System WebView keeps one profile for both windows, so "Clean" would show what you signed in to in "Mine". Choose "Mine", or update "Android System WebView" in Google Play.'**
+  String get webChatCleanUnavailable;
+
+  /// No description provided for @cleanupChats.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats (the chat library)'**
+  String get cleanupChats;
+
+  /// No description provided for @cleanupExchange.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders of the manual exchange with a chat'**
+  String get cleanupExchange;
+
+  /// No description provided for @cleanupAutosave.
+  ///
+  /// In en, this message translates to:
+  /// **'The project's autosave'**
+  String get cleanupAutosave;
+
+  /// No description provided for @cleanupSignIns.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-ins on chat sites (the browser window's profiles)'**
+  String get cleanupSignIns;
+
+  /// No description provided for @cleanupWebFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'My recipes and packages for an AI'**
+  String get cleanupWebFiles;
+
+  /// No description provided for @cleanupKeysHelpAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'From the phone's secure storage: you will have to enter them again.'**
+  String get cleanupKeysHelpAndroid;
+
+  /// No description provided for @cleanupHelp2.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete what the program keeps here, by choice: keys, history, logs, cache, sign-ins on chat sites… The models have a button of their own. "Delete the program…" removes the program itself, with its models or keeping them.'**
+  String get cleanupHelp2;
+
+  /// No description provided for @modelsCleanupOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the models…'**
+  String get modelsCleanupOpen;
+
+  /// No description provided for @modelsCleanupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the downloaded models?'**
+  String get modelsCleanupTitle;
+
+  /// No description provided for @modelsCleanupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Models: {n}, {size} in all. They can be downloaded again in Settings → Models.'**
+  String modelsCleanupBody(String n, String size);
+
+  /// No description provided for @modelsCleanupNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No models are downloaded.'**
+  String get modelsCleanupNone;
+
+  /// No description provided for @modelsCleanupDone.
+  ///
+  /// In en, this message translates to:
+  /// **'The models were deleted: {size}.'**
+  String modelsCleanupDone(String size);
+
+  /// No description provided for @uninstallOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the program…'**
+  String get uninstallOpen;
+
+  /// No description provided for @uninstallTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the program'**
+  String get uninstallTitle;
+
+  /// No description provided for @uninstallWithModels.
+  ///
+  /// In en, this message translates to:
+  /// **'With the models'**
+  String get uninstallWithModels;
+
+  /// No description provided for @uninstallWithModelsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything goes: the program, settings, keys, history, sign-ins on sites and the downloaded models.'**
+  String get uninstallWithModelsHelp;
+
+  /// No description provided for @uninstallKeepModels.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the models'**
+  String get uninstallKeepModels;
+
+  /// No description provided for @uninstallKeepModelsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything but the downloaded models goes: installed again, the program finds them and downloads nothing.'**
+  String get uninstallKeepModelsHelp;
+
+  /// No description provided for @uninstallWindowsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The program closes; its folder and its data are deleted a few seconds later.'**
+  String get uninstallWindowsNote;
+
+  /// No description provided for @uninstallWindowsManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the program's folder yourself: it opens in Explorer. The program deletes it by itself only when it is the folder unpacked from the ComicTranslateScreen-… archive.'**
+  String get uninstallWindowsManual;
+
+  /// No description provided for @uninstallAndroidNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The program deletes its data, then the system's uninstall dialog opens.'**
+  String get uninstallAndroidNote;
+
+  /// No description provided for @uninstallAndroidKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'In the system's dialog tick "Keep app data" when it offers it: only the models are left in it.'**
+  String get uninstallAndroidKeep;
+
+  /// No description provided for @uninstallConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get uninstallConfirm;
 }
 
 class _AppLocalizationsDelegate

@@ -1026,15 +1026,30 @@ class _GeneralSection extends ConsumerWidget {
         SettingsGroup(
           title: l.cleanupTitle,
           children: [
-            Text(l.cleanupHelp, style: Theme.of(context).textTheme.bodySmall),
+            Text(l.cleanupHelp2, style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                onPressed: () => showDataCleanup(context, ref),
-                icon: const Icon(Icons.cleaning_services_outlined),
-                label: Text(l.cleanupOpen),
-              ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () => showDataCleanup(context, ref),
+                  icon: const Icon(Icons.cleaning_services_outlined),
+                  label: Text(l.cleanupOpen),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => showModelsCleanup(context, ref),
+                  icon: const Icon(Icons.layers_clear_outlined),
+                  label: Text(l.modelsCleanupOpen),
+                ),
+                if (Platform.isWindows || Platform.isAndroid)
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
+                    onPressed: () => showUninstall(context, ref),
+                    icon: const Icon(Icons.delete_forever_outlined),
+                    label: Text(l.uninstallOpen),
+                  ),
+              ],
             ),
           ],
         ),

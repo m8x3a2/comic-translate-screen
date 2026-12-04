@@ -6077,9 +6077,6 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get cleanupTitle => 'Очистка данных';
 
-  @override
-  String get cleanupHelp =>
-      'Удалить на выбор то, что программа хранит на компьютере: модели, журналы, историю, кэш… Перед удалением программы выберите всё.';
 
   @override
   String get cleanupOpen => 'Очистить данные…';
@@ -6088,8 +6085,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get cleanupIntro =>
       'Выберите, что удалить. Сначала ничего не выбрано; перед удалением программа спросит ещё раз.';
 
-  @override
-  String get cleanupModels => 'Модели';
 
   @override
   String get cleanupLogs => 'Журналы';
@@ -7517,4 +7512,80 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get webChatBarClose => 'Закрыть';
+
+  @override
+  String get webChatCleanUnavailable => '«Чистый» на этом телефоне недоступен: системный WebView держит один профиль на оба окна, и в «Чистом» был бы виден вход из «Моего». Выберите «Мой» или обновите «Android System WebView» в Google Play.';
+
+  @override
+  String get cleanupChats => 'Чаты (библиотека чатов)';
+
+  @override
+  String get cleanupExchange => 'Папки обмена с чатом вручную';
+
+  @override
+  String get cleanupAutosave => 'Автосохранение проекта';
+
+  @override
+  String get cleanupSignIns => 'Входы на чат-сайтах (профили окна браузера)';
+
+  @override
+  String get cleanupWebFiles => 'Мои рецепты и пакеты для нейросети';
+
+  @override
+  String get cleanupKeysHelpAndroid => 'Из защищённого хранилища телефона: их придётся вводить заново.';
+
+  @override
+  String get cleanupHelp2 => 'Удалить на выбор то, что программа хранит здесь: ключи, историю, журналы, кэш, входы на чат-сайтах… Для моделей — своя кнопка. «Удалить программу…» удаляет саму программу — вместе с моделями или оставив их.';
+
+  @override
+  String get modelsCleanupOpen => 'Очистить модели…';
+
+  @override
+  String get modelsCleanupTitle => 'Удалить скачанные модели?';
+
+  @override
+  String modelsCleanupBody(String n, String size) {
+    return 'Моделей: $n, всего $size. Их можно скачать снова в «Настройки → Модели».';
+  }
+
+  @override
+  String get modelsCleanupNone => 'Скачанных моделей нет.';
+
+  @override
+  String modelsCleanupDone(String size) {
+    return 'Модели удалены: $size.';
+  }
+
+  @override
+  String get uninstallOpen => 'Удалить программу…';
+
+  @override
+  String get uninstallTitle => 'Удаление программы';
+
+  @override
+  String get uninstallWithModels => 'Вместе с моделями';
+
+  @override
+  String get uninstallWithModelsHelp => 'Удаляется всё: программа, настройки, ключи, история, входы на сайтах и скачанные модели.';
+
+  @override
+  String get uninstallKeepModels => 'Оставить модели';
+
+  @override
+  String get uninstallKeepModelsHelp => 'Удаляется всё, кроме скачанных моделей: если поставить программу снова, качать их заново не придётся.';
+
+  @override
+  String get uninstallWindowsNote => 'Программа закроется, а её папка и данные удалятся через несколько секунд.';
+
+  @override
+  String get uninstallWindowsManual => 'Папку с программой удалите сами: она откроется в Проводнике. Сама программа удаляет только папку, распакованную из архива ComicTranslateScreen-…';
+
+  @override
+  String get uninstallAndroidNote => 'Программа удалит свои данные, затем откроется системное окно удаления.';
+
+  @override
+  String get uninstallAndroidKeep => 'В системном окне отметьте «Сохранить данные приложения», если оно это предлагает: в них останутся только модели.';
+
+  @override
+  String get uninstallConfirm => 'Удалить';
 }

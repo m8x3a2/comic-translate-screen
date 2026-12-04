@@ -117,6 +117,20 @@ class WebChatPanel extends ConsumerWidget {
             recipeFile: recipeFile,
             use: (path) => setValue('recipe_file', path),
           ),
+          // A settings file brought from elsewhere may have "Clean" chosen.
+          if (browser == WebBrowser.window && profile == WebProfile.clean && Platform.isAndroid)
+            FutureBuilder<bool>(
+              future: host.cleanAvailable(),
+              builder: (context, snap) => snap.data == false
+                  ? Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        l.webChatCleanUnavailable,
+                        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
           if (browser == WebBrowser.window) ...[
             _OpenWindowBox(
               host: host,

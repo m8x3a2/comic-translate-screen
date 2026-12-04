@@ -5726,8 +5726,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get cleanupTitle => 'Clean up data';
 
-  @override
-  String get cleanupHelp => 'Delete, by choice, what the program keeps on this computer: models, logs, history, caches… Before uninstalling, choose everything.';
 
   @override
   String get cleanupOpen => 'Clean up data…';
@@ -5735,8 +5733,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get cleanupIntro => 'Choose what to delete. Nothing is chosen at first; you will be asked once more.';
 
-  @override
-  String get cleanupModels => 'Models';
 
   @override
   String get cleanupLogs => 'Logs';
@@ -7072,4 +7068,80 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get webChatBarClose => 'Close';
+
+  @override
+  String get webChatCleanUnavailable => '"Clean" is not available on this phone: its Android System WebView keeps one profile for both windows, so "Clean" would show what you signed in to in "Mine". Choose "Mine", or update "Android System WebView" in Google Play.';
+
+  @override
+  String get cleanupChats => 'Chats (the chat library)';
+
+  @override
+  String get cleanupExchange => 'Folders of the manual exchange with a chat';
+
+  @override
+  String get cleanupAutosave => 'The project\'s autosave';
+
+  @override
+  String get cleanupSignIns => 'Sign-ins on chat sites (the browser window\'s profiles)';
+
+  @override
+  String get cleanupWebFiles => 'My recipes and packages for an AI';
+
+  @override
+  String get cleanupKeysHelpAndroid => 'From the phone\'s secure storage: you will have to enter them again.';
+
+  @override
+  String get cleanupHelp2 => 'Delete what the program keeps here, by choice: keys, history, logs, cache, sign-ins on chat sites… The models have a button of their own. "Delete the program…" removes the program itself, with its models or keeping them.';
+
+  @override
+  String get modelsCleanupOpen => 'Clear the models…';
+
+  @override
+  String get modelsCleanupTitle => 'Delete the downloaded models?';
+
+  @override
+  String modelsCleanupBody(String n, String size) {
+    return 'Models: $n, $size in all. They can be downloaded again in Settings → Models.';
+  }
+
+  @override
+  String get modelsCleanupNone => 'No models are downloaded.';
+
+  @override
+  String modelsCleanupDone(String size) {
+    return 'The models were deleted: $size.';
+  }
+
+  @override
+  String get uninstallOpen => 'Delete the program…';
+
+  @override
+  String get uninstallTitle => 'Delete the program';
+
+  @override
+  String get uninstallWithModels => 'With the models';
+
+  @override
+  String get uninstallWithModelsHelp => 'Everything goes: the program, settings, keys, history, sign-ins on sites and the downloaded models.';
+
+  @override
+  String get uninstallKeepModels => 'Keep the models';
+
+  @override
+  String get uninstallKeepModelsHelp => 'Everything but the downloaded models goes: installed again, the program finds them and downloads nothing.';
+
+  @override
+  String get uninstallWindowsNote => 'The program closes; its folder and its data are deleted a few seconds later.';
+
+  @override
+  String get uninstallWindowsManual => 'Delete the program\'s folder yourself: it opens in Explorer. The program deletes it by itself only when it is the folder unpacked from the ComicTranslateScreen-… archive.';
+
+  @override
+  String get uninstallAndroidNote => 'The program deletes its data, then the system\'s uninstall dialog opens.';
+
+  @override
+  String get uninstallAndroidKeep => 'In the system\'s dialog tick "Keep app data" when it offers it: only the models are left in it.';
+
+  @override
+  String get uninstallConfirm => 'Delete';
 }

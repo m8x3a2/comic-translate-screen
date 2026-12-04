@@ -168,6 +168,10 @@ class WebChatTool(private val activity: Activity, private val channel: MethodCha
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             return result.error("unsupported", "This Android System WebView cannot run the page agent.", null)
         }
+        // Without profiles of their own "Clean" would show what "Mine" signed in to.
+        if (profile != "main" && !WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+            return result.error("shared", "This Android System WebView keeps one profile for all windows.", null)
+        }
         val agent = call.argument<String>("agent") ?: return result.error("args", "no agent", null)
         val view = WebView(activity)
         // Before anything else of the WebView: the profile's own cookies.
@@ -246,6 +250,24 @@ class WebChatTool(private val activity: Activity, private val channel: MethodCha
     private fun build(page: Page, title: String) {
         val root = page.root
         root.orientation = LinearLayout.VERTICAL
+        // In the app the window lies under the status bar, the cutout and the
+        // navigation bar (and the keyboard): kept clear of them. Over other
+        // apps the window itself is placed clear of them (overlayParams).
+        root.setOnApplyWindowInsetsListener { v, insets ->
+            if (page.host == Host.ACTIVITY && page.shown) {
+                if (Build.VERSION.SDK_INT >= 30) {
+                    val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                    val ime = insets.getInsets(WindowInsets.Type.ime())
+                    v.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
+                } else {
+                    @Suppress("DEPRECATION")
+                    v.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
+                }
+            } else {
+                v.setPadding(0, 0, 0, 0)
+            }
+            insets
+        }
         root.setBackgroundColor(Color.WHITE)
         page.bar.apply {
             orientation = LinearLayout.HORIZONTAL
@@ -336,6 +358,7 @@ class WebChatTool(private val activity: Activity, private val channel: MethodCha
             }
         }
         page.host = want
+        page.root.requestApplyInsets()
         if (on) {
             page.root.bringToFront()
             page.view.requestFocus()
@@ -383,16 +406,38 @@ class WebChatTool(private val activity: Activity, private val channel: MethodCha
         return p
     }
 
-    /** Back (Android 13+ with the system's back gesture) goes back in the page, else hides it. */
+    /**
+     * Back (Android 13+, the system's back gesture) goes back in the shown
+     * page, else hides it: over other apps through the window's own
+     * dispatcher, in the app ahead of the app's own Back (which would close
+     * the settings under the window).
+     */
     private fun watchBack(page: Page, on: Boolean) {
         if (Build.VERSION.SDK_INT < 33) return
-        val dispatcher = page.root.findOnBackInvokedDispatcher() ?: return
-        (page.back as? OnBackInvokedCallback)?.let { dispatcher.unregisterOnBackInvokedCallback(it) }
+        (page.back as? Pair<*, *>)?.let { (dispatcher, callback) ->
+            (dispatcher as OnBackInvokedDispatcher).unregisterOnBackInvokedCallback(callback as OnBackInvokedCallback)
+        }
         page.back = null
-        if (!on || page.host != Host.OVERLAY) return
+        if (!on) return
+        val dispatcher = when (page.host) {
+            Host.OVERLAY -> page.root.findOnBackInvokedDispatcher()
+            Host.ACTIVITY -> activity.onBackInvokedDispatcher
+            null -> null
+        } ?: return
         val callback = OnBackInvokedCallback { goBackOrHide(page) }
-        dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
-        page.back = callback
+        dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_OVERLAY, callback)
+        page.back = dispatcher to callback
+    }
+
+    /**
+     * Back as a key (before Android 13, or the app not on the system's back
+     * gesture), from the activity: true when a shown window in the app took it.
+     */
+    fun onBackKey(event: KeyEvent): Boolean {
+        if (event.keyCode != KeyEvent.KEYCODE_BACK) return false
+        val page = pages.values.firstOrNull { it.shown && it.host == Host.ACTIVITY } ?: return false
+        if (event.action == KeyEvent.ACTION_UP) goBackOrHide(page)
+        return true
     }
 
     private fun detach(page: Page) {

@@ -52,7 +52,13 @@
       "text:необычный трафик",
       "text:unusual traffic"
     ],
-    "consent": ["url:consent\\.google\\.", "css:form[action*='consent.google']"],
+    "consent": [
+      "url:consent\\.google\\.",
+      "css:form[action*='consent.google']",
+      "css:#L2AGLb",
+      "css:#W0wltc",
+      "css:#VnjCcb"
+    ],
     "login": ["url:accounts\\.google\\.com"]
   }
 }

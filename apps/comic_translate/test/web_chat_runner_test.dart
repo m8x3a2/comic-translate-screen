@@ -509,6 +509,28 @@ void main() {
       );
     });
 
+    test('"Clean" on a WebView with one profile for both: refused, not opened with the sign-ins of "Mine"', () async {
+      final native = _FakeNative((method, args) async {
+        if (method == 'open' && args['profile'] == 'clean') throw PlatformException(code: 'shared');
+        if (method == 'available') return {'profiles': false, 'docStart': true};
+        return method == 'open' ? true : null;
+      });
+      final browser = _androidBrowser(native);
+      await expectLater(
+        browser.page(WebProfile.clean),
+        throwsA(
+          isA<TranslationException>()
+              .having((e) => e.kind, 'kind', TranslationErrorKind.config)
+              .having((e) => e.message, 'message', contains('"Clean" profile is not available')),
+        ),
+      );
+      expect(browser.isOpen(WebProfile.clean), isFalse);
+      expect(await browser.profilesApart(), isFalse);
+      // "Mine" opens as always.
+      await browser.page(WebProfile.main);
+      expect(browser.isOpen(WebProfile.main), isTrue);
+    });
+
     test('the browser here: only the program\'s window on Android', () {
       expect(webBrowserHere(WebBrowser.own, android: true), WebBrowser.window);
       expect(webBrowserHere(WebBrowser.own, android: false), WebBrowser.own);

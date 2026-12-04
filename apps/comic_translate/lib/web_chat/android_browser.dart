@@ -98,6 +98,7 @@ class AndroidBrowser implements ChatBrowser {
         'labels': labels().toMap(),
       });
     } on PlatformException catch (e) {
+      if (e.code == 'shared') throw TranslationException(cleanUnavailable, kind: TranslationErrorKind.config);
       if (e.code == 'unsupported') {
         throw TranslationException(
           'the Android System WebView of this phone is too old for the chat sites: update "Android System WebView" '
@@ -143,6 +144,19 @@ class AndroidBrowser implements ChatBrowser {
   @override
   Future<void> openDevTools(WebProfile profile) =>
       throw UnsupportedError('the developer tools are on Windows (for recipes made on a computer)');
+
+  /// Why "Clean" does not open on a WebView without profiles of its own.
+  static const cleanUnavailable =
+      'the "Clean" profile is not available on this phone: its Android System WebView keeps one profile for both '
+      'windows, so "Clean" would show what you signed in to in "Mine". Choose "Mine", or update "Android System '
+      'WebView" in Google Play';
+
+  /// Whether the WebView keeps the profiles apart (null: unknown).
+  Future<bool?> profilesApart() async {
+    final info = await _channel.invokeMapMethod<String, Object?>('available').catchError((Object _) => null);
+    final v = info?['profiles'];
+    return v is bool ? v : null;
+  }
 
   @override
   Future<List<String>> describe() async {
