@@ -245,18 +245,46 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
 
     // ---- The screen ---------------------------------------------------------
 
-    private fun screenBounds(): Rect = if (Build.VERSION.SDK_INT >= 30) {
-        wm.maximumWindowMetrics.bounds
-    } else {
+    /**
+     * The screen as it is now, from the display itself. Not the activity's
+     * window metrics: in the background the activity is stopped and keeps
+     * its old configuration, so after a turn it told the old size (the ball
+     * went off the screen, the menu and the buttons of a frame were placed
+     * by the wrong size).
+     */
+    private fun screenBounds(): Rect {
         val m = android.util.DisplayMetrics()
         @Suppress("DEPRECATION")
-        wm.defaultDisplay.getRealMetrics(m)
-        Rect(0, 0, m.widthPixels, m.heightPixels)
+        displays.getDisplay(android.view.Display.DEFAULT_DISPLAY).getRealMetrics(m)
+        return Rect(0, 0, m.widthPixels, m.heightPixels)
+    }
+
+    /** How often Dart was told again while the window context lagged behind a turn. */
+    private var staleTold = 0
+
+    /** A window context for overlays (Android 11+): it follows the display, not the activity. */
+    private val overlayWm: WindowManager? by lazy {
+        if (Build.VERSION.SDK_INT >= 30) {
+            val display = displays.getDisplay(android.view.Display.DEFAULT_DISPLAY)
+            activity.createWindowContext(display, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+                .getSystemService(WindowManager::class.java)
+        } else {
+            null
+        }
     }
 
     private fun workArea(bounds: Rect): Rect {
-        if (Build.VERSION.SDK_INT >= 30) {
-            val insets = wm.currentWindowMetrics.windowInsets.getInsetsIgnoringVisibility(
+        val owm = overlayWm
+        if (Build.VERSION.SDK_INT >= 30 && owm != null) {
+            val metrics = owm.currentWindowMetrics
+            // Right after a turn the context may still have the old size: the
+            // whole screen then, and Dart is told again a moment later.
+            if (metrics.bounds.width() != bounds.width() || metrics.bounds.height() != bounds.height()) {
+                if (staleTold++ < 3) main.postDelayed({ channel.invokeMethod("hotKey", 12) }, 400)
+                return bounds
+            }
+            staleTold = 0
+            val insets = metrics.windowInsets.getInsetsIgnoringVisibility(
                 WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
             )
             return Rect(bounds.left + insets.left, bounds.top + insets.top, bounds.right - insets.right, bounds.bottom - insets.bottom)

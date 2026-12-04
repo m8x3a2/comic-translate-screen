@@ -155,17 +155,12 @@ class ScreenCaptureService : Service() {
 
     /** The screen's size now, in physical pixels, and its density. */
     private fun screenSize(): Triple<Int, Int, Int> {
-        val wm = getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager
-        val dpi = resources.displayMetrics.densityDpi
-        return if (Build.VERSION.SDK_INT >= 30) {
-            val b = wm.maximumWindowMetrics.bounds
-            Triple(b.width(), b.height(), dpi)
-        } else {
-            val m = android.util.DisplayMetrics()
-            @Suppress("DEPRECATION")
-            wm.defaultDisplay.getRealMetrics(m)
-            Triple(m.widthPixels, m.heightPixels, dpi)
-        }
+        // The display as it is now (after a turn too), not a context's old configuration.
+        val dm = getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+        val m = android.util.DisplayMetrics()
+        @Suppress("DEPRECATION")
+        dm.getDisplay(android.view.Display.DEFAULT_DISPLAY).getRealMetrics(m)
+        return Triple(m.widthPixels, m.heightPixels, m.densityDpi)
     }
 
     private fun createDisplay() {

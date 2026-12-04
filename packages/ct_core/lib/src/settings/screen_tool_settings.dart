@@ -306,6 +306,7 @@ class ScreenToolSettings {
     this.frameButtons = true,
     this.tapToClose = true,
     this.swipeToClose = false,
+    this.menuShrink = false,
     this.escToClose = true,
     this.highlight = true,
     this.watchMode = ScreenWatchMode.auto,
@@ -435,6 +436,10 @@ class ScreenToolSettings {
   /// a tap, and a press held hides it while held (the original under it).
   final bool swipeToClose;
 
+  /// The menu taller than the screen (a phone on its side): drawn smaller to
+  /// fit (true), or as large as ever and scrolled with a finger or the wheel.
+  final bool menuShrink;
+
   /// Esc takes the one-time translations away (while there are some).
   final bool escToClose;
 
@@ -535,6 +540,7 @@ class ScreenToolSettings {
     bool? frameButtons,
     bool? tapToClose,
     bool? swipeToClose,
+    bool? menuShrink,
     bool? escToClose,
     bool? highlight,
     ScreenWatchMode? watchMode,
@@ -575,6 +581,7 @@ class ScreenToolSettings {
     frameButtons: frameButtons ?? this.frameButtons,
     tapToClose: tapToClose ?? this.tapToClose,
     swipeToClose: swipeToClose ?? this.swipeToClose,
+    menuShrink: menuShrink ?? this.menuShrink,
     escToClose: escToClose ?? this.escToClose,
     highlight: highlight ?? this.highlight,
     watchMode: watchMode ?? this.watchMode,
@@ -637,6 +644,7 @@ class ScreenToolSettings {
     'frame_buttons': frameButtons,
     'tap_to_close': tapToClose,
     'swipe_to_close': swipeToClose,
+    'menu_shrink': menuShrink,
     'esc_to_close': escToClose,
     'highlight': highlight,
     'watch_mode': watchMode.name,
@@ -708,6 +716,7 @@ class ScreenToolSettings {
       frameButtons: flag('frame_buttons', d.frameButtons),
       tapToClose: flag('tap_to_close', d.tapToClose),
       swipeToClose: flag('swipe_to_close', d.swipeToClose),
+      menuShrink: flag('menu_shrink', d.menuShrink),
       escToClose: flag('esc_to_close', d.escToClose),
       highlight: flag('highlight', d.highlight),
       watchMode: ScreenWatchMode.values.asNameMap()[json['watch_mode']] ?? d.watchMode,

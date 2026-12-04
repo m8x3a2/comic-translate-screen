@@ -9,6 +9,7 @@ library;
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' show Color, Offset;
 
 import 'package:ct_core/ct_core.dart';
@@ -254,6 +255,18 @@ class ScreenController {
   /// would not fit its height).
   double? get menuScale => _menuScale;
   double? _menuScale;
+
+  /// How far the menu is scrolled (pixels) and how far it can be.
+  double get menuScroll => _menuScroll;
+  double _menuScroll = 0;
+  double _menuScrollMax = 0;
+
+  /// The menu's whole picture (it may be taller than the window showing it).
+  (Uint8List, int, int)? _menuPicture;
+
+  /// A press on the menu: where (y) and the scroll then; a drag scrolls.
+  (int, double)? _menuDragFrom;
+  bool _menuDragging = false;
 
   // The chooser.
   var _choosing = false;
@@ -697,14 +710,17 @@ class ScreenController {
         final m = _monitor;
         if (m == null || !_menuOpen || _disposed) return;
         final layout = _menu = _buildMenu();
-        // Drawn smaller when it would not fit the screen's height (a phone on
-        // its side): the whole menu is always there.
+        // Taller than the screen (a phone on its side): drawn smaller to fit,
+        // or as large as ever and scrolled (the settings say which).
         final room = m.work.h - (16 * m.scale).round();
         var scale = m.scale;
         final (_, full) = panelPixels(layout, scale);
-        if (full > room && room > 0) scale = m.scale * room / full;
+        if (full > room && room > 0 && host.settings.menuShrink) scale = m.scale * room / full;
         _menuScale = scale;
-        final (w, h) = panelPixels(layout, scale);
+        final (w, fullH) = panelPixels(layout, scale);
+        final h = room > 0 ? math.min(fullH, room) : fullH;
+        _menuScrollMax = (fullH - h).toDouble();
+        _menuScroll = _menuScroll.clamp(0, _menuScrollMax);
         final ball = _ballRect();
         final gap = (6 * m.scale).round();
         final x = host.settings.ballRight ? ball.x - w - gap : ball.right + gap;
@@ -712,7 +728,8 @@ class ScreenController {
         _menuRect = ScreenRect(x.clamp(m.work.x, math.max<int>(m.work.x, m.work.right - w)), y.toInt(), w, h);
         final rgba = await paintPanel(layout, scale, hovered: _hovered, pressed: _pressed, idleHelp: _l.screenBallTips);
         if (!_menuOpen || _disposed) return;
-        await native.showOverlay(menuOverlayId, _menuRect!, rgba, interactive: true);
+        _menuPicture = (rgba, w, fullH);
+        await _showMenuPart();
       } while (_menuDirty);
     } finally {
       _menuPainting = false;
@@ -1024,9 +1041,28 @@ class ScreenController {
     final layout = _menu;
     if (m == null) return;
     final scale = _menuScale ?? m.scale;
-    final at = Offset(e.x / scale, e.y / scale);
+    final at = Offset(e.x / scale, (e.y + _menuScroll) / scale);
     final item = layout?.hit(at);
     switch (e.event) {
+      case 'wheel':
+        _scrollMenu(-e.delta / 120 * 48 * m.scale);
+        return;
+      case 'move' when _menuScrollMax > 0 && _menuDragFrom != null:
+        final (fromY, fromScroll) = _menuDragFrom!;
+        if (!_menuDragging && (e.y - fromY).abs() > 8 * m.scale) {
+          // A finger dragged on the menu scrolls it; no button is pressed.
+          _menuDragging = true;
+          if (_pressed != null) {
+            _pressed = null;
+            unawaited(_paintMenu());
+          }
+        }
+        if (_menuDragging) _scrollMenu(fromScroll - (e.y - fromY) - _menuScroll);
+        return;
+      case 'up' when _menuDragging:
+        _menuDragging = false;
+        _menuDragFrom = null;
+        return;
       case 'hover':
         if (item?.id != _hovered) {
           _hovered = item?.id;
@@ -1038,6 +1074,8 @@ class ScreenController {
           unawaited(_paintMenu());
         }
       case 'down':
+        _menuDragFrom = (e.y, _menuScroll);
+        _menuDragging = false;
         _pressed = item?.id;
         if (_pressed != null) unawaited(_paintMenu());
       case 'move':
@@ -1053,6 +1091,25 @@ class ScreenController {
       case 'outside':
         unawaited(closeMenu());
     }
+  }
+
+  /// The part of the menu's picture in view (all of it when it fits).
+  Future<void> _showMenuPart() async {
+    final picture = _menuPicture;
+    final rect = _menuRect;
+    if (picture == null || rect == null || !_menuOpen || _disposed) return;
+    final (rgba, w, fullH) = picture;
+    final top = _menuScroll.round().clamp(0, math.max(0, fullH - rect.h)).toInt();
+    final part = rect.h >= fullH ? rgba : Uint8List.sublistView(rgba, top * w * 4, (top + rect.h) * w * 4);
+    await native.showOverlay(menuOverlayId, rect, Uint8List.fromList(part), interactive: true);
+  }
+
+  /// The menu scrolled by [by] pixels (down when positive).
+  void _scrollMenu(double by) {
+    final next = (_menuScroll + by).clamp(0.0, _menuScrollMax);
+    if (next == _menuScroll) return;
+    _menuScroll = next;
+    unawaited(_showMenuPart());
   }
 
   /// What a button of the menu does; those that start something close it.

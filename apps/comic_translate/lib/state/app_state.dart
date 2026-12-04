@@ -56,12 +56,12 @@ class SettingsNotifier extends Notifier<AppSettings> {
     await services.settingsStore.save(next);
   }
 
-  /// All the settings at once (a transfer from another device): [next]
-  /// becomes them, saved.
+  /// All the settings at once (an import): saved first, and only then
+  /// [next] becomes them (a save that fails changes nothing).
   Future<void> replace(AppSettings next) async {
     final services = ref.read(servicesProvider);
+    await services.settingsStore.save(next);
     if (next.modelsDir != state.modelsDir) services.useModelsDir(next.modelsDir);
     state = next;
-    await services.settingsStore.save(next);
   }
 }

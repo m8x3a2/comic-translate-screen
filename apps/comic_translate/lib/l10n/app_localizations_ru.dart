@@ -7204,25 +7204,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get webChatCheckPrompt =>
-      'Это проверка связи. Ответь одним словом: готово';
+      'Это проверка связи. Переведи на русский и ответь одной строкой в том же виде, с меткой в начале:\n[01-001] Hello';
 
   @override
   String webChatCheckAnswer(String answer) {
     return 'Сайт ответил: $answer';
   }
-
-  @override
-  String get backupTitle => 'Перенос на другое устройство или в новую сборку';
-
-  @override
-  String get backupHelp =>
-      'Всё в одном файле под паролем: настройки, свои серверы, шаблоны запросов и ключи API. Папка моделей, видеокарта, недавние проекты и вид на телефоне остаются свои на каждом устройстве. Храните файл и пароль бережно: у кого есть оба, у того ваши ключи.';
-
-  @override
-  String get backupSave => 'Сохранить всё в файл (с ключами)…';
-
-  @override
-  String get backupLoad => 'Загрузить всё из файла…';
 
   @override
   String get backupPassword => 'Пароль файла';
@@ -7246,19 +7233,6 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String backupLoadAsk(String count) {
-    return 'Настройки, свои серверы и ключи ($count) станут как в файле. Папка моделей, видеокарта и вид на телефоне останутся. Продолжить?';
-  }
-
-  @override
-  String get backupLoadYes => 'Загрузить';
-
-  @override
-  String backupLoaded(String count) {
-    return 'Загружено: настройки и ключей — $count.';
-  }
-
-  @override
   String get backupWrongPassword => 'Пароль не подходит к этому файлу.';
 
   @override
@@ -7269,4 +7243,105 @@ class AppLocalizationsRu extends AppLocalizations {
   String backupFailed(String error) {
     return 'Не получилось: $error';
   }
+
+  @override
+  String get settingsTransfer => 'Экспорт и импорт';
+
+  @override
+  String get transferHint =>
+      'Перенести настройки вместе с ключами, рецептами и своими серверами или поделиться ими — раздел «Экспорт и импорт».';
+
+  @override
+  String get transferExportTitle => 'Экспорт';
+
+  @override
+  String get transferExportHelp =>
+      'Выберите, что положить в файл. Без ключей файлом можно делиться: секретного в нём нет (только адреса своих серверов, если их выбрать).';
+
+  @override
+  String get transferAll => 'Всё / ничего';
+
+  @override
+  String get transferPartComic => 'Переводчик комиксов';
+
+  @override
+  String get transferPartComicHelp =>
+      'Распознавание, перевод, очистка, текст, увеличение, экспорт, обмен с чатом, языки и выбранные модели (сами файлы моделей не переносятся).';
+
+  @override
+  String get transferPartScreen => 'Экранный переводчик';
+
+  @override
+  String get transferPartScreenHelp =>
+      'Его вид, меню, распознавание и перевод.';
+
+  @override
+  String get transferPartServers => 'Свои серверы и шаблоны';
+
+  @override
+  String get transferPartServersHelp =>
+      'Подключения «Своего сервера», шаблоны запросов и промпты (без ключей).';
+
+  @override
+  String get transferPartKeys => 'Ключи API';
+
+  @override
+  String get transferPartKeysHelp =>
+      'Только под паролем: без него их не откроет никто.';
+
+  @override
+  String get transferPartRecipes => 'Рецепты чат-сайтов';
+
+  @override
+  String get transferPartRecipesHelp =>
+      'Файлы из папки рецептов и свои файлы рецептов: получателю ничего не нужно настраивать. Файл с тем же именем заменяется.';
+
+  @override
+  String get transferPartInterface => 'Интерфейс и клавиши';
+
+  @override
+  String get transferPartInterfaceHelp =>
+      'Язык, тема, панели, сочетания клавиш.';
+
+  @override
+  String get transferExport => 'Сохранить в файл…';
+
+  @override
+  String get transferNothing => 'Выберите хотя бы что-то одно.';
+
+  @override
+  String get transferImportTitle => 'Импорт';
+
+  @override
+  String get transferImportHelp =>
+      'Откройте файл: программа покажет, что в нём, и применит только отмеченное — целиком или никак. Папка моделей, видеокарта, недавние проекты и вид на телефоне остаются свои.';
+
+  @override
+  String get transferOpen => 'Открыть файл…';
+
+  @override
+  String transferFrom(String program) {
+    return 'Сделан в: $program';
+  }
+
+  @override
+  String get transferApply => 'Применить отмеченное';
+
+  @override
+  String transferApplied(String parts) {
+    return 'Применено: $parts';
+  }
+
+  @override
+  String get screenMenuFit => 'Меню на коротком экране';
+
+  @override
+  String get screenMenuScroll => 'Как обычно, с прокруткой';
+
+  @override
+  String get screenMenuShrink => 'Мельче, чтобы влезло целиком';
+
+  @override
+  String get screenMenuFitHelp =>
+      'Когда меню шарика выше экрана (телефон боком): прокручивается пальцем или колесом мыши, или рисуется мельче, чтобы было видно всё сразу.';
 }

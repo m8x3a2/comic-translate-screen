@@ -6762,24 +6762,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get webChatCheck => 'Check: ask the site';
 
   @override
-  String get webChatCheckPrompt => 'This is a check of a connection. Answer with one word: ready';
+  String get webChatCheckPrompt => 'This is a check of a connection. Translate into Russian and answer with one line of the same form, the label first:\n[01-001] Hello';
 
   @override
   String webChatCheckAnswer(String answer) {
     return 'The site answered: $answer';
   }
 
-  @override
-  String get backupTitle => 'To another device or a new build';
 
-  @override
-  String get backupHelp => 'Everything in one file locked with a password: the settings, own servers, request templates and API keys. The models folder, the graphics card, recent projects and the phone\'s layout stay as they are on each device. Keep the file and the password safe: whoever has both has your keys.';
 
-  @override
-  String get backupSave => 'Save everything to a file (with keys)…';
 
-  @override
-  String get backupLoad => 'Load everything from a file…';
 
   @override
   String get backupPassword => 'The file\'s password';
@@ -6801,18 +6793,8 @@ class AppLocalizationsEn extends AppLocalizations {
     return 'Saved: $where';
   }
 
-  @override
-  String backupLoadAsk(String count) {
-    return 'The settings, own servers and keys ($count) become those of the file. The models folder, the graphics card and the phone\'s layout stay. Go on?';
-  }
 
-  @override
-  String get backupLoadYes => 'Load';
 
-  @override
-  String backupLoaded(String count) {
-    return 'Loaded: settings and $count keys.';
-  }
 
   @override
   String get backupWrongPassword => 'The password does not open this file.';
@@ -6824,4 +6806,95 @@ class AppLocalizationsEn extends AppLocalizations {
   String backupFailed(String error) {
     return 'It did not work: $error';
   }
+
+  @override
+  String get settingsTransfer => 'Export and import';
+
+  @override
+  String get transferHint => 'To move the settings together with keys, recipes and own servers, or to share them: the "Export and import" section.';
+
+  @override
+  String get transferExportTitle => 'Export';
+
+  @override
+  String get transferExportHelp => 'Choose what goes into the file. Without the keys the file can be shared: it holds nothing secret (only the addresses of own servers, if you choose them).';
+
+  @override
+  String get transferAll => 'All / none';
+
+  @override
+  String get transferPartComic => 'Comic translator';
+
+  @override
+  String get transferPartComicHelp => 'Reading, translating, cleaning, text, enlarging, export, the exchange with a chat, the languages and the chosen models (the model files themselves are not carried).';
+
+  @override
+  String get transferPartScreen => 'Screen Translator';
+
+  @override
+  String get transferPartScreenHelp => 'Its look, menu, reading and translating.';
+
+  @override
+  String get transferPartServers => 'Own servers and templates';
+
+  @override
+  String get transferPartServersHelp => '"Own server" connections, request templates and prompts (without keys).';
+
+  @override
+  String get transferPartKeys => 'API keys';
+
+  @override
+  String get transferPartKeysHelp => 'Only under a password: without it nobody opens them.';
+
+  @override
+  String get transferPartRecipes => 'Chat site recipes';
+
+  @override
+  String get transferPartRecipesHelp => 'The files of the recipes folder and own recipe files: whoever gets them needs to set nothing up. A file of the same name is replaced.';
+
+  @override
+  String get transferPartInterface => 'Interface and keys';
+
+  @override
+  String get transferPartInterfaceHelp => 'Language, theme, panels, keyboard shortcuts.';
+
+  @override
+  String get transferExport => 'Save to a file…';
+
+  @override
+  String get transferNothing => 'Choose at least one thing.';
+
+  @override
+  String get transferImportTitle => 'Import';
+
+  @override
+  String get transferImportHelp => 'Open a file: the program shows what is in it and applies only what is ticked, all of it or nothing. The models folder, the graphics card, recent projects and the phone\'s layout stay as they are here.';
+
+  @override
+  String get transferOpen => 'Open a file…';
+
+  @override
+  String transferFrom(String program) {
+    return 'Made by: $program';
+  }
+
+  @override
+  String get transferApply => 'Apply what is ticked';
+
+  @override
+  String transferApplied(String parts) {
+    return 'Applied: $parts';
+  }
+
+  @override
+  String get screenMenuFit => 'The menu on a short screen';
+
+  @override
+  String get screenMenuScroll => 'As large as ever, scrolled';
+
+  @override
+  String get screenMenuShrink => 'Smaller, to fit whole';
+
+  @override
+  String get screenMenuFitHelp => 'When the ball\'s menu is taller than the screen (a phone on its side): scrolled with a finger or the mouse wheel, or drawn smaller so all of it shows at once.';
 }

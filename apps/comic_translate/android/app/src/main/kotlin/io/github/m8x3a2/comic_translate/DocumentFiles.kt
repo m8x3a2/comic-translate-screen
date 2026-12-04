@@ -21,8 +21,12 @@ class DocumentFiles(private val activity: Activity) {
     private var bytesToSave: ByteArray? = null
 
     fun handle(call: MethodCall, result: MethodChannel.Result) {
-        pending?.error("files", "another file is being chosen", null)
-        pending = null
+        // One choice at a time: a second one is refused, the first keeps its
+        // answer (it would otherwise come to the second).
+        if (pending != null && (call.method == "save" || call.method == "open")) {
+            result.error("busy", "a file is being chosen already", null)
+            return
+        }
         when (call.method) {
             "save" -> {
                 bytesToSave = call.argument<ByteArray>("bytes")

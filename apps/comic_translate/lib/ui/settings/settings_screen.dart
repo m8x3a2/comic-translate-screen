@@ -50,6 +50,7 @@ import 'screen_settings_parts.dart';
 import 'settings_place.dart';
 import 'settings_search.dart';
 import 'settings_sets.dart';
+import 'transfer_section.dart';
 import 'translator_test_chat.dart';
 import 'usage_section.dart';
 
@@ -64,6 +65,7 @@ enum SettingsSection {
   export,
   keys,
   models,
+  transfer,
   about,
   screen,
   screenRead,
@@ -199,6 +201,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     SettingsSection.export => const _ExportSection(),
     SettingsSection.keys => const KeysSection(),
     SettingsSection.models => const ModelsSection(),
+    SettingsSection.transfer => const TransferSection(),
     SettingsSection.about => const _AboutSection(),
   };
 
@@ -411,6 +414,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     SettingsSection.export => SettingsPart.export,
     SettingsSection.keys => SettingsPart.keys,
     SettingsSection.models => SettingsPart.models,
+    SettingsSection.transfer => null,
     SettingsSection.about => null,
   };
 
@@ -434,6 +438,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       SettingsSection.export: (Icons.save_alt, l.settingsExport),
       SettingsSection.keys: (Icons.keyboard_outlined, l.settingsKeys),
       SettingsSection.models: (Icons.memory, l.settingsModels),
+      SettingsSection.transfer: (Icons.import_export, l.settingsTransfer),
       SettingsSection.about: (Icons.info_outline, l.settingsAbout),
     };
     final locked = ref.watch(settingsProvider.select((s) => s.lockedParts));
@@ -2015,6 +2020,13 @@ class _ScreenMain extends ConsumerWidget {
                 help: l.screenPlateTouchHelp,
                 onChanged: (v) => tool((t) => t.copyWith(tapToClose: v != 'through', swipeToClose: v == 'swipe')),
               ),
+            _Dropdown<bool>(
+              label: l.screenMenuFit,
+              value: t.menuShrink,
+              options: {false: l.screenMenuScroll, true: l.screenMenuShrink},
+              help: l.screenMenuFitHelp,
+              onChanged: (v) => tool((t) => t.copyWith(menuShrink: v)),
+            ),
             _switch(
               l.screenWindowOriginal,
               t.windowOriginal,

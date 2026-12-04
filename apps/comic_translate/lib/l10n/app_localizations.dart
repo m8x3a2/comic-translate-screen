@@ -12077,7 +12077,7 @@ abstract class AppLocalizations {
   /// No description provided for @webChatCheckPrompt.
   ///
   /// In en, this message translates to:
-  /// **'This is a check of a connection. Answer with one word: ready'**
+  /// **'This is a check of a connection. Translate into Russian and answer with one line of the same form, the label first:\n[01-001] Hello'**
   String get webChatCheckPrompt;
 
   /// No description provided for @webChatCheckAnswer.
@@ -12085,30 +12085,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The site answered: {answer}'**
   String webChatCheckAnswer(String answer);
-
-  /// No description provided for @backupTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'To another device or a new build'**
-  String get backupTitle;
-
-  /// No description provided for @backupHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'Everything in one file locked with a password: the settings, own servers, request templates and API keys. The models folder, the graphics card, recent projects and the phone\'s layout stay as they are on each device. Keep the file and the password safe: whoever has both has your keys.'**
-  String get backupHelp;
-
-  /// No description provided for @backupSave.
-  ///
-  /// In en, this message translates to:
-  /// **'Save everything to a file (with keys)…'**
-  String get backupSave;
-
-  /// No description provided for @backupLoad.
-  ///
-  /// In en, this message translates to:
-  /// **'Load everything from a file…'**
-  String get backupLoad;
 
   /// No description provided for @backupPassword.
   ///
@@ -12146,24 +12122,6 @@ abstract class AppLocalizations {
   /// **'Saved: {where}'**
   String backupSaved(String where);
 
-  /// No description provided for @backupLoadAsk.
-  ///
-  /// In en, this message translates to:
-  /// **'The settings, own servers and keys ({count}) become those of the file. The models folder, the graphics card and the phone\'s layout stay. Go on?'**
-  String backupLoadAsk(String count);
-
-  /// No description provided for @backupLoadYes.
-  ///
-  /// In en, this message translates to:
-  /// **'Load'**
-  String get backupLoadYes;
-
-  /// No description provided for @backupLoaded.
-  ///
-  /// In en, this message translates to:
-  /// **'Loaded: settings and {count} keys.'**
-  String backupLoaded(String count);
-
   /// No description provided for @backupWrongPassword.
   ///
   /// In en, this message translates to:
@@ -12181,6 +12139,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'It did not work: {error}'**
   String backupFailed(String error);
+
+  /// No description provided for @settingsTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Export and import'**
+  String get settingsTransfer;
+
+  /// No description provided for @transferHint.
+  ///
+  /// In en, this message translates to:
+  /// **'To move the settings together with keys, recipes and own servers, or to share them: the \"Export and import\" section.'**
+  String get transferHint;
+
+  /// No description provided for @transferExportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get transferExportTitle;
+
+  /// No description provided for @transferExportHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what goes into the file. Without the keys the file can be shared: it holds nothing secret (only the addresses of own servers, if you choose them).'**
+  String get transferExportHelp;
+
+  /// No description provided for @transferAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All / none'**
+  String get transferAll;
+
+  /// No description provided for @transferPartComic.
+  ///
+  /// In en, this message translates to:
+  /// **'Comic translator'**
+  String get transferPartComic;
+
+  /// No description provided for @transferPartComicHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading, translating, cleaning, text, enlarging, export, the exchange with a chat, the languages and the chosen models (the model files themselves are not carried).'**
+  String get transferPartComicHelp;
+
+  /// No description provided for @transferPartScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen Translator'**
+  String get transferPartScreen;
+
+  /// No description provided for @transferPartScreenHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Its look, menu, reading and translating.'**
+  String get transferPartScreenHelp;
+
+  /// No description provided for @transferPartServers.
+  ///
+  /// In en, this message translates to:
+  /// **'Own servers and templates'**
+  String get transferPartServers;
+
+  /// No description provided for @transferPartServersHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'\"Own server\" connections, request templates and prompts (without keys).'**
+  String get transferPartServersHelp;
+
+  /// No description provided for @transferPartKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'API keys'**
+  String get transferPartKeys;
+
+  /// No description provided for @transferPartKeysHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Only under a password: without it nobody opens them.'**
+  String get transferPartKeysHelp;
+
+  /// No description provided for @transferPartRecipes.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat site recipes'**
+  String get transferPartRecipes;
+
+  /// No description provided for @transferPartRecipesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The files of the recipes folder and own recipe files: whoever gets them needs to set nothing up. A file of the same name is replaced.'**
+  String get transferPartRecipesHelp;
+
+  /// No description provided for @transferPartInterface.
+  ///
+  /// In en, this message translates to:
+  /// **'Interface and keys'**
+  String get transferPartInterface;
+
+  /// No description provided for @transferPartInterfaceHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Language, theme, panels, keyboard shortcuts.'**
+  String get transferPartInterfaceHelp;
+
+  /// No description provided for @transferExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to a file…'**
+  String get transferExport;
+
+  /// No description provided for @transferNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one thing.'**
+  String get transferNothing;
+
+  /// No description provided for @transferImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get transferImportTitle;
+
+  /// No description provided for @transferImportHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a file: the program shows what is in it and applies only what is ticked, all of it or nothing. The models folder, the graphics card, recent projects and the phone\'s layout stay as they are here.'**
+  String get transferImportHelp;
+
+  /// No description provided for @transferOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a file…'**
+  String get transferOpen;
+
+  /// No description provided for @transferFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Made by: {program}'**
+  String transferFrom(String program);
+
+  /// No description provided for @transferApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply what is ticked'**
+  String get transferApply;
+
+  /// No description provided for @transferApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied: {parts}'**
+  String transferApplied(String parts);
+
+  /// No description provided for @screenMenuFit.
+  ///
+  /// In en, this message translates to:
+  /// **'The menu on a short screen'**
+  String get screenMenuFit;
+
+  /// No description provided for @screenMenuScroll.
+  ///
+  /// In en, this message translates to:
+  /// **'As large as ever, scrolled'**
+  String get screenMenuScroll;
+
+  /// No description provided for @screenMenuShrink.
+  ///
+  /// In en, this message translates to:
+  /// **'Smaller, to fit whole'**
+  String get screenMenuShrink;
+
+  /// No description provided for @screenMenuFitHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'When the ball\'s menu is taller than the screen (a phone on its side): scrolled with a finger or the mouse wheel, or drawn smaller so all of it shows at once.'**
+  String get screenMenuFitHelp;
 }
 
 class _AppLocalizationsDelegate

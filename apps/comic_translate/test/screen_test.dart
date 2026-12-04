@@ -1760,11 +1760,37 @@ void main() {
       });
     });
 
-    testWidgets('a short screen (a phone on its side): the whole menu is there, drawn smaller; taps still land', (
+    testWidgets('a short screen, "scrolled" (the default): as large as ever, a drag scrolls, a tap lands', (
       tester,
     ) async {
       await tester.runAsync(() async {
         await start();
+        screen.monitorInfo = const MonitorInfo(ScreenRect(0, 0, 2400, 1080), ScreenRect(0, 0, 2280, 1080), 264);
+        await c.openMenu();
+        final menu = screen.overlays[menuOverlayId]!;
+        expect(menu.bottom, lessThanOrEqualTo(1080));
+        expect(c.menuScale, 2.75, reason: 'not made smaller');
+        final full = c.menuLayout.size.height * 2.75;
+        expect(full, greaterThan(menu.h), reason: 'taller than the window showing it');
+        // A drag up scrolls; no button is pressed by it.
+        screen.widgets
+          ..add(const WidgetEvent(menuOverlayId, 'down', 100, 900))
+          ..add(const WidgetEvent(menuOverlayId, 'move', 100, 600))
+          ..add(const WidgetEvent(menuOverlayId, 'move', 100, 300))
+          ..add(const WidgetEvent(menuOverlayId, 'up', 100, 300));
+        await waitFor(() => c.menuScroll > 0);
+        expect(c.menuOpen, isTrue);
+        // The last button, out of sight before: a tap where it is now.
+        final off = c.menuLayout.byId('off')!.rect.center * 2.75;
+        await click(menuOverlayId, off.dx, off.dy - c.menuScroll);
+        await waitFor(() => host.off);
+        await c.dispose();
+      });
+    });
+
+    testWidgets('a short screen, "smaller": the whole menu is there, drawn smaller; taps still land', (tester) async {
+      await tester.runAsync(() async {
+        await start(tool: const ScreenToolSettings(watchMs: 200, profile: ScreenProfile.own, menuShrink: true));
         screen.monitorInfo = const MonitorInfo(ScreenRect(0, 0, 2400, 1080), ScreenRect(0, 0, 2280, 1080), 264);
         await c.openMenu();
         final menu = screen.overlays[menuOverlayId]!;
