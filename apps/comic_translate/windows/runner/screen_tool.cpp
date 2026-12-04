@@ -349,7 +349,11 @@ void ScreenTool::HandleCall(
     SetOverlaysVisible(v == nullptr || *v);
     result->Success();
   } else if (name == "overlaysHiddenIn") {
-    HideOverlaysIn(GetRect(a));
+    EncodableList hid;
+    for (const int id : HideOverlaysIn(GetRect(a))) hid.push_back(EncodableValue(id));
+    result->Success(EncodableValue(std::move(hid)));
+  } else if (name == "overlaysHiddenInEnd") {
+    EndHideOverlaysIn();
     result->Success();
   } else if (name == "excludeFromCapture") {
     const auto* v = std::get_if<bool>(call.arguments());
@@ -692,18 +696,34 @@ bool ScreenTool::OverPictured(const RECT& rect) const {
   return hidden_in_.has_value() && IntersectRect(&cut, &rect, &*hidden_in_) != 0;
 }
 
-void ScreenTool::HideOverlaysIn(const RECT& area) {
+std::vector<int> ScreenTool::HideOverlaysIn(const RECT& area) {
   hidden_in_ = area;
-  bool any = false;
+  std::vector<int> hid;
   for (auto& [id, hwnd] : overlays_) {
     RECT r{};
     if (!IsWindow(hwnd) || !IsWindowVisible(hwnd) || !GetWindowRect(hwnd, &r) || !OverPictured(r)) continue;
     ShowWindow(hwnd, SW_HIDE);
     hidden_in_ids_.insert(id);
-    any = true;
+    hid.push_back(id);
   }
   // Hidden before the screen is pictured: wait until the screen shows it.
-  if (any) DwmFlush();
+  if (!hid.empty()) DwmFlush();
+  return hid;
+}
+
+void ScreenTool::EndHideOverlaysIn() {
+  // Back as far as the rest allows: the ball, the menu and the buttons; the
+  // translations only while they are shown (not under "Original").
+  hidden_in_.reset();
+  for (const int id : hidden_in_ids_) {
+    auto it = overlays_.find(id);
+    if (it == overlays_.end() || !IsWindow(it->second) || hidden_[id]) continue;
+    const bool stays = widget_ids_.count(it->second) > 0 && !IsFrameTranslation(id);
+    if (!overlays_visible_ && !stays) continue;
+    SetWindowPos(it->second, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    UnderChooser(id, it->second);
+  }
+  hidden_in_ids_.clear();
 }
 
 std::vector<int> ScreenTool::SetHotKeys(const std::vector<HotKey>& keys) {

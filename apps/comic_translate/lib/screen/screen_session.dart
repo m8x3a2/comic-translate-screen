@@ -15,6 +15,10 @@ import 'frame_diff.dart';
 import 'screen_native.dart';
 import 'text_similarity.dart';
 
+/// The ball's overlay id (`ballOverlayId` of overlay_painter.dart, which this
+/// file does not import): its hiding and return are told in the log.
+const screenBallId = 3000000;
+
 /// What reading a picture of an area gave: the blocks with text read (in
 /// the picture's coordinates), each with its translation (empty: none), and
 /// how many blocks of text were found before reading.
@@ -644,6 +648,12 @@ class ScreenSession {
     }
   }
 
+  /// [_picture] hid only the windows over its part ([ScreenNative.hideOverlaysIn]).
+  bool _hidInArea = false;
+
+  /// The ball was among them (told in the log, hidden and shown).
+  bool _ballHidden = false;
+
   Future<ScreenShot> _picture(ScreenRect rect) async {
     if (_overlaysExcluded) return native.capture(rect);
     // Notices and windows are ours too, with no translation shown yet.
@@ -656,7 +666,15 @@ class ScreenSession {
         // blink), where the system can; else all of them.
         _hiddenFor = rect;
         _hidden = () async {
-          if (await native.hideOverlaysIn(rect)) return;
+          final ids = await native.hideOverlaysIn(rect);
+          if (ids != null) {
+            _hidInArea = true;
+            if (ids.contains(screenBallId)) {
+              _ballHidden = true;
+              log?.info('screen_ball_hidden', {'reason': 'picture', 'rect': rect.toMap()});
+            }
+            return;
+          }
           _hiddenFor = null;
           await native.setOverlaysVisible(false);
         }();
@@ -678,7 +696,22 @@ class ScreenSession {
       if (_hiding == 0) {
         _hidden = null;
         _hiddenFor = null;
-        if (!_state.originalShown && !_disposed) await native.setOverlaysVisible(true);
+        final inArea = _hidInArea;
+        _hidInArea = false;
+        if (!_disposed) {
+          if (!_state.originalShown) {
+            await native.setOverlaysVisible(true);
+          } else if (inArea) {
+            // "Original" turned on while the part was pictured: the ball and
+            // the menu come back, the translations stay hidden (they never
+            // came back before: the ball was lost, 2026-12-04).
+            await native.endHideOverlaysIn();
+          }
+          if (_ballHidden) {
+            _ballHidden = false;
+            log?.info('screen_ball_shown', {'reason': 'picture taken', 'original': _state.originalShown});
+          }
+        }
       }
     }
   }

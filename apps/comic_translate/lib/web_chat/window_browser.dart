@@ -77,6 +77,8 @@ class WindowBrowser implements ChatBrowser {
     await view.addScriptToExecuteOnDocumentCreated(agentSource);
     final page = _WindowPage(view);
     _pages[profile] = page;
+    // Made hidden: parked at once (a window never shown is not drawn).
+    if (hidden) await page.hide();
     page.onNavigationRetry = (url, attempt) {
       log.warn('web_window_navigate_again', {'profile': profile.name, 'host': url.host, 'attempt': attempt});
     };
@@ -156,7 +158,7 @@ class WindowBrowser implements ChatBrowser {
   }
 }
 
-class _WindowPage implements WebPage, WebPageLoadErrors {
+class _WindowPage implements WebPage, WebPageLoadErrors, WebPageDrawing {
   _WindowPage(this.view);
 
   final Webview view;
@@ -247,9 +249,17 @@ class _WindowPage implements WebPage, WebPageLoadErrors {
   }
 
   @override
+  Future<bool> keepDrawing() async {
+    if (closed || !isMinimized(view.nativeWindowHandle)) return false;
+    parkWindow(view.nativeWindowHandle);
+    return true;
+  }
+
+  /// Off every screen, still drawing (see [parkWindow]).
+  @override
   Future<void> hide() async {
     if (closed) return;
-    hideWindow(view.nativeWindowHandle);
+    parkWindow(view.nativeWindowHandle);
   }
 
   /// As WebView2 reports it (its navigation state), not as the page says.

@@ -61,11 +61,17 @@ class _FakeScreen implements ScreenNative {
   /// Where each picture was taken.
   final captured = <ScreenRect>[];
 
+  /// A picture waits for this (null: none).
+  Future<void>? captureGate;
+
   @override
   Future<ScreenShot> capture(ScreenRect rect) async {
     captures++;
     captured.add(rect);
     visibleAtCapture.add(visible);
+    final gate = captureGate;
+    captureGate = null;
+    if (gate != null) await gate;
     if (rect == captureFailure) throw StateError('Capture failed');
     final pending = nextCapture;
     nextCapture = null;
@@ -109,11 +115,22 @@ class _FakeScreen implements ScreenNative {
   ScreenRect? hiddenIn;
   bool hidesIn = false;
 
+  /// What [hideOverlaysIn] says it hid.
+  Set<int> hidesIds = {};
+
   @override
-  Future<bool> hideOverlaysIn(ScreenRect rect) async {
-    if (!hidesIn) return false;
+  Future<Set<int>?> hideOverlaysIn(ScreenRect rect) async {
+    if (!hidesIn) return null;
     hiddenIn = rect;
-    return true;
+    return hidesIds;
+  }
+
+  var endedHideIn = 0;
+
+  @override
+  Future<void> endHideOverlaysIn() async {
+    endedHideIn++;
+    hiddenIn = null;
   }
 
   var keys = <ScreenHotKey>[];
@@ -993,6 +1010,27 @@ void main() {
       await session.addArea(const ScreenRect(300, 0, 100, 50), watch: false);
       expect(screen.hiddenIn, const ScreenRect(300, 0, 100, 50));
       expect(screen.visibleAtCapture.last, isTrue, reason: 'not all of them hidden');
+    });
+
+    test('the ball hidden over the part pictured comes back even when "Original" was turned on meanwhile', () async {
+      expect(screenBallId, ballOverlayId);
+      screen.excluded = false;
+      // A translation shown in screen pictures: from now on ours hide.
+      await session.addArea(const ScreenRect(0, 0, 200, 100), watch: false);
+      screen.hidesIn = true;
+      screen.hidesIds = {ballOverlayId};
+      // "Original" turned on while the screen is pictured.
+      final gate = Completer<void>();
+      screen.captureGate = gate.future;
+      final adding = session.addArea(const ScreenRect(300, 0, 100, 50), watch: false);
+      await pumpEventQueue();
+      expect(screen.hiddenIn, isNotNull);
+      final original = session.showOriginal(true);
+      gate.complete();
+      await adding;
+      await original;
+      expect(screen.endedHideIn, 1, reason: 'the ball and the menu back');
+      expect(screen.visible, isFalse, reason: 'the translations stay hidden');
     });
   });
 

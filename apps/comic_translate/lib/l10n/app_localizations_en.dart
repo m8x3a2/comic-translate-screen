@@ -7150,4 +7150,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uninstallClearAndDelete => 'Clear and delete';
+
+  @override
+  String screenRecipeNoPictures(String name) {
+    return 'The recipe "$name" takes no pictures, and "From the picture" sends them. Choose a recipe that takes pictures in Recognition, or a local OCR: then the chat only translates the text.';
+  }
+
+  @override
+  String get screenOpenRecognition => 'Recognition settings';
 }

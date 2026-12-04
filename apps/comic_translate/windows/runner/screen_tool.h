@@ -72,7 +72,10 @@ class ScreenTool {
   // Hides only our windows over [area] (the ball and the menu too), those
   // shown there meanwhile included, until SetOverlaysVisible(true): the
   // screen is pictured there while translations show in screen pictures.
-  void HideOverlaysIn(const RECT& area);
+  // Returns the ids it hid. EndHideOverlaysIn shows them again as far as
+  // the rest allows (translations stay hidden under "Original").
+  std::vector<int> HideOverlaysIn(const RECT& area);
+  void EndHideOverlaysIn();
   bool OverPictured(const RECT& rect) const;
 
   // A global key: the id reported to Dart, its modifiers (MOD_ALT, ...) and

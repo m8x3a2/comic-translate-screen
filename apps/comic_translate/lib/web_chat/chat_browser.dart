@@ -35,3 +35,10 @@ abstract interface class ChatBrowser {
 
   Future<void> dispose();
 }
+
+/// A page whose window may stop drawing when the user minimises it
+/// (WebView2): [keepDrawing] puts it out of view in a way it keeps drawing;
+/// true when it changed anything.
+abstract interface class WebPageDrawing {
+  Future<bool> keepDrawing();
+}

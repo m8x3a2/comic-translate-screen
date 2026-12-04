@@ -7597,4 +7597,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get uninstallClearAndDelete => 'Очистить и удалить';
+
+  @override
+  String screenRecipeNoPictures(String name) {
+    return 'Рецепт «$name» не принимает картинки, а режим «С картинки» их отправляет. Выберите в «Распознавании» рецепт с картинками или локальный OCR — тогда чат будет только переводить текст.';
+  }
+
+  @override
+  String get screenOpenRecognition => 'Настройки распознавания';
 }

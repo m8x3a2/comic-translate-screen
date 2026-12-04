@@ -2,6 +2,13 @@
 /// in front, hide it, and the WebView2 switches that keep a hidden or
 /// covered window working (Chromium slows such pages down otherwise). Other
 /// systems: nothing.
+///
+/// "Hidden" while it works is [parkWindow]: a window shown, off every
+/// screen, with no taskbar button. A window hidden by `ShowWindow(SW_HIDE)`
+/// (or minimised) is one WebView2 stops drawing: a chat that writes its
+/// answer frame by frame (DeepSeek) showed it only once the window was
+/// shown again (2026-12-04: 12 to 24 s of "no answer yet", then the whole
+/// answer at once). `CTS_WEBVIEW_HIDE=hide` hides the old way, to compare.
 library;
 
 import 'dart:ffi';
@@ -11,12 +18,32 @@ import 'package:ffi/ffi.dart';
 
 const _swHide = 0;
 const _swShowNormal = 1;
+const _swShowNoActivate = 4;
 const _swRestore = 9;
+const _gwlExStyle = -20;
+const _wsExToolWindow = 0x00000080;
+const _wsExAppWindow = 0x00040000;
+const _swpNoSize = 0x0001;
+const _swpNoZOrder = 0x0004;
+const _swpNoActivate = 0x0010;
+const _smXVirtualScreen = 76;
+const _smYVirtualScreen = 77;
+const _smCxVirtualScreen = 78;
 
 typedef _ShowWindowC = Int32 Function(IntPtr hwnd, Int32 cmd);
 typedef _ShowWindowDart = int Function(int hwnd, int cmd);
 typedef _HwndC = Int32 Function(IntPtr hwnd);
 typedef _HwndDart = int Function(int hwnd);
+typedef _GetLongC = IntPtr Function(IntPtr hwnd, Int32 index);
+typedef _GetLongDart = int Function(int hwnd, int index);
+typedef _SetLongC = IntPtr Function(IntPtr hwnd, Int32 index, IntPtr value);
+typedef _SetLongDart = int Function(int hwnd, int index, int value);
+typedef _SetPosC = Int32 Function(IntPtr hwnd, IntPtr after, Int32 x, Int32 y, Int32 cx, Int32 cy, Uint32 flags);
+typedef _SetPosDart = int Function(int hwnd, int after, int x, int y, int cx, int cy, int flags);
+typedef _GetRectC = Int32 Function(IntPtr hwnd, Pointer<Int32> rect);
+typedef _GetRectDart = int Function(int hwnd, Pointer<Int32> rect);
+typedef _MetricC = Int32 Function(Int32 index);
+typedef _MetricDart = int Function(int index);
 typedef _SetEnvC = Int32 Function(Pointer<Utf16> name, Pointer<Utf16> value);
 typedef _SetEnvDart = int Function(Pointer<Utf16> name, Pointer<Utf16> value);
 
@@ -26,6 +53,7 @@ DynamicLibrary get _u => _user32 ??= DynamicLibrary.open('user32.dll');
 /// Shows the window [hwnd] and puts it in front.
 void showWindowInFront(int hwnd) {
   if (!Platform.isWindows || hwnd == 0) return;
+  unparkWindow(hwnd);
   final show = _u.lookupFunction<_ShowWindowC, _ShowWindowDart>('ShowWindow');
   final isIconic = _u.lookupFunction<_HwndC, _HwndDart>('IsIconic');
   show(hwnd, isIconic(hwnd) != 0 ? _swRestore : _swShowNormal);
@@ -35,7 +63,76 @@ void showWindowInFront(int hwnd) {
 /// Hides the window [hwnd] (it stays open; [showWindowInFront] brings it back).
 void hideWindow(int hwnd) {
   if (!Platform.isWindows || hwnd == 0) return;
+  _parkedFrom.remove(hwnd);
   _u.lookupFunction<_ShowWindowC, _ShowWindowDart>('ShowWindow')(hwnd, _swHide);
+}
+
+/// Where each parked window was (left, top), to come back to.
+final _parkedFrom = <int, (int, int)>{};
+
+/// Whether windows hide by [parkWindow] (else `SW_HIDE`, see the library's
+/// note).
+bool get parksWindows => (Platform.environment['CTS_WEBVIEW_HIDE'] ?? '').toLowerCase() != 'hide';
+
+/// Whether [hwnd] is minimised (WebView2 does not draw it then).
+bool isMinimized(int hwnd) {
+  if (!Platform.isWindows || hwnd == 0 || !parksWindows) return false;
+  return _u.lookupFunction<_HwndC, _HwndDart>('IsIconic')(hwnd) != 0;
+}
+
+/// Whether [hwnd] is parked now.
+bool isParked(int hwnd) => _parkedFrom.containsKey(hwnd);
+
+/// "Hides" [hwnd] while its page keeps drawing: shown, without activation,
+/// left of every screen, as a tool window (no taskbar button, not in
+/// Alt+Tab). [unparkWindow] puts it back where it was.
+void parkWindow(int hwnd) {
+  if (!Platform.isWindows || hwnd == 0) return;
+  if (!parksWindows) return hideWindow(hwnd);
+  final show = _u.lookupFunction<_ShowWindowC, _ShowWindowDart>('ShowWindow');
+  final getLong = _u.lookupFunction<_GetLongC, _GetLongDart>('GetWindowLongPtrW');
+  final setLong = _u.lookupFunction<_SetLongC, _SetLongDart>('SetWindowLongPtrW');
+  final setPos = _u.lookupFunction<_SetPosC, _SetPosDart>('SetWindowPos');
+  final metric = _u.lookupFunction<_MetricC, _MetricDart>('GetSystemMetrics');
+  final isIconic = _u.lookupFunction<_HwndC, _HwndDart>('IsIconic');
+  final rect = calloc<Int32>(4);
+  try {
+    if (!_parkedFrom.containsKey(hwnd)) {
+      // Minimised: back to its normal place first (a minimised window is not drawn).
+      if (isIconic(hwnd) != 0) show(hwnd, _swRestore);
+      _u.lookupFunction<_GetRectC, _GetRectDart>('GetWindowRect')(hwnd, rect);
+      _parkedFrom[hwnd] = (rect[0], rect[1]);
+    }
+    final width = rect[2] - rect[0];
+    // The taskbar notices a new style only on a window shown anew.
+    show(hwnd, _swHide);
+    setLong(hwnd, _gwlExStyle, (getLong(hwnd, _gwlExStyle) | _wsExToolWindow) & ~_wsExAppWindow);
+    final left = metric(_smXVirtualScreen) - (width > 0 ? width : 1200) - 200;
+    setPos(hwnd, 0, left, metric(_smYVirtualScreen), 0, 0, _swpNoSize | _swpNoZOrder | _swpNoActivate);
+    show(hwnd, _swShowNoActivate);
+  } finally {
+    calloc.free(rect);
+  }
+}
+
+/// Undoes [parkWindow]: the window's style and place as they were (nothing
+/// for a window not parked).
+void unparkWindow(int hwnd) {
+  if (!Platform.isWindows || hwnd == 0) return;
+  final from = _parkedFrom.remove(hwnd);
+  if (from == null) return;
+  final show = _u.lookupFunction<_ShowWindowC, _ShowWindowDart>('ShowWindow');
+  final getLong = _u.lookupFunction<_GetLongC, _GetLongDart>('GetWindowLongPtrW');
+  final setLong = _u.lookupFunction<_SetLongC, _SetLongDart>('SetWindowLongPtrW');
+  final setPos = _u.lookupFunction<_SetPosC, _SetPosDart>('SetWindowPos');
+  final metric = _u.lookupFunction<_MetricC, _MetricDart>('GetSystemMetrics');
+  show(hwnd, _swHide);
+  setLong(hwnd, _gwlExStyle, getLong(hwnd, _gwlExStyle) & ~_wsExToolWindow);
+  // Its old place, or the screen's left edge when that is gone.
+  final (x, y) = from;
+  final minX = metric(_smXVirtualScreen);
+  final maxX = minX + metric(_smCxVirtualScreen) - 100;
+  setPos(hwnd, 0, x.clamp(minX, maxX), y, 0, 0, _swpNoSize | _swpNoZOrder | _swpNoActivate);
 }
 
 /// Chromium switches for every WebView2 this process starts from now on:

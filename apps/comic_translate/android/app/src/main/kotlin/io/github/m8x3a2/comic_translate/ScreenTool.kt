@@ -200,8 +200,18 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
                     // go (the ball elsewhere does not blink).
                     val x = call.argument<Number>("x")!!.toInt()
                     val y = call.argument<Number>("y")!!.toInt()
-                    hiddenIn = Rect(x, y, x + call.argument<Number>("w")!!.toInt(), y + call.argument<Number>("h")!!.toInt())
+                    val area = Rect(x, y, x + call.argument<Number>("w")!!.toInt(), y + call.argument<Number>("h")!!.toInt())
+                    val before = overlays.values.filter { it.view.parent != null }.map { it.id }.toSet()
+                    hiddenIn = area
                     for (o in overlays.values) applyVisibility(o, raise = false)
+                    changedAt = System.nanoTime()
+                    // The ids it hid (the log tells when the ball was one).
+                    result.success(before.filter { overlays[it]?.view?.parent == null })
+                }
+                "overlaysHiddenInEnd" -> {
+                    hiddenIn = null
+                    for (o in overlays.values) if (o.id !in ON_TOP) applyVisibility(o, raise = false)
+                    for (o in overlays.values) if (o.id in ON_TOP) applyVisibility(o, raise = false)
                     changedAt = System.nanoTime()
                     result.success(null)
                 }

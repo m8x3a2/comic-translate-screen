@@ -210,7 +210,10 @@ class WebChatRunner {
       }
     }
 
-    if (ask.hideWindow) await page.hide();
+    if (ask.hideWindow) {
+      log.info('web_window_visibility', {'shown': false, 'by': 'run'});
+      await page.hide();
+    }
     var index = 0;
     Map<String, Object?> memo = {};
     var reopen = true;
@@ -363,7 +366,10 @@ class WebChatRunner {
             sw
               ..reset()
               ..start();
-            if (ask.hideWindow) await page.hide();
+            if (ask.hideWindow) {
+              log.info('web_window_visibility', {'shown': false, 'by': 'run'});
+              await page.hide();
+            }
           case 'fail':
             log.warn('web_chat_fail', {'recipe': recipe.id, 'error': '${r['error']}'});
             throw TranslationException(
@@ -449,6 +455,7 @@ class WebChatRunner {
       'continueLabel': w.continueLabel,
       'cancelLabel': w.cancelLabel,
     };
+    log.info('web_window_visibility', {'shown': true, 'by': 'problem'});
     await page.show();
     final sw = Stopwatch()..start();
     var shown = false;
@@ -499,6 +506,7 @@ class WebChatRunner {
       'resendLabel': w.resendLabel,
       'cancelLabel': w.cancelLabel,
     };
+    log.info('web_window_visibility', {'shown': true, 'by': 'problem'});
     await page.show();
     final sw = Stopwatch()..start();
     var shown = false;

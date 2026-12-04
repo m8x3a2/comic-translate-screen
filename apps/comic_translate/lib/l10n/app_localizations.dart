@@ -12776,6 +12776,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear and delete'**
   String get uninstallClearAndDelete;
+
+  /// No description provided for @screenRecipeNoPictures.
+  ///
+  /// In en, this message translates to:
+  /// **'The recipe "{name}" takes no pictures, and "From the picture" sends them. Choose a recipe that takes pictures in Recognition, or a local OCR: then the chat only translates the text.'**
+  String screenRecipeNoPictures(String name);
+
+  /// No description provided for @screenOpenRecognition.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognition settings'**
+  String get screenOpenRecognition;
 }
 
 class _AppLocalizationsDelegate

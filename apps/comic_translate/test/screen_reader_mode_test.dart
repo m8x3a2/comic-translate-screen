@@ -1,10 +1,13 @@
 // The chat site as the screen's reader: one switch ("OCR + translation" or
 // "From the picture") for the settings, the ball's menu and the request.
 
+import 'package:comic_translate/l10n/app_localizations.dart';
+import 'package:comic_translate/screen/screen_mode.dart' show screenErrorText, webRecipeNoPictures;
 import 'package:comic_translate/screen/screen_pipeline.dart';
 import 'package:comic_translate/state/worker_pool.dart';
 import 'package:ct_core/ct_core.dart';
 import 'package:ct_providers/ct_providers.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -23,5 +26,15 @@ void main() {
       // What the ball's menu shows comes from the same values.
       expect(readingPlan(registry, screen)?.together ?? false, fromImage);
     }
+  });
+
+  test('a recipe without pictures in "From the picture": a short reason in Russian, with the recipe', () {
+    final l = lookupAppLocalizations(const Locale('ru'));
+    const message = 'DeepSeek takes no pictures: turn off reading by the site, or use a recipe with "images"';
+    expect(webRecipeNoPictures(message), 'DeepSeek');
+    expect(webRecipeNoPictures('the page did not open'), isNull);
+    final text = screenErrorText(l, TranslationException(message, kind: TranslationErrorKind.config));
+    expect(text, contains('«DeepSeek» не принимает картинки'));
+    expect(text, isNot(contains('takes no pictures')));
   });
 }

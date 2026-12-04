@@ -173,9 +173,13 @@ abstract interface class ScreenNative {
   Future<void> setOverlaysVisible(bool visible);
 
   /// Hides only our windows over [rect] (shown again by
-  /// [setOverlaysVisible] true); false where that is not done (nothing is
-  /// hidden then).
-  Future<bool> hideOverlaysIn(ScreenRect rect);
+  /// [setOverlaysVisible] true or [endHideOverlaysIn]); the ids it hid, or
+  /// null where that is not done (nothing is hidden then).
+  Future<Set<int>?> hideOverlaysIn(ScreenRect rect);
+
+  /// Shows again what [hideOverlaysIn] hid, as far as the rest allows
+  /// (translations stay hidden while the original is shown).
+  Future<void> endHideOverlaysIn();
 
   /// Registers [keys] as global hot keys (none: off); returns the ids
   /// Windows refused (the keys are taken by another program).
@@ -320,13 +324,22 @@ class ChannelScreenNative implements ScreenNative {
   Future<void> setOverlaysVisible(bool visible) => _channel.invokeMethod<void>('overlaysVisible', visible);
 
   @override
-  Future<bool> hideOverlaysIn(ScreenRect rect) async {
-    if (!Platform.isAndroid && !Platform.isWindows) return false;
+  Future<Set<int>?> hideOverlaysIn(ScreenRect rect) async {
+    if (!Platform.isAndroid && !Platform.isWindows) return null;
     try {
-      await _channel.invokeMethod<void>('overlaysHiddenIn', rect.toMap());
-      return true;
+      final ids = await _channel.invokeListMethod<int>('overlaysHiddenIn', rect.toMap());
+      return {...?ids};
     } on MissingPluginException {
-      return false;
+      return null;
+    }
+  }
+
+  @override
+  Future<void> endHideOverlaysIn() async {
+    try {
+      await _channel.invokeMethod<void>('overlaysHiddenInEnd');
+    } on MissingPluginException {
+      // An older native half: setOverlaysVisible(true) did it.
     }
   }
 

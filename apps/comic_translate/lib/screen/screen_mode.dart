@@ -292,6 +292,13 @@ String screenTranslatorKey(AppSettings settings) {
 /// [e] as the frame and the menu tell it, in the program's language: what
 /// failed (reading or translating) and why, with what to do when the
 /// screen knows.
+/// The recipe's name when [message] is the chat site's refusal of pictures
+/// (`WebChatRunner`: "NAME takes no pictures: …"), else null.
+String? webRecipeNoPictures(String message) {
+  final m = RegExp(r'^(?:\w+: )?(.+?) takes no pictures').firstMatch(message);
+  return m?.group(1);
+}
+
 String screenErrorText(AppLocalizations l, Object e) {
   final cause = screenErrorCause(e);
   final why = switch (cause) {
@@ -302,6 +309,8 @@ String screenErrorText(AppLocalizations l, Object e) {
     ScreenNotApproved(:final host, :final images) =>
       images ? l.screenNotApprovedImages(host) : l.screenNotApprovedText(host),
     ScreenConnectionMissing() => l.screenOcrMissingTitle,
+    TranslationException(:final message) when webRecipeNoPictures(message) != null =>
+      l.screenRecipeNoPictures(webRecipeNoPictures(message)!),
     _ => '$cause',
   };
   if (e is ScreenPackFailed) return l.screenPackFailed(e.frames, screenErrorText(l, e.cause));

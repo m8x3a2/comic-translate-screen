@@ -100,7 +100,10 @@ class WebChatHost {
   /// Where the extension is written for "Load unpacked".
   Directory get extensionDir => Directory(p.join(root.path, 'extension'));
 
-  late final WebChatRunner _runner = WebChatRunner(words: words, onProblem: onProblem, log: log);
+  /// Each question's number, in its log lines ("run": ask12) and in the
+  /// window's visibility changes made meanwhile.
+  var _askSeq = 0;
+  final Map<WebProfile, int> _asking = {};
   ChatBrowser? _window;
 
   /// The program's browser window, when it was made (no new one is).
@@ -182,7 +185,15 @@ class WebChatHost {
     } else {
       page = await (await window()).page(ask.profile, hidden: ask.hideWindow);
     }
-    log.info('web_chat_ask', {
+    final id = ++_askSeq;
+    final runLog = log.child(runId: 'ask$id');
+    // A window the user minimised is not drawn: parked instead, out of view
+    // still (see win32_window.dart).
+    if (page case final WebPageDrawing drawing) {
+      if (await drawing.keepDrawing()) runLog.info('web_window_visibility', {'shown': false, 'by': 'minimised'});
+    }
+    runLog.info('web_chat_ask', {
+      'ask': id,
       'recipe': recipe.id,
       'browser': ask.browser.name,
       'profile': ask.profile.name,
@@ -190,7 +201,12 @@ class WebChatHost {
       'chars': ask.prompt.length,
       'page': ask.page,
     });
-    return _runner.run(page, recipe, ask, cancel);
+    if (ask.browser == WebBrowser.window) _asking[ask.profile] = id;
+    try {
+      return await WebChatRunner(words: words, onProblem: onProblem, log: runLog).run(page, recipe, ask, cancel);
+    } finally {
+      if (_asking[ask.profile] == id) _asking.remove(ask.profile);
+    }
   }
 
   /// Refuses [ask] unless the user allowed its plugin to send to its exact
@@ -812,6 +828,12 @@ class WebChatHost {
     final w = _window;
     final page = w?.openPage(profile);
     if (page == null) return false;
+    log.info('web_window_visibility', {
+      'profile': profile.name,
+      'shown': true,
+      'by': 'user',
+      if (_asking[profile] case final id?) 'during': 'ask$id',
+    });
     await page.show();
     return true;
   }

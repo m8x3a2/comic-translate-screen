@@ -837,6 +837,13 @@ class ScreenController {
   static const _dark = (ScreenToolSettings.darkPlate, ScreenToolSettings.lightText);
   static const _light = (ScreenToolSettings.lightPlate, ScreenToolSettings.darkText);
 
+  /// Whether [error] (as shown) is the chat site's refusal of pictures.
+  bool _noPictures(String? error) {
+    if (error == null) return false;
+    final tail = _l.screenRecipeNoPictures('\u0001').split('\u0001').last;
+    return error.contains(tail);
+  }
+
   PanelLayout _buildMenu() {
     final l = _l;
     final s = _state;
@@ -857,6 +864,10 @@ class ScreenController {
         // A request of several frames together failed: one by one.
         if (s.areas.any((a) => a.status == AreaStatus.failed && a.apart))
           PanelSpec('apart', l.screenReadApart, icon: Icons.call_split, help: l.screenReadApartHelp),
+        // The recipe of the chat site takes no pictures: where another one
+        // (or a local OCR) is chosen.
+        if (s.areas.any((a) => a.status == AreaStatus.failed && _noPictures(a.error)))
+          PanelSpec('ocr', l.screenOpenRecognition, icon: Icons.tune),
       ]);
     }
     b.tiles([
