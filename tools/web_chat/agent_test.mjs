@@ -287,6 +287,34 @@ await check('recording: fields and buttons as locators, never the typed text; go
   assert.equal(await page.evaluate(() => window.__cts.record({ op: 'read' })), null);
 });
 
+await check('recording: a click on the question or the answer, or a link in it, is not recorded', async (page) => {
+  await page.goto(base + 'textarea_chat.html');
+  await page.evaluate((src) => (0, eval)(src), agent);
+  await page.evaluate(() => window.__cts.record({ op: 'start' }));
+  await page.evaluate(() => window.__cts.record({ op: 'mark' }));
+  await page.fill('textarea', 'вопрос пользователя [01-001]');
+  await page.click('[aria-label="Send"]');
+  await page.waitForSelector('.answer p');
+  // A link in the answer (a site's citation), the answer and the question.
+  await page.evaluate(() => {
+    const a = document.createElement('a');
+    a.href = '#cite';
+    a.textContent = 'личная ссылка ответа';
+    document.querySelector('.answer').append(a);
+  });
+  await page.click('.answer p');
+  await page.click('.user p');
+  await page.click('.answer a');
+  const r = await page.evaluate(() => window.__cts.record({ op: 'stop' }));
+  assert.deepEqual(
+    r.actions.map((a) => a.do),
+    ['type', 'send'],
+    JSON.stringify(r),
+  );
+  const all = JSON.stringify(r);
+  assert.doesNotMatch(all, /Перевод|вопрос пользователя|личная ссылка/);
+});
+
 await browser.close();
 server.close();
 for (const [status, name, ms, error] of results) {

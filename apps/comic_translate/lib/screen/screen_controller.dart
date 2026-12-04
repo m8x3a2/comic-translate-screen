@@ -706,12 +706,20 @@ class ScreenController {
   /// (placed for the old one) go; watched frames stay.
   Future<void> screenChanged() async {
     if (_disposed) return;
-    await closeMenu();
-    if (_choosing) {
-      await native.closeChooser();
-      await _finish(const []);
+    final before = _monitor;
+    final now = await _readScreen();
+    // Only the system bars came or went (a game going full screen): the
+    // screen is the same, the translations stay where they are; the ball
+    // keeps to the new work area.
+    final barsOnly = before != null && before.bounds == now.bounds;
+    if (!barsOnly) {
+      await closeMenu();
+      if (_choosing) {
+        await native.closeChooser();
+        await _finish(const []);
+      }
     }
-    _monitor = await _readScreen();
+    _monitor = now;
     _ballKey = null;
     await _paintBall();
     final m = _monitor;
@@ -720,7 +728,12 @@ class ScreenController {
       _session?.log?.info('screen_ball', {
         'ball': [ball.x, ball.y, ball.w, ball.h],
         'work': [m.work.x, m.work.y, m.work.w, m.work.h],
+        if (barsOnly) 'bars_only': true,
       });
+    }
+    if (barsOnly) {
+      if (_menuOpen) unawaited(_paintMenu());
+      return;
     }
     await _session?.clearOnce();
   }
@@ -783,10 +796,14 @@ class ScreenController {
         final layout = _menu = _buildMenu();
         // Taller than the screen (a phone on its side): drawn smaller to fit,
         // or as large as ever and scrolled (the settings say which).
-        final room = m.work.h - (16 * m.scale).round();
+        final margin = (16 * m.scale).round();
+        final room = m.work.h - margin;
         var scale = m.scale;
         final (_, full) = panelPixels(layout, scale);
-        if (full > room && room > 0 && host.settings.menuShrink) scale = m.scale * room / full;
+        // "Smaller": whole on the screen's short side, so the same size
+        // upright and on its side.
+        final fit = math.min(m.work.h, m.work.w) - margin;
+        if (host.settings.menuShrink && full > fit && fit > 0) scale = m.scale * fit / full;
         _menuScale = scale;
         final (w, fullH) = panelPixels(layout, scale);
         final h = room > 0 ? math.min(fullH, room) : fullH;

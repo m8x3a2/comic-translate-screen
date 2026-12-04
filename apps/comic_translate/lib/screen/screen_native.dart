@@ -172,6 +172,11 @@ abstract interface class ScreenNative {
   Future<void> removeAllOverlays();
   Future<void> setOverlaysVisible(bool visible);
 
+  /// Hides only our windows over [rect] (shown again by
+  /// [setOverlaysVisible] true); false where that is not done (nothing is
+  /// hidden then).
+  Future<bool> hideOverlaysIn(ScreenRect rect);
+
   /// Registers [keys] as global hot keys (none: off); returns the ids
   /// Windows refused (the keys are taken by another program).
   Future<List<int>> setHotKeys(List<ScreenHotKey> keys);
@@ -313,6 +318,13 @@ class ChannelScreenNative implements ScreenNative {
 
   @override
   Future<void> setOverlaysVisible(bool visible) => _channel.invokeMethod<void>('overlaysVisible', visible);
+
+  @override
+  Future<bool> hideOverlaysIn(ScreenRect rect) async {
+    if (!Platform.isAndroid) return false;
+    await _channel.invokeMethod<void>('overlaysHiddenIn', rect.toMap());
+    return true;
+  }
 
   @override
   Future<List<int>> setHotKeys(List<ScreenHotKey> keys) async =>

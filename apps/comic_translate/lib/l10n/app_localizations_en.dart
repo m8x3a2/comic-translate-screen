@@ -6886,17 +6886,9 @@ class AppLocalizationsEn extends AppLocalizations {
     return 'Applied: $parts';
   }
 
-  @override
-  String get screenMenuFit => 'The menu on a short screen';
 
-  @override
-  String get screenMenuScroll => 'As large as ever, scrolled';
 
-  @override
-  String get screenMenuShrink => 'Smaller, to fit whole';
 
-  @override
-  String get screenMenuFitHelp => 'When the ball\'s menu is taller than the screen (a phone on its side): scrolled with a finger or the mouse wheel, or drawn smaller so all of it shows at once.';
 
   @override
   String get webChatDevTools => 'Developer tools (F12)';
@@ -6987,4 +6979,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get webChatRecordOpen => 'Open';
+
+  @override
+  String get screenMenuFit => 'The ball\'s menu size';
+
+  @override
+  String get screenMenuScroll => 'As large as ever (scrolled where it does not fit)';
+
+  @override
+  String get screenMenuShrink => 'Smaller: whole on the short side, upright and on its side alike';
+
+  @override
+  String get screenMenuFitHelp => 'As large as ever: on a phone on its side the menu is scrolled with a finger (or the mouse wheel). Smaller: drawn so that all of it fits the screen\'s short side, the same size upright and on its side.';
 }

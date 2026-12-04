@@ -847,14 +847,14 @@
     if (name && name.length <= 60) out.push('aria:' + name);
     const ph = placeholderOf(el);
     if (ph && ph.length <= 60) out.push('placeholder:' + ph);
-    if (!editable && !inField(el)) {
+    // A button's own words; never a link's (a past chat's title is the
+    // user's question), never a field's.
+    if (!editable && !inField(el) && el.matches(BUTTON_LIKE)) {
       const t = String(el.innerText || '').trim();
       if (t && t.length <= 30 && t.indexOf('\n') < 0) out.push('text:' + t);
     }
     // An id that does not look made up by the site's build.
     if (el.id && el.id.length <= 40 && !/\d{3,}|[:]|[a-z0-9]{12,}/i.test(el.id)) out.push('css:#' + CSS.escape(el.id));
-    const role = el.getAttribute('role');
-    if (!out.length && role) out.push('role:' + role);
     if (editable) out.push('auto:input');
     return out.slice(0, 4);
   }
@@ -885,21 +885,28 @@
     const t = (e.composedPath && e.composedPath()[0]) || e.target;
     return t && t.nodeType === 1 ? t : t && t.parentElement;
   };
-  const CLICKABLE =
-    BUTTONS + ', [role=tab], [role=menuitem], [role=option], [role=radio], [role=switch], [role=checkbox]';
+  const BUTTON_LIKE =
+    'button, [role=button], input[type=submit], input[type=button], [role=tab], [role=menuitem], [role=option], ' +
+    '[role=radio], [role=switch], [role=checkbox]';
+  const CLICKABLE = BUTTON_LIKE + ', a[href], [role=link]';
 
   function recClick(e) {
     const t = recTarget(e);
     if (!rec || !t || (local.banner && local.banner.contains(t))) return;
     const field = t.closest(EDITABLE);
     if (field) return; // A click into the field: typing records it.
-    const el = t.closest(CLICKABLE) || t;
+    // Only a control: a click on the question, the answer or the page
+    // around them is nothing to record (and its text is the user's).
+    const el = t.closest(CLICKABLE);
+    if (!el) return;
+    const locators = recLocators(el, false);
+    if (!locators.length) return; // Nothing to find it again by.
     const last = rec.actions[rec.actions.length - 1];
-    const words = nameOf(el) + ' ' + String(el.innerText || '').slice(0, 40);
+    const words = nameOf(el) + ' ' + (el.matches(BUTTON_LIKE) ? String(el.innerText || '').slice(0, 40) : '');
     if (last && last.do === 'type' && (el.getAttribute('type') === 'submit' || SEND_WORDS.test(words))) {
-      recPush({ do: 'send', click: recLocators(el, false) }, el);
+      recPush({ do: 'send', click: locators }, el);
     } else {
-      recPush({ do: 'click', click: recLocators(el, false) }, el);
+      recPush({ do: 'click', click: locators }, el);
     }
   }
 

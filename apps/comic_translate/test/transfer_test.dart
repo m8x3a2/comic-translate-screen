@@ -223,6 +223,27 @@ void main() {
     // Kept as it is otherwise.
     final own = await encodeTransfer(settings: s, parts: {TransferPart.servers}, registry: registry);
     expect(own, contains('token=private'));
+    // The recipes too; a number value stays (it chooses the site's mode).
+    const recipe = '{"start": "https://chat.example.com/c?udm=50&token=private#x", "steps": []}';
+    final shared = decodeTransfer(
+      await encodeTransfer(
+        settings: s,
+        parts: {TransferPart.recipes},
+        registry: registry,
+        recipes: const {'mine.ctsrecipe.json': recipe},
+        share: true,
+      ),
+    );
+    expect(shared.recipes['mine.ctsrecipe.json'], '{"start": "https://chat.example.com/c?udm=50", "steps": []}');
+    final kept = decodeTransfer(
+      await encodeTransfer(
+        settings: s,
+        parts: {TransferPart.recipes},
+        registry: registry,
+        recipes: const {'mine.ctsrecipe.json': recipe},
+      ),
+    );
+    expect(kept.recipes['mine.ctsrecipe.json'], recipe);
   });
 
   test('putting back fails too: told apart, with what stays changed', () async {

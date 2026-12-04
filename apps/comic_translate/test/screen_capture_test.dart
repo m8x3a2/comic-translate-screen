@@ -47,6 +47,9 @@ class _SlowScreen implements ScreenNative {
   }
 
   @override
+  Future<bool> hideOverlaysIn(ScreenRect rect) async => false;
+
+  @override
   Future<void> setOverlaysVisible(bool v) async {
     calls.add(v ? 'show' : 'hide');
     await Future<void>.delayed(delay);

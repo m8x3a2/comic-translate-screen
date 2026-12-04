@@ -12290,29 +12290,9 @@ abstract class AppLocalizations {
   /// **'Applied: {parts}'**
   String transferApplied(String parts);
 
-  /// No description provided for @screenMenuFit.
-  ///
-  /// In en, this message translates to:
-  /// **'The menu on a short screen'**
-  String get screenMenuFit;
 
-  /// No description provided for @screenMenuScroll.
-  ///
-  /// In en, this message translates to:
-  /// **'As large as ever, scrolled'**
-  String get screenMenuScroll;
 
-  /// No description provided for @screenMenuShrink.
-  ///
-  /// In en, this message translates to:
-  /// **'Smaller, to fit whole'**
-  String get screenMenuShrink;
 
-  /// No description provided for @screenMenuFitHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'When the ball\'s menu is taller than the screen (a phone on its side): scrolled with a finger or the mouse wheel, or drawn smaller so all of it shows at once.'**
-  String get screenMenuFitHelp;
 
   /// No description provided for @webChatDevTools.
   ///
@@ -12452,11 +12432,6 @@ abstract class AppLocalizations {
   /// **'To give to someone else'**
   String get transferShare;
 
-  /// No description provided for @transferShareHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'No keys; addresses lose their login, query and fragment (a private parameter of your server stays home). Still in the file: server and site addresses, prompts and your own instructions, recipe texts, the chosen models and languages. Look at it before you give it.'**
-  String get transferShareHelp;
 
   /// No description provided for @transferLegacy.
   ///
@@ -12481,6 +12456,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open'**
   String get webChatRecordOpen;
+
+  /// No description provided for @screenMenuFit.
+  ///
+  /// In en, this message translates to:
+  /// **'The ball's menu size'**
+  String get screenMenuFit;
+
+  /// No description provided for @screenMenuScroll.
+  ///
+  /// In en, this message translates to:
+  /// **'As large as ever (scrolled where it does not fit)'**
+  String get screenMenuScroll;
+
+  /// No description provided for @screenMenuShrink.
+  ///
+  /// In en, this message translates to:
+  /// **'Smaller: whole on the short side, upright and on its side alike'**
+  String get screenMenuShrink;
+
+  /// No description provided for @screenMenuFitHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'As large as ever: on a phone on its side the menu is scrolled with a finger (or the mouse wheel). Smaller: drawn so that all of it fits the screen's short side, the same size upright and on its side.'**
+  String get screenMenuFitHelp;
+
+  /// No description provided for @transferShareHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'No keys. In every address, in the settings and in the recipes alike, the login, the "#…" and the query values after "?" go, but for numbers (Google's udm=50, for one). Still in the file: server and site addresses, prompts and your own instructions, recipe texts (steps, button names), the chosen models and languages. Leave the recipes out by unticking "Chat site recipes". Look at the file before you give it.'**
+  String get transferShareHelp;
 }
 
 class _AppLocalizationsDelegate

@@ -544,6 +544,56 @@ void main() {
       expect(text, contains('Ask anything'));
     });
 
+    test('the package with a recording opens nothing; the page goes in only while it is the recorded site', () async {
+      final data = Directory.systemTemp.createTempSync('cts_web_rec_');
+      addTearDown(() => data.deleteSync(recursive: true));
+      final opened = <Uri>[];
+      var at = 'https://chat.example.com/c/1';
+      final host = WebChatHost(
+        dataDir: data,
+        loadAsset: _asset,
+        words: () => _words,
+        windowTitle: (p) => 'Browser',
+        approved: (_) => true,
+        testPage: (ask) => _OpenSpy(
+          _FakePage(
+            (method, args) => method == 'probe'
+                ? {
+                    'url': 'https://chat.example.com/c/1',
+                    'inputs': [
+                      {'tag': 'textarea', 'name': 'Ask the chat'},
+                    ],
+                  }
+                : null,
+            url: at,
+          ),
+          opened,
+        ),
+      );
+      final rec = WebRecording.fromJson({
+        'start': 'https://chat.example.com/',
+        'actions': [
+          {
+            'do': 'type',
+            'into': ['auto:input'],
+            'part': 'steps',
+          },
+          {'do': 'send', 'press': 'Enter', 'part': 'steps'},
+        ],
+      });
+      final here = await host.recordingPackage(WebProfile.main, rec);
+      expect(here, contains('chat.example.com'));
+      expect(here, contains('Ask the chat'), reason: 'the page of the recorded site');
+      expect(here, contains('"do": "send"'));
+      // The window went to another site (Google, the translation's recipe):
+      // only the recording and the draft; nothing opened.
+      at = 'https://www.google.com/search?udm=50';
+      final away = await host.recordingPackage(WebProfile.main, rec);
+      expect(away, contains('another site'));
+      expect(away, isNot(contains('Ask the chat')));
+      expect(opened, isEmpty);
+    });
+
     test('the recipe must send to the site the user allowed: a copy of it for another site is refused', () async {
       final data = Directory.systemTemp.createTempSync('cts_web_to_');
       addTearDown(() => data.deleteSync(recursive: true));

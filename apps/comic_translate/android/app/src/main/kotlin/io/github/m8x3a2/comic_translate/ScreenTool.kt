@@ -195,8 +195,19 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
                     for (id in overlays.keys.toList()) remove(id)
                     result.success(null)
                 }
+                "overlaysHiddenIn" -> {
+                    // A part of the screen pictured: only our windows over it
+                    // go (the ball elsewhere does not blink).
+                    val x = call.argument<Number>("x")!!.toInt()
+                    val y = call.argument<Number>("y")!!.toInt()
+                    hiddenIn = Rect(x, y, x + call.argument<Number>("w")!!.toInt(), y + call.argument<Number>("h")!!.toInt())
+                    for (o in overlays.values) applyVisibility(o, raise = false)
+                    changedAt = System.nanoTime()
+                    result.success(null)
+                }
                 "overlaysVisible" -> {
                     visible = call.arguments as Boolean
+                    hiddenIn = null
                     // Back in order: the ball, the menu and the bar last (on top).
                     for (o in overlays.values) if (o.id !in ON_TOP) applyVisibility(o, raise = false)
                     for (o in overlays.values) if (o.id in ON_TOP) applyVisibility(o, raise = false)
@@ -510,8 +521,12 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
         return false
     }
 
+    /** While a part of the screen is pictured: our windows over it are hidden. */
+    private var hiddenIn: Rect? = null
+
     private fun applyVisibility(o: Overlay, raise: Boolean = true) {
-        val want = visible && o.shown
+        val over = hiddenIn
+        val want = visible && o.shown && (over == null || !Rect.intersects(over, o.rect))
         val attached = o.view.isAttachedToWindow || o.view.parent != null
         if (want && !attached) {
             wm.addView(o.view, o.params)

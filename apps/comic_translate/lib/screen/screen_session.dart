@@ -376,6 +376,9 @@ class ScreenSession {
   var _hiding = 0;
   Future<void>? _hidden;
 
+  /// The part pictured while only our windows over it are hidden.
+  ScreenRect? _hiddenFor;
+
   /// One of our windows (a translation, a window of translations, a notice)
   /// is in screen pictures: from now on they are hidden while one is taken.
   void noteExcluded(bool excluded) {
@@ -646,13 +649,35 @@ class ScreenSession {
     // Notices and windows are ours too, with no translation shown yet.
     _hiding++;
     try {
-      if (_hiding == 1) _hidden = _state.originalShown ? Future<void>.value() : native.setOverlaysVisible(false);
+      if (_state.originalShown) {
+        _hidden ??= Future<void>.value();
+      } else if (_hiding == 1) {
+        // Only those over the part pictured (the ball elsewhere stays: no
+        // blink), where the system can; else all of them.
+        _hiddenFor = rect;
+        _hidden = () async {
+          if (await native.hideOverlaysIn(rect)) return;
+          _hiddenFor = null;
+          await native.setOverlaysVisible(false);
+        }();
+      } else if (_hiddenFor != rect) {
+        // Another part pictured meanwhile: all of them (unless they are
+        // all hidden already).
+        final before = _hidden;
+        _hidden = () async {
+          await before;
+          if (_hiddenFor == null) return;
+          _hiddenFor = null;
+          await native.setOverlaysVisible(false);
+        }();
+      }
       await _hidden;
       return await native.capture(rect);
     } finally {
       _hiding--;
       if (_hiding == 0) {
         _hidden = null;
+        _hiddenFor = null;
         if (!_state.originalShown && !_disposed) await native.setOverlaysVisible(true);
       }
     }

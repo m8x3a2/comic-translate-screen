@@ -105,6 +105,17 @@ class _FakeScreen implements ScreenNative {
   @override
   Future<void> setOverlaysVisible(bool v) async => visible = v;
 
+  /// Where only the windows over a part were hidden (null: not done so).
+  ScreenRect? hiddenIn;
+  bool hidesIn = false;
+
+  @override
+  Future<bool> hideOverlaysIn(ScreenRect rect) async {
+    if (!hidesIn) return false;
+    hiddenIn = rect;
+    return true;
+  }
+
   var keys = <ScreenHotKey>[];
   var refuse = <int>[];
 
@@ -976,6 +987,12 @@ void main() {
       await session.addArea(const ScreenRect(0, 0, 100, 50), watch: false);
       expect(screen.visibleAtCapture, [isTrue, isFalse]);
       expect(screen.visible, isTrue, reason: 'shown again after the picture');
+      // Where the system can (Android): only the windows over the part go,
+      // the ball elsewhere does not blink.
+      screen.hidesIn = true;
+      await session.addArea(const ScreenRect(300, 0, 100, 50), watch: false);
+      expect(screen.hiddenIn, const ScreenRect(300, 0, 100, 50));
+      expect(screen.visibleAtCapture.last, isTrue, reason: 'not all of them hidden');
     });
   });
 
@@ -1773,6 +1790,28 @@ void main() {
       });
     });
 
+    testWidgets('only the system bars came or went (a game full screen): the translations stay, the ball follows', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        const bars = MonitorInfo(ScreenRect(0, 0, 2400, 1080), ScreenRect(94, 94, 2176, 986), 264);
+        const full = MonitorInfo(ScreenRect(0, 0, 2400, 1080), ScreenRect(0, 0, 2400, 1080), 264);
+        screen = _FakeScreen()..monitorInfo = bars;
+        host = _FakeHost(screen)..tool = const ScreenToolSettings(watchMs: 200, profile: ScreenProfile.own);
+        c = ScreenController(screen, host);
+        await c.start();
+        await settle();
+        await c.choose(watch: false);
+        screen.chooser.add(const ChooserEvent('done', [ScreenRect(100, 100, 300, 200)]));
+        await waitFor(() => c.state.areas.isNotEmpty);
+        screen.monitorInfo = full;
+        screen.hotKeys$.add(screenChangedKey);
+        await waitFor(() => screen.overlays[ballOverlayId]!.right > 2300);
+        expect(c.state.areas, isNotEmpty, reason: 'the same screen: the translation stays');
+        await c.dispose();
+      });
+    });
+
     testWidgets('a phone turned without a word: looked at now and then, the ball is put by the new size', (
       tester,
     ) async {
@@ -1834,6 +1873,21 @@ void main() {
         await click(menuOverlayId, settings.dx, settings.dy);
         await waitFor(() => host.pages.isNotEmpty);
         expect(host.pages, [ScreenSettingsPage.main]);
+        await c.dispose();
+      });
+    });
+
+    testWidgets('"smaller" upright too: the same size as on its side', (tester) async {
+      await tester.runAsync(() async {
+        await start(tool: const ScreenToolSettings(watchMs: 200, profile: ScreenProfile.own, menuShrink: true));
+        screen.monitorInfo = const MonitorInfo(ScreenRect(0, 0, 2400, 1080), ScreenRect(0, 0, 2280, 1080), 264);
+        await c.openMenu();
+        final side = c.menuScale!;
+        await c.closeMenu();
+        screen.monitorInfo = const MonitorInfo(ScreenRect(0, 0, 1080, 2400), ScreenRect(0, 0, 1080, 2280), 264);
+        await c.openMenu();
+        expect(c.menuScale!, lessThan(2.75), reason: 'smaller upright, though the menu would fit');
+        expect(c.menuScale!, closeTo(side, 0.01));
         await c.dispose();
       });
     });

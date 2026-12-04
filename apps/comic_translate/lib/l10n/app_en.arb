@@ -4085,10 +4085,6 @@
   "transferApply": "Apply what is ticked",
   "transferApplied": "Applied: {parts}",
   "@transferApplied": {"placeholders": {"parts": {"type": "String"}}},
-  "screenMenuFit": "The menu on a short screen",
-  "screenMenuScroll": "As large as ever, scrolled",
-  "screenMenuShrink": "Smaller, to fit whole",
-  "screenMenuFitHelp": "When the ball's menu is taller than the screen (a phone on its side): scrolled with a finger or the mouse wheel, or drawn smaller so all of it shows at once.",
   "webChatDevTools": "Developer tools (F12)",
   "saveCopy": "Save a copy…",
   "saveLogs": "Save logs…",
@@ -4114,10 +4110,14 @@
   "passwordShow": "Show the password",
   "passwordHide": "Hide the password",
   "transferShare": "To give to someone else",
-  "transferShareHelp": "No keys; addresses lose their login, query and fragment (a private parameter of your server stays home). Still in the file: server and site addresses, prompts and your own instructions, recipe texts, the chosen models and languages. Look at it before you give it.",
   "transferLegacy": "A backup of an earlier build: everything in it is under its password.",
   "transferRollbackFailed": "The import stopped ({cause}), and these could not be put back as they were: {left}. Check them (the keys in the server settings), or import the file again.",
   "@transferRollbackFailed": {"placeholders": {"cause": {"type": "String"}, "left": {"type": "String"}}},
   "webChatRecordAddress": "Your site's address (to open it in the window)",
-  "webChatRecordOpen": "Open"
+  "webChatRecordOpen": "Open",
+  "screenMenuFit": "The ball's menu size",
+  "screenMenuScroll": "As large as ever (scrolled where it does not fit)",
+  "screenMenuShrink": "Smaller: whole on the short side, upright and on its side alike",
+  "screenMenuFitHelp": "As large as ever: on a phone on its side the menu is scrolled with a finger (or the mouse wheel). Smaller: drawn so that all of it fits the screen's short side, the same size upright and on its side.",
+  "transferShareHelp": "No keys. In every address, in the settings and in the recipes alike, the login, the \"#…\" and the query values after \"?\" go, but for numbers (Google's udm=50, for one). Still in the file: server and site addresses, prompts and your own instructions, recipe texts (steps, button names), the chosen models and languages. Leave the recipes out by unticking \"Chat site recipes\". Look at the file before you give it."
 }

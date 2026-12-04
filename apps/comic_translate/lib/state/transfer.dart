@@ -212,26 +212,40 @@ Future<String> encodeTransfer({
       for (final part in TransferPart.values)
         if (parts.contains(part)) part.name,
     ],
-    // "To share": every address in the settings without its user, query or
-    // fragment (a private parameter of an own server stays home).
+    // "To share": every address in the settings and the recipes without its
+    // user, fragment and query values other than numbers (a private
+    // parameter of an own server stays home; udm=50 goes).
     'settings': share ? shareSafe(out.toJson()) : out.toJson(),
-    if (parts.contains(TransferPart.recipes)) 'recipes': recipes,
+    if (parts.contains(TransferPart.recipes))
+      'recipes': share ? {for (final e in recipes.entries) e.key: shareSafeText(e.value)} : recipes,
     'keys': ?keys,
   });
 }
 
-/// [json] with every web address in its texts cut to scheme, host, port and
-/// path (no user, query or fragment), for a file given to someone else.
+/// [json] with every web address in its texts made safe to give away
+/// ([shareSafeText]).
 Object? shareSafe(Object? json) => switch (json) {
   final Map<Object?, Object?> m => {for (final e in m.entries) e.key: shareSafe(e.value)},
   final List<Object?> l => [for (final v in l) shareSafe(v)],
-  final String t => t.replaceAllMapped(_urlPattern, (m) {
-    final url = Uri.tryParse(m[0]!);
-    if (url == null || !url.hasAuthority) return m[0]!;
-    return Uri(scheme: url.scheme, host: url.host, port: url.hasPort ? url.port : null, path: url.path).toString();
-  }),
+  final String t => shareSafeText(t),
   _ => json,
 };
+
+/// [text] with every web address cut to scheme, host, port, path and the
+/// query's number values (`udm=50` chooses a site's mode; a token, a key or a
+/// question in the query does not stay); no user, no fragment. For a file
+/// given to someone else.
+String shareSafeText(String text) => text.replaceAllMapped(_urlPattern, (m) {
+  final url = Uri.tryParse(m[0]!);
+  if (url == null || !url.hasAuthority) return m[0]!;
+  final kept = [
+    for (final e in url.queryParametersAll.entries)
+      for (final v in e.value)
+        if (RegExp(r'^\d{1,6}$').hasMatch(v) && RegExp(r'^[\w-]{1,20}$').hasMatch(e.key)) '${e.key}=$v',
+  ];
+  final base = Uri(scheme: url.scheme, host: url.host, port: url.hasPort ? url.port : null, path: url.path).toString();
+  return kept.isEmpty ? base : '$base?${kept.join('&')}';
+});
 
 final _urlPattern = RegExp(r'''https?://[^\s"'<>]+''');
 

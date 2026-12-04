@@ -593,5 +593,8 @@ class _Screen implements ScreenNative {
   Future<void> setOverlaysVisible(bool v) async {}
 
   @override
+  Future<bool> hideOverlaysIn(ScreenRect rect) async => false;
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

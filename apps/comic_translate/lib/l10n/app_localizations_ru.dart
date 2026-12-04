@@ -7332,18 +7332,9 @@ class AppLocalizationsRu extends AppLocalizations {
     return 'Применено: $parts';
   }
 
-  @override
-  String get screenMenuFit => 'Меню на коротком экране';
 
-  @override
-  String get screenMenuScroll => 'Как обычно, с прокруткой';
 
-  @override
-  String get screenMenuShrink => 'Мельче, чтобы влезло целиком';
 
-  @override
-  String get screenMenuFitHelp =>
-      'Когда меню шарика выше экрана (телефон боком): прокручивается пальцем или колесом мыши, или рисуется мельче, чтобы было видно всё сразу.';
 
   @override
   String get webChatDevTools => 'Инструменты разработчика (F12)';
@@ -7434,4 +7425,16 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get webChatRecordOpen => 'Открыть';
+
+  @override
+  String get screenMenuFit => 'Размер меню шарика';
+
+  @override
+  String get screenMenuScroll => 'Обычный (где не влезает — прокрутка)';
+
+  @override
+  String get screenMenuShrink => 'Мельче: целиком по короткой стороне, одинаково в обоих положениях';
+
+  @override
+  String get screenMenuFitHelp => 'Обычный: на телефоне боком меню прокручивается пальцем (или колесом мыши). Мельче: меню рисуется так, чтобы целиком влезало по короткой стороне экрана — одного размера и в портрете, и в альбоме.';
 }

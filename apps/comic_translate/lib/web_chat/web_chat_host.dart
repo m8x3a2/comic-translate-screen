@@ -642,7 +642,7 @@ class WebChatHost {
   /// failure and what the page offers now (fields and buttons with their
   /// names; no text of the conversation). The page of the site should be
   /// open in the browser.
-  Future<String> aiPackage(WebChatAsk ask, {WebRecording? recording}) async {
+  Future<String> aiPackage(WebChatAsk ask) async {
     final recipe = await recipeFor(ask);
     final page =
         testPage?.call(ask) ??
@@ -683,28 +683,69 @@ class WebChatHost {
       json.convert(probe),
       '```',
       '',
-      if (recording != null && !recording.isEmpty) ...[
-        'What the user did on the site, recorded by the program (what was typed and any answer are not kept); '
-            '"part" is "setup" (readying the chat, once) or "steps" (a question, each time):',
-        '```json',
-        json.convert(recording.toJson()),
-        '```',
-        '',
-        'A draft recipe the program made of it:',
-        '```json',
-        json.convert(draftRecipe(recording).recipe),
-        '```',
-        '',
-      ],
       'Answer with the whole fixed recipe in one ```json block. Prefer locators by accessible name (aria:), '
           'placeholder or role over CSS classes that look generated; keep a fallback in each list.',
     ].join('\n');
   }
 
+  /// A package for an AI to finish the recipe of the site the user recorded
+  /// ([recording]): the format, the recording and its draft, and what the
+  /// page offers when [profile]'s window still shows that site. Nothing is
+  /// opened or loaded (the window may show another site by now: then only
+  /// the recording and the draft go).
+  Future<String> recordingPackage(WebProfile profile, WebRecording recording) async {
+    final draft = draftRecipe(recording).recipe;
+    final domains = [for (final d in (draft['domains'] as List?) ?? const []) '$d'];
+    final site = domains.isEmpty ? '' : domains.first;
+    final page = testPage?.call(WebChatAsk(recipeId: '', prompt: '', profile: profile)) ?? _window?.openPage(profile);
+    String note;
+    Object? probe;
+    try {
+      final url = page == null ? null : await page.currentUrl().catchError((Object _) => null);
+      final host = url?.host.toLowerCase() ?? '';
+      final same = host.isNotEmpty && domains.any((d) => host == d || host.endsWith('.$d'));
+      if (page != null && same) {
+        probe = await page.call('probe', const {});
+        note = 'What the page of $site offers now (visible fields, file fields and buttons):';
+      } else {
+        note = page == null
+            ? 'The browser window is closed now: only the recording and the draft are here.'
+            : 'The browser window shows another site now: only the recording and the draft are here.';
+      }
+    } on Object catch (e) {
+      note = 'The page could not be read: ${safeText('$e')}';
+    }
+    const json = JsonEncoder.withIndent('  ');
+    return [
+      'I use Comic Translate Screen: it asks the chat of a web site in a browser through a "recipe", a JSON file of steps '
+          'its page agent follows. I recorded what I do on ${site.isEmpty ? 'my site' : site}; the program made a draft '
+          'recipe of it. Check it and finish it.',
+      '',
+      webRecipeGuide,
+      '',
+      'What I did, recorded by the program (what I typed, the answers and the text of the page are not kept); '
+          '"part" is "setup" (readying the chat, once) or "steps" (a question, each time):',
+      '```json',
+      json.convert(recording.toJson()),
+      '```',
+      '',
+      'The draft recipe:',
+      '```json',
+      json.convert(draft),
+      '```',
+      '',
+      note,
+      if (probe != null) ...['```json', json.convert(probe), '```'],
+      '',
+      'Answer with the whole recipe in one ```json block. Prefer locators by accessible name (aria:), '
+          'placeholder or data-testid over CSS classes that look generated; keep a fallback in each list.',
+    ].join('\n');
+  }
+
   /// [aiPackage] as a file in `web_chat/ai_packages` (to attach it to a
   /// chat, or keep it); returns the file.
-  Future<File> saveAiPackage(WebChatAsk ask, {WebRecording? recording}) async {
-    final text = await aiPackage(ask, recording: recording);
+  Future<File> saveAiPackage(WebChatAsk ask) async {
+    final text = await aiPackage(ask);
     final recipe = await recipeFor(ask);
     final now = DateTime.now();
     String two(int v) => '$v'.padLeft(2, '0');

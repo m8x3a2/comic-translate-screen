@@ -218,18 +218,7 @@ class WebChatPanel extends ConsumerWidget {
               label: Text(l.webChatAiPackageSave),
             ),
           ),
-          if (browser == WebBrowser.window)
-            _RecordBox(
-              host: host,
-              profile: profile,
-              ask: WebChatAsk(
-                recipeId: recipeId,
-                recipeFile: recipeFile,
-                prompt: '',
-                browser: browser,
-                profile: profile,
-              ),
-            ),
+          if (browser == WebBrowser.window) _RecordBox(host: host, profile: profile),
         ],
       ),
     );
@@ -240,11 +229,10 @@ class WebChatPanel extends ConsumerWidget {
 /// asks one question as always; the program keeps which fields and buttons
 /// were used (never the text) and makes a draft recipe of it.
 class _RecordBox extends StatefulWidget {
-  const _RecordBox({required this.host, required this.profile, required this.ask});
+  const _RecordBox({required this.host, required this.profile});
 
   final WebChatHost host;
   final WebProfile profile;
-  final WebChatAsk ask;
 
   @override
   State<_RecordBox> createState() => _RecordBoxState();
@@ -264,6 +252,8 @@ class _RecordBoxState extends State<_RecordBox> {
   @override
   void dispose() {
     _poll?.cancel();
+    // Left the settings while recording: the page stops recording too.
+    if (_on) unawaited(widget.host.record(widget.profile, 'stop').then<void>((_) {}, onError: (Object _) {}));
     _address.dispose();
     super.dispose();
   }
@@ -445,7 +435,7 @@ class _RecordBoxState extends State<_RecordBox> {
                 onPressed: () async {
                   final messenger = ScaffoldMessenger.of(context);
                   try {
-                    final text = await widget.host.aiPackage(widget.ask, recording: done);
+                    final text = await widget.host.recordingPackage(widget.profile, done!);
                     await Clipboard.setData(ClipboardData(text: text));
                     messenger.showSnackBar(SnackBar(content: Text(l.webChatAiPackageCopied)));
                   } on Object catch (e) {
