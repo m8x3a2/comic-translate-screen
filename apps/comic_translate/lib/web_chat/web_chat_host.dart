@@ -13,6 +13,8 @@ import 'dart:io';
 import 'package:ct_core/ct_core.dart';
 import 'package:path/path.dart' as p;
 
+import 'android_browser.dart';
+import 'chat_browser.dart';
 import 'extension_bridge.dart';
 import 'web_chat_runner.dart';
 import 'web_recording.dart';
@@ -57,7 +59,11 @@ class WebChatHost {
     this.testPage,
     this.sessionTransfer = webSessionTransferEnabled,
     this.testWindow,
+    this.androidLabels,
   }) : log = log ?? EventLog.silent();
+
+  /// The bar of the window on Android, in the interface language.
+  final AndroidBrowserLabels Function()? androidLabels;
 
   /// Tests: the program's window for "Open the browser window", as it comes
   /// (it may never come).
@@ -95,19 +101,28 @@ class WebChatHost {
   Directory get extensionDir => Directory(p.join(root.path, 'extension'));
 
   late final WebChatRunner _runner = WebChatRunner(words: words, onProblem: onProblem, log: log);
-  WindowBrowser? _window;
+  ChatBrowser? _window;
 
   /// The program's browser window, when it was made (no new one is).
-  WindowBrowser? get madeWindow => _window;
+  ChatBrowser? get madeWindow => _window;
   ExtensionBridge? _extension;
   final Map<String, Future<void>> _queues = {};
 
-  Future<WindowBrowser> window() async => _window ??= WindowBrowser(
-    profilesDir: Directory(p.join(root.path, 'profiles')),
-    agentSource: await loadAsset(webAgentAsset),
-    title: windowTitle,
-    log: log,
-  );
+  Future<ChatBrowser> window() async => _window ??= Platform.isAndroid
+      ? AndroidBrowser(
+          agentSource: await loadAsset(webAgentAsset),
+          title: windowTitle,
+          labels:
+              androidLabels ??
+              () => const AndroidBrowserLabels(back: 'Back', reload: 'Reload', hide: 'Hide', close: 'Close'),
+          log: log,
+        )
+      : WindowBrowser(
+          profilesDir: Directory(p.join(root.path, 'profiles')),
+          agentSource: await loadAsset(webAgentAsset),
+          title: windowTitle,
+          log: log,
+        );
 
   /// The bridge to the extension, listening from now on.
   Future<ExtensionBridge> extension() async {
@@ -403,13 +418,14 @@ class WebChatHost {
       ] else
         '- Recipe: cannot be read: ${safeText(recipeError)}',
       '- Browser: ${switch (ask.browser) {
-        WebBrowser.window => 'the program\'s window (WebView2), profile "${ask.profile.name}"',
+        WebBrowser.window => 'the program\'s window (${Platform.isAndroid ? 'Android System WebView' : 'WebView2'}), profile "${ask.profile.name}"',
         WebBrowser.own => 'own Chrome or Edge through the extension',
       }}',
     ];
     if (ask.browser == WebBrowser.window) {
-      final available = Platform.isWindows ? await WindowBrowser.available().catchError((Object _) => false) : false;
-      lines.add('- WebView2 installed: ${available ? 'yes' : 'no'}');
+      if (Platform.isAndroid || Platform.isWindows) {
+        lines.addAll(await (await window()).describe().catchError((Object _) => const <String>[]));
+      }
       lines.add('- Window open: ${_window?.isOpen(ask.profile) == true ? 'yes' : 'no'}');
     } else {
       final bridge = _extension;
@@ -803,6 +819,9 @@ class WebChatHost {
   /// The developer tools of [profile]'s browser window (for a recipe: the
   /// field, the button and the answer's block).
   Future<void> openDevTools(WebProfile profile) async => (await window()).openDevTools(profile);
+
+  /// Whether [openDevTools] works here (Windows).
+  bool get hasDevTools => !Platform.isAndroid;
 
   /// Wipes [profile]: its window closes and its folder goes.
   Future<void> resetProfile(WebProfile profile) async => (await window()).reset(profile);

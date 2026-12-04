@@ -70,7 +70,7 @@ class WebChatPanel extends ConsumerWidget {
     final l = context.l10n;
     final theme = Theme.of(context);
     final config = PluginConfig.resolve(info.settings, values);
-    final browser = WebBrowser.values.byName(config.value<String>('browser'));
+    final browser = webBrowserHere(WebBrowser.values.byName(config.value<String>('browser')));
     final profile = WebProfile.values.byName(config.value<String>('profile'));
     final recipeId = config.value<String>('recipe');
     final recipeFile = '${values['recipe_file'] ?? ''}'.trim();
@@ -197,18 +197,22 @@ class WebChatPanel extends ConsumerWidget {
           else
             _ExtensionBox(host: host, act: act),
           const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: () => act(() async {
-                await host.recipesDir.create(recursive: true);
-                await showInExplorer(host.recipesDir.path);
-              }),
-              icon: const Icon(Icons.folder_open_outlined),
-              label: Text(l.webChatRecipesFolder),
+          // A phone has no folder to open: its recipes come by "Choose file…",
+          // a recording or the settings brought from elsewhere.
+          if (!Platform.isAndroid) ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => act(() async {
+                  await host.recipesDir.create(recursive: true);
+                  await showInExplorer(host.recipesDir.path);
+                }),
+                icon: const Icon(Icons.folder_open_outlined),
+                label: Text(l.webChatRecipesFolder),
+              ),
             ),
-          ),
-          Text(l.webChatRecipesHelp, style: theme.textTheme.bodySmall),
+            Text(l.webChatRecipesHelp, style: theme.textTheme.bodySmall),
+          ],
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
@@ -965,17 +969,18 @@ class _OpenWindowBoxState extends State<_OpenWindowBox> {
               icon: const Icon(Icons.help_outline),
               label: Text(l.helpTitle),
             ),
-            TextButton.icon(
-              onPressed: () async {
-                try {
-                  await widget.host.openDevTools(widget.profile);
-                } on Object catch (e) {
-                  if (mounted) setState(() => _error = WebChatHost.safeText('$e'));
-                }
-              },
-              icon: const Icon(Icons.code),
-              label: Text(l.webChatDevTools),
-            ),
+            if (widget.host.hasDevTools)
+              TextButton.icon(
+                onPressed: () async {
+                  try {
+                    await widget.host.openDevTools(widget.profile);
+                  } on Object catch (e) {
+                    if (mounted) setState(() => _error = WebChatHost.safeText('$e'));
+                  }
+                },
+                icon: const Icon(Icons.code),
+                label: Text(l.webChatDevTools),
+              ),
           ],
         ),
       ],

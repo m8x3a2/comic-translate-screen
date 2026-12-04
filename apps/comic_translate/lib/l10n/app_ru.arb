@@ -2081,5 +2081,9 @@
   "modelsInstalledOnly": "Только скачанные",
   "modelsNothingFound": "Ни одна модель не подходит под поиск.",
   "modelsSearchClear": "Очистить поиск",
-  "modelsSearchLocal": "Поиск: название, язык, назначение, файл, сайт или лицензия"
+  "modelsSearchLocal": "Поиск: название, язык, назначение, файл, сайт или лицензия",
+  "webChatBarBack": "Назад",
+  "webChatBarReload": "Обновить",
+  "webChatBarHide": "Скрыть",
+  "webChatBarClose": "Закрыть"
 }

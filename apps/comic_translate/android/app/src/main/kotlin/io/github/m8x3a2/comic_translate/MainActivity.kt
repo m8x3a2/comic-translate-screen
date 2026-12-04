@@ -23,6 +23,9 @@ class MainActivity : FlutterActivity() {
     /** The Screen Translator's native half (channel comic_translate/screen). */
     private var screen: ScreenTool? = null
 
+    /** The chat sites' browser window (channel comic_translate/web_chat). */
+    private var webChat: WebChatTool? = null
+
     /** Files picked through the system's document picker. */
     private val files by lazy { DocumentFiles(this) }
 
@@ -35,6 +38,10 @@ class MainActivity : FlutterActivity() {
         val tool = ScreenTool(this, screenChannel)
         screen = tool
         screenChannel.setMethodCallHandler { call, result -> tool.handle(call, result) }
+        val webChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "comic_translate/web_chat")
+        val web = WebChatTool(this, webChannel)
+        webChat = web
+        webChannel.setMethodCallHandler { call, result -> web.handle(call, result) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "comic_translate/files").setMethodCallHandler { call, result ->
             files.handle(call, result)
         }
@@ -59,9 +66,16 @@ class MainActivity : FlutterActivity() {
         files.onResult(requestCode, resultCode, data)
     }
 
+    override fun onPause() {
+        webChat?.onPause()
+        super.onPause()
+    }
+
     override fun onDestroy() {
         screen?.dispose()
         screen = null
+        webChat?.dispose()
+        webChat = null
         super.onDestroy()
     }
 

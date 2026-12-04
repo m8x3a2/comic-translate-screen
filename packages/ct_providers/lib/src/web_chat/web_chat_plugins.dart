@@ -96,7 +96,8 @@ const _webPagePictures = BoolSetting(
 const webKeepPageSetting = BoolSetting(
   key: 'keep_page',
   label: 'Continue in the open chat',
-  help: 'The questions go into the chat open in the browser window, as next messages: open the chat, set it '
+  help:
+      'The questions go into the chat open in the browser window, as next messages: open the chat, set it '
       'up, hide the window. The start page opens only when the window shows another site.',
   defaultValue: false,
 );
@@ -148,7 +149,7 @@ const webChatOcrInfo = PluginInfo(
   description: 'The chat AI of a site reads (and translates) the pictures of the bubbles. $_webDescription',
   kind: PluginKind.ocr,
   privacy: Privacy.cloud,
-  platforms: {PlatformId.windows},
+  platforms: {PlatformId.windows, PlatformId.android},
   settings: [
     ..._webCommon,
     _webTogether,
@@ -169,7 +170,7 @@ const webChatTranslatorInfo = PluginInfo(
   description: 'The chat AI of a site translates the text read on this computer. $_webDescription',
   kind: PluginKind.translator,
   privacy: Privacy.cloud,
-  platforms: {PlatformId.windows},
+  platforms: {PlatformId.windows, PlatformId.android},
   settings: [..._webCommon, _webResend, llmPromptSetting],
   endpoint: webChatEndpoint,
 );
@@ -201,9 +202,11 @@ class WebChatSettings {
   WebChatSettings(PluginConfig config, {this.pluginId = ''})
     : recipeId = config.value<String>(webRecipeSetting.key),
       recipeFile = (config.values[webRecipeFileSetting.key] as String? ?? '').trim(),
-      browser = WebBrowser.values.byName(config.value<String>(webBrowserSetting.key)),
+      browser = webBrowserHere(WebBrowser.values.byName(config.value<String>(webBrowserSetting.key))),
       profile = WebProfile.values.byName(config.value<String>(webProfileSetting.key)),
-      hideWindow = config.value<bool>(webHideSetting.key),
+      // On Android the window would cover what is translated: hidden while
+      // it works, shown when the site asks for something.
+      hideWindow = Platform.isAndroid || config.value<bool>(webHideSetting.key),
       keepPage = config.value<bool>(webKeepPageSetting.key),
       timeout = Duration(seconds: config.value<int>(webTimeoutSetting.key)),
       host = webChatEndpoint(config).host,

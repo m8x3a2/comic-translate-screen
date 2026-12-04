@@ -8,14 +8,15 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:comic_translate/web_chat/android_browser.dart';
 import 'package:comic_translate/web_chat/extension_bridge.dart';
 import 'package:comic_translate/web_chat/web_chat_host.dart';
 import 'package:comic_translate/web_chat/web_chat_runner.dart';
 import 'package:comic_translate/web_chat/web_recording.dart';
 import 'package:comic_translate/web_chat/window_browser.dart' show navigateUntilStarted;
 import 'package:ct_core/ct_core.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
@@ -371,7 +372,150 @@ class _ChromePage implements WebPage {
   }
 }
 
+/// The native half of the Android window (WebChatTool.kt) as a test sees it:
+/// each call to [handle], an answer or a [PlatformException]; [tell] sends an
+/// event of the native side to Dart. No Flutter binding needed.
+class _FakeNative implements BinaryMessenger {
+  _FakeNative(this.handle);
+
+  final Future<Object?> Function(String method, Map<String, Object?> args) handle;
+  final calls = <(String, Map<String, Object?>)>[];
+  MessageHandler? _dart;
+  static const _codec = StandardMethodCodec();
+
+  late final channel = MethodChannel('comic_translate/web_chat', _codec, this);
+
+  @override
+  Future<ByteData?>? send(String name, ByteData? message) async {
+    final call = _codec.decodeMethodCall(message);
+    final args = (call.arguments as Map?)?.cast<String, Object?>() ?? const {};
+    calls.add((call.method, args));
+    try {
+      return _codec.encodeSuccessEnvelope(await handle(call.method, args));
+    } on PlatformException catch (e) {
+      return _codec.encodeErrorEnvelope(code: e.code, message: e.message);
+    }
+  }
+
+  @override
+  void setMessageHandler(String name, MessageHandler? handler) => _dart = handler;
+
+  @override
+  Future<void> handlePlatformMessage(String name, ByteData? data, PlatformMessageResponseCallback? callback) async {}
+
+  Future<void> tell(String method, Map<String, Object?> args) async =>
+      _dart?.call(_codec.encodeMethodCall(MethodCall(method, args)));
+}
+
+AndroidBrowser _androidBrowser(_FakeNative native) => AndroidBrowser(
+  agentSource: 'window.__cts = {};',
+  title: (p) => 'Browser (${p.name})',
+  labels: () => const AndroidBrowserLabels(back: 'Назад', reload: 'Обновить', hide: 'Скрыть', close: 'Закрыть'),
+  channel: native.channel,
+);
+
 void main() {
+  group('Android window (the native half faked)', () {
+    test('opens once per profile with the agent kept to the page itself; asks it through evaluate', () async {
+      final native = _FakeNative(
+        (method, args) async => switch (method) {
+          'open' => true,
+          'evaluate' => '{"state":"next","index":1}',
+          'url' => 'https://chat.example.com/a',
+          _ => null,
+        },
+      );
+      final browser = _androidBrowser(native);
+      final page = await browser.page(WebProfile.clean, hidden: true);
+      expect(identical(await browser.page(WebProfile.clean), page), isTrue);
+      final opens = native.calls.where((c) => c.$1 == 'open').toList();
+      expect(opens, hasLength(1));
+      expect(opens.single.$2['profile'], 'clean');
+      expect(opens.single.$2['hidden'], isTrue);
+      expect(opens.single.$2['agent'], androidAgentScript('window.__cts = {};'));
+      expect(opens.single.$2['agent'], startsWith('if (window.top === window) {'));
+      expect((opens.single.$2['labels'] as Map)['hide'], 'Скрыть');
+      expect(browser.isOpen(WebProfile.clean), isTrue);
+      expect(browser.isOpen(WebProfile.main), isFalse);
+      expect(await page.call('step', {'index': 0}), {'state': 'next', 'index': 1});
+      final script = native.calls.lastWhere((c) => c.$1 == 'evaluate').$2['script'] as String;
+      expect(script, contains('a["step"]({"index":0})'));
+      expect(await page.currentUrl(), Uri.parse('https://chat.example.com/a'));
+      expect(browser.hasDevTools, isFalse);
+    });
+
+    test('no agent yet: not run; closed: WebPageClosed and open anew; busy: WebPageBusy; load errors', () async {
+      var answer = '{"__noagent":true}';
+      var opens = 0;
+      final native = _FakeNative((method, args) async {
+        switch (method) {
+          case 'open':
+            opens++;
+            return true;
+          case 'evaluate':
+            if (answer == 'closed' || answer == 'busy') throw PlatformException(code: answer, message: answer);
+            return answer;
+        }
+        return null;
+      });
+      final browser = _androidBrowser(native);
+      var page = await browser.page(WebProfile.main);
+      await expectLater(
+        page.call('ready', const {}),
+        throwsA(isA<WebPageBusy>().having((e) => e.notRun, 'notRun', isTrue)),
+      );
+      answer = 'busy';
+      await expectLater(
+        page.call('ready', const {}),
+        throwsA(isA<WebPageBusy>().having((e) => e.notRun, 'notRun', isFalse)),
+      );
+      // A load that failed, as the WebView tells it.
+      await native.tell('loadError', {'profile': 'main', 'detail': 'net::ERR_NAME_NOT_RESOLVED (-2)'});
+      expect((page as WebPageLoadErrors).loadError, contains('ERR_NAME_NOT_RESOLVED'));
+      (page as WebPageLoadErrors).clearLoadError();
+      expect((page as WebPageLoadErrors).loadError, isNull);
+      answer = 'closed';
+      await expectLater(page.call('ready', const {}), throwsA(isA<WebPageClosed>()));
+      expect(browser.isOpen(WebProfile.main), isFalse);
+      // Closed by the user (the bar's cross): the next question opens it anew.
+      answer = '"ok"';
+      page = await browser.page(WebProfile.main);
+      expect(await page.call('ready', const {}), 'ok');
+      await native.tell('closed', {'profile': 'main'});
+      expect(browser.isOpen(WebProfile.main), isFalse);
+      await expectLater(page.call('ready', const {}), throwsA(isA<WebPageClosed>()));
+      await browser.page(WebProfile.main);
+      expect(opens, 3);
+    });
+
+    test('an old WebView and one profile for both tell the user what to update', () async {
+      final native = _FakeNative((method, args) async {
+        if (method == 'open') throw PlatformException(code: 'unsupported');
+        if (method == 'reset') throw PlatformException(code: 'shared');
+        return null;
+      });
+      final browser = _androidBrowser(native);
+      await expectLater(
+        browser.page(WebProfile.main),
+        throwsA(
+          isA<TranslationException>()
+              .having((e) => e.kind, 'kind', TranslationErrorKind.config)
+              .having((e) => e.message, 'message', contains('Android System WebView')),
+        ),
+      );
+      await expectLater(
+        browser.reset(WebProfile.clean),
+        throwsA(isA<TranslationException>().having((e) => e.message, 'message', contains('one profile'))),
+      );
+    });
+
+    test('the browser here: only the program\'s window on Android', () {
+      expect(webBrowserHere(WebBrowser.own, android: true), WebBrowser.window);
+      expect(webBrowserHere(WebBrowser.own, android: false), WebBrowser.own);
+      expect(webBrowserHere(WebBrowser.window, android: true), WebBrowser.window);
+    });
+  });
+
   group('with a fake page', () {
     final recipe = WebRecipe.fromJson(
       _recipeJson(
@@ -1683,6 +1827,59 @@ void main() {
           WebChatAsk(recipeId: 'mock', prompt: prompt, timeout: const Duration(seconds: 30)),
           cancel ?? CancelToken(),
         );
+
+    test(
+      'Android: the agent kept to the page itself, asked through AndroidPage as evaluateJavascript answers',
+      () async {
+        // As evaluateJavascript: the value as JSON ("null" for none).
+        final native = _FakeNative((method, args) async {
+          switch (method) {
+            case 'open':
+              return true;
+            case 'evaluate':
+              final script = args['script'] as String;
+              return browser.evaluate(
+                '(() => { const v = ($script); return v === undefined ? "null" : JSON.stringify(v); })()',
+              );
+            case 'load':
+              await browser.send('Page.navigate', {'url': args['url']});
+              return null;
+            case 'url':
+              final r = await browser.send('Page.getFrameTree');
+              return (((r['result'] as Map?)?['frameTree'] as Map?)?['frame'] as Map?)?['url'];
+          }
+          return null;
+        });
+        final page = await _androidBrowser(native).page(WebProfile.main, hidden: true);
+        final text = await WebChatRunner(words: () => _words, tick: const Duration(milliseconds: 100)).run(
+          page,
+          WebRecipe.fromJson(
+            _recipeJson('${base}textarea_chat.html', [
+              {'do': 'type'},
+              {'do': 'send', 'click': 'aria:Send'},
+              {'do': 'wait', 'busy': 'aria:Stop', 'stableMs': 500},
+              {'do': 'read'},
+            ]),
+          ),
+          WebChatAsk(recipeId: 'mock', prompt: _prompt(['01-001']), timeout: const Duration(seconds: 30)),
+          CancelToken(),
+        );
+        expect(
+          parseExchangeAnswer(text, ExchangeMode.translate).replies[const ExchangeLabel(1, 1)]?.translation,
+          startsWith('Перевод'),
+        );
+        // The script the WebView gets is valid and defines the agent in the
+        // page itself (a frame of the page would skip it).
+        final wrapped = androidAgentScript(agent);
+        expect(
+          await browser.evaluate(
+            '(() => { delete window.__cts; eval(${jsonEncode(wrapped)}); '
+            'return typeof window.__cts.step; })()',
+          ),
+          'function',
+        );
+      },
+    );
 
     test('textarea and a send button: the answer, not the copy of the message', () async {
       final text = await run(

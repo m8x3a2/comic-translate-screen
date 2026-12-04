@@ -47,3 +47,9 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // The chat sites' window (WebChatTool.kt): profiles of their own and the
+    // page agent before the site's scripts, on the system's WebView.
+    implementation("androidx.webkit:webkit:1.18.0")
+}

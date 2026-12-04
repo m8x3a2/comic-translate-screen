@@ -23,10 +23,31 @@ choose the mode, send your own prompt if you like. Then the program sends its qu
 same chat and takes the answers, without opening the page anew ("Send again" too). The recipe's
 start page opens only when the window shows another site.
 
-The browser window stays open by default: you see what goes on. "Hide the window while it works"
+On Windows the browser window stays open by default: you see what goes on. "Hide the window while it works"
 hides it; it comes to the front by itself for a check or a sign-in. To see what the site shows
 now: "Open the browser window" (the page is not loaded again), or "Chat site window" in the Screen
 Translator's ball menu.
+
+## On Android
+
+The browser window on a phone is the system's WebView (the engine of Chrome). The "Mine" and
+"Clean" profiles are the same, and "Mine" keeps your sign-in. A phone has no extension, so there
+is no browser to choose.
+
+- While the program works the window is hidden, and the page keeps working. When the site asks for
+  a check or a sign-in, the window comes up over the game or app by itself. To see what the site
+  shows now, use "Chat site window" in the ball's menu or "Open the browser window" in the
+  settings.
+- The bar at the top has "←" (back on the site), "↻" (reload), "Hide" (the page stays open) and
+  "✕" (close the window). The system's Back goes back on the site too, and hides the window on
+  its first page.
+- The window comes up over other apps only when the program may draw over them ("Display over
+  other apps", the ball needs it too). Without it the window shows inside the program only.
+- Signing in with Google inside the window usually does not work: sign in with an e-mail or a
+  phone number.
+- If it says the WebView is too old, update "Android System WebView" (or Chrome) in Google Play.
+- A phone has no developer tools: recipes are easier to make on a computer. Choose the recipe
+  file with "Choose file…" or bring it along with the settings.
 
 ## When the site asks for something
 

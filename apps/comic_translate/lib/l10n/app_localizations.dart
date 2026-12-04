@@ -12603,6 +12603,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search: name, language, purpose, file, site or licence'**
   String get modelsSearchLocal;
+
+  /// No description provided for @webChatBarBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get webChatBarBack;
+
+  /// No description provided for @webChatBarReload.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload'**
+  String get webChatBarReload;
+
+  /// No description provided for @webChatBarHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get webChatBarHide;
+
+  /// No description provided for @webChatBarClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get webChatBarClose;
 }
 
 class _AppLocalizationsDelegate

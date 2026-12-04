@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/app_localizations.dart';
 import '../state/app_state.dart';
 import '../state/batch.dart' show networkApproved;
+import 'android_browser.dart' show AndroidBrowserLabels;
 import 'web_chat_host.dart';
 import 'web_chat_runner.dart';
 
@@ -42,6 +43,15 @@ final webChatHostProvider = Provider<WebChatHost>((ref) {
         waitLabel: w.webChatWaitAnswer,
         resendLabel: w.webChatResend,
         sendUnknown: w.webChatSendUnknown,
+      );
+    },
+    androidLabels: () {
+      final w = l();
+      return AndroidBrowserLabels(
+        back: w.webChatBarBack,
+        reload: w.webChatBarReload,
+        hide: w.webChatBarHide,
+        close: w.webChatBarClose,
       );
     },
     windowTitle: (profile) =>

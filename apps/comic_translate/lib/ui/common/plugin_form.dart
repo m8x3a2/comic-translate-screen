@@ -3,8 +3,10 @@
 library;
 
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:ct_core/ct_core.dart';
+import 'package:ct_providers/ct_providers.dart' show webBrowserSetting, webChatOcrId, webChatTranslatorId, webHideSetting;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -58,6 +60,13 @@ class PluginSettingsForm extends ConsumerWidget {
     void set(String key, Object? value) => notifier.change(
       (s) => writer != null ? writer(s, key, value) : s.plugins[storageId] = {...?s.plugins[storageId], key: value},
     );
+    // On Android the chat sites open only in the program's window, hidden
+    // while it works (WebChatSettings).
+    final webChat = info.id == webChatTranslatorId || info.id == webChatOcrId;
+    final hiddenFields = {
+      ...this.hiddenFields,
+      if (Platform.isAndroid && webChat) ...[webBrowserSetting.key, webHideSetting.key],
+    };
     Widget row(SettingField field) =>
         Padding(padding: const EdgeInsets.only(bottom: 12), child: _field(context, ref, config, field, set, storageId));
     final advanced = [

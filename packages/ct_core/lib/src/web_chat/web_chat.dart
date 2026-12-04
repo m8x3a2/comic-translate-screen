@@ -3,18 +3,25 @@
 /// settings both share. New in this project.
 library;
 
+import 'dart:io' show Platform;
 import 'dart:typed_data';
 
 import '../cancel.dart';
 
 /// Where the chat site is opened.
 enum WebBrowser {
-  /// The program's own browser window (WebView2 on Windows).
+  /// The program's own browser window (WebView2 on Windows, the Android
+  /// System WebView on Android).
   window,
 
   /// The user's Chrome or Edge, through the program's extension.
   own,
 }
+
+/// The browser [chosen] works with here: on Android only the program's own
+/// window (no extensions in the phone's Chrome).
+WebBrowser webBrowserHere(WebBrowser chosen, {bool? android}) =>
+    (android ?? Platform.isAndroid) ? WebBrowser.window : chosen;
 
 /// The program window's browser profiles: [main] keeps its sign-ins and
 /// cookies, [clean] can be wiped with one button (as if reinstalled).

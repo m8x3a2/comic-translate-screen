@@ -7060,4 +7060,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get modelsSearchLocal => 'Search: name, language, purpose, file, site or licence';
+
+  @override
+  String get webChatBarBack => 'Back';
+
+  @override
+  String get webChatBarReload => 'Reload';
+
+  @override
+  String get webChatBarHide => 'Hide';
+
+  @override
+  String get webChatBarClose => 'Close';
 }

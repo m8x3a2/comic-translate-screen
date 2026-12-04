@@ -187,6 +187,8 @@ void main() {
       WebChatSettings(config(webChatTranslatorInfo, {'recipe_file': own.path})).host,
       'https://chat.example.org',
     );
-    expect(webChatTranslatorInfo.platforms, {PlatformId.windows});
+    // Windows (WebView2) and Android (the system's WebView).
+    expect(webChatTranslatorInfo.platforms, {PlatformId.windows, PlatformId.android});
+    expect(webChatOcrInfo.platforms, {PlatformId.windows, PlatformId.android});
   });
 }

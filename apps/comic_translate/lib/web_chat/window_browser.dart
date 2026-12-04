@@ -15,10 +15,11 @@ import 'package:desktop_webview_window/desktop_webview_window.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:path/path.dart' as p;
 
+import 'chat_browser.dart';
 import 'web_chat_runner.dart';
 import 'win32_window.dart';
 
-class WindowBrowser {
+class WindowBrowser implements ChatBrowser {
   WindowBrowser({required this.profilesDir, required this.agentSource, required this.title, EventLog? log})
     : log = log ?? EventLog.silent();
 
@@ -40,8 +41,7 @@ class WindowBrowser {
   /// Whether WebView2 is installed (Windows 10 may lack it).
   static Future<bool> available() => WebviewWindow.isWebviewAvailable();
 
-  /// The window of [profile], opened when it is not (hidden at first with
-  /// [hidden]).
+  @override
   Future<WebPage> page(WebProfile profile, {bool hidden = false}) {
     final open = _pages[profile];
     if (open != null && !open.closed) return Future.value(open);
@@ -97,22 +97,33 @@ class WindowBrowser {
     return page;
   }
 
+  @override
+  bool get hasDevTools => true;
+
+  @override
+  Future<List<String>> describe() async {
+    final installed = await available().catchError((Object _) => false);
+    return ['- WebView2 installed: ${installed ? 'yes' : 'no'}'];
+  }
+
   /// The developer tools of [profile]'s window (opened when it is not):
   /// off until asked, then F12 and the page's "Inspect" work there too.
+  @override
   Future<void> openDevTools(WebProfile profile) async {
     final page = await this.page(profile) as _WindowPage;
     await page.view.openDevToolsWindow();
     await page.show();
   }
 
-  /// Whether the window of [profile] is open.
+  @override
   bool isOpen(WebProfile profile) => !(_pages[profile]?.closed ?? true);
 
-  /// The page of the open window of [profile] (null: none is open).
+  @override
   WebPage? openPage(WebProfile profile) => isOpen(profile) ? _pages[profile] : null;
 
   /// Closes the window of [profile] and deletes its folder: cookies,
   /// sign-ins, history, everything.
+  @override
   Future<void> reset(WebProfile profile) async {
     await _close(profile);
     final folder = folderOf(profile);
@@ -137,6 +148,7 @@ class WindowBrowser {
     await page.view.onClose.timeout(const Duration(seconds: 5), onTimeout: () {});
   }
 
+  @override
   Future<void> dispose() async {
     for (final profile in [..._pages.keys]) {
       await _close(profile);

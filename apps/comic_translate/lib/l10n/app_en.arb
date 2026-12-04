@@ -4143,5 +4143,9 @@
   "modelsInstalledOnly": "Downloaded only",
   "modelsNothingFound": "No model fits the search.",
   "modelsSearchClear": "Clear the search",
-  "modelsSearchLocal": "Search: name, language, purpose, file, site or licence"
+  "modelsSearchLocal": "Search: name, language, purpose, file, site or licence",
+  "webChatBarBack": "Back",
+  "webChatBarReload": "Reload",
+  "webChatBarHide": "Hide",
+  "webChatBarClose": "Close"
 }

@@ -7505,4 +7505,16 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get modelsSearchLocal => 'Поиск: название, язык, назначение, файл, сайт или лицензия';
+
+  @override
+  String get webChatBarBack => 'Назад';
+
+  @override
+  String get webChatBarReload => 'Обновить';
+
+  @override
+  String get webChatBarHide => 'Скрыть';
+
+  @override
+  String get webChatBarClose => 'Закрыть';
 }
