@@ -152,13 +152,40 @@ void main() {
     };
     final other = RecipeLibrary(Directory(p.join(root.path, 'other', 'web_chat', 'library')));
     expect(
-      other.addAllFrom({...files, 'deepseek.ctsrecipe.json': deepseek}).map((r) => r.name),
+      other.addAllFrom({...files, 'deepseek.ctsrecipe.json': deepseek}).values.map((r) => r.name),
       unorderedEquals(['Только перевод текста', 'Перевод с картинки']),
     );
     expect(other.byId(a.id)!.name, 'Только перевод текста', reason: 'the same id');
-    // Again: nothing more.
-    expect(other.addAllFrom(files), isEmpty);
+    // Again: nothing more, each file still tied to its entry.
+    expect(other.addAllFrom(files).keys, unorderedEquals(files.keys));
     expect(other.list(), hasLength(2));
+  });
+
+  test('Codex: a chosen recipe whose id is taken here comes in once, and the choice goes to it', () {
+    // This library already has an entry of that id, another recipe.
+    final taken = library.add(deepseek, name: 'Мой DeepSeek');
+    final theirs = deepseek.replaceFirst('DeepSeek — текст и картинки', 'Их DeepSeek');
+    final recipesDir = Directory(p.join(root.path, 'web_chat', 'recipes'))..createSync(recursive: true);
+    final name = '${taken.id}.ctsrecipe.json';
+    // The import wrote the file and the settings point at it.
+    final written = File(p.join(recipesDir.path, name))..writeAsStringSync(theirs);
+    final s = AppSettings();
+    s.plugins[webChatOcrId] = {'recipe_file': written.path, libraryRecipeKey: taken.id};
+    for (var round = 0; round < 2; round++) {
+      final imported = {
+        for (final MapEntry(:key, :value) in library.addAllFrom({name: theirs}).entries)
+          p.join(recipesDir.path, key): value,
+      };
+      adoptRecipeFiles(s, library, imported: imported);
+      s.plugins[webChatOcrId] = {'recipe_file': written.path, libraryRecipeKey: taken.id};
+    }
+    expect(library.list().map((r) => r.name), unorderedEquals(['Мой DeepSeek', 'Их DeepSeek']), reason: 'once');
+    final imported = {
+      for (final MapEntry(:key, :value) in library.addAllFrom({name: theirs}).entries)
+        p.join(recipesDir.path, key): value,
+    };
+    adoptRecipeFiles(s, library, imported: imported);
+    expect(library.byId(s.plugins[webChatOcrId]![libraryRecipeKey]! as String)!.name, 'Их DeepSeek');
   });
 
   test('a sign-in brought from elsewhere: the site\'s recipe, else a simple one of its own', () {
@@ -169,5 +196,12 @@ void main() {
     expect(recipeForSignIn('chat.deepseek.com', text, [mine.recipe]).name, 'DeepSeek');
     final other = recipeForSignIn('chat.other.example', text, [mine.recipe]);
     expect(other.covers(Uri.parse('https://chat.other.example/x')), isTrue);
+    // Codex: a recipe whose domains cover the host is another site's: not taken;
+    // the exact address the sign-in names is.
+    final sub = const WebSession(origin: 'https://beta.deepseek.com')
+        .toExportText('beta.deepseek.com', start: 'https://beta.deepseek.com/chat');
+    final r = recipeForSignIn('beta.deepseek.com', sub, [mine.recipe]);
+    expect(r.name, isNot('DeepSeek'));
+    expect(r.start, Uri.parse('https://beta.deepseek.com/chat'));
   });
 }

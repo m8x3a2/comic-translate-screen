@@ -662,32 +662,63 @@ class WebChatHost {
   }
 
   /// The sign-in of [recipe]'s site in [profile]'s window, read by the
-  /// browser: its cookies (protected ones too) and the local storage of the
-  /// site's page (opened hidden when it is not). For the user's own copy:
+  /// browser: its cookies (protected ones too, with their protection and
+  /// reach; none where the browser does not tell them: Android) and the
+  /// local storage of the site's page of the recipe's exact origin (only
+  /// the keys its recipe names, when it names any). For the user's own copy:
   /// "Copy the sign-in", a settings file locked with a password. Never in
-  /// the log.
+  /// the log. [WebSession.refused]: cookies left out (Android).
   Future<WebSession> readSignIn(WebProfile profile, WebRecipe recipe) async {
     final browser = await window();
-    final cookies = await browser.cookiesOf(profile, recipe);
+    final all = await browser.cookiesOf(profile, recipe);
+    final cookies = browser.cookieAttributesKnown ? all : const <WebCookie>[];
     final page = await browser.page(profile, hidden: true);
     await _onSite(page, recipe);
-    final r = await page.call('signInStorage', {'domains': recipe.domains});
+    final origin = recipe.start.origin;
     final storage = <String, String>{};
-    if (r is Map && r['storage'] is Map) {
-      for (final e in (r['storage'] as Map).entries) {
-        if (e.key is String && e.value is String) storage[e.key as String] = e.value as String;
+    // A page redirected elsewhere (another origin of the site): its storage
+    // is not this sign-in's.
+    final at = await page.currentUrl().catchError((Object _) => null);
+    if (at != null && at.hasAuthority && at.origin == origin) {
+      final r = await page.call('signInStorage', {'domains': recipe.domains});
+      final keys = signInKeys(recipe);
+      if (r is Map && r['storage'] is Map) {
+        for (final e in (r['storage'] as Map).entries) {
+          if (e.key is! String || e.value is! String) continue;
+          if (keys != null && !keys.contains(e.key)) continue;
+          storage[e.key as String] = e.value as String;
+        }
       }
     }
-    log.info('web_sign_in_read', {'site': recipe.host, 'cookies': cookies.length, 'storage': storage.length});
-    return WebSession(cookies: cookies, storage: storage);
+    log.info('web_sign_in_read', {
+      'site': recipe.host,
+      'cookies': cookies.length,
+      'left_out': all.length - cookies.length,
+      'storage': storage.length,
+    });
+    return WebSession(cookies: cookies, storage: storage, origin: origin, refused: all.length - cookies.length);
   }
 
+  /// The local-storage keys of [recipe]'s sign-in: those its recipe names,
+  /// else those a recipe of the program names for the same site (DeepSeek's
+  /// `userToken`); null: none named, every entry of the site's exact origin.
+  static Set<String>? signInKeys(WebRecipe recipe) {
+    final own = recipe.session?.localStorage ?? const [];
+    if (own.isNotEmpty) return own.toSet();
+    final known = _builtInSignInKeys[recipe.host];
+    return known == null ? null : {...known};
+  }
+
+  static const _builtInSignInKeys = {
+    'chat.deepseek.com': ['userToken'],
+  };
+
   /// [session] put into [profile]'s window for [recipe]'s site: the cookies
-  /// by the browser itself (protected ones as they were), the local storage
-  /// on the site's page; then the page loads anew and tells whether the site
-  /// lets the user in ([WebOpenState.opened]) or wants a sign-in
-  /// ([WebOpenState.signIn]: the sign-in expired or the site asks again).
-  Future<({int cookies, int storage, WebOpenState state})> writeSignIn(
+  /// by the browser itself (protected ones and their reach as they were),
+  /// the local storage only on a page of its exact origin (after any
+  /// redirect) and only the sign-in's keys ([signInKeys]); then the page
+  /// loads anew and the outcome is told apart ([SignInWritten]).
+  Future<SignInWritten> writeSignIn(
     WebProfile profile,
     WebRecipe recipe,
     WebSession session, {
@@ -712,15 +743,23 @@ class WebChatHost {
     ];
     final taken = cookies.isEmpty ? 0 : await browser.putCookies(profile, cookies);
     final page = await browser.page(profile, hidden: true);
+    final keys = signInKeys(recipe);
+    final entries = {
+      for (final e in session.storage.entries)
+        if (keys == null || keys.contains(e.key)) e.key: e.value,
+    };
     var storage = 0;
-    if (session.storage.isNotEmpty) {
+    var wrongOrigin = false;
+    final origin = session.origin.isNotEmpty ? session.origin : recipe.start.origin;
+    if (entries.isNotEmpty) {
       await _onSite(page, recipe);
-      final r = await page.call('session', {
-        'cookies': const [],
-        'storage': session.storage,
-        'domains': recipe.domains,
-      });
-      if (r is Map) storage = (r['storage'] as num?)?.toInt() ?? 0;
+      final at = await page.currentUrl().catchError((Object _) => null);
+      if (at == null || !at.hasAuthority || at.origin != origin) {
+        wrongOrigin = true;
+      } else {
+        final r = await page.call('session', {'cookies': const [], 'storage': entries, 'domains': recipe.domains});
+        if (r is Map) storage = (r['storage'] as num?)?.toInt() ?? 0;
+      }
     }
     // The site reads its sign-in when its page loads.
     await page.open(recipe.start);
@@ -734,14 +773,35 @@ class WebChatHost {
         break;
       }
     }
+    // Opened is not signed in (a public page opens too): the site's own sign
+    // of a signed-in user, where its recipe names one.
+    bool? signedIn;
+    final marks = recipe.session?.signedIn ?? const [];
+    if (state == WebOpenState.opened && marks.isNotEmpty) {
+      final r = await page.call('present', {'locators': marks}).catchError((Object _) => null);
+      signedIn = r is Map && r['present'] == true;
+    }
+    final written = SignInWritten(
+      cookies: taken,
+      cookiesOf: cookies.length,
+      storage: storage,
+      storageOf: entries.length,
+      wrongOrigin: wrongOrigin,
+      state: state,
+      signedIn: signedIn,
+    );
     log.info('web_sign_in_written', {
       'site': recipe.host,
       'cookies': taken,
       'of': cookies.length,
       'storage': storage,
+      'storage_of': entries.length,
+      'wrong_origin': wrongOrigin,
       'state': state.name,
+      'signed_in': signedIn,
+      'outcome': written.outcome.name,
     });
-    return (cookies: taken, storage: storage, state: state);
+    return written;
   }
 
   /// [page] on a page of [recipe]'s site, loaded (opened when it is not).
@@ -963,5 +1023,65 @@ class WebChatHost {
   Future<void> dispose() async {
     await _window?.dispose();
     await _extension?.dispose();
+  }
+}
+
+/// How a sign-in put back came out ([WebChatHost.writeSignIn]).
+enum SignInOutcome {
+  /// The site's sign of a signed-in user is there.
+  restored,
+
+  /// The site wants a sign-in: expired, or it asks anew.
+  again,
+
+  /// A check (a robot test, cookies) in the window first.
+  check,
+
+  /// Written, and the page opened; whether the account is open the program
+  /// cannot tell (no sign of a signed-in user known for the site): look in
+  /// the window.
+  manual,
+
+  /// The browser took none of it, or the page did not open.
+  failed,
+}
+
+class SignInWritten {
+  const SignInWritten({
+    required this.cookies,
+    required this.cookiesOf,
+    required this.storage,
+    required this.storageOf,
+    required this.wrongOrigin,
+    required this.state,
+    this.signedIn,
+  });
+
+  final int cookies;
+  final int cookiesOf;
+  final int storage;
+  final int storageOf;
+
+  /// The site's page was of another origin than the sign-in's: its storage
+  /// was not written.
+  final bool wrongOrigin;
+  final WebOpenState state;
+
+  /// The site's sign of a signed-in user found (null: none known, or the page
+  /// did not open).
+  final bool? signedIn;
+
+  SignInOutcome get outcome {
+    if (cookies + storage == 0) return SignInOutcome.failed;
+    return switch (state) {
+      WebOpenState.signIn => SignInOutcome.again,
+      WebOpenState.check => SignInOutcome.check,
+      WebOpenState.opened => switch (signedIn) {
+        true => SignInOutcome.restored,
+        false => SignInOutcome.again,
+        null => SignInOutcome.manual,
+      },
+      WebOpenState.loading || WebOpenState.failed => SignInOutcome.failed,
+    };
   }
 }

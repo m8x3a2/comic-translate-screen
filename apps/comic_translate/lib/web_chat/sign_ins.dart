@@ -13,7 +13,6 @@ import 'package:ct_providers/ct_providers.dart' show builtInWebRecipes;
 
 import 'recipe_library.dart' show starterRecipe;
 import 'web_chat_host.dart';
-import 'web_chat_runner.dart' show WebOpenState;
 
 /// One recipe per site (the program's first, then the library's): where a
 /// sign-in is read from and put back.
@@ -34,16 +33,22 @@ Future<List<WebRecipe>> signInSites(WebChatHost host) async {
 }
 
 /// The recipe a sign-in of [site] brought from elsewhere goes in by: one of
-/// [sites] for it, else a simple one of its own (the site is known by its
-/// address in the sign-in's text: [text]'s `start`).
+/// [sites] of that very site (its host), else a simple one of its own at
+/// the exact address the sign-in names (`start`, else the site's root):
+/// never another site's recipe whose domains happen to cover the host.
 WebRecipe recipeForSignIn(String site, String text, List<WebRecipe> sites) {
   for (final r in sites) {
     if (r.host == site) return r;
   }
-  for (final r in sites) {
-    if (r.covers(Uri(scheme: 'https', host: site))) return r;
+  var start = Uri(scheme: 'https', host: site, path: '/');
+  try {
+    final json = jsonDecode(text);
+    final named = json is Map ? Uri.tryParse('${json['start'] ?? ''}') : null;
+    if (named != null && named.scheme == 'https' && named.host == site) start = named;
+  } on FormatException {
+    // The site's root.
   }
-  return WebRecipe.fromJson(starterRecipe(site, Uri(scheme: 'https', host: site, path: '/')));
+  return WebRecipe.fromJson(starterRecipe(site, start));
 }
 
 /// The site a sign-in's text names (`WebSession.toExportText`), or ''.
@@ -55,13 +60,3 @@ String signInSiteOf(String text) {
     return '';
   }
 }
-
-/// How a sign-in put back came out, as the user reads it.
-enum SignInOutcome { restored, again, check, failed }
-
-SignInOutcome signInOutcome(WebOpenState state) => switch (state) {
-  WebOpenState.opened => SignInOutcome.restored,
-  WebOpenState.signIn => SignInOutcome.again,
-  WebOpenState.check => SignInOutcome.check,
-  WebOpenState.loading || WebOpenState.failed => SignInOutcome.failed,
-};

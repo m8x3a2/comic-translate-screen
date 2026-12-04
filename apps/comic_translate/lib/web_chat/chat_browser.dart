@@ -37,6 +37,13 @@ abstract interface class ChatBrowser {
   /// protected ones too): the sign-in, read by the browser itself.
   Future<List<WebCookie>> cookiesOf(WebProfile profile, WebRecipe recipe);
 
+  /// Whether [cookiesOf] tells each cookie's protection and reach
+  /// (HttpOnly, SameSite, the subdomains, the expiry): WebView2 does;
+  /// Android's store gives names and values only, so a sign-in read there
+  /// carries no cookies (they would come back weaker or wider than the site
+  /// made them).
+  bool get cookieAttributesKnown;
+
   /// [cookies] put into [profile]'s browser as they are (protected ones
   /// too); how many it took.
   Future<int> putCookies(WebProfile profile, List<WebCookie> cookies);

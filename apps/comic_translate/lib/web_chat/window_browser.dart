@@ -111,13 +111,24 @@ class WindowBrowser implements ChatBrowser {
             name: c.name,
             value: c.value,
             domain: c.domain.startsWith('.') ? c.domain.substring(1) : c.domain,
+            // WebView2 writes a cookie of the subdomains too as ".domain".
+            hostOnly: !c.domain.startsWith('.'),
             path: c.path.isEmpty ? '/' : c.path,
             expires: c.sessionOnly ? null : c.expires?.toUtc(),
             secure: c.secure,
             httpOnly: c.httpOnly,
+            sameSite: switch (c.sameSite) {
+              0 => 'None',
+              1 => 'Lax',
+              2 => 'Strict',
+              _ => '',
+            },
           ),
     ];
   }
+
+  @override
+  bool get cookieAttributesKnown => true;
 
   @override
   Future<int> putCookies(WebProfile profile, List<WebCookie> cookies) async {
@@ -129,8 +140,8 @@ class WindowBrowser implements ChatBrowser {
           WebviewCookie(
             name: c.name,
             value: c.value,
-            // A cookie for the subdomains too, as the site set it.
-            domain: c.domain,
+            // For the subdomains too only when the site made it so.
+            domain: c.hostOnly ? c.domain : '.${c.domain}',
             path: c.path,
             expires: c.expires,
             secure: c.secure,

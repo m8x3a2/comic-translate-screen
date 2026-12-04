@@ -27,6 +27,7 @@ class WebCookie {
     this.secure = true,
     this.sameSite = '',
     this.httpOnly = false,
+    this.hostOnly = true,
   });
 
   final String name;
@@ -48,6 +49,10 @@ class WebCookie {
   /// refused ([WebSession.refused]), not weakened.
   final bool httpOnly;
 
+  /// For [domain] alone (true), or its subdomains too (false; written as
+  /// `.domain` by Cookie-Editor and WebView2). Unknown: alone.
+  final bool hostOnly;
+
   Map<String, Object?> toJson() => {
     'name': name,
     'value': value,
@@ -57,13 +62,15 @@ class WebCookie {
     'secure': secure,
     if (sameSite.isNotEmpty) 'sameSite': sameSite,
     if (httpOnly) 'httpOnly': true,
+    if (!hostOnly) 'hostOnly': false,
   };
 
   /// As Cookie-Editor exports it (the sign-in copied, or in a settings file).
   Map<String, Object?> toExport() => {
     'name': name,
     'value': value,
-    'domain': domain,
+    'domain': hostOnly ? domain : '.$domain',
+    'hostOnly': hostOnly,
     'path': path,
     'secure': secure,
     'httpOnly': httpOnly,
@@ -80,7 +87,17 @@ class WebCookie {
 
 /// What goes into the browser for one recipe's site.
 class WebSession {
-  const WebSession({this.cookies = const [], this.storage = const {}, this.skipped = 0, this.refused = 0});
+  const WebSession({
+    this.cookies = const [],
+    this.storage = const {},
+    this.skipped = 0,
+    this.refused = 0,
+    this.origin = '',
+  });
+
+  /// The exact origin ([Uri.origin]) [storage] is of: written back only on a
+  /// page of that origin. Empty: unknown (a sign-in pasted by hand).
+  final String origin;
 
   final List<WebCookie> cookies;
 
@@ -99,9 +116,13 @@ class WebSession {
   /// The sign-in of [site] as text to keep or carry: the cookies as
   /// Cookie-Editor exports them, and the local storage ([parse] reads it
   /// back).
-  String toExportText(String site) => const JsonEncoder.withIndent('  ').convert({
+  String toExportText(String site, {String start = ''}) => const JsonEncoder.withIndent('  ').convert({
     'format': webSignInFormat,
     'site': site,
+    if (origin.isNotEmpty) 'origin': origin,
+    // The site's page as its recipe opens it: a sign-in brought to a device
+    // without that recipe goes to this address, not to another site's.
+    if (start.isNotEmpty) 'start': start,
     'cookies': [for (final c in cookies) c.toExport()],
     'localStorage': storage,
   });
@@ -136,6 +157,8 @@ class WebSession {
     }
     final cookies = <WebCookie>[];
     final storage = <String, String>{};
+    // Pasted by hand: the storage is of the site's start page.
+    var origin = recipe.start.origin;
     var skipped = 0;
     var refused = 0;
     void cookie(WebCookie c) {
@@ -159,12 +182,23 @@ class WebSession {
     }
 
     switch (json) {
-      // The program's own sign-in text ([toExportText]): cookies and local storage.
+      // The program's own sign-in text ([toExportText]): cookies and local
+      // storage, of the exact origin it names, which must be the site's.
       case {'cookies': final List<Object?> list}:
+        final m = json as Map;
+        final from = '${m['origin'] ?? ''}';
+        final site = '${m['site'] ?? ''}';
+        if (from.isNotEmpty && from != recipe.start.origin) {
+          throw FormatException('this sign-in is of $from, and the site chosen is ${recipe.start.origin}');
+        }
+        if (from.isEmpty && site.isNotEmpty && site != recipe.host) {
+          throw FormatException('this sign-in is of $site, and the site chosen is ${recipe.host}');
+        }
+        origin = from.isNotEmpty ? from : recipe.start.origin;
         for (final item in list) {
           if (item is Map) cookie(_fromExport(item.cast<String, Object?>()));
         }
-        final local = (json as Map)['localStorage'];
+        final local = m['localStorage'];
         if (local is Map) {
           for (final e in local.entries) {
             if (e.key is String && e.value is String) storage[e.key as String] = e.value as String;
@@ -208,7 +242,7 @@ class WebSession {
           named(_onlyKey(keys), _unquote(text));
         }
     }
-    final result = WebSession(cookies: cookies, storage: storage, skipped: skipped, refused: refused);
+    final result = WebSession(cookies: cookies, storage: storage, skipped: skipped, refused: refused, origin: origin);
     if (result.isEmpty) {
       throw FormatException(
         refused > 0
@@ -246,10 +280,13 @@ class WebSession {
       throw const FormatException('a cookie in the export has no name or value');
     }
     final expires = m['expirationDate'];
+    final rawDomain = '${m['domain'] ?? ''}';
     return WebCookie(
       name: name,
       value: value,
-      domain: _domain('${m['domain'] ?? ''}'),
+      domain: _domain(rawDomain),
+      // Cookie-Editor says it; else a ".domain" is one for the subdomains too.
+      hostOnly: m['hostOnly'] is bool ? m['hostOnly']! as bool : !rawDomain.startsWith('.'),
       path: m['path'] is String && (m['path']! as String).isNotEmpty ? m['path']! as String : '/',
       expires: expires is num ? DateTime.fromMillisecondsSinceEpoch((expires * 1000).round(), isUtc: true) : null,
       secure: m['secure'] != false,
@@ -273,6 +310,8 @@ class WebSession {
       name: f[5],
       value: f.sublist(6).join('\t'),
       domain: _domain(domain),
+      // The second field: TRUE when the subdomains get it too.
+      hostOnly: f[1].toUpperCase() != 'TRUE',
       path: f[2].isEmpty ? '/' : f[2],
       secure: f[3].toUpperCase() == 'TRUE',
       expires: expiry > 0 ? DateTime.fromMillisecondsSinceEpoch(expiry * 1000, isUtc: true) : null,

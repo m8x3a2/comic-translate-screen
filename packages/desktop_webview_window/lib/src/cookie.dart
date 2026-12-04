@@ -8,6 +8,9 @@ class WebviewCookie {
   final bool httpOnly;
   final bool sessionOnly;
 
+  /// Comic Translate Screen (Windows): 0 none, 1 lax, 2 strict; -1 unknown.
+  final int sameSite;
+
   WebviewCookie({
     required this.name,
     required this.value,
@@ -17,6 +20,7 @@ class WebviewCookie {
     required this.secure,
     required this.httpOnly,
     required this.sessionOnly,
+    this.sameSite = -1,
   });
 
   factory WebviewCookie.fromJson(Map<String, dynamic> json) {
@@ -33,6 +37,7 @@ class WebviewCookie {
       path: json['path'],
       secure: json['secure'] ?? false,
       sessionOnly: json['sessionOnly'] ?? false,
+      sameSite: (json['sameSite'] as num?)?.toInt() ?? -1,
     );
   }
 
@@ -47,6 +52,7 @@ class WebviewCookie {
       'secure': secure,
       'httpOnly': httpOnly,
       'sessionOnly': sessionOnly,
+      'sameSite': sameSite,
     };
   }
 }

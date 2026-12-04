@@ -156,4 +156,50 @@ void main() {
     expect(c.expires, DateTime.utc(2027, 1, 2));
     expect(back.storage, {'userToken': '{"value":"t"}'});
   });
+
+  test('Codex: a sign-in of another origin or site is refused, never written into this one', () {
+    final other = const WebSession(
+      storage: {'k': 'v'},
+      origin: 'https://evil.example.org',
+    ).toExportText('evil.example.org');
+    expect(() => WebSession.parse(other, _recipe(), protectedToo: true), throwsFormatException);
+    // An older text without its origin: by its site.
+    final oldOther = jsonEncode({
+      'format': webSignInFormat,
+      'site': 'evil.example.org',
+      'cookies': [],
+      'localStorage': {'k': 'v'},
+    });
+    expect(() => WebSession.parse(oldOther, _recipe(), protectedToo: true), throwsFormatException);
+    final mine = const WebSession(
+      storage: {'k': 'v'},
+      origin: 'https://chat.example.com',
+    ).toExportText('chat.example.com');
+    final back = WebSession.parse(mine, _recipe(), protectedToo: true);
+    expect(back.origin, 'https://chat.example.com');
+    expect(back.storage, {'k': 'v'});
+  });
+
+  test('Codex: a cookie of one host and one of the subdomains too stay apart in every format', () {
+    final export = jsonEncode([
+      {'name': 'a', 'value': '1', 'domain': 'chat.example.com', 'hostOnly': true},
+      {'name': 'b', 'value': '2', 'domain': '.example.com', 'hostOnly': false},
+      {'name': 'c', 'value': '3', 'domain': '.example.com'},
+    ]);
+    final s = WebSession.parse(export, _recipe(), protectedToo: true);
+    expect(
+      [for (final c in s.cookies) (c.name, c.domain, c.hostOnly)],
+      [('a', 'chat.example.com', true), ('b', 'example.com', false), ('c', 'example.com', false)],
+    );
+    // Copied and pasted back: the same.
+    final again = WebSession.parse(s.toExportText('chat.example.com'), _recipe(), protectedToo: true);
+    expect([for (final c in again.cookies) c.hostOnly], [true, false, false]);
+    // cookies.txt: the second field says the subdomains.
+    final txt = WebSession.parse(
+      'chat.example.com\tFALSE\t/\tTRUE\t0\tx\t1\n.example.com\tTRUE\t/\tTRUE\t0\ty\t2',
+      _recipe(),
+      protectedToo: true,
+    );
+    expect([for (final c in txt.cookies) c.hostOnly], [true, false]);
+  });
 }

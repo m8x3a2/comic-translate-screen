@@ -435,12 +435,14 @@ class _SignInGroupState extends ConsumerState<_SignInGroup> {
           content: Text(
             [
               l.webChatsSignInDone(recipe.host, '${r.cookies}', '${r.storage}'),
-              switch (signInOutcome(r.state)) {
+              switch (r.outcome) {
                 SignInOutcome.restored => l.signInRestored(recipe.host),
                 SignInOutcome.again => l.signInAgain(recipe.host),
                 SignInOutcome.check => l.signInCheck(recipe.host),
-                SignInOutcome.failed => '',
+                SignInOutcome.manual => l.signInManual(recipe.host),
+                SignInOutcome.failed => l.signInFailed(recipe.host, l.signInNoneTaken),
               },
+              if (r.wrongOrigin) l.signInWrongOrigin(recipe.host),
             ].where((t) => t.isNotEmpty).join('\n'),
           ),
         ),
@@ -472,8 +474,13 @@ class _SignInGroupState extends ConsumerState<_SignInGroup> {
     setState(() => _busy = recipe.host);
     try {
       final session = await ref.read(webChatHostProvider).readSignIn(WebProfile.main, recipe);
-      await Clipboard.setData(ClipboardData(text: session.toExportText(recipe.host)));
-      messenger.showSnackBar(SnackBar(content: Text(l.webChatsSignInCopied), showCloseIcon: true));
+      await Clipboard.setData(ClipboardData(text: session.toExportText(recipe.host, start: recipe.start.toString())));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text([l.webChatsSignInCopied, if (session.refused > 0) l.webChatsSignInNoCookies].join('\n')),
+          showCloseIcon: true,
+        ),
+      );
     } on Object catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(l.webChatFailed(WebChatHost.safeText('$e'))), showCloseIcon: true));
     } finally {

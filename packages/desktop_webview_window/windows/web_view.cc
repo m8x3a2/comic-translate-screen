@@ -820,6 +820,10 @@ void WebView::GetAllCookies(
                 if (FAILED(hr)) continue;
                 hr = cookie->get_IsSession(&isSessionOnly);
                 if (FAILED(hr)) continue;
+                // Comic Translate Screen: SameSite too (0 none, 1 lax, 2 strict).
+                COREWEBVIEW2_COOKIE_SAME_SITE_KIND sameSite =
+                    COREWEBVIEW2_COOKIE_SAME_SITE_KIND_LAX;
+                const bool hasSameSite = SUCCEEDED(cookie->get_SameSite(&sameSite));
 
                 std::map<flutter::EncodableValue, flutter::EncodableValue>
                     cookieMap;
@@ -850,6 +854,8 @@ void WebView::GetAllCookies(
                     flutter::EncodableValue(static_cast<bool>(isHttpOnly));
                 cookieMap[flutter::EncodableValue("sessionOnly")] =
                     flutter::EncodableValue(static_cast<bool>(isSessionOnly));
+                cookieMap[flutter::EncodableValue("sameSite")] =
+                    flutter::EncodableValue(hasSameSite ? static_cast<int>(sameSite) : -1);
 
                 cookies.push_back(flutter::EncodableValue(cookieMap));
               }

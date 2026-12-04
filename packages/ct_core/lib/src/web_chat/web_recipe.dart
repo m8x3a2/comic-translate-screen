@@ -56,7 +56,7 @@ const webRecipeGuide = '''How a recipe is written:
   labelled lines ([01-003] ...) the program asked for.
 - "session" (optional): where the site keeps its sign-in, for "Transfer the sign-in" (a user signed in in
   their own browser pastes it): {"localStorage": ["key", ...], "cookies": ["name", ...], "help": "where to
-  find it, for the user"}.''';
+  find it, for the user", "signedIn": [locators found only for a signed-in user, e.g. the chat's field]}.''';
 
 /// The `format` of a recipe file.
 const webRecipeFormat = 'cts-web-recipe';
@@ -233,7 +233,12 @@ class WebStep {
 /// local storage and the names of its cookies, and a word for the user on
 /// where to find them in their own browser.
 class WebSessionKeys {
-  const WebSessionKeys({this.localStorage = const [], this.cookies = const [], this.help = ''});
+  const WebSessionKeys({
+    this.localStorage = const [],
+    this.cookies = const [],
+    this.help = '',
+    this.signedIn = const [],
+  });
 
   factory WebSessionKeys.fromJson(Map<String, Object?> json) {
     List<String> names(String key) => switch (json[key]) {
@@ -249,8 +254,9 @@ class WebSessionKeys {
       localStorage: names('localStorage'),
       cookies: names('cookies'),
       help: help as String? ?? '',
+      signedIn: names('signedIn'),
     );
-    if (keys.localStorage.isEmpty && keys.cookies.isEmpty) {
+    if (keys.localStorage.isEmpty && keys.cookies.isEmpty && keys.signedIn.isEmpty) {
       throw const FormatException('"session" names its "localStorage" keys or "cookies"');
     }
     return keys;
@@ -259,6 +265,11 @@ class WebSessionKeys {
   final List<String> localStorage;
   final List<String> cookies;
   final String help;
+
+  /// Locators found only on the site's page of a signed-in user (the chat's
+  /// field of a site that sends others to its sign-in page): a sign-in put
+  /// back is told "restored" only when one of them is there.
+  final List<String> signedIn;
 }
 
 /// A recipe file read and checked.

@@ -157,25 +157,35 @@ class RecipeLibrary {
   /// The library's recipes of an import ([recipes]: file name → text; those
   /// of a library are `my_…`): each one this library does not hold yet, by
   /// its id and text, goes in (another recipe of a taken id under an id of
-  /// its own). The names are the files'; returns those added.
-  List<LibraryRecipe> addAllFrom(Map<String, String> recipes) {
-    final added = <LibraryRecipe>[];
+  /// its own). Returns each file name of the import → the entry that holds
+  /// its recipe here (added, or the same one found): the editor's and the
+  /// screen's choice of it are tied to that entry ([adoptRecipeFiles]'s
+  /// `imported`), never added twice.
+  Map<String, LibraryRecipe> addAllFrom(Map<String, String> recipes) {
+    final out = <String, LibraryRecipe>{};
     for (final MapEntry(key: name, value: text) in recipes.entries) {
       if (!name.startsWith('my_') || !name.endsWith(webRecipeExtension)) continue;
       final id = name.substring(0, name.length - webRecipeExtension.length);
       final same = byId(id);
-      if (same != null && same.file.readAsStringSync() == text) continue;
-      if (list().any((r) => r.file.readAsStringSync() == text)) continue;
+      if (same != null && sameRecipeText(same.file.readAsStringSync(), text)) {
+        out[name] = same;
+        continue;
+      }
+      final equal = list().where((r) => sameRecipeText(r.file.readAsStringSync(), text)).firstOrNull;
+      if (equal != null) {
+        out[name] = equal;
+        continue;
+      }
       if (!RecipeCheck.of(text).ok) continue;
       if (same == null && RegExp(r'^my_[a-z0-9_]{1,60}$').hasMatch(id)) {
         dir.createSync(recursive: true);
         final file = File(p.join(dir.path, name))..writeAsStringSync(text);
-        added.add(LibraryRecipe(id: id, file: file, recipe: WebRecipe.parse(text)));
+        out[name] = LibraryRecipe(id: id, file: file, recipe: WebRecipe.parse(text));
       } else {
-        added.add(add(text));
+        out[name] = add(text);
       }
     }
-    return added;
+    return out;
   }
 
   static String _slug(String name) {
@@ -235,6 +245,17 @@ Map<String, Object?> starterRecipe(String name, Uri start) {
   };
 }
 
+/// Whether [a] and [b] are the same recipe (the same JSON, its layout
+/// aside: a copy saved here is indented anew).
+bool sameRecipeText(String a, String b) {
+  if (a == b) return true;
+  try {
+    return jsonEncode(jsonDecode(a)) == jsonEncode(jsonDecode(b));
+  } on FormatException {
+    return false;
+  }
+}
+
 /// What [adoptRecipeFiles] found of one chosen recipe.
 class AdoptedRecipe {
   const AdoptedRecipe(this.where, this.path, {this.missing = false, this.adopted = false});
@@ -285,10 +306,10 @@ Map<String, Object?>? adoptRecipeValues(
     return null;
   }
   final LibraryRecipe entry;
-  if (byId != null && byId.file.readAsStringSync() == text) {
-    entry = byId;
-  } else if (copied?[path] case final known?) {
+  if (copied?[path] case final known?) {
     entry = known;
+  } else if (byId != null && sameRecipeText(byId.file.readAsStringSync(), text)) {
+    entry = byId;
   } else {
     try {
       entry = library.add(text);
@@ -303,8 +324,17 @@ Map<String, Object?>? adoptRecipeValues(
 /// Every chat site's recipe of [s] (the editor's plugins, the screen's
 /// reading and translator) in the library: see [adoptRecipeValues]. Whether
 /// anything changed; [missing] gets the files that are gone.
-bool adoptRecipeFiles(AppSettings s, RecipeLibrary library, {void Function(String path)? missing}) {
-  final copied = <String, LibraryRecipe>{};
+///
+/// [imported]: the recipe files an import wrote (their paths) → the library
+/// entries [RecipeLibrary.addAllFrom] put them in: a choice of one of them
+/// goes to that entry.
+bool adoptRecipeFiles(
+  AppSettings s,
+  RecipeLibrary library, {
+  void Function(String path)? missing,
+  Map<String, LibraryRecipe> imported = const {},
+}) {
+  final copied = <String, LibraryRecipe>{...imported};
   var changed = false;
   for (final id in [webChatTranslatorId, webChatOcrId]) {
     final values = s.plugins[id];

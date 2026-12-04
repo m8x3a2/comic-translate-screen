@@ -9,6 +9,7 @@
   "maxPromptChars": 30000,
   "session": {
     "localStorage": ["userToken"],
+    "signedIn": ["css:textarea[name=\"search\"][placeholder*=\"DeepSeek\"]", "css:textarea#chat-input"],
     "help": "chat.deepseek.com in your browser → F12 → Application → Local Storage → https://chat.deepseek.com → userToken: copy its value as a whole."
   },
   "steps": [

@@ -1111,6 +1111,16 @@
     record,
     session,
     signInStorage,
+    // Whether one of [locators] finds something on the page (a sign-in put
+    // back: the site's sign of a signed-in user).
+    present: (args) => {
+      shadowRoots = null;
+      try {
+        return { present: !!find(args.locators || []) };
+      } catch (e) {
+        return { present: false, error: String(e && e.message) };
+      }
+    },
     problem: (args) => {
       shadowRoots = null;
       return problem(args.recipe, domainsOf(args));

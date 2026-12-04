@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:ct_core/ct_core.dart';
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app_info.dart';
@@ -122,7 +123,12 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
         if (!_signInHosts.contains(recipe.host)) continue;
         _say(l.transferSignInReading(recipe.host));
         final session = await host.readSignIn(WebProfile.main, recipe);
-        if (!session.isEmpty) signIns['$signInSecretPrefix${recipe.host}'] = session.toExportText(recipe.host);
+        if (!session.isEmpty) {
+          signIns['$signInSecretPrefix${recipe.host}'] = session.toExportText(
+            recipe.host,
+            start: recipe.start.toString(),
+          );
+        }
       }
       _say('');
     }
@@ -235,9 +241,16 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
     // The recipes brought go into the library (every recipe of the other
     // library, chosen or not), with the editor's and the screen's choice of
     // them.
-    if (chosen.contains(TransferPart.recipes)) host.library.addAllFrom(opened.recipes);
+    final imported = chosen.contains(TransferPart.recipes)
+        ? {
+            for (final MapEntry(:key, :value) in host.library.addAllFrom(opened.recipes).entries)
+              p.join(host.recipesDir.path, key): value,
+          }
+        : const <String, LibraryRecipe>{};
     final adopted = deepCopySettings(ref.read(settingsProvider));
-    if (adoptRecipeFiles(adopted, host.library)) await ref.read(settingsProvider.notifier).replace(adopted);
+    if (adoptRecipeFiles(adopted, host.library, imported: imported)) {
+      await ref.read(settingsProvider.notifier).replace(adopted);
+    }
     // The sign-ins last: the settings and recipes are in whatever comes of them.
     final outcomes = <(String, SignInOutcome, String)>[];
     if (signIns.isNotEmpty) {
@@ -248,7 +261,8 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
           final recipe = recipeForSignIn(site, text, sites);
           final session = WebSession.parse(text, recipe, protectedToo: true);
           final r = await host.writeSignIn(WebProfile.main, recipe, session);
-          outcomes.add((site, signInOutcome(r.state), ''));
+          outcomes.add((site, r.outcome, r.outcome == SignInOutcome.failed ? l.signInNoneTaken : ''));
+          if (r.wrongOrigin) outcomes.add((site, SignInOutcome.failed, l.signInWrongOrigin(site)));
         } on Object catch (e) {
           outcomes.add((site, SignInOutcome.failed, e is FormatException ? e.message : WebChatHost.safeText('$e')));
         }
@@ -441,12 +455,14 @@ Future<void> showSignInOutcomes(BuildContext context, List<(String, SignInOutcom
                 SignInOutcome.restored => Icons.check_circle_outline,
                 SignInOutcome.again => Icons.login,
                 SignInOutcome.check => Icons.verified_user_outlined,
+                SignInOutcome.manual => Icons.help_outline,
                 SignInOutcome.failed => Icons.error_outline,
               }, color: outcome == SignInOutcome.restored ? Colors.green : null),
               title: Text(switch (outcome) {
                 SignInOutcome.restored => l.signInRestored(site),
                 SignInOutcome.again => l.signInAgain(site),
                 SignInOutcome.check => l.signInCheck(site),
+                SignInOutcome.manual => l.signInManual(site),
                 SignInOutcome.failed => l.signInFailed(site, why),
               }),
             ),

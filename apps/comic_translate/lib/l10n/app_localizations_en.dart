@@ -7353,4 +7353,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get screenPlateTouchHelp2 => 'A one-time translation goes, a watched one hides until its text changes. "Swipe up": while a finger (or the mouse button) holds a translation, its original shows; let go, the translation is back. "Anywhere on the screen": the same for every translation at once, by a press or a swipe anywhere, over the game too (handy with a phone in one hand); while a translation is shown, the app under it gets no touches, the ball and its menu work as always. "Passes through": touches and clicks go to the app under the translation (on Android the translations are a little see-through then).';
+
+  @override
+  String signInManual(String site) {
+    return '$site: written and the page opened; whether you are signed in the program cannot tell for this site: look in its window';
+  }
+
+  @override
+  String get signInNoneTaken => 'the browser took none of it';
+
+  @override
+  String signInWrongOrigin(String site) {
+    return '$site: the site\'s page was of another address than the sign-in\'s, its storage was not written';
+  }
+
+  @override
+  String get webChatsSignInNoCookies => 'Cookies are not copied on Android (it does not tell their protection and reach): only the site\'s local storage is in it.';
 }

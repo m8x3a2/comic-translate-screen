@@ -531,6 +531,48 @@ void main() {
       expect(browser.isOpen(WebProfile.main), isTrue);
     });
 
+    test('Codex: a cookie of one host goes without Domain, one of the subdomains with it; protection kept', () async {
+      List<Object?> sent = const [];
+      final native = _FakeNative((method, args) async {
+        if (method == 'setCookies') {
+          sent = args['cookies']! as List<Object?>;
+          return sent.length;
+        }
+        return null;
+      });
+      final browser = _androidBrowser(native);
+      expect(browser.cookieAttributesKnown, isFalse, reason: 'Android tells names and values only');
+      final n = await browser.putCookies(WebProfile.main, [
+        WebCookie(name: 'a', value: '1', domain: 'chat.example.com', httpOnly: true, sameSite: 'Lax'),
+        const WebCookie(name: 'b', value: '2', domain: 'example.com', hostOnly: false),
+      ]);
+      expect(n, 2);
+      final a = (sent[0]! as Map)['line'] as String;
+      final b = (sent[1]! as Map)['line'] as String;
+      expect(a, isNot(contains('Domain=')));
+      expect(a, contains('HttpOnly'));
+      expect(a, contains('SameSite=Lax'));
+      expect(a, isNot(contains('Expires=')), reason: 'a session cookie stays one');
+      expect(b, contains('Domain=example.com'));
+    });
+
+    test('Codex: "restored" only by the site\'s sign of a signed-in user; opened alone is a look of one\'s own', () {
+      SignInWritten w({int cookies = 1, WebOpenState state = WebOpenState.opened, bool? signedIn}) => SignInWritten(
+        cookies: cookies,
+        cookiesOf: 1,
+        storage: 0,
+        storageOf: 0,
+        wrongOrigin: false,
+        state: state,
+        signedIn: signedIn,
+      );
+      expect(w(signedIn: true).outcome, SignInOutcome.restored);
+      expect(w().outcome, SignInOutcome.manual, reason: 'a public page opens too');
+      expect(w(signedIn: false).outcome, SignInOutcome.again);
+      expect(w(state: WebOpenState.signIn).outcome, SignInOutcome.again);
+      expect(w(cookies: 0, signedIn: true).outcome, SignInOutcome.failed, reason: 'the browser took none of it');
+    });
+
     test('the browser here: only the program\'s window on Android', () {
       expect(webBrowserHere(WebBrowser.own, android: true), WebBrowser.window);
       expect(webBrowserHere(WebBrowser.own, android: false), WebBrowser.own);

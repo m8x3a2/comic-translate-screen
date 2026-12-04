@@ -173,7 +173,8 @@ class AndroidBrowser implements ChatBrowser {
   Future<int> putCookies(WebProfile profile, List<WebCookie> cookies) async {
     String line(WebCookie c) => [
       '${c.name}=${c.value}',
-      if (c.domain.isNotEmpty && !c.name.startsWith('__Host-')) 'Domain=${c.domain}',
+      // A Domain makes it one of the subdomains too: only when it was.
+      if (!c.hostOnly && c.domain.isNotEmpty && !c.name.startsWith('__Host-')) 'Domain=${c.domain}',
       'Path=${c.path}',
       if (c.expires != null) 'Expires=${HttpDate.format(c.expires!)}',
       if (c.secure) 'Secure',
@@ -193,6 +194,9 @@ class AndroidBrowser implements ChatBrowser {
       rethrow;
     }
   }
+
+  @override
+  bool get cookieAttributesKnown => false;
 
   @override
   bool get hasDevTools => false;

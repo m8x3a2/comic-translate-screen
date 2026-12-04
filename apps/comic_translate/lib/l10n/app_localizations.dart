@@ -13107,6 +13107,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A one-time translation goes, a watched one hides until its text changes. "Swipe up": while a finger (or the mouse button) holds a translation, its original shows; let go, the translation is back. "Anywhere on the screen": the same for every translation at once, by a press or a swipe anywhere, over the game too (handy with a phone in one hand); while a translation is shown, the app under it gets no touches, the ball and its menu work as always. "Passes through": touches and clicks go to the app under the translation (on Android the translations are a little see-through then).'**
   String get screenPlateTouchHelp2;
+
+  /// No description provided for @signInManual.
+  ///
+  /// In en, this message translates to:
+  /// **'{site}: written and the page opened; whether you are signed in the program cannot tell for this site: look in its window'**
+  String signInManual(String site);
+
+  /// No description provided for @signInNoneTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'the browser took none of it'**
+  String get signInNoneTaken;
+
+  /// No description provided for @signInWrongOrigin.
+  ///
+  /// In en, this message translates to:
+  /// **'{site}: the site's page was of another address than the sign-in's, its storage was not written'**
+  String signInWrongOrigin(String site);
+
+  /// No description provided for @webChatsSignInNoCookies.
+  ///
+  /// In en, this message translates to:
+  /// **'Cookies are not copied on Android (it does not tell their protection and reach): only the site's local storage is in it.'**
+  String get webChatsSignInNoCookies;
 }
 
 class _AppLocalizationsDelegate
