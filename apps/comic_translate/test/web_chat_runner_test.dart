@@ -114,6 +114,31 @@ class _FlakyLoadPage extends _FakePage implements WebPageLoadErrors {
   }
 }
 
+/// A window whose [hangOn] call ("currentUrl", "open", "show", "call") never
+/// comes back.
+class _HangingPage implements WebPage {
+  _HangingPage({required this.hangOn});
+
+  final String hangOn;
+
+  Future<T> _maybe<T>(String name, T value) => name == hangOn ? Completer<T>().future : Future.value(value);
+
+  @override
+  Future<Object?> call(String method, Map<String, Object?> args) => _maybe<Object?>('call', null);
+
+  @override
+  Future<void> open(Uri url) => _maybe('open', null);
+
+  @override
+  Future<void> show() => _maybe('show', null);
+
+  @override
+  Future<void> hide() async {}
+
+  @override
+  Future<Uri?> currentUrl() => _maybe<Uri?>('currentUrl', Uri.parse('about:blank'));
+}
+
 /// A page whose loads fail as WebView2 would tell it.
 class _LoadFailPage extends _FakePage implements WebPageLoadErrors {
   _LoadFailPage(this.error, {super.url = 'about:blank'}) : super(_busy);
@@ -918,6 +943,98 @@ void main() {
           0,
         );
         expect(launches, 1);
+      });
+
+      test(
+        'one deadline for all of it: a window, an address, a load or a show that never comes back fails in time',
+        () async {
+          final data = Directory.systemTemp.createTempSync('cts_web_hang_');
+          addTearDown(() => data.deleteSync(recursive: true));
+          Future<WebOpenStatus> open(WebChatHost host) => host.openWindow(
+            WebProfile.main,
+            'google_ai_mode',
+            timeout: const Duration(milliseconds: 400),
+            tick: const Duration(milliseconds: 5),
+          );
+          WebChatHost hostOf(Future<WebPage> Function(WebProfile) window) => WebChatHost(
+            dataDir: data,
+            loadAsset: _asset,
+            words: () => _words,
+            windowTitle: (p) => 'Browser',
+            approved: (_) => true,
+            testWindow: window,
+          );
+          final never = Completer<Never>().future;
+          for (final (stage, window) in <(String, Future<WebPage> Function(WebProfile))>[
+            ('creating the browser window', (_) => never),
+            ('reading the window', (_) async => _HangingPage(hangOn: 'currentUrl')),
+            ('starting the page', (_) async => _HangingPage(hangOn: 'open')),
+            ('bringing the window to front', (_) async => _HangingPage(hangOn: 'show')),
+          ]) {
+            final sw = Stopwatch()..start();
+            final r = await open(hostOf(window));
+            expect(r.state, WebOpenState.failed, reason: stage);
+            expect(r.detail, contains('did not answer in 0 s'), reason: stage);
+            expect(r.detail, contains(stage));
+            expect(sw.elapsed, lessThan(const Duration(seconds: 3)), reason: stage);
+          }
+          // The page never answers once loaded: the usual words.
+          final r = await open(hostOf((_) async => _HangingPage(hangOn: 'call')));
+          expect((r.state, r.detail), (WebOpenState.failed, 'the page did not open in 0 s'));
+        },
+      );
+
+      test('a launch of WebView2 that never comes back counts as not started and is asked again', () async {
+        var launches = 0;
+        final tries = await navigateUntilStarted(
+          launch: () {
+            launches++;
+            return launches < 3 ? Completer<void>().future : Future.value();
+          },
+          started: (wait) => Future(() => launches >= 3),
+          wait: const Duration(milliseconds: 20),
+          attempts: 4,
+        );
+        expect((tries, launches), (3, 3));
+      });
+
+      test('exports never fail on an address of another kind; a file, a user, a query stay out', () {
+        const secret = 'fictional-secret-7';
+        final text = WebChatHost.safeText(
+          'failed: file:///C:/Users/$secret/notes.txt?x=$secret, ftp://user:$secret@files.example.org/p?q=$secret, '
+          'chrome-error://chromewebdata/#$secret, data:text/plain,$secret, mailto:$secret@example.org, '
+          'https://[broken-$secret and blob:https://chat.example.com/$secret',
+        );
+        expect(text, isNot(contains(secret)));
+        expect(text, contains('[file notes.txt]'));
+        expect(text, contains('ftp://files.example.org/p'));
+      });
+
+      test('the package for an AI: the recipe’s addresses without private values, its public switches kept', () async {
+        final data = Directory.systemTemp.createTempSync('cts_web_recipe_safe_');
+        addTearDown(() => data.deleteSync(recursive: true));
+        const secret = 'fictional-secret-9';
+        final file = File(p.join(data.path, 'mine$webRecipeExtension'))
+          ..writeAsStringSync(
+            jsonEncode({
+              ..._recipeJson('https://chat.example.com/c/$secret?udm=50&token=$secret#$secret', [
+                {'do': 'open', 'url': 'https://chat.example.com/new?session=$secret'},
+                {'do': 'send', 'press': 'Enter'},
+                {'do': 'read'},
+              ]),
+              'description': 'see https://user:$secret@docs.example.com/x?k=$secret',
+            }),
+          );
+        final host = hostWith(data, _FakePage((m, a) => m == 'probe' ? {'url': 'https://chat.example.com/'} : null));
+        final text = await host.aiPackage(WebChatAsk(recipeId: '', recipeFile: file.path, prompt: ''));
+        expect(text, isNot(contains('token=')));
+        expect(text, isNot(contains('session=')));
+        expect(text, contains('https://chat.example.com/new'));
+        expect(text, contains('udm=50'));
+        expect(text, contains('https://docs.example.com/x'));
+        // The path is the recipe's own (a site's address), kept; values in a query or after "#" are not.
+        expect(RegExp('[?#&=]$secret').hasMatch(text), isFalse);
+        expect(text, isNot(contains('user:')));
       });
 
       test('the diagnostics: made even when the page cannot be read; no query, no conversation', () async {

@@ -245,7 +245,8 @@ Future<int> navigateUntilStarted({
 }) async {
   for (var attempt = 1; attempt <= attempts; attempt++) {
     final began = started(wait);
-    await launch();
+    // A launch that never comes back is one that did not start.
+    await launch().timeout(wait, onTimeout: () {});
     if (await began) return attempt;
     if (stop?.call() ?? false) return 0;
     if (attempt < attempts) onRetry?.call(attempt);

@@ -55,7 +55,12 @@ class WebChatHost {
     EventLog? log,
     this.testPage,
     this.sessionTransfer = webSessionTransferEnabled,
+    this.testWindow,
   }) : log = log ?? EventLog.silent();
+
+  /// Tests: the program's window for "Open the browser window", as it comes
+  /// (it may never come).
+  final Future<WebPage> Function(WebProfile profile)? testWindow;
 
   /// Whether [transferSession] works ([webSessionTransferEnabled]; tests).
   final bool sessionTransfer;
@@ -266,47 +271,73 @@ class WebChatHost {
     }
 
     report(status);
-    final WebPage page;
+    // One deadline for all of it: creating the window, reading its address,
+    // the navigation, bringing it to front and the page answering. Any of
+    // them may hang (WebView2 on Windows did, 2026-12-04).
+    final sw = Stopwatch()..start();
+    var stage = 'creating the browser window';
+    Future<T> within<T>(Future<T> work) {
+      final left = timeout - sw.elapsed;
+      if (left <= Duration.zero) return Future.error(TimeoutException(stage));
+      return work.timeout(left, onTimeout: () => throw TimeoutException(stage));
+    }
+
+    var keep = false;
     try {
-      page =
-          testPage?.call(WebChatAsk(recipeId: recipeId, recipeFile: recipeFile, prompt: '', profile: profile)) ??
-          await (await window()).page(profile);
+      final page = await within(
+        testWindow?.call(profile) ??
+            (testPage != null
+                ? Future.value(
+                    testPage!(WebChatAsk(recipeId: recipeId, recipeFile: recipeFile, prompt: '', profile: profile)),
+                  )
+                : window().then((w) => w.page(profile))),
+      );
+      stage = 'reading the window\'s address';
+      Uri? at;
+      try {
+        at = await within(page.currentUrl());
+      } on TimeoutException {
+        rethrow;
+      } on Object {
+        at = null;
+      }
+      // A failed load may leave the site's address in the window: not a page
+      // to keep.
+      final failedBefore = page is WebPageLoadErrors && (page as WebPageLoadErrors).loadError != null;
+      keep = busy(profile) || (!again && !failedBefore && at != null && recipe.covers(at));
+      if (page case final WebPageLoadErrors errors) errors.clearLoadError();
+      if (!keep) {
+        stage = 'starting the page\'s load';
+        await within(page.open(recipe.start));
+      }
+      stage = 'bringing the window to front';
+      await within(page.show());
+      stage = 'waiting for the page';
+      while (true) {
+        final next = await within(_openState(page, recipe, keep));
+        if (next != null) {
+          report(next);
+          break;
+        }
+        final left = timeout - sw.elapsed;
+        if (left <= Duration.zero) throw TimeoutException(stage);
+        await Future<void>.delayed(left < tick ? left : tick);
+      }
+    } on TimeoutException {
+      report(
+        WebOpenStatus(
+          WebOpenState.failed,
+          site: site,
+          kept: keep,
+          detail: stage == 'waiting for the page'
+              ? 'the page did not open in ${timeout.inSeconds} s'
+              : 'the browser did not answer in ${timeout.inSeconds} s ($stage)',
+        ),
+      );
     } on TranslationException catch (e) {
       report(WebOpenStatus(WebOpenState.failed, site: site, detail: e.message));
-      return status;
-    }
-    final at = await page.currentUrl().catchError((Object _) => null);
-    // A failed load may leave the site's address in the window: not a page
-    // to keep.
-    final failedBefore = page is WebPageLoadErrors && (page as WebPageLoadErrors).loadError != null;
-    final keep = busy(profile) || (!again && !failedBefore && at != null && recipe.covers(at));
-    try {
-      if (page case final WebPageLoadErrors errors) errors.clearLoadError();
-      if (!keep) await page.open(recipe.start);
-      await page.show();
     } on WebPageClosed {
       report(WebOpenStatus(WebOpenState.failed, site: site, detail: 'the browser window was closed'));
-      return status;
-    }
-    final sw = Stopwatch()..start();
-    while (true) {
-      final next = await _openState(page, recipe, keep);
-      if (next != null) {
-        report(next);
-        break;
-      }
-      if (sw.elapsed >= timeout) {
-        report(
-          WebOpenStatus(
-            WebOpenState.failed,
-            site: site,
-            kept: keep,
-            detail: 'the page did not open in ${timeout.inSeconds} s',
-          ),
-        );
-        break;
-      }
-      await Future<void>.delayed(tick);
     }
     log.info('web_window_state', {
       'recipe': recipe.id,
@@ -439,20 +470,66 @@ class WebChatHost {
       final url = Uri.tryParse(m[0]!);
       return url == null || !url.hasScheme ? '[address]' : _plainUrl(url);
     });
+    t = t.replaceAllMapped(_opaquePattern, (m) => '[${m[1]!.toLowerCase()} address]');
     t = t.replaceAllMapped(_queryPattern, (m) => m[1]!);
     t = t.replaceAllMapped(_pathPattern, (m) => m[0]!.split(RegExp(r'[\\/]')).last);
     t = t.replaceAll(RegExp(r'\s+'), ' ').trim();
     return t.length <= max ? t : '${t.substring(0, max)}…';
   }
 
-  static final _urlPattern = RegExp(r'''[a-zA-Z][a-zA-Z0-9+.\-]*://[^\s"'<>()\[\]{}]+''');
+  static final _urlPattern = RegExp(r'''[a-zA-Z][a-zA-Z0-9+.\-]*://[^\s"'<>(){}]+''');
+
+  /// Addresses without "//" that may carry anything: told by their kind only.
+  static final _opaquePattern = RegExp(
+    r'''\b(data|mailto|blob|javascript|about|tel|sms):[^\s"'<>]*''',
+    caseSensitive: false,
+  );
   static final _queryPattern = RegExp(r'''([^\s?#"'<>]+)[?#][^\s"'<>]+''');
   static final _pathPattern = RegExp(
     r'''(?<![\w/])(?:[A-Za-z]:[\\/]|\\\\|/(?:home|Users|root|tmp|var|mnt|data)/)[^\s"'<>]*''',
   );
 
   /// [url] without its query, fragment or user: `https://site/path`.
-  static String _plainUrl(Uri url) => url.hasAuthority ? '${url.origin}${url.path}' : url.scheme;
+  /// The query parameters a recipe's address may keep in an export: public
+  /// switches the program's own recipes need (`udm=50`: Google's AI Mode;
+  /// the interface language), never a value someone typed.
+  static const publicUrlParameters = {'udm', 'hl', 'gl'};
+
+  /// [json] (a recipe as read) for an export: every address in it without
+  /// user, fragment or query, but the [publicUrlParameters] with short plain
+  /// values.
+  static Object? safeRecipe(Object? json) => switch (json) {
+    final Map<Object?, Object?> m => {for (final e in m.entries) e.key: safeRecipe(e.value)},
+    final List<Object?> l => [for (final v in l) safeRecipe(v)],
+    final String s when _urlPattern.hasMatch(s) => s.replaceAllMapped(_urlPattern, (m) => _recipeUrl(m[0]!)),
+    _ => json,
+  };
+
+  static String _recipeUrl(String text) {
+    final url = Uri.tryParse(text);
+    if (url == null) return '[address]';
+    final plain = _plainUrl(url);
+    if (!plain.startsWith('http')) return plain;
+    final kept = {
+      for (final e in url.queryParameters.entries)
+        if (publicUrlParameters.contains(e.key) && RegExp(r'^[A-Za-z0-9_-]{1,12}$').hasMatch(e.value)) e.key: e.value,
+    };
+    return kept.isEmpty ? plain : '$plain?${Uri(queryParameters: kept).query}';
+  }
+
+  /// Never throws: an address of an unexpected kind becomes a placeholder.
+  static String _plainUrl(Uri url) {
+    try {
+      final scheme = url.scheme.toLowerCase();
+      if (scheme == 'http' || scheme == 'https') return url.hasAuthority ? '${url.origin}${url.path}' : scheme;
+      // A file on someone's computer: its name only.
+      if (scheme == 'file') return '[file ${url.pathSegments.where((s) => s.isNotEmpty).lastOrNull ?? ''}]';
+      if (url.hasAuthority && url.host.isNotEmpty) return '$scheme://${url.host}${url.path}';
+      return '[$scheme address]';
+    } on Object {
+      return '[address]';
+    }
+  }
 
   /// "Transfer the sign-in": what the user pasted ([input]: a token, or the
   /// cookies of a cookie extension) goes into the program's browser profile
@@ -573,7 +650,7 @@ class WebChatHost {
       '',
       'The recipe now:',
       '```json',
-      json.convert(recipe.json),
+      json.convert(safeRecipe(recipe.json)),
       '```',
       '',
       'Its last failure: ${safeText(lastFailures[recipe.id] ?? 'none recorded')}',
