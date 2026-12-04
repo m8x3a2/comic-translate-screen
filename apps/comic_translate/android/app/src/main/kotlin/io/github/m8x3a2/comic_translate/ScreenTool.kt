@@ -91,6 +91,26 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
         }
     }
 
+    // Declared before init: init reads the screen's size through it (a
+    // property declared later is not made yet when init runs).
+    /** A window context for overlays (Android 11+): it follows the display, not the activity. */
+    // createWindowContext(display, …) is Android 12+; any failure: none (the
+    // display's own size is used then).
+    private val overlayWm: WindowManager? by lazy {
+        if (Build.VERSION.SDK_INT >= 31) {
+            try {
+                val display = displays.getDisplay(android.view.Display.DEFAULT_DISPLAY)
+                activity.applicationContext
+                    .createWindowContext(display, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+                    .getSystemService(WindowManager::class.java)
+            } catch (e: Exception) {
+                null
+            }
+        } else {
+            null
+        }
+    }
+
     init {
         lastBounds = screenBounds()
         displays.registerDisplayListener(displayListener, main)
@@ -319,16 +339,6 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
     /** How often Dart was told again while the window context lagged behind a turn. */
     private var staleTold = 0
 
-    /** A window context for overlays (Android 11+): it follows the display, not the activity. */
-    private val overlayWm: WindowManager? by lazy {
-        if (Build.VERSION.SDK_INT >= 30) {
-            val display = displays.getDisplay(android.view.Display.DEFAULT_DISPLAY)
-            activity.applicationContext.createWindowContext(display, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
-                .getSystemService(WindowManager::class.java)
-        } else {
-            null
-        }
-    }
 
     private fun workArea(bounds: Rect): Rect {
         val owm = overlayWm
