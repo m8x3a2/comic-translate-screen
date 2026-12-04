@@ -5504,7 +5504,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get screenRemoveArea => 'Remove this frame';
 
   @override
-  String get screenOnlyWindows => 'The Screen Translator works on Windows only for now.';
+  String get screenOnlyWindows => 'The Screen Translator works on Windows and Android only for now.';
 
   @override
   String screenStartFailed(String error) {
@@ -6721,4 +6721,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get immersiveHelp => 'The status bar and the navigation buttons are hidden. Swipe from the edge of the screen to show them for a moment; the program\'s buttons move out from under them.';
+
+  @override
+  String get screenOverlayNeeded => 'The Screen Translator shows its ball and the translations over other apps. Android asks you to allow that once: in the settings that open, turn on "Display over other apps" for Comic Translate Screen, come back and turn the Screen Translator on again.';
+
+  @override
+  String get screenOverlayOpen => 'Open the settings';
+
+  @override
+  String get screenCaptureDenied => 'Capturing the screen was not allowed: without it the Screen Translator cannot see what to translate. Android asks each time it is turned on.';
 }

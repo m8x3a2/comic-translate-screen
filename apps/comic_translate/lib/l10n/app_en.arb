@@ -3612,7 +3612,7 @@
   "@screenTranslator": {"placeholders": {"name": {"type": "String"}}},
   "screenWatching": "Watching",
   "screenRemoveArea": "Remove this frame",
-  "screenOnlyWindows": "The Screen Translator works on Windows only for now.",
+  "screenOnlyWindows": "The Screen Translator works on Windows and Android only for now.",
   "screenStartFailed": "The Screen Translator could not start: {error}",
   "@screenStartFailed": {"placeholders": {"error": {"type": "String"}}},
   "settingsScreen": "Screen Translator",
@@ -4030,5 +4030,8 @@
   "uiScale": "Interface size",
   "uiScaleHelp": "The whole interface smaller or larger: buttons, panels, menus and dialogs, in every layout and position. The page in the viewer keeps its own zoom. 100 % is the usual size.",
   "immersive": "Full screen (hide the status bar)",
-  "immersiveHelp": "The status bar and the navigation buttons are hidden. Swipe from the edge of the screen to show them for a moment; the program's buttons move out from under them."
+  "immersiveHelp": "The status bar and the navigation buttons are hidden. Swipe from the edge of the screen to show them for a moment; the program's buttons move out from under them.",
+  "screenOverlayNeeded": "The Screen Translator shows its ball and the translations over other apps. Android asks you to allow that once: in the settings that open, turn on \"Display over other apps\" for Comic Translate Screen, come back and turn the Screen Translator on again.",
+  "screenOverlayOpen": "Open the settings",
+  "screenCaptureDenied": "Capturing the screen was not allowed: without it the Screen Translator cannot see what to translate. Android asks each time it is turned on."
 }

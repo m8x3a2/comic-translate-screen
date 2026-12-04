@@ -1705,12 +1705,14 @@ class _ScreenSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SettingsGroup(
-          children: [
-            _switch(l.screenHotKeys, t.hotKeys, (v) => tool((t) => t.copyWith(hotKeys: v)), help: l.screenHotKeysHelp),
-            const ScreenKeysEditor(),
-          ],
-        ),
+        // A phone has no global keys.
+        if (!Platform.isAndroid)
+          SettingsGroup(
+            children: [
+              _switch(l.screenHotKeys, t.hotKeys, (v) => tool((t) => t.copyWith(hotKeys: v)), help: l.screenHotKeysHelp),
+              const ScreenKeysEditor(),
+            ],
+          ),
         SettingsGroup(
           children: [
             _switch(

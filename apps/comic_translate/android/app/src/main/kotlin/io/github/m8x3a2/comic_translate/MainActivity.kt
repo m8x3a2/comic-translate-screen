@@ -1,5 +1,6 @@
 package io.github.m8x3a2.comic_translate
 
+import android.content.Intent
 import android.os.Build
 import android.view.View
 import android.view.WindowInsets
@@ -19,11 +20,18 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private var fullScreen = false
 
+    /** The Screen Translator's native half (channel comic_translate/screen). */
+    private var screen: ScreenTool? = null
+
     /** Set once the app asked for a mode: until then the bars are Flutter's. */
     private var asked = false
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        val screenChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "comic_translate/screen")
+        val tool = ScreenTool(this, screenChannel)
+        screen = tool
+        screenChannel.setMethodCallHandler { call, result -> tool.handle(call, result) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cts/system_bars").setMethodCallHandler { call, result ->
             when (call.method) {
                 "setFullScreen" -> {
@@ -35,6 +43,19 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    @Deprecated("The activity result API needs androidx; this is the platform's own.")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == ScreenTool.PROJECTION_REQUEST) screen?.onProjectionResult(resultCode, data)
+    }
+
+    override fun onDestroy() {
+        screen?.dispose()
+        screen = null
+        super.onDestroy()
     }
 
     override fun onPostResume() {

@@ -10,6 +10,21 @@ The menu has "Whole screen", "Area", "Several frames", "Watch", "Again", "Clear 
 OCR line tells what reads the screen ("OCR: PP-OCR", "From picture: Own server · model"). The full
 names of the model and the connection are in its hint; a click opens Screen → Recognition.
 
+## On Android
+
+It is turned on with the same button (the translate icon at the top). The first time, Android asks
+you to allow the program "Display over other apps": turn it on in the settings that open, come back
+and press the button again. Then each time it is turned on, Android asks whether the screen may be
+recorded: without that the Translator cannot see what to translate. While it runs, a notification
+stays in the shade; its "Stop" turns the Translator off.
+
+Once on, the program steps back and the ball floats over everything. All works as on a computer, by
+finger: a tap opens the menu, a double tap translates the whole screen, a held press shows the
+original, a drag moves the ball. Draw a frame with a finger; a tap without drawing cancels. A phone
+has no hot keys. Translation windows are a little see-through: that is how Android lets touches
+through them to the game or reader below. While the screen is pictured, the translations hide for
+a moment (a phone cannot keep them out of the picture only).
+
 ## From the picture or OCR + translation
 
 - **From picture · 1 request** — the picture of the frame goes to the model that sees pictures and it

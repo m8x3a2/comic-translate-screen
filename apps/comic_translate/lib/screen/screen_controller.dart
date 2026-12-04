@@ -43,6 +43,10 @@ const noticeTime = Duration(seconds: 6);
 /// The hot key of Esc (see [ScreenNative.setEscape]).
 const escapeKey = 10;
 
+/// Android: capturing the screen was stopped (from the notification, or by
+/// the system): the Screen Translator turns off.
+const captureStoppedKey = 11;
+
 /// The pages of the Screen Translator's settings the menu opens.
 enum ScreenSettingsPage { main, recognition, history }
 
@@ -448,6 +452,10 @@ class ScreenController {
       ScreenKeyAction.values.every((k) => a.keyOf(k) == b.keyOf(k));
 
   void onHotKey(int id) {
+    if (id == captureStoppedKey) {
+      host.turnOff();
+      return;
+    }
     if (id == escapeKey) {
       // Esc while the menu is open (frames being chosen: the chooser's own),
       // else the one-time translations go.

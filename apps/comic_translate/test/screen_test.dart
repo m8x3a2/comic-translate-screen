@@ -1412,6 +1412,17 @@ void main() {
       await settle();
     }
 
+    testWidgets('Android: capturing the screen stopped from the notification turns the Translator off', (tester) async {
+      await tester.runAsync(() async {
+        await start();
+        expect(host.off, isFalse);
+        screen.hotKeys$.add(captureStoppedKey);
+        await settle();
+        expect(host.off, isTrue);
+        await c.dispose();
+      });
+    });
+
     testWidgets('show in screenshots updates existing overlays and is reapplied on restart', (tester) async {
       await tester.runAsync(() async {
         await start(tool: const ScreenToolSettings(showInShots: true));

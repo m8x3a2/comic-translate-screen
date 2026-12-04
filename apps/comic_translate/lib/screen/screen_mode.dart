@@ -11,6 +11,7 @@ import 'dart:io';
 import 'package:ct_core/ct_core.dart';
 import 'package:ct_providers/ct_providers.dart' show opusMtBigModels, resolveOfflineLevel;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
@@ -412,10 +413,14 @@ Future<bool> approveScreenTranslator(BuildContext context, WidgetRef ref) async 
 Future<bool> enterScreenMode(BuildContext context, WidgetRef ref) async {
   final l = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
-  if (!Platform.isWindows) {
+  if (!Platform.isWindows && !Platform.isAndroid) {
     messenger?.showSnackBar(SnackBar(content: Text(l.screenOnlyWindows)));
     return false;
   }
+  // Android: windows over other apps are allowed in the system's settings
+  // (once); the notification of the running Translator is asked for.
+  if (Platform.isAndroid && !await _androidOverlaysAllowed(context)) return false;
+  if (!context.mounted) return false;
   final services = ref.read(servicesProvider);
   final ui = DialogBatchUi(context);
   // The offline translator at "Low" for Japanese and the like: said now,
@@ -486,6 +491,57 @@ Future<bool> enterScreenMode(BuildContext context, WidgetRef ref) async {
     messenger?.showSnackBar(SnackBar(content: Text(l.screenStartFailed('$e')), showCloseIcon: true));
     return false;
   }
+  if (Platform.isAndroid) {
+    // The system asks whether the screen may be captured (each time); no:
+    // nothing is turned on.
+    try {
+      await ref.read(screenNativeProvider).setActive(true);
+    } on PlatformException catch (e) {
+      messenger?.showSnackBar(
+        SnackBar(
+          content: Text(e.code == 'projection' ? l.screenCaptureDenied : l.screenStartFailed(e.message ?? e.code)),
+          showCloseIcon: true,
+        ),
+      );
+      return false;
+    }
+  }
   ref.read(screenModeProvider.notifier).set(true);
+  if (Platform.isAndroid) {
+    // The ball floats over the app to translate: the program steps back.
+    unawaited(
+      Future<void>.delayed(const Duration(milliseconds: 600), () => ref.read(screenNativeProvider).showProgram(false)),
+    );
+  }
   return true;
+}
+
+/// Android: whether the program may show windows over other apps; if not,
+/// says why and opens the system's page for it (the user comes back and
+/// turns the Translator on again).
+Future<bool> _androidOverlaysAllowed(BuildContext context) async {
+  const channel = MethodChannel('comic_translate/screen');
+  final l = AppLocalizations.of(context);
+  Map<Object?, Object?>? granted;
+  try {
+    granted = await channel.invokeMapMethod<Object?, Object?>('permissions');
+  } on MissingPluginException {
+    return true;
+  }
+  if (granted?['notifications'] != true) unawaited(channel.invokeMethod<void>('requestNotifications'));
+  if (granted?['overlay'] == true) return true;
+  if (!context.mounted) return false;
+  final open = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(l.screenTool),
+      content: Text(l.screenOverlayNeeded),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l.cancel)),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(l.screenOverlayOpen)),
+      ],
+    ),
+  );
+  if (open == true) await channel.invokeMethod<void>('openOverlaySettings');
+  return false;
 }

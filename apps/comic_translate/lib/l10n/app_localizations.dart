@@ -9815,7 +9815,7 @@ abstract class AppLocalizations {
   /// No description provided for @screenOnlyWindows.
   ///
   /// In en, this message translates to:
-  /// **'The Screen Translator works on Windows only for now.'**
+  /// **'The Screen Translator works on Windows and Android only for now.'**
   String get screenOnlyWindows;
 
   /// No description provided for @screenStartFailed.
@@ -11993,8 +11993,26 @@ abstract class AppLocalizations {
   /// No description provided for @immersiveHelp.
   ///
   /// In en, this message translates to:
-  /// **'The status bar and the navigation buttons are hidden. Swipe from the edge of the screen to show them for a moment; the program's buttons move out from under them.'**
+  /// **'The status bar and the navigation buttons are hidden. Swipe from the edge of the screen to show them for a moment; the program\'s buttons move out from under them.'**
   String get immersiveHelp;
+
+  /// No description provided for @screenOverlayNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'The Screen Translator shows its ball and the translations over other apps. Android asks you to allow that once: in the settings that open, turn on \"Display over other apps\" for Comic Translate Screen, come back and turn the Screen Translator on again.'**
+  String get screenOverlayNeeded;
+
+  /// No description provided for @screenOverlayOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the settings'**
+  String get screenOverlayOpen;
+
+  /// No description provided for @screenCaptureDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Capturing the screen was not allowed: without it the Screen Translator cannot see what to translate. Android asks each time it is turned on.'**
+  String get screenCaptureDenied;
 }
 
 class _AppLocalizationsDelegate

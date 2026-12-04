@@ -1,0 +1,647 @@
+package io.github.m8x3a2.comic_translate
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.PixelFormat
+import android.graphics.Rect
+import android.graphics.RectF
+import android.media.projection.MediaProjectionManager
+import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowInsets
+import android.view.WindowManager
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import java.nio.ByteBuffer
+import java.util.concurrent.Executors
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/**
+ * The native half of the Screen Translator on Android, channel
+ * `comic_translate/screen` (the same calls as `windows/runner/screen_tool.cpp`;
+ * see `lib/screen/screen_native.dart`). Dart draws everything (the ball, the
+ * menu, the frames' buttons, the translations) as pictures; here they become
+ * windows over other apps (TYPE_APPLICATION_OVERLAY), touches on them come
+ * back as the mouse events Dart knows, and pictures of the screen come from
+ * [ScreenCaptureService]. Coordinates are physical pixels of the screen.
+ *
+ * What a phone does not have: global hot keys (none are registered), the
+ * right button and hovering (a held press shows the original, as on the
+ * ball), keeping our windows out of screen pictures (they are hidden while
+ * the screen is pictured: Dart is told so by [showOverlay]'s answer).
+ */
+class ScreenTool(private val activity: Activity, private val channel: MethodChannel) {
+    companion object {
+        const val PROJECTION_REQUEST = 7302
+        private const val OVERLAY_TYPE_OLD = 2002 // TYPE_PHONE, before Android 8.
+    }
+
+    private val main = Handler(Looper.getMainLooper())
+    private val worker = Executors.newSingleThreadExecutor()
+    private val wm = activity.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+    private val overlays = LinkedHashMap<Int, Overlay>()
+    private var visible = true
+    private var outsideId = -1
+    private var chooser: ChooserView? = null
+    private var pendingActive: MethodChannel.Result? = null
+
+    /** When our windows last changed (System.nanoTime): a picture must be newer. */
+    @Volatile
+    private var changedAt = 0L
+
+    fun handle(call: MethodCall, result: MethodChannel.Result) {
+        try {
+            when (call.method) {
+                "permissions" -> result.success(permissions())
+                "openOverlaySettings" -> {
+                    activity.startActivity(
+                        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + activity.packageName)),
+                    )
+                    result.success(null)
+                }
+                "requestNotifications" -> {
+                    if (Build.VERSION.SDK_INT >= 33 &&
+                        activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7303)
+                    }
+                    result.success(null)
+                }
+                "monitor" -> result.success(monitor())
+                "capture" -> capture(call, result)
+                "active" -> active(call.arguments as Boolean, result)
+                "program" -> {
+                    val show = (call.arguments as Map<*, *>)["show"] == true
+                    if (show) {
+                        activity.startActivity(
+                            Intent(activity, activity.javaClass).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
+                        )
+                    } else {
+                        activity.moveTaskToBack(true)
+                    }
+                    result.success(null)
+                }
+                "overlay" -> result.success(showOverlay(call))
+                "overlayShown" -> {
+                    val id = (call.argument<Number>("id"))!!.toInt()
+                    overlays[id]?.let {
+                        it.shown = call.argument<Boolean>("visible") == true
+                        applyVisibility(it)
+                    }
+                    result.success(null)
+                }
+                "dragOverlay" -> dragOverlay(call, result)
+                "outside" -> {
+                    outsideId = (call.argument<Number>("id"))?.toInt() ?: -1
+                    for (o in overlays.values) setOutsideWatch(o, o.id == outsideId)
+                    result.success(null)
+                }
+                "escape" -> result.success(null)
+                "openChooser" -> result.success(openChooser(call))
+                "closeChooser" -> {
+                    closeChooser()
+                    result.success(null)
+                }
+                "removeOverlay" -> {
+                    remove((call.argument<Number>("id"))!!.toInt())
+                    result.success(null)
+                }
+                "removeAllOverlays" -> {
+                    for (id in overlays.keys.toList()) remove(id)
+                    result.success(null)
+                }
+                "overlaysVisible" -> {
+                    visible = call.arguments as Boolean
+                    for (o in overlays.values) applyVisibility(o)
+                    changedAt = System.nanoTime()
+                    result.success(null)
+                }
+                // A phone has no global keys: none registered, none refused.
+                "hotKeys" -> result.success(emptyList<Int>())
+                // Android cannot keep a window out of a screen picture without
+                // blacking it: ours are hidden while the screen is pictured.
+                "excludeFromCapture" -> result.success(null)
+                else -> result.notImplemented()
+            }
+        } catch (e: Exception) {
+            result.error("screen", e.message ?: e.javaClass.simpleName, null)
+        }
+    }
+
+    // ---- Permissions and the projection ------------------------------------
+
+    private fun permissions(): Map<String, Any> = mapOf(
+        "overlay" to (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(activity)),
+        "notifications" to (
+            Build.VERSION.SDK_INT < 33 ||
+                activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            ),
+        "sdk" to Build.VERSION.SDK_INT,
+    )
+
+    private fun active(on: Boolean, result: MethodChannel.Result) {
+        if (!on) {
+            ScreenCaptureService.onStopped = null
+            activity.stopService(Intent(activity, ScreenCaptureService::class.java))
+            result.success(null)
+            return
+        }
+        if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(activity)) {
+            result.error("overlay", "the program may not show windows over other apps", null)
+            return
+        }
+        if (ScreenCaptureService.instance != null) {
+            result.success(null)
+            return
+        }
+        // The system asks the user; the answer comes to the activity.
+        pendingActive?.error("screen", "asked again", null)
+        pendingActive = result
+        val manager = activity.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+        activity.startActivityForResult(manager.createScreenCaptureIntent(), PROJECTION_REQUEST)
+    }
+
+    /** The answer to the system's question about capturing the screen. */
+    fun onProjectionResult(resultCode: Int, data: Intent?) {
+        val pending = pendingActive ?: return
+        pendingActive = null
+        if (resultCode != Activity.RESULT_OK || data == null) {
+            pending.error("projection", "capturing the screen was not allowed", null)
+            return
+        }
+        ScreenCaptureService.onStarted = { ok, why ->
+            main.post {
+                ScreenCaptureService.onStarted = null
+                if (ok) pending.success(null) else pending.error("projection", why ?: "the screen cannot be captured", null)
+            }
+        }
+        ScreenCaptureService.onStopped = {
+            // Stopped from the notification or by the system: Dart turns off.
+            main.post { channel.invokeMethod("hotKey", 11) }
+        }
+        val intent = Intent(activity, ScreenCaptureService::class.java)
+            .putExtra(ScreenCaptureService.EXTRA_RESULT_CODE, resultCode)
+            .putExtra(ScreenCaptureService.EXTRA_DATA, data)
+        if (Build.VERSION.SDK_INT >= 26) activity.startForegroundService(intent) else activity.startService(intent)
+    }
+
+    // ---- The screen ---------------------------------------------------------
+
+    private fun screenBounds(): Rect = if (Build.VERSION.SDK_INT >= 30) {
+        wm.maximumWindowMetrics.bounds
+    } else {
+        val m = android.util.DisplayMetrics()
+        @Suppress("DEPRECATION")
+        wm.defaultDisplay.getRealMetrics(m)
+        Rect(0, 0, m.widthPixels, m.heightPixels)
+    }
+
+    private fun workArea(bounds: Rect): Rect {
+        if (Build.VERSION.SDK_INT >= 30) {
+            val insets = wm.currentWindowMetrics.windowInsets.getInsetsIgnoringVisibility(
+                WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
+            )
+            return Rect(bounds.left + insets.left, bounds.top + insets.top, bounds.right - insets.right, bounds.bottom - insets.bottom)
+        }
+        return bounds
+    }
+
+    private fun monitor(): Map<String, Any> {
+        val b = screenBounds()
+        val w = workArea(b)
+        // Dart sizes its buttons by dpi / 96 (as on Windows): a phone's
+        // density-independent pixel (1/160 inch) is that unit here, so the
+        // ball is as large as the app's own buttons.
+        val dpi = (activity.resources.displayMetrics.densityDpi * 96.0 / 160.0).roundToInt()
+        return mapOf(
+            "x" to b.left, "y" to b.top, "w" to b.width(), "h" to b.height(),
+            "work" to mapOf("x" to w.left, "y" to w.top, "w" to w.width(), "h" to w.height()),
+            "dpi" to dpi,
+        )
+    }
+
+    private fun capture(call: MethodCall, result: MethodChannel.Result) {
+        val x = call.argument<Number>("x")!!.toInt()
+        val y = call.argument<Number>("y")!!.toInt()
+        val w = call.argument<Number>("w")!!.toInt()
+        val h = call.argument<Number>("h")!!.toInt()
+        val service = ScreenCaptureService.instance
+        if (service == null) {
+            result.error("projection", "the screen is not being captured", null)
+            return
+        }
+        // A frame shown after our windows last changed (hidden for it).
+        val after = changedAt + 34_000_000L
+        worker.execute {
+            val shot = try {
+                service.capture(x, y, w, h, after, 700)
+            } catch (e: Exception) {
+                null
+            }
+            main.post {
+                if (shot == null) {
+                    result.error("capture", "no picture of the screen came", null)
+                } else {
+                    result.success(mapOf("w" to shot.first, "h" to shot.second, "bgra" to shot.third))
+                }
+            }
+        }
+    }
+
+    // ---- Overlays -----------------------------------------------------------
+
+    private inner class Overlay(val id: Int) {
+        var rect = Rect()
+        var bitmap: Bitmap? = null
+        var interactive = false
+        var shown = true
+        var watchOutside = false
+        lateinit var view: OverlayView
+        lateinit var params: WindowManager.LayoutParams
+
+        // A drag in progress: where the window and the finger started.
+        var dragResult: MethodChannel.Result? = null
+        var dragFrame: Rect? = null
+        var dragStartRaw = Pair(0f, 0f)
+        var dragStartPos = Pair(0, 0)
+        var fingerDown = false
+        var lastRaw = Pair(0f, 0f)
+        var outline: OutlineView? = null
+    }
+
+    private fun baseParams(rect: Rect, touchable: Boolean): WindowManager.LayoutParams {
+        val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else OVERLAY_TYPE_OLD
+        var flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
+        if (!touchable) flags = flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        val p = WindowManager.LayoutParams(rect.width(), rect.height(), type, flags, PixelFormat.TRANSLUCENT)
+        p.gravity = Gravity.TOP or Gravity.START
+        p.x = rect.left
+        p.y = rect.top
+        if (Build.VERSION.SDK_INT >= 30) {
+            p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        } else if (Build.VERSION.SDK_INT >= 28) {
+            p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
+        // Touches go through see-through windows to the app below (Android 12+
+        // blocks touches through overlays that are not fully see-through).
+        if (!touchable && Build.VERSION.SDK_INT >= 31) p.alpha = 0.8f.coerceAtMost(wmMaxObscuringOpacity())
+        return p
+    }
+
+    private fun wmMaxObscuringOpacity(): Float = if (Build.VERSION.SDK_INT >= 31) {
+        (activity.getSystemService(Context.INPUT_SERVICE) as android.hardware.input.InputManager).maximumObscuringOpacityForTouch
+    } else {
+        1f
+    }
+
+    private fun showOverlay(call: MethodCall): Boolean {
+        val id = call.argument<Number>("id")!!.toInt()
+        val x = call.argument<Number>("x")!!.toInt()
+        val y = call.argument<Number>("y")!!.toInt()
+        val w = max(1, call.argument<Number>("w")!!.toInt())
+        val h = max(1, call.argument<Number>("h")!!.toInt())
+        val rgba = call.argument<ByteArray>("rgba")!!
+        val interactive = call.argument<Boolean>("interactive") == true
+        val rect = Rect(x, y, x + w, y + h)
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        if (rgba.size >= w * h * 4) {
+            // Premultiplied RGBA, as an ARGB_8888 bitmap keeps it in memory.
+            bitmap.copyPixelsFromBuffer(ByteBuffer.wrap(rgba, 0, w * h * 4))
+        }
+        val existing = overlays[id]
+        if (existing != null && existing.interactive == interactive && existing.dragResult == null) {
+            existing.bitmap?.recycle()
+            existing.bitmap = bitmap
+            existing.view.bitmap = bitmap
+            if (existing.rect != rect) {
+                existing.rect = rect
+                existing.params.x = x
+                existing.params.y = y
+                existing.params.width = w
+                existing.params.height = h
+                if (existing.view.isAttachedToWindow) wm.updateViewLayout(existing.view, existing.params)
+            }
+            existing.view.invalidate()
+        } else {
+            if (existing != null) remove(id)
+            val o = Overlay(id)
+            o.rect = rect
+            o.bitmap = bitmap
+            o.interactive = interactive
+            o.params = baseParams(rect, interactive)
+            o.view = OverlayView(activity, o)
+            o.view.bitmap = bitmap
+            overlays[id] = o
+            setOutsideWatch(o, id == outsideId, apply = false)
+            applyVisibility(o)
+        }
+        changedAt = System.nanoTime()
+        // Not kept out of screen pictures: Dart hides our windows for them.
+        return false
+    }
+
+    private fun applyVisibility(o: Overlay) {
+        val want = visible && o.shown
+        val attached = o.view.isAttachedToWindow || o.view.parent != null
+        if (want && !attached) {
+            wm.addView(o.view, o.params)
+        } else if (!want && attached) {
+            wm.removeViewImmediate(o.view)
+        }
+        changedAt = System.nanoTime()
+    }
+
+    private fun setOutsideWatch(o: Overlay, on: Boolean, apply: Boolean = true) {
+        o.watchOutside = on
+        val f = WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+        o.params.flags = if (on) o.params.flags or f else o.params.flags and f.inv()
+        if (apply && o.view.parent != null) wm.updateViewLayout(o.view, o.params)
+    }
+
+    private fun remove(id: Int) {
+        val o = overlays.remove(id) ?: return
+        o.dragResult?.success(rectMap(o.dragFrame ?: o.rect))
+        o.dragResult = null
+        o.outline?.let { if (it.parent != null) wm.removeViewImmediate(it) }
+        if (o.view.parent != null) wm.removeViewImmediate(o.view)
+        o.bitmap?.recycle()
+        changedAt = System.nanoTime()
+    }
+
+    private fun rectMap(r: Rect) = mapOf("x" to r.left, "y" to r.top, "w" to r.width(), "h" to r.height())
+
+    private fun emit(id: Int, event: String, x: Int, y: Int) {
+        channel.invokeMethod("widget", mapOf("id" to id, "event" to event, "x" to x, "y" to y, "delta" to 0))
+    }
+
+    /** Whether the screen point (x, y) is on one of our touchable windows. */
+    private fun onOurs(x: Int, y: Int): Boolean =
+        overlays.values.any { it.interactive && it.view.parent != null && it.rect.contains(x, y) }
+
+    @SuppressLint("ViewConstructor")
+    private inner class OverlayView(context: Context, val o: Overlay) : View(context) {
+        var bitmap: Bitmap? = null
+        private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+        private val dst = Rect()
+
+        override fun onDraw(canvas: Canvas) {
+            val b = bitmap ?: return
+            dst.set(0, 0, width, height)
+            canvas.drawBitmap(b, null, dst, paint)
+        }
+
+        @SuppressLint("ClickableViewAccessibility")
+        override fun onTouchEvent(e: MotionEvent): Boolean {
+            if (e.actionMasked == MotionEvent.ACTION_OUTSIDE) {
+                val rx = e.rawX.roundToInt()
+                val ry = e.rawY.roundToInt()
+                if (o.watchOutside && !onOurs(rx, ry)) emit(o.id, "outside", 0, 0)
+                return false
+            }
+            if (!o.interactive) return false
+            val x = e.x.roundToInt()
+            val y = e.y.roundToInt()
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    o.fingerDown = true
+                    o.lastRaw = Pair(e.rawX, e.rawY)
+                    emit(o.id, "down", x, y)
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    o.lastRaw = Pair(e.rawX, e.rawY)
+                    if (o.dragResult != null) dragTo(o, e.rawX, e.rawY) else emit(o.id, "move", x, y)
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    o.fingerDown = false
+                    if (o.dragResult != null) endDrag(o) else emit(o.id, "up", x, y)
+                }
+            }
+            return true
+        }
+    }
+
+    // ---- Dragging -----------------------------------------------------------
+
+    private fun dragOverlay(call: MethodCall, result: MethodChannel.Result) {
+        val id = call.argument<Number>("id")!!.toInt()
+        val o = overlays[id]
+        if (o == null) {
+            result.error("screen", "no overlay $id", null)
+            return
+        }
+        val frame = (call.argument<Map<String, Any>>("frame"))?.let {
+            val fx = (it["x"] as Number).toInt()
+            val fy = (it["y"] as Number).toInt()
+            Rect(fx, fy, fx + (it["w"] as Number).toInt(), fy + (it["h"] as Number).toInt())
+        }
+        o.dragResult?.success(rectMap(o.dragFrame ?: o.rect))
+        o.dragResult = result
+        o.dragFrame = frame
+        o.dragStartRaw = o.lastRaw
+        o.dragStartPos = Pair(o.rect.left, o.rect.top)
+        if (frame != null) {
+            val outline = OutlineView(activity)
+            val p = baseParams(frame, false)
+            wm.addView(outline, p)
+            o.outline = outline
+        }
+        // The finger was lifted before the call came: the drag is over.
+        if (!o.fingerDown) endDrag(o)
+    }
+
+    private fun dragTo(o: Overlay, rawX: Float, rawY: Float) {
+        val dx = (rawX - o.dragStartRaw.first).roundToInt()
+        val dy = (rawY - o.dragStartRaw.second).roundToInt()
+        val b = screenBounds()
+        val nx = (o.dragStartPos.first + dx).coerceIn(b.left - o.rect.width() / 2, b.right - o.rect.width() / 2)
+        val ny = (o.dragStartPos.second + dy).coerceIn(b.top, b.bottom - o.rect.height() / 2)
+        val ox = nx - o.rect.left
+        val oy = ny - o.rect.top
+        o.rect.offset(ox, oy)
+        o.params.x = o.rect.left
+        o.params.y = o.rect.top
+        if (o.view.parent != null) wm.updateViewLayout(o.view, o.params)
+        val frame = o.dragFrame
+        val outline = o.outline
+        if (frame != null) {
+            frame.offset(ox, oy)
+            if (outline != null && outline.parent != null) {
+                val p = outline.layoutParams as WindowManager.LayoutParams
+                p.x = frame.left
+                p.y = frame.top
+                wm.updateViewLayout(outline, p)
+            }
+        }
+        changedAt = System.nanoTime()
+    }
+
+    private fun endDrag(o: Overlay) {
+        val r = o.dragResult ?: return
+        o.dragResult = null
+        o.outline?.let { if (it.parent != null) wm.removeViewImmediate(it) }
+        o.outline = null
+        val frame = o.dragFrame
+        o.dragFrame = null
+        r.success(rectMap(frame ?: o.rect))
+    }
+
+    @SuppressLint("ViewConstructor")
+    private class OutlineView(context: Context) : View(context) {
+        private val paint = Paint().apply {
+            style = Paint.Style.STROKE
+            color = Color.rgb(57, 73, 171)
+            strokeWidth = 3f * context.resources.displayMetrics.density
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            val s = paint.strokeWidth / 2
+            canvas.drawRect(s, s, width - s, height - s, paint)
+        }
+    }
+
+    // ---- The area chooser ---------------------------------------------------
+
+    private fun openChooser(call: MethodCall): Map<String, Any> {
+        closeChooser()
+        val multi = call.argument<Boolean>("multi") == true
+        val hint = call.argument<String>("hint") ?: ""
+        val bar = (call.argument<Number>("bar"))?.toInt() ?: -1
+        val b = screenBounds()
+        val view = ChooserView(activity, multi, hint)
+        val p = baseParams(b, true)
+        p.width = WindowManager.LayoutParams.MATCH_PARENT
+        p.height = WindowManager.LayoutParams.MATCH_PARENT
+        p.x = 0
+        p.y = 0
+        wm.addView(view, p)
+        chooser = view
+        // The bar of a choice of several frames stays above the chooser.
+        overlays[bar]?.let {
+            if (it.view.parent != null) {
+                wm.removeViewImmediate(it.view)
+                wm.addView(it.view, it.params)
+            }
+        }
+        return rectMap(b)
+    }
+
+    private fun closeChooser() {
+        chooser?.let { if (it.parent != null) wm.removeViewImmediate(it) }
+        chooser = null
+    }
+
+    private fun chooserEvent(event: String, rects: List<Rect>) {
+        channel.invokeMethod("chooser", mapOf("event" to event, "rects" to rects.map { rectMap(it) }))
+    }
+
+    /**
+     * The whole screen, dimmed: a finger draws a frame. One frame: lifted, it
+     * is chosen (a tap without drawing cancels). Several: each one drawn is
+     * told, the bar (Dart's) ends or cancels.
+     */
+    @SuppressLint("ViewConstructor")
+    private inner class ChooserView(context: Context, val multi: Boolean, val hint: String) : View(context) {
+        private val rects = ArrayList<Rect>()
+        private var start: Pair<Float, Float>? = null
+        private var current: RectF? = null
+        private val density = context.resources.displayMetrics.density
+        private val dim = Paint().apply { color = Color.argb(70, 0, 0, 0) }
+        private val stroke = Paint().apply {
+            style = Paint.Style.STROKE
+            color = Color.rgb(57, 73, 171)
+            strokeWidth = 3f * density
+        }
+        private val fill = Paint().apply { color = Color.argb(40, 57, 73, 171) }
+        private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textSize = 16f * density
+            setShadowLayer(4f * density, 0f, 0f, Color.BLACK)
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), dim)
+            val loc = IntArray(2)
+            getLocationOnScreen(loc)
+            for (r in rects) {
+                val f = RectF(r)
+                f.offset(-loc[0].toFloat(), -loc[1].toFloat())
+                canvas.drawRect(f, fill)
+                canvas.drawRect(f, stroke)
+            }
+            current?.let {
+                canvas.drawRect(it, fill)
+                canvas.drawRect(it, stroke)
+            }
+            if (hint.isNotEmpty()) {
+                val w = text.measureText(hint)
+                canvas.drawText(hint, max(8f * density, (width - w) / 2), 64f * density, text)
+            }
+        }
+
+        @SuppressLint("ClickableViewAccessibility")
+        override fun onTouchEvent(e: MotionEvent): Boolean {
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    start = Pair(e.x, e.y)
+                    current = RectF(e.x, e.y, e.x, e.y)
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val s = start ?: return true
+                    current = RectF(min(s.first, e.x), min(s.second, e.y), max(s.first, e.x), max(s.second, e.y))
+                    invalidate()
+                }
+                MotionEvent.ACTION_UP -> {
+                    val c = current
+                    start = null
+                    current = null
+                    invalidate()
+                    val small = c == null || c.width() < 12 * density || c.height() < 8 * density
+                    if (small) {
+                        if (!multi && abs((c?.width() ?: 0f)) < 6 * density) chooserEvent("cancel", rects)
+                        return true
+                    }
+                    val loc = IntArray(2)
+                    getLocationOnScreen(loc)
+                    val r = Rect(
+                        c!!.left.roundToInt() + loc[0], c.top.roundToInt() + loc[1],
+                        c.right.roundToInt() + loc[0], c.bottom.roundToInt() + loc[1],
+                    )
+                    rects.add(r)
+                    if (multi) chooserEvent("rect", rects) else chooserEvent("done", rects)
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    start = null
+                    current = null
+                    invalidate()
+                }
+            }
+            return true
+        }
+    }
+
+    fun dispose() {
+        closeChooser()
+        for (id in overlays.keys.toList()) remove(id)
+        worker.shutdown()
+    }
+}
