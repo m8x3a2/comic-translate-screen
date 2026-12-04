@@ -13143,6 +13143,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cookies know no port: the sites of one host on two ports share them (the browser does so).'**
   String get webChatsSignInPortNote;
+
+  /// No description provided for @signInsFromPhoneNote.
+  ///
+  /// In en, this message translates to:
+  /// **'From a phone a sign-in goes without its cookies (Android does not tell their protection and reach), only the site's storage: a site that keeps its sign-in in cookies (DeepSeek does) may ask to sign in again on the computer. Carry sign-ins from the computer to the phone: that way they go whole.'**
+  String get signInsFromPhoneNote;
 }
 
 class _AppLocalizationsDelegate

@@ -6,6 +6,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:io' show Platform;
 
 import 'package:ct_core/ct_core.dart';
 import 'package:ct_providers/ct_providers.dart' show builtInWebRecipes, webChatOcrId, webChatTranslatorId;
@@ -342,7 +343,7 @@ class _WebChatsSectionState extends ConsumerState<WebChatsSection> {
         ),
         // Built anew whenever a recipe's site changes (a replaced recipe with
         // the same id too): its rows act on the recipes as they are now.
-        _SignInGroup(key: ValueKey([for (final r in mine) '${r.id}@${r.recipe.start}'].join('|'))),
+        _SignInGroup(key: ValueKey([for (final r in mine) '${r.id}@${jsonEncode(r.recipe.json)}'].join('|'))),
         SettingsGroup(
           title: l.webChatsBuiltIn,
           children: [
@@ -392,7 +393,18 @@ class _SignInGroupState extends ConsumerState<_SignInGroup> {
   late final Future<List<WebRecipe>> _sites = signInSites(ref.read(webChatHostProvider));
   String? _busy;
 
-  Future<void> _paste(WebRecipe recipe) async {
+  /// The recipe of [recipe]'s site as it is now (replaced meanwhile: its
+  /// sign-in keys and signs may have changed).
+  Future<WebRecipe> _fresh(WebRecipe recipe) async {
+    for (final r in await signInSites(ref.read(webChatHostProvider))) {
+      if (r.start.origin == recipe.start.origin) return r;
+    }
+    return recipe;
+  }
+
+  Future<void> _paste(WebRecipe old) async {
+    final recipe = await _fresh(old);
+    if (!mounted) return;
     final l = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final field = TextEditingController();
@@ -472,7 +484,9 @@ class _SignInGroupState extends ConsumerState<_SignInGroup> {
     }
   }
 
-  Future<void> _copy(WebRecipe recipe) async {
+  Future<void> _copy(WebRecipe old) async {
+    final recipe = await _fresh(old);
+    if (!mounted) return;
     final l = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final unknownKeys = WebChatHost.signInKeys(recipe) == null;
@@ -531,6 +545,9 @@ class _SignInGroupState extends ConsumerState<_SignInGroup> {
       children: [
         Text(l.webChatsSignInsHelp, style: theme.textTheme.bodySmall),
         Text(l.webChatsSignInPortNote, style: theme.textTheme.bodySmall),
+        // Checked by the owner (2026-12-04): Windows → Android whole; back,
+        // DeepSeek asked to sign in again.
+        if (Platform.isAndroid) Text(l.signInsFromPhoneNote, style: theme.textTheme.bodySmall),
         FutureBuilder<List<WebRecipe>>(
           future: _sites,
           builder: (context, snap) => Column(

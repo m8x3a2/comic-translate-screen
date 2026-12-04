@@ -4255,5 +4255,6 @@
   "@signInWrongOrigin": {"placeholders": {"site": {"type": "String"}}},
   "webChatsSignInNoCookies": "Cookies are not copied on Android (it does not tell their protection and reach): only the site's local storage is in it.",
   "webChatsSignInAllStorage": "All of the site's storage too (its sign-in key is not known: drafts and settings may be in it as well)",
-  "webChatsSignInPortNote": "Cookies know no port: the sites of one host on two ports share them (the browser does so)."
+  "webChatsSignInPortNote": "Cookies know no port: the sites of one host on two ports share them (the browser does so).",
+  "signInsFromPhoneNote": "From a phone a sign-in goes without its cookies (Android does not tell their protection and reach), only the site's storage: a site that keeps its sign-in in cookies (DeepSeek does) may ask to sign in again on the computer. Carry sign-ins from the computer to the phone: that way they go whole."
 }

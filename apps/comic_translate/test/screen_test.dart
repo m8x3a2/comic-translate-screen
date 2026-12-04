@@ -694,6 +694,32 @@ void main() {
       });
     });
 
+    test('Codex: a watched frame read anew while a press holds it hidden stays hidden until let go', () {
+      fakeAsync((async) {
+        unawaited(session.addArea(const ScreenRect(0, 0, 200, 100), watch: true));
+        async.flushMicrotasks();
+        final id = session.state.areas.single.id;
+        bool faint() {
+          final p = screen.pictures[id]!;
+          return p.length > 3 && p[3] == 1 && p.every((b) => b <= 1);
+        }
+
+        unawaited(session.peek(id, true));
+        async.flushMicrotasks();
+        expect(faint(), isTrue);
+        // The text changes and is read while held.
+        screen.picture = _page(bar: 30);
+        text = 'Where is the key?';
+        async.elapse(const Duration(seconds: 2));
+        expect(session.state.areas.single.translation, 'Привет: Where is the key?');
+        expect(faint(), isTrue, reason: 'still held: not drawn');
+        // Let go: the newest translation shows.
+        unawaited(session.peek(id, false));
+        async.flushMicrotasks();
+        expect(faint(), isFalse);
+      });
+    });
+
     test('a reading that differs by a letter keeps the translation', () {
       fakeAsync((async) {
         unawaited(session.addArea(const ScreenRect(0, 0, 200, 100), watch: true));

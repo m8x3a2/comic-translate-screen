@@ -3,6 +3,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:io' show Platform;
 
 import 'package:ct_core/ct_core.dart';
 import 'package:flutter/material.dart';
@@ -317,6 +318,7 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(context.l10n.transferSignInSites, style: small),
+            if (Platform.isAndroid) Text(context.l10n.signInsFromPhoneNote, style: small),
             for (final r in snap.data ?? const <WebRecipe>[])
               CheckboxListTile(
                 dense: true,

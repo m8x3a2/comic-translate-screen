@@ -999,6 +999,9 @@ class ScreenSession {
       await native.removeOverlay(id);
       return;
     }
+    // Held hidden by a press: the new reading waits (kept in [_readings])
+    // until let go.
+    if (_held.contains(id)) return _showFaint(id, area);
     final (blocks, image) = reading;
     bool current() => !_disposed && identical(_readings[id], reading) && settings.lookKey == appearance.lookKey;
     final rgba = await painter(blocks, image.width, image.height, appearance, image, area.scale);
@@ -1019,9 +1022,22 @@ class ScreenSession {
   /// ([on]), the original under it showing; back when let go. The window
   /// stays (nearly see-through), so the press goes on to its end.
   Future<void> peek(int id, bool on) async {
+    if (!on) {
+      _held.remove(id);
+    } else {
+      _held.add(id);
+    }
     final area = _area(id);
     if (area == null || !_readings.containsKey(id) || area.rect.isEmpty) return;
     if (!on) return _show(id);
+    await _showFaint(id, area);
+  }
+
+  /// The frames whose translation a press holds hidden ([peek]): a new
+  /// reading meanwhile (a watched frame) is kept and shown once let go.
+  final _held = <int>{};
+
+  Future<void> _showFaint(int id, ScreenArea area) async {
     final faint = Uint8List(area.rect.w * area.rect.h * 4);
     // Alpha 1 of 255: not seen, but still a window that takes the press
     // (where nothing is drawn, a see-through window lets it through).

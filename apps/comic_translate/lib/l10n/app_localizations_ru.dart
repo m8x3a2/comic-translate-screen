@@ -7821,4 +7821,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get webChatsSignInPortNote => 'У cookies нет порта: сайты одного хоста на разных портах делят их (так устроен браузер).';
+
+  @override
+  String get signInsFromPhoneNote => 'С телефона вход переносится без cookies (Android не сообщает их защиту и область), только хранилище сайта: сайт, который держит вход в cookies (так делает DeepSeek), может на компьютере попросить войти снова. Переносите входы с компьютера на телефон — так они переносятся полностью.';
 }
