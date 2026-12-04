@@ -105,6 +105,9 @@ Future<SecretKey> _derive(String password, List<int> salt, int iterations) => Is
 const _recipePlugins = {'web_chat', 'web_chat_ocr'};
 const _recipeFileKey = 'recipe_file';
 
+/// The library entry beside it (`libraryRecipeKey` of recipe_library.dart).
+const _libraryRecipeKey = 'library_recipe';
+
 /// Every own recipe file [s] names, with the part it belongs to: the chat
 /// site plugins of the comics, the screen's OCR and the screen's translator.
 List<(TransferPart, String)> recipeFilesOf(AppSettings s) => [
@@ -127,11 +130,18 @@ void mapRecipeFiles(AppSettings s, Set<TransferPart> parts, String Function(Stri
     return file is String && file.trim().isNotEmpty ? to(file) : null;
   }
 
+  // A recipe file that does not come along: its library entry is not named
+  // either (another library may have an entry of that id, another recipe).
+  Map<String, Object?> withFile(Map<String, Object?> config, String file) => {
+    ...config,
+    _recipeFileKey: file,
+    if (file.isEmpty) _libraryRecipeKey: '',
+  };
   if (parts.contains(TransferPart.comic)) {
     for (final id in _recipePlugins) {
       final config = s.plugins[id];
       final next = mapped(config);
-      if (config != null && next != null) config[_recipeFileKey] = next;
+      if (config != null && next != null) s.plugins[id] = withFile(config, next);
     }
   }
   if (!parts.contains(TransferPart.screen)) return;
@@ -139,9 +149,7 @@ void mapRecipeFiles(AppSettings s, Set<TransferPart> parts, String Function(Stri
   final ocr = tool.ocr;
   Map<String, Map<String, Object?>> remap(Map<String, Map<String, Object?>> all) => {
     for (final e in all.entries)
-      e.key: _recipePlugins.contains(e.key) && mapped(e.value) != null
-          ? {...e.value, _recipeFileKey: mapped(e.value)}
-          : e.value,
+      e.key: _recipePlugins.contains(e.key) && mapped(e.value) != null ? withFile(e.value, mapped(e.value)!) : e.value,
   };
   s.screenTool = tool.copyWith(
     ocr: ocr?.copyWith(values: remap(ocr.values)),
@@ -424,12 +432,14 @@ Future<Map<String, String>> readAllSecrets(SecretStore store) async => {
   for (final key in await store.keys()) key: ?await store.read(key),
 };
 
-/// The recipe files to carry: those of [recipesDir] and the own recipe
-/// files [settings] name.
-Future<Map<String, String>> readRecipes(Directory recipesDir, AppSettings settings) async {
+/// The recipe files to carry: those of [recipesDir], every recipe of the
+/// [library] of chat sites (`web_chat/library`: the ones not chosen now too)
+/// and the own recipe files [settings] name.
+Future<Map<String, String>> readRecipes(Directory recipesDir, AppSettings settings, {Directory? library}) async {
   final out = <String, String>{};
-  if (recipesDir.existsSync()) {
-    for (final f in recipesDir.listSync().whereType<File>()) {
+  for (final dir in [recipesDir, ?library]) {
+    if (!dir.existsSync()) continue;
+    for (final f in dir.listSync().whereType<File>()) {
       if (f.path.endsWith(webRecipeExtension)) out[p.basename(f.path)] = await f.readAsString();
     }
   }

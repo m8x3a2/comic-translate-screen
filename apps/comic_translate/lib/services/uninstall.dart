@@ -111,6 +111,24 @@ List<String> planDataDeletion({
   final keep = keepModels ? ctx.normalize(modelsRoot) : null;
   final keepInside = keep != null && (ctx.isWithin(dataDir, keep) || ctx.equals(dataDir, keep));
   if (defaultFolder && !keepInside) return [dataDir];
+  final candidates = [
+    for (final entry in list(dataDir))
+      if (defaultFolder || _isProgramEntry(ctx.basename(entry))) entry,
+  ];
+  return keepFolder(candidates, keep: keep, list: list);
+}
+
+/// [entries] as they may go with the folder [keep] kept: an entry that is it
+/// stays, one above it is gone through (its other entries go), the rest go
+/// whole. The one guard for every list of what goes (the data folder's, the
+/// program folder's package list: models chosen in `data\models` next to the
+/// program stay too).
+List<String> keepFolder(
+  List<String> entries, {
+  required String? keep,
+  required List<String> Function(String dir) list,
+}) {
+  final ctx = p.windows;
   final out = <String>[];
   void visit(String entry) {
     if (keep != null && ctx.equals(entry, keep)) return;
@@ -123,8 +141,7 @@ List<String> planDataDeletion({
     out.add(entry);
   }
 
-  for (final entry in list(dataDir)) {
-    if (!defaultFolder && !_isProgramEntry(ctx.basename(entry))) continue;
+  for (final entry in entries) {
     visit(entry);
   }
   return out;
@@ -217,7 +234,13 @@ Future<void> uninstallOnWindows({
   final exeDir = p.dirname(Platform.resolvedExecutable);
   final package = packageEntries(exeDir);
   if (package != null) {
-    targets.addAll([for (final name in package) p.join(exeDir, name)]);
+    targets.addAll(
+      keepFolder(
+        [for (final name in package) p.join(exeDir, name)],
+        keep: keepModels ? p.normalize(modelsRoot.path) : null,
+        list: listEntries,
+      ),
+    );
     emptyDirs.add(exeDir);
   }
   final script = windowsUninstallScript(

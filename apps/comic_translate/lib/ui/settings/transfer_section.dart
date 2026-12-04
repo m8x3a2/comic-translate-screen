@@ -108,7 +108,11 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
         registry: services.registry,
         secrets: keys ? await readAllSecrets(services.secrets) : const {},
         recipes: _export.contains(TransferPart.recipes)
-            ? await readRecipes(ref.read(webChatHostProvider).recipesDir, settings)
+            ? await readRecipes(
+                ref.read(webChatHostProvider).recipesDir,
+                settings,
+                library: ref.read(webChatHostProvider).library.dir,
+              )
             : const {},
         password: keys ? _password.text : '',
         program: '${AppInfo.name} ${AppInfo.version}',
@@ -189,8 +193,10 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
       return _say(l.transferRollbackFailed('${e.cause}', [...e.keys, ...e.recipes].join(', ')), error: true);
     }
     if (secrets.isNotEmpty) ref.read(credentialRevisionProvider.notifier).changed();
-    // The recipes brought go into the library, with the editor's and the
-    // screen's choice of them.
+    // The recipes brought go into the library (every recipe of the other
+    // library, chosen or not), with the editor's and the screen's choice of
+    // them.
+    if (chosen.contains(TransferPart.recipes)) host.library.addAllFrom(opened.recipes);
     final adopted = deepCopySettings(ref.read(settingsProvider));
     if (adoptRecipeFiles(adopted, host.library)) await ref.read(settingsProvider.notifier).replace(adopted);
     if (!mounted) return;

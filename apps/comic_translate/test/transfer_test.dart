@@ -116,6 +116,28 @@ void main() {
     expect(next.plugins['web_chat']?['recipe_file'], p.join(recipes.path, 'mine.ctsrecipe.json'));
   });
 
+  test('Codex: without the recipes, neither the file nor the library entry of the other device is named', () async {
+    final there = mine()
+      ..plugins['web_chat'] = {
+        'recipe_file': '/x/web_chat/library/my_deepseek.ctsrecipe.json',
+        'library_recipe': 'my_deepseek',
+      };
+    final package = decodeTransfer(
+      await encodeTransfer(settings: there, parts: {TransferPart.comic}, registry: registry),
+    );
+    final next = settingsWithTransfer(AppSettings(), package, {TransferPart.comic}, registry, Directory(dir.path));
+    expect(next.plugins['web_chat']?['recipe_file'], '');
+    expect(next.plugins['web_chat']?['library_recipe'], '', reason: 'another library\'s my_deepseek is another recipe');
+  });
+
+  test('every recipe of the library goes into the file, chosen or not', () async {
+    final library = Directory(p.join(dir.path, 'web_chat', 'library'))..createSync(recursive: true);
+    File(p.join(library.path, 'my_a.ctsrecipe.json')).writeAsStringSync('{"a": 1}');
+    File(p.join(library.path, 'my_b.ctsrecipe.json')).writeAsStringSync('{"b": 1}');
+    final recipes = await readRecipes(Directory(p.join(dir.path, 'none')), AppSettings(), library: library);
+    expect(recipes.keys, unorderedEquals(['my_a.ctsrecipe.json', 'my_b.ctsrecipe.json']));
+  });
+
   test('all or nothing: a key refused puts back the keys and recipes, the settings are not touched', () async {
     final store = _FailingStore({'a': 'old-a', 'b': 'old-b'});
     final recipes = Directory(p.join(dir.path, 'recipes'))..createSync();

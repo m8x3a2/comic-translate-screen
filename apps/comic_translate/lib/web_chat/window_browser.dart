@@ -89,9 +89,11 @@ class WindowBrowser implements ChatBrowser {
       page.loadError = e.description.isEmpty ? e.kind.name : e.description;
       log.warn('web_window_load_error', {'profile': profile.name, 'kind': e.kind.name, 'detail': e.description});
     });
+    final hwnd = view.nativeWindowHandle;
     unawaited(
       view.onClose.then((_) {
         page.closed = true;
+        forgetParked(hwnd);
         unawaited(page._errors?.cancel());
       }),
     );

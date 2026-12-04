@@ -154,6 +154,30 @@ class RecipeLibrary {
 
   void delete(String id) => byId(id)?.file.deleteSync();
 
+  /// The library's recipes of an import ([recipes]: file name → text; those
+  /// of a library are `my_…`): each one this library does not hold yet, by
+  /// its id and text, goes in (another recipe of a taken id under an id of
+  /// its own). The names are the files'; returns those added.
+  List<LibraryRecipe> addAllFrom(Map<String, String> recipes) {
+    final added = <LibraryRecipe>[];
+    for (final MapEntry(key: name, value: text) in recipes.entries) {
+      if (!name.startsWith('my_') || !name.endsWith(webRecipeExtension)) continue;
+      final id = name.substring(0, name.length - webRecipeExtension.length);
+      final same = byId(id);
+      if (same != null && same.file.readAsStringSync() == text) continue;
+      if (list().any((r) => r.file.readAsStringSync() == text)) continue;
+      if (!RecipeCheck.of(text).ok) continue;
+      if (same == null && RegExp(r'^my_[a-z0-9_]{1,60}$').hasMatch(id)) {
+        dir.createSync(recursive: true);
+        final file = File(p.join(dir.path, name))..writeAsStringSync(text);
+        added.add(LibraryRecipe(id: id, file: file, recipe: WebRecipe.parse(text)));
+      } else {
+        added.add(add(text));
+      }
+    }
+    return added;
+  }
+
   static String _slug(String name) {
     final s = name
         .toLowerCase()
@@ -197,10 +221,15 @@ Map<String, Object?>? adoptRecipeValues(
   }
   final byId = library.byId(id);
   final file = File(path);
-  if (path.isEmpty || !file.existsSync()) {
-    // The data folder moved (an update, a copy): the entry by its id.
-    if (byId != null) return {...values, webRecipeFileSetting.key: byId.file.path};
-    if (path.isNotEmpty) missing?.call(path);
+  if (path.isEmpty) return null;
+  if (!file.existsSync()) {
+    // The data folder moved (an update, a copy): the entry by its id, when
+    // the path was this library's own file of that entry (never a recipe of
+    // another library that happens to have that id).
+    final wasLibrary =
+        p.basename(p.dirname(path)) == 'library' && p.basename(path) == '$id$webRecipeExtension' && id.isNotEmpty;
+    if (byId != null && wasLibrary) return {...values, webRecipeFileSetting.key: byId.file.path};
+    missing?.call(path);
     return null;
   }
   // A file outside (chosen before the library, or brought by an import):

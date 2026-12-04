@@ -210,4 +210,23 @@ void main() {
     expect(known.containsAll(named), isTrue, reason: '${named.difference(known)}');
     expect(known, contains(p.basename(paths.settingsFile.path)));
   });
+
+  test('models kept in "data\\models" next to the program: the package\'s "data" is gone through, the models stay', () {
+    const program = r'D:\Apps\ComicTranslateScreen-0.1.8-windows-x64';
+    final entries = packageEntries(program, read: (_) => 'comic_translate.exe\ndata\n')!;
+    final plan = keepFolder(
+      [for (final e in entries) p.windows.join(program, e)],
+      keep: '$program\\data\\models',
+      list: _tree({
+        '$program\\data': ['flutter_assets', 'icudtl.dat', 'models'],
+      }),
+    );
+    expect(plan, contains('$program\\comic_translate.exe'));
+    expect(plan, contains('$program\\data\\flutter_assets'));
+    expect(plan, isNot(contains('$program\\data')));
+    expect(plan, isNot(contains('$program\\data\\models')));
+    // Nothing kept: "data" goes whole.
+    final all = keepFolder([for (final e in entries) p.windows.join(program, e)], keep: null, list: _tree({}));
+    expect(all, contains('$program\\data'));
+  });
 }

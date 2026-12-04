@@ -99,7 +99,7 @@ void main() {
     final entry = library.add(deepseek, name: 'DeepSeek');
     final s = AppSettings();
     s.plugins[webChatTranslatorId] = {
-      'recipe_file': r'C:\old\data\web_chat\library\x.ctsrecipe.json',
+      'recipe_file': p.join(root.path, 'old', 'web_chat', 'library', '${entry.id}.ctsrecipe.json'),
       libraryRecipeKey: entry.id,
     };
     s.plugins[webChatOcrId] = {'recipe_file': p.join(root.path, 'gone.ctsrecipe.json')};
@@ -128,5 +128,36 @@ void main() {
     expect(adoptRecipeFiles(s, library), isTrue);
     expect(s.plugins[webChatTranslatorId]![libraryRecipeKey], isNot(entry.id));
     expect(library.list().map((r) => r.name), containsAll(['DeepSeek — текст и картинки', 'Чужой DeepSeek']));
+  });
+
+  test('Codex: an empty path never takes an entry by a local id; a missing file of another folder neither', () {
+    final mine = library.add(deepseek, name: 'DeepSeek');
+    final s = AppSettings();
+    // Imported without the recipes: no file, the id of the other library.
+    s.plugins[webChatOcrId] = {'recipe_file': '', libraryRecipeKey: mine.id};
+    s.plugins[webChatTranslatorId] = {
+      'recipe_file': p.join(root.path, 'elsewhere', 'deepseek.ctsrecipe.json'),
+      libraryRecipeKey: mine.id,
+    };
+    expect(adoptRecipeFiles(s, library), isFalse);
+    expect(s.plugins[webChatOcrId]!['recipe_file'], '');
+    expect(s.plugins[webChatTranslatorId]!['recipe_file'], p.join(root.path, 'elsewhere', 'deepseek.ctsrecipe.json'));
+  });
+
+  test('every recipe of another library comes with an import, chosen or not, each once', () {
+    final a = library.add(deepseek, name: 'Только перевод текста');
+    final b = library.add(deepseek.replaceFirst('"images": true', '"images": false'), name: 'Перевод с картинки');
+    final files = {
+      for (final r in [a, b]) p.basename(r.file.path): r.file.readAsStringSync(),
+    };
+    final other = RecipeLibrary(Directory(p.join(root.path, 'other', 'web_chat', 'library')));
+    expect(
+      other.addAllFrom({...files, 'deepseek.ctsrecipe.json': deepseek}).map((r) => r.name),
+      unorderedEquals(['Только перевод текста', 'Перевод с картинки']),
+    );
+    expect(other.byId(a.id)!.name, 'Только перевод текста', reason: 'the same id');
+    // Again: nothing more.
+    expect(other.addAllFrom(files), isEmpty);
+    expect(other.list(), hasLength(2));
   });
 }

@@ -67,8 +67,12 @@ void hideWindow(int hwnd) {
   _u.lookupFunction<_ShowWindowC, _ShowWindowDart>('ShowWindow')(hwnd, _swHide);
 }
 
-/// Where each parked window was (left, top), to come back to.
-final _parkedFrom = <int, (int, int)>{};
+/// Where each parked window was (left, top) and its extended style, to
+/// come back to as it was.
+final _parkedFrom = <int, (int, int, int)>{};
+
+/// A window closed: its parking forgotten (a new window may get the handle).
+void forgetParked(int hwnd) => _parkedFrom.remove(hwnd);
 
 /// Whether windows hide by [parkWindow] (else `SW_HIDE`, see the library's
 /// note).
@@ -101,7 +105,9 @@ void parkWindow(int hwnd) {
       // Minimised: back to its normal place first (a minimised window is not drawn).
       if (isIconic(hwnd) != 0) show(hwnd, _swRestore);
       _u.lookupFunction<_GetRectC, _GetRectDart>('GetWindowRect')(hwnd, rect);
-      _parkedFrom[hwnd] = (rect[0], rect[1]);
+      _parkedFrom[hwnd] = (rect[0], rect[1], getLong(hwnd, _gwlExStyle));
+    } else {
+      _u.lookupFunction<_GetRectC, _GetRectDart>('GetWindowRect')(hwnd, rect);
     }
     final width = rect[2] - rect[0];
     // The taskbar notices a new style only on a window shown anew.
@@ -122,14 +128,14 @@ void unparkWindow(int hwnd) {
   final from = _parkedFrom.remove(hwnd);
   if (from == null) return;
   final show = _u.lookupFunction<_ShowWindowC, _ShowWindowDart>('ShowWindow');
-  final getLong = _u.lookupFunction<_GetLongC, _GetLongDart>('GetWindowLongPtrW');
   final setLong = _u.lookupFunction<_SetLongC, _SetLongDart>('SetWindowLongPtrW');
   final setPos = _u.lookupFunction<_SetPosC, _SetPosDart>('SetWindowPos');
   final metric = _u.lookupFunction<_MetricC, _MetricDart>('GetSystemMetrics');
   show(hwnd, _swHide);
-  setLong(hwnd, _gwlExStyle, getLong(hwnd, _gwlExStyle) & ~_wsExToolWindow);
+  // Its own style as it was (an app window stays one; a tool window too).
+  final (x, y, style) = from;
+  setLong(hwnd, _gwlExStyle, style);
   // Its old place, or the screen's left edge when that is gone.
-  final (x, y) = from;
   final minX = metric(_smXVirtualScreen);
   final maxX = minX + metric(_smCxVirtualScreen) - 100;
   setPos(hwnd, 0, x.clamp(minX, maxX), y, 0, 0, _swpNoSize | _swpNoZOrder | _swpNoActivate);
