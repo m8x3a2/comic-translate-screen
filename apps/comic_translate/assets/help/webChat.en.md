@@ -77,6 +77,25 @@ tells the next step. The diagnostics hold no sign-in data, no address queries, n
 While a translation runs in the window, "Open the browser window" only brings it to front: the page
 stays, you watch the message go and the answer come.
 
+## Chat sites: the library of recipes
+
+Your own recipes live in one library: Settings → "Chat sites" (on the comics' side and the screen's;
+in a chat site's settings, "Chat sites…"). A recipe added once is chosen in the "Recipe" list
+everywhere: the comics' and the screen's translation and recognition. The screen "As in the editor"
+takes the editor's recipe; with its own settings choose any from the same list.
+
+- "Paste a recipe…": the JSON or an AI's whole answer; the program finds the recipe, checks it, shows
+  its name, site and whether it takes pictures; give it a name and save.
+- "Choose file…": the same for a `.ctsrecipe.json` file (a copy goes into the library).
+- "Add a site…": a name and the chat's address; a simple recipe that finds the field, the button
+  and the answer by itself.
+
+The full way for a site of your own: open its address above "Record what I do", record readying the
+chat and one usual question, "Stop", "Copy the package for an AI with the recording", paste it into
+a chat with an AI and say what the recipe must do; paste its answer with "Paste a recipe…", name it,
+then "Check: ask the site" (and "Check with a picture" for a recipe that takes pictures: a text check
+does not check pictures).
+
 ## Your own site: your own recipe
 
 A recipe is a file by which the program finds the field, the button and the answer on a site. For

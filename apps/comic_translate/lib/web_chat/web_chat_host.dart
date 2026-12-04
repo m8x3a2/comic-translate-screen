@@ -16,6 +16,7 @@ import 'package:path/path.dart' as p;
 import 'android_browser.dart';
 import 'chat_browser.dart';
 import 'extension_bridge.dart';
+import 'recipe_library.dart';
 import 'web_chat_runner.dart';
 import 'web_recording.dart';
 import 'window_browser.dart';
@@ -96,6 +97,9 @@ class WebChatHost {
   /// The user's recipes: a file here with the id of a recipe of the program
   /// replaces it (a fix that came before the program's update).
   Directory get recipesDir => Directory(p.join(root.path, 'recipes'));
+
+  /// The user's own recipes, one library for the editor and the screen.
+  late final RecipeLibrary library = RecipeLibrary(Directory(p.join(root.path, 'library')));
 
   /// Where the extension is written for "Load unpacked".
   Directory get extensionDir => Directory(p.join(root.path, 'extension'));

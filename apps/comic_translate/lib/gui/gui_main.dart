@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../app_info.dart';
@@ -10,6 +11,7 @@ import '../bootstrap.dart';
 import '../screen/screen_mode.dart';
 import '../state/app_state.dart';
 import '../ui/app.dart';
+import '../web_chat/recipe_library.dart';
 
 Future<void> guiMain(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -39,6 +41,17 @@ Future<void> guiMain(List<String> args) async {
 
   final settings = await services.settingsStore.load();
   log.info('gui_start', {'version': AppInfo.version});
+  // The chat sites' recipe files chosen before the library (or brought by an
+  // import) go into it; one gone is told in its settings.
+  try {
+    final library = RecipeLibrary(Directory(p.join(services.paths.root.path, 'web_chat', 'library')));
+    if (adoptRecipeFiles(settings, library)) {
+      await services.settingsStore.save(settings);
+      log.info('web_recipes_adopted', const {});
+    }
+  } on Object catch (e, st) {
+    log.error('web_recipes_adopt_failed', e, st);
+  }
   runApp(
     ProviderScope(
       overrides: [

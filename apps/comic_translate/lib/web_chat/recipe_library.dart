@@ -1,0 +1,266 @@
+/// The library of chat sites (Settings → Chat sites): the user's own
+/// recipes, kept as copies in the data folder (`web_chat/library`), one file
+/// each, its name the recipe's own "name". Imported once (pasted from an AI,
+/// chosen as a file, saved from a recording), a recipe is there for the
+/// editor and the screen alike, by the same entry.
+///
+/// The settings of a chat site name the entry ([libraryRecipeKey], the file's
+/// stem, stable) and its path ([webRecipeFileSetting], what the plugins read):
+/// a renamed entry keeps both, a data folder moved finds the file again by
+/// the entry ([adoptRecipeFiles]). A recipe file chosen before the library,
+/// or brought by an import, is copied in at start; one that is gone is told
+/// beside the choice, never replaced silently. New in this project.
+library;
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:ct_core/ct_core.dart';
+import 'package:ct_providers/ct_providers.dart' show webChatOcrId, webChatTranslatorId, webRecipeFileSetting;
+import 'package:path/path.dart' as p;
+
+/// The setting that names the chosen library entry (beside the file's path).
+const libraryRecipeKey = 'library_recipe';
+
+/// One recipe of the library.
+class LibraryRecipe {
+  const LibraryRecipe({required this.id, required this.file, required this.recipe});
+
+  /// The file's stem: stable over renames.
+  final String id;
+  final File file;
+  final WebRecipe recipe;
+
+  String get name => recipe.name;
+
+  /// The site as the user knows it (`chat.deepseek.com`).
+  String get host => recipe.host;
+  bool get images => recipe.images;
+}
+
+/// A recipe checked before it is saved: what it is, or why not.
+class RecipeCheck {
+  const RecipeCheck.ok(WebRecipe this.recipe) : error = null;
+  const RecipeCheck.bad(String this.error) : recipe = null;
+
+  final WebRecipe? recipe;
+  final String? error;
+  bool get ok => recipe != null;
+
+  /// [text] (a recipe file, or an AI's answer with the recipe in a ```json
+  /// block) as a recipe.
+  static RecipeCheck of(String text) {
+    final json = recipeJsonIn(text);
+    if (json == null) return const RecipeCheck.bad('no JSON recipe in the text');
+    try {
+      return RecipeCheck.ok(WebRecipe.parse(json));
+    } on FormatException catch (e) {
+      return RecipeCheck.bad(e.message);
+    }
+  }
+}
+
+/// The recipe's JSON in [text]: the text itself, the first ```json block, or
+/// the outermost {…}; null when there is none.
+String? recipeJsonIn(String text) {
+  final t = text.trim();
+  if (t.startsWith('{')) return t;
+  final block = RegExp(r'```(?:json)?\s*\n([\s\S]*?)```').firstMatch(t);
+  if (block != null && block.group(1)!.trim().startsWith('{')) return block.group(1)!.trim();
+  final start = t.indexOf('{');
+  final end = t.lastIndexOf('}');
+  return start >= 0 && end > start ? t.substring(start, end + 1) : null;
+}
+
+class RecipeLibrary {
+  RecipeLibrary(this.dir);
+
+  /// `web_chat/library` in the data folder.
+  final Directory dir;
+
+  /// Every readable recipe, by name (letter case aside).
+  List<LibraryRecipe> list() {
+    if (!dir.existsSync()) return const [];
+    final out = <LibraryRecipe>[];
+    for (final e in dir.listSync()) {
+      if (e is! File || !e.path.endsWith(webRecipeExtension)) continue;
+      try {
+        out.add(LibraryRecipe(id: _stem(e.path), file: e, recipe: WebRecipe.parse(e.readAsStringSync())));
+      } on Object {
+        // A broken file stays out of the list (and in the folder).
+      }
+    }
+    out.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return out;
+  }
+
+  static String _stem(String path) {
+    final name = p.basename(path);
+    return name.substring(0, name.length - webRecipeExtension.length);
+  }
+
+  LibraryRecipe? byId(String id) {
+    if (id.isEmpty) return null;
+    for (final r in list()) {
+      if (r.id == id) return r;
+    }
+    return null;
+  }
+
+  /// The entry whose file is [path] (null: not one of the library).
+  LibraryRecipe? byPath(String path) {
+    if (path.isEmpty || !p.isWithin(dir.path, path)) return null;
+    return byId(_stem(path));
+  }
+
+  /// Saves [text] (checked: [RecipeCheck.of]) as a new entry named [name]
+  /// (empty: the recipe's own name); returns it.
+  LibraryRecipe add(String text, {String name = ''}) {
+    final check = RecipeCheck.of(text);
+    if (!check.ok) throw FormatException(check.error!);
+    final json = (jsonDecode(recipeJsonIn(text)!) as Map).cast<String, Object?>();
+    if (name.trim().isNotEmpty) json['name'] = name.trim();
+    dir.createSync(recursive: true);
+    final base = _slug('${json['name'] ?? check.recipe!.id}');
+    var id = base;
+    for (var n = 2; File(p.join(dir.path, '$id$webRecipeExtension')).existsSync(); n++) {
+      id = '${base}_$n';
+    }
+    final file = File(p.join(dir.path, '$id$webRecipeExtension'));
+    file.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(json));
+    return LibraryRecipe(id: id, file: file, recipe: WebRecipe.fromJson(json));
+  }
+
+  /// [id] named [name] (its file and id stay).
+  void rename(String id, String name) {
+    final entry = byId(id);
+    if (entry == null || name.trim().isEmpty) return;
+    final json = (jsonDecode(entry.file.readAsStringSync()) as Map).cast<String, Object?>();
+    json['name'] = name.trim();
+    entry.file.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(json));
+  }
+
+  /// [id]'s recipe replaced by [text] (checked), its name kept unless the
+  /// new one is given.
+  void replace(String id, String text, {String name = ''}) {
+    final entry = byId(id);
+    if (entry == null) throw StateError('no recipe $id');
+    final check = RecipeCheck.of(text);
+    if (!check.ok) throw FormatException(check.error!);
+    final json = (jsonDecode(recipeJsonIn(text)!) as Map).cast<String, Object?>();
+    json['name'] = name.trim().isNotEmpty ? name.trim() : entry.name;
+    entry.file.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(json));
+  }
+
+  void delete(String id) => byId(id)?.file.deleteSync();
+
+  static String _slug(String name) {
+    final s = name
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9а-яё]+'), '_')
+        .replaceAll(RegExp(r'_+'), '_')
+        .replaceAll(RegExp(r'^_|_$'), '');
+    final ascii = s.replaceAll(RegExp(r'[^a-z0-9_]'), '');
+    // "my_": never the id of a recipe of the program (a copy of the file in
+    // the recipes folder, after an import, would replace that one).
+    return 'my_${ascii.isEmpty ? 'recipe' : (ascii.length > 40 ? ascii.substring(0, 40) : ascii)}';
+  }
+}
+
+/// What [adoptRecipeFiles] found of one chosen recipe.
+class AdoptedRecipe {
+  const AdoptedRecipe(this.where, this.path, {this.missing = false, this.adopted = false});
+
+  /// "plugins.web_chat", "screen ocr", "screen translator".
+  final String where;
+  final String path;
+  final bool missing;
+  final bool adopted;
+}
+
+/// The values of a chat site's settings with its recipe in the library: a
+/// file outside it copied in (once per path), a path gone found again by its
+/// entry; null when nothing changes. [copied]: path → entry, shared by the
+/// calls of one pass.
+Map<String, Object?>? adoptRecipeValues(
+  Map<String, Object?> values,
+  RecipeLibrary library, {
+  Map<String, LibraryRecipe>? copied,
+  void Function(String path)? missing,
+}) {
+  final path = '${values[webRecipeFileSetting.key] ?? ''}'.trim();
+  final id = '${values[libraryRecipeKey] ?? ''}'.trim();
+  if (path.isEmpty && id.isEmpty) return null;
+  final inside = library.byPath(path);
+  if (inside != null) {
+    return id == inside.id ? null : {...values, libraryRecipeKey: inside.id};
+  }
+  final byId = library.byId(id);
+  final file = File(path);
+  if (path.isEmpty || !file.existsSync()) {
+    // The data folder moved (an update, a copy): the entry by its id.
+    if (byId != null) return {...values, webRecipeFileSetting.key: byId.file.path};
+    if (path.isNotEmpty) missing?.call(path);
+    return null;
+  }
+  // A file outside (chosen before the library, or brought by an import):
+  // the entry of the same id when it is this very recipe, else a copy.
+  final String text;
+  try {
+    text = file.readAsStringSync();
+  } on FileSystemException {
+    return null;
+  }
+  final LibraryRecipe entry;
+  if (byId != null && byId.file.readAsStringSync() == text) {
+    entry = byId;
+  } else if (copied?[path] case final known?) {
+    entry = known;
+  } else {
+    try {
+      entry = library.add(text);
+    } on Object {
+      return null;
+    }
+    copied?[path] = entry;
+  }
+  return {...values, webRecipeFileSetting.key: entry.file.path, libraryRecipeKey: entry.id};
+}
+
+/// Every chat site's recipe of [s] (the editor's plugins, the screen's
+/// reading and translator) in the library: see [adoptRecipeValues]. Whether
+/// anything changed; [missing] gets the files that are gone.
+bool adoptRecipeFiles(AppSettings s, RecipeLibrary library, {void Function(String path)? missing}) {
+  final copied = <String, LibraryRecipe>{};
+  var changed = false;
+  for (final id in [webChatTranslatorId, webChatOcrId]) {
+    final values = s.plugins[id];
+    if (values == null) continue;
+    final next = adoptRecipeValues(values, library, copied: copied, missing: missing);
+    if (next != null) {
+      s.plugins[id] = next;
+      changed = true;
+    }
+  }
+  final tool = s.screenTool;
+  final ocr = tool.ocr;
+  if (ocr != null) {
+    final values = ocr.values[webChatOcrId];
+    final next = values == null ? null : adoptRecipeValues(values, library, copied: copied, missing: missing);
+    if (next != null) {
+      s.screenTool = tool.copyWith(ocr: ocr.copyWith(values: {...ocr.values, webChatOcrId: next}));
+      changed = true;
+    }
+  }
+  final translator = s.screenTool.translatorValues[webChatTranslatorId];
+  if (translator != null) {
+    final next = adoptRecipeValues(translator, library, copied: copied, missing: missing);
+    if (next != null) {
+      s.screenTool = s.screenTool.copyWith(
+        translatorValues: {...s.screenTool.translatorValues, webChatTranslatorId: next},
+      );
+      changed = true;
+    }
+  }
+  return changed;
+}

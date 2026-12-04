@@ -1,0 +1,77 @@
+{
+  "format": "cts-web-recipe",
+  "version": 1,
+  "id": "deepseek_webview_text_and_images",
+  "name": "DeepSeek — текст и картинки",
+  "description": "Тестовый рецепт DeepSeek. Вводит текст и, если приложение передало картинку, прикрепляет её к сообщению.",
+  "start": "https://chat.deepseek.com/",
+  "domains": [
+    "chat.deepseek.com"
+  ],
+  "maxPromptChars": 30000,
+  "steps": [
+    {
+      "do": "waitFor",
+      "for": [
+        "placeholder:Сообщение для DeepSeek",
+        "css:textarea[name=\"search\"][placeholder*=\"DeepSeek\"]",
+        "auto:input"
+      ],
+      "timeoutS": 40
+    },
+    {
+      "do": "attach",
+      "into": [
+        "css:input[type=\"file\"][accept*=\".png\"]",
+        "css:input[type=\"file\"]"
+      ],
+      "via": [
+        "input"
+      ],
+      "ms": 3500,
+      "timeoutS": 60
+    },
+    {
+      "do": "type",
+      "into": [
+        "placeholder:Сообщение для DeepSeek",
+        "css:textarea[name=\"search\"][placeholder*=\"DeepSeek\"]",
+        "auto:input"
+      ]
+    },
+    {
+      "do": "send",
+      "timeoutS": 30,
+      "click": [
+        "css:div:has(> input[type=\"file\"]) > div > [role=\"button\"].ds-button--primary.ds-button--circle:not(.ds-button--disabled):not([aria-disabled=\"true\"])"
+      ]
+    },
+    {
+      "do": "wait",
+      "busy": [
+        "aria:Stop",
+        "aria:Остановить"
+      ],
+      "stableMs": 4000,
+      "minMs": 3000,
+      "timeoutS": 300
+    },
+    {
+      "do": "read",
+      "from": [
+        "auto:answer"
+      ]
+    }
+  ],
+  "problems": {
+    "login": [
+      "url:/sign_in",
+      "url:/login"
+    ],
+    "limit": [
+      "text:Server is busy",
+      "text:Сервер занят"
+    ]
+  },
+  "images": true
+}

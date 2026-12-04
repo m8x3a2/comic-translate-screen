@@ -12788,6 +12788,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recognition settings'**
   String get screenOpenRecognition;
+
+  /// No description provided for @settingsWebChats.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat sites'**
+  String get settingsWebChats;
+
+  /// No description provided for @webChatsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Your recipes of chat sites, one library for the editor and the Screen Translator. Add a recipe once (paste an AI's answer, choose a file or save a recording) and choose it wherever "Chat site in a browser" is.'**
+  String get webChatsIntro;
+
+  /// No description provided for @webChatsBuiltIn.
+  ///
+  /// In en, this message translates to:
+  /// **'The program's'**
+  String get webChatsBuiltIn;
+
+  /// No description provided for @webChatsMine.
+  ///
+  /// In en, this message translates to:
+  /// **'My recipes'**
+  String get webChatsMine;
+
+  /// No description provided for @webChatsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No recipes of your own yet.'**
+  String get webChatsNone;
+
+  /// No description provided for @webChatsPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a recipe…'**
+  String get webChatsPaste;
+
+  /// No description provided for @webChatsPasteHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the recipe's JSON or the whole answer of an AI: the program finds the recipe in it.'**
+  String get webChatsPasteHelp;
+
+  /// No description provided for @webChatsAddSite.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a site…'**
+  String get webChatsAddSite;
+
+  /// No description provided for @webChatsAddSiteHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The name and the address of the chat's page: the program makes a simple recipe that finds the field, the button and the answer by itself. Check it with "Check: ask the site"; if it does not fit, record what you do or have an AI fix it.'**
+  String get webChatsAddSiteHelp;
+
+  /// No description provided for @webChatsSiteName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get webChatsSiteName;
+
+  /// No description provided for @webChatsSiteAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address of the chat's page (https://…)'**
+  String get webChatsSiteAddress;
+
+  /// No description provided for @webChatsCheckOk.
+  ///
+  /// In en, this message translates to:
+  /// **'The recipe fits: "{name}", site {host}, pictures: {images}.'**
+  String webChatsCheckOk(String name, String host, String images);
+
+  /// No description provided for @webChatsCheckBad.
+  ///
+  /// In en, this message translates to:
+  /// **'The recipe does not fit: {why}'**
+  String webChatsCheckBad(String why);
+
+  /// No description provided for @webChatsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved: {name}'**
+  String webChatsSaved(String name);
+
+  /// No description provided for @webChatsRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get webChatsRename;
+
+  /// No description provided for @webChatsReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace the recipe…'**
+  String get webChatsReplace;
+
+  /// No description provided for @webChatsDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get webChatsDelete;
+
+  /// No description provided for @webChatsDeleteAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the recipe "{name}"? Where it is chosen, choose another one.'**
+  String webChatsDeleteAsk(String name);
+
+  /// No description provided for @webChatsUsedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Chosen: {where}'**
+  String webChatsUsedBy(String where);
+
+  /// No description provided for @webChatsUseEditorTranslate.
+  ///
+  /// In en, this message translates to:
+  /// **'editor — translation'**
+  String get webChatsUseEditorTranslate;
+
+  /// No description provided for @webChatsUseEditorOcr.
+  ///
+  /// In en, this message translates to:
+  /// **'editor — recognition'**
+  String get webChatsUseEditorOcr;
+
+  /// No description provided for @webChatsUseScreenOcr.
+  ///
+  /// In en, this message translates to:
+  /// **'screen — recognition'**
+  String get webChatsUseScreenOcr;
+
+  /// No description provided for @webChatsUseScreenTranslate.
+  ///
+  /// In en, this message translates to:
+  /// **'screen — translation'**
+  String get webChatsUseScreenTranslate;
+
+  /// No description provided for @webChatRecipeChooser.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipe'**
+  String get webChatRecipeChooser;
+
+  /// No description provided for @webChatRecipeLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat sites…'**
+  String get webChatRecipeLibrary;
+
+  /// No description provided for @webChatRecipeMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The recipe file is gone: {path}. Find it or choose another recipe: the program's own is not put in its place by itself.'**
+  String webChatRecipeMissing(String path);
+
+  /// No description provided for @webChatRecipeFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Find the file…'**
+  String get webChatRecipeFind;
+
+  /// No description provided for @webChatRecipeExternal.
+  ///
+  /// In en, this message translates to:
+  /// **'File: {name}'**
+  String webChatRecipeExternal(String name);
+
+  /// No description provided for @webChatRecipeSendsTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Sends to: {to}'**
+  String webChatRecipeSendsTo(String to);
+
+  /// No description provided for @webChatCheckImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Check with a picture'**
+  String get webChatCheckImage;
+
+  /// No description provided for @webChatCheckImagePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'What is written in the picture? Answer with that text only.'**
+  String get webChatCheckImagePrompt;
+
+  /// No description provided for @webChatCheckImageOk.
+  ///
+  /// In en, this message translates to:
+  /// **'The picture got there: the site read "{code}".'**
+  String webChatCheckImageOk(String code);
+
+  /// No description provided for @webChatCheckImageNo.
+  ///
+  /// In en, this message translates to:
+  /// **'An answer came, but without the code of the picture ({code}): the picture may not have been attached. Answer: {answer}'**
+  String webChatCheckImageNo(String code, String answer);
+
+  /// No description provided for @webChatCheckTextOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'The text check does not check pictures: "Check with a picture" does.'**
+  String get webChatCheckTextOnly;
 }
 
 class _AppLocalizationsDelegate

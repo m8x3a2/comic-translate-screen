@@ -7,11 +7,12 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:ct_core/ct_core.dart';
-import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
-import 'package:ct_providers/ct_providers.dart' show WebChatSettings, webChatOcrId;
+import 'package:ct_providers/ct_providers.dart' show WebChatSettings, builtInWebRecipes, webChatOcrId;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -23,6 +24,9 @@ import '../shell_full/batch_dialogs.dart' show DialogBatchUi;
 import '../../web_chat/extension_bridge.dart';
 import '../../web_chat/web_chat_host.dart';
 import '../../web_chat/web_chat_provider.dart';
+import 'settings_screen.dart' show SettingsSection, settingsGoTo;
+import 'web_chats_section.dart';
+import '../../web_chat/recipe_library.dart';
 import '../../web_chat/web_recording.dart';
 import '../../web_chat/web_chat_runner.dart' show WebOpenState, WebOpenStatus;
 import '../common/help_dialog.dart';
@@ -40,7 +44,15 @@ final webChatCheckProvider =
       (ref) => (ui, pluginId, ask, {connection}) async {
         final network = NetworkRun(ref.read(onceApprovalsProvider));
         try {
-          if (!await approvePluginNetwork(ref, ui, pluginId, sendsImage: false, run: network, connection: connection)) {
+          final pictures = ask.images.isNotEmpty;
+          if (!await approvePluginNetwork(
+            ref,
+            ui,
+            pluginId,
+            sendsImage: pictures,
+            run: network,
+            connection: connection,
+          )) {
             return null;
           }
           return await ref.read(webChatHostProvider).ask(ask, CancelToken());
@@ -75,11 +87,19 @@ class WebChatPanel extends ConsumerWidget {
     final recipeId = config.value<String>('recipe');
     final recipeFile = '${values['recipe_file'] ?? ''}'.trim();
     final host = ref.read(webChatHostProvider);
-    void setValue(String key, Object? value) => ref
-        .read(settingsProvider.notifier)
-        .change(
-          (s) => write != null ? write!(s, key, value) : s.plugins[info.id] = {...?s.plugins[info.id], key: value},
-        );
+    // Several values at once (the recipe: built-in, or a library entry with its file).
+    void setValues(Map<String, Object?> all) => ref.read(settingsProvider.notifier).change((s) {
+      for (final MapEntry(:key, :value) in all.entries) {
+        if (write != null) {
+          write!(s, key, value);
+        } else {
+          s.plugins[info.id] = {...?s.plugins[info.id], key: value};
+        }
+      }
+    });
+    // A recipe file: a library entry chosen by its id too; '' the program's.
+    void useFile(String path) =>
+        setValues({'recipe_file': path, libraryRecipeKey: path.isEmpty ? '' : host.library.byPath(path)?.id ?? ''});
 
     Future<void> act(Future<void> Function() work, {String? done}) async {
       final messenger = ScaffoldMessenger.of(context);
@@ -115,7 +135,8 @@ class WebChatPanel extends ConsumerWidget {
             reads: info.id == webChatOcrId,
             recipeId: recipeId,
             recipeFile: recipeFile,
-            use: (path) => setValue('recipe_file', path),
+            use: useFile,
+            useBuiltIn: (id) => setValues({'recipe': id, 'recipe_file': '', libraryRecipeKey: ''}),
           ),
           // A settings file brought from elsewhere may have "Clean" chosen.
           if (browser == WebBrowser.window && profile == WebProfile.clean && Platform.isAndroid)
@@ -137,13 +158,14 @@ class WebChatPanel extends ConsumerWidget {
               profile: profile,
               recipeId: recipeId,
               recipeFile: recipeFile,
-              check: () => ref.read(webChatCheckProvider)(
+              check: ({List<Uint8List> images = const [], String? prompt}) => ref.read(webChatCheckProvider)(
                 DialogBatchUi(context),
                 info.id,
                 WebChatAsk(
                   recipeId: recipeId,
                   recipeFile: recipeFile,
-                  prompt: l.webChatCheckPrompt,
+                  prompt: prompt ?? l.webChatCheckPrompt,
+                  images: images,
                   browser: browser,
                   profile: profile,
                   timeout: WebChatSettings(config).timeout,
@@ -265,8 +287,7 @@ class WebChatPanel extends ConsumerWidget {
               label: Text(l.webChatAiPackageSave),
             ),
           ),
-          if (browser == WebBrowser.window)
-            _RecordBox(host: host, profile: profile, use: (path) => setValue('recipe_file', path)),
+          if (browser == WebBrowser.window) _RecordBox(host: host, profile: profile, use: useFile),
         ],
       ),
     );
@@ -424,17 +445,9 @@ class _RecordBoxState extends State<_RecordBox> {
     final name = await askRecipeName(context, '${recipe['name']}');
     if (name == null || !mounted) return;
     try {
-      final dir = widget.host.recipesDir;
-      await dir.create(recursive: true);
-      final base = recipeIdOf(name, fallback: '${recipe['id']}');
-      var id = base;
-      var file = File(p.join(dir.path, '$id$webRecipeExtension'));
-      for (var n = 2; file.existsSync(); n++) {
-        id = '${base}_$n';
-        file = File(p.join(dir.path, '$id$webRecipeExtension'));
-      }
-      final named = {...recipe, 'id': id, 'name': name};
-      await file.writeAsString(const JsonEncoder.withIndent('  ').convert(named));
+      // Into the library of chat sites: there for the editor and the screen.
+      final entry = widget.host.library.add(jsonEncode(recipe), name: name);
+      final file = entry.file;
       if (mounted) setState(() => _saved = file.path);
       messenger.showSnackBar(SnackBar(content: Text(l.webChatRecordSaved(file.path)), showCloseIcon: true));
     } on Object catch (e) {
@@ -783,8 +796,9 @@ class _OpenWindowBox extends StatefulWidget {
     required this.check,
   });
 
-  /// Asks the site one short question; its answer (null: not allowed).
-  final Future<String?> Function() check;
+  /// Asks the site one short question (with [images]: pictures attached);
+  /// its answer (null: not allowed).
+  final Future<String?> Function({List<Uint8List> images, String? prompt}) check;
 
   final WebChatHost host;
   final WebProfile profile;
@@ -839,6 +853,52 @@ class _OpenWindowBoxState extends State<_OpenWindowBox> {
 
   bool _checking = false;
   String? _answer;
+
+  /// The recipe's own word on pictures (the check with a picture is offered
+  /// only for one that takes them).
+  late Future<WebRecipe> _recipe = widget.host.recipeFor(_ask);
+
+  @override
+  void didUpdateWidget(_OpenWindowBox old) {
+    super.didUpdateWidget(old);
+    if (old.recipeId != widget.recipeId || old.recipeFile != widget.recipeFile) {
+      _recipe = widget.host.recipeFor(_ask);
+      _answer = null;
+      _pictureAnswer = null;
+    }
+  }
+
+  /// The check with a picture: what it came to (null: not made).
+  ({bool ok, String text})? _pictureAnswer;
+
+  /// A picture of a short code the site must read back: a text check does
+  /// not tell whether pictures get there.
+  Future<void> _checkPicture() async {
+    final l = context.l10n;
+    setState(() {
+      _checking = true;
+      _pictureAnswer = null;
+      _error = '';
+    });
+    try {
+      final code = 'CTS ${1000 + math.Random().nextInt(9000)}';
+      final png = await codePicture(code);
+      final answer = await widget.check(images: [png], prompt: l.webChatCheckImagePrompt);
+      if (!mounted || answer == null) return;
+      final read = answer.replaceAll(RegExp(r'\s+'), ' ').toUpperCase().contains(code);
+      final short = answer.trim().length > 200 ? '${answer.trim().substring(0, 200)}…' : answer.trim();
+      setState(
+        () =>
+            _pictureAnswer = (ok: read, text: read ? l.webChatCheckImageOk(code) : l.webChatCheckImageNo(code, short)),
+      );
+    } on TranslationException catch (e) {
+      if (mounted) setState(() => _error = WebChatHost.safeText(e.message));
+    } on Object catch (e) {
+      if (mounted) setState(() => _error = WebChatHost.safeText('$e'));
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
 
   Future<void> _check() async {
     setState(() {
@@ -917,9 +977,34 @@ class _OpenWindowBoxState extends State<_OpenWindowBox> {
                   : const Icon(Icons.quiz_outlined),
               label: Text(l.webChatCheck),
             ),
+            FutureBuilder<WebRecipe>(
+              future: _recipe,
+              builder: (context, snap) => snap.data?.images == true
+                  ? OutlinedButton.icon(
+                      onPressed: _opening || _checking ? null : _checkPicture,
+                      icon: const Icon(Icons.image_search),
+                      label: Text(l.webChatCheckImage),
+                    )
+                  : const SizedBox.shrink(),
+            ),
             if (status != null) Text(l.webChatOpenSite(status.site), style: small),
           ],
         ),
+        if (_pictureAnswer case final picture?) ...[
+          const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                picture.ok ? Icons.check_circle_outline : Icons.warning_amber_rounded,
+                size: 18,
+                color: picture.ok ? Colors.green : theme.colorScheme.error,
+              ),
+              const SizedBox(width: 8),
+              Expanded(child: SelectableText(picture.text, style: small)),
+            ],
+          ),
+        ],
         if (_answer case final answer?) ...[
           const SizedBox(height: 6),
           Row(
@@ -929,7 +1014,8 @@ class _OpenWindowBoxState extends State<_OpenWindowBox> {
               const SizedBox(width: 8),
               Expanded(
                 child: SelectableText(
-                  l.webChatCheckAnswer(answer.length > 300 ? '${answer.substring(0, 300)}…' : answer),
+                  '${l.webChatCheckAnswer(answer.length > 300 ? '${answer.substring(0, 300)}…' : answer)}\n'
+                  '${l.webChatCheckTextOnly}',
                   style: small,
                 ),
               ),
@@ -1034,9 +1120,11 @@ Future<String?> askRecipeName(BuildContext context, String initial) {
   ).whenComplete(field.dispose);
 }
 
-/// Which recipe the next question uses (its name, the program's or a file),
-/// and "Choose a file…": a recipe file checked before it is chosen (a file
-/// that does not read leaves the choice as it was).
+/// Which recipe the next question uses: one of the program's or of the
+/// library of chat sites (Settings → Chat sites), chosen in a list; what it
+/// is (its site, pictures or not); a file gone told, never replaced by the
+/// program's own silently. "Choose a file…" and "Paste a recipe…" put a
+/// recipe into the library and choose it.
 class _ActiveRecipe extends StatefulWidget {
   const _ActiveRecipe({
     required this.host,
@@ -1044,6 +1132,7 @@ class _ActiveRecipe extends StatefulWidget {
     required this.recipeId,
     required this.recipeFile,
     required this.use,
+    required this.useBuiltIn,
   });
 
   final WebChatHost host;
@@ -1052,7 +1141,12 @@ class _ActiveRecipe extends StatefulWidget {
   final bool reads;
   final String recipeId;
   final String recipeFile;
+
+  /// A recipe file chosen (a library entry's), or '' for the program's.
   final void Function(String path) use;
+
+  /// One of the program's recipes chosen.
+  final void Function(String id) useBuiltIn;
 
   @override
   State<_ActiveRecipe> createState() => _ActiveRecipeState();
@@ -1060,12 +1154,6 @@ class _ActiveRecipe extends StatefulWidget {
 
 class _ActiveRecipeState extends State<_ActiveRecipe> {
   late Future<WebRecipe> _recipe = _load();
-  String _message = '';
-  bool _error = false;
-
-  /// The recipe file [_message] tells about ("Loaded: …" of the file
-  /// chosen); another choice since (the program's recipe too) clears it.
-  String? _messageFor;
 
   Future<WebRecipe> _load() =>
       widget.host.recipeFor(WebChatAsk(recipeId: widget.recipeId, recipeFile: widget.recipeFile, prompt: ''));
@@ -1073,44 +1161,13 @@ class _ActiveRecipeState extends State<_ActiveRecipe> {
   @override
   void didUpdateWidget(_ActiveRecipe old) {
     super.didUpdateWidget(old);
-    if (old.recipeId != widget.recipeId || old.recipeFile != widget.recipeFile) {
-      _recipe = _load();
-      if (_messageFor != widget.recipeFile) {
-        _message = '';
-        _messageFor = null;
-      }
-    }
+    if (old.recipeId != widget.recipeId || old.recipeFile != widget.recipeFile) _recipe = _load();
   }
 
-  Future<void> _choose() async {
-    final l = context.l10n;
-    final file = await openFile(
-      acceptedTypeGroups: [
-        XTypeGroup(label: l.webChatRecipeFiles, extensions: const ['json']),
-      ],
-    );
-    if (file == null || !mounted) return;
-    try {
-      final recipe = WebRecipe.fromJson((jsonDecode(await File(file.path).readAsString()) as Map).cast());
-      widget.use(file.path);
-      setState(() {
-        _messageFor = file.path;
-        _error = false;
-        _message = l.webChatRecipeLoaded(
-          recipe.name,
-          recipe.domains.join(', '),
-          recipe.images ? l.webChatRecipeImagesYes : l.webChatRecipeImagesNo,
-        );
-      });
-    } on Object catch (e) {
-      // The choice stays as it was.
-      setState(() {
-        // Told while the choice stays as it is.
-        _messageFor = widget.recipeFile;
-        _error = true;
-        _message = l.webChatRecipeRefused(p.basename(file.path), e is FormatException ? e.message : '$e');
-      });
-    }
+  Future<void> _add(Future<LibraryRecipe?> Function() how) async {
+    final entry = await how();
+    if (entry != null) widget.use(entry.file.path);
+    if (mounted) setState(() {});
   }
 
   @override
@@ -1118,54 +1175,126 @@ class _ActiveRecipeState extends State<_ActiveRecipe> {
     final l = context.l10n;
     final theme = Theme.of(context);
     final small = theme.textTheme.bodySmall;
-    final where = widget.recipeFile.isEmpty ? l.webChatRecipeBuiltIn : p.basename(widget.recipeFile);
+    final library = widget.host.library;
+    final mine = library.list();
+    final file = widget.recipeFile;
+    final entry = library.byPath(file);
+    final missing = file.isNotEmpty && !File(file).existsSync();
+    // The list: the program's recipes, the library's; a file outside (an
+    // old choice not yet copied in) as it is.
+    final value = file.isEmpty ? 'builtin:${widget.recipeId}' : (entry != null ? 'lib:${entry.id}' : 'file');
+    final where = file.isEmpty
+        ? l.webChatRecipeBuiltIn
+        : entry != null
+        ? l.settingsWebChats
+        : l.webChatRecipeExternal(p.basename(file));
     return Padding(
       padding: const EdgeInsets.only(top: 8, bottom: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          FutureBuilder<WebRecipe>(
-            future: _recipe,
-            builder: (context, snap) {
-              if (snap.hasError) {
-                return Text(
-                  l.webChatRecipeBroken(where, WebChatHost.safeText('${snap.error}')),
-                  style: small?.copyWith(color: theme.colorScheme.error),
-                );
+          DropdownButtonFormField<String>(
+            key: ValueKey('${value}_${mine.length}'),
+            initialValue: value,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: l.webChatRecipeChooser),
+            items: [
+              for (final MapEntry(key: id, value: r) in builtInWebRecipes.entries)
+                DropdownMenuItem(value: 'builtin:$id', child: Text('${r.name} · ${l.webChatRecipeBuiltIn}')),
+              for (final r in mine)
+                DropdownMenuItem(
+                  value: 'lib:${r.id}',
+                  child: Text('${r.name} · ${r.host}${r.images ? ' · 🖼' : ''}', overflow: TextOverflow.ellipsis),
+                ),
+              if (value == 'file')
+                DropdownMenuItem(value: 'file', child: Text(l.webChatRecipeExternal(p.basename(file)))),
+            ],
+            onChanged: (v) {
+              if (v == null || v == value) return;
+              if (v.startsWith('builtin:')) widget.useBuiltIn(v.substring(8));
+              if (v.startsWith('lib:')) {
+                final chosen = library.byId(v.substring(4));
+                if (chosen != null) widget.use(chosen.file.path);
               }
-              final r = snap.data;
-              if (r == null) return const SizedBox.shrink();
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    l.webChatRecipeActive(r.name, where, r.images ? l.webChatRecipeImagesYes : l.webChatRecipeImagesNo),
-                    style: small,
-                  ),
-                  // Reading sends pictures: a recipe of text alone cannot read.
-                  if (widget.reads && !r.images)
-                    Text(l.webChatRecipeTextOnlyForOcr, style: small?.copyWith(color: theme.colorScheme.error)),
-                ],
-              );
             },
           ),
+          const SizedBox(height: 4),
+          if (missing)
+            Text(l.webChatRecipeMissing(file), style: small?.copyWith(color: theme.colorScheme.error))
+          else
+            FutureBuilder<WebRecipe>(
+              future: _recipe,
+              builder: (context, snap) {
+                if (snap.hasError) {
+                  return Text(
+                    l.webChatRecipeBroken(where, WebChatHost.safeText('${snap.error}')),
+                    style: small?.copyWith(color: theme.colorScheme.error),
+                  );
+                }
+                final r = snap.data;
+                if (r == null) return const SizedBox.shrink();
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      l.webChatRecipeActive(
+                        r.name,
+                        where,
+                        r.images ? l.webChatRecipeImagesYes : l.webChatRecipeImagesNo,
+                      ),
+                      style: small,
+                    ),
+                    Text(l.webChatRecipeSendsTo(r.recipientLabel), style: small),
+                    // Reading sends pictures: a recipe of text alone cannot read.
+                    if (widget.reads && !r.images)
+                      Text(l.webChatRecipeTextOnlyForOcr, style: small?.copyWith(color: theme.colorScheme.error)),
+                  ],
+                );
+              },
+            ),
           Wrap(
             spacing: 8,
             children: [
-              if (Platform.isWindows || Platform.isLinux || Platform.isMacOS)
-                TextButton.icon(
-                  onPressed: _choose,
-                  icon: const Icon(Icons.file_open_outlined),
-                  label: Text(l.webChatRecipeChoose),
-                ),
-              if (widget.recipeFile.isNotEmpty)
-                TextButton(onPressed: () => widget.use(''), child: Text(l.webChatRecipeBuiltInUse)),
+              TextButton.icon(
+                onPressed: () => _add(() => importRecipeFile(context, library)),
+                icon: const Icon(Icons.file_open_outlined),
+                label: Text(missing ? l.webChatRecipeFind : l.webChatRecipeChoose),
+              ),
+              TextButton.icon(
+                onPressed: () => _add(() => pasteRecipe(context, library)),
+                icon: const Icon(Icons.content_paste),
+                label: Text(l.webChatsPaste),
+              ),
+              TextButton.icon(
+                onPressed: () => settingsGoTo.value = SettingsSection.webChats,
+                icon: const Icon(Icons.travel_explore),
+                label: Text(l.webChatRecipeLibrary),
+              ),
             ],
           ),
-          if (_message.isNotEmpty)
-            Text(_message, style: small?.copyWith(color: _error ? theme.colorScheme.error : Colors.green)),
         ],
       ),
     );
   }
+}
+
+/// A picture of [code] in large black letters on white (PNG), for the check
+/// with a picture.
+Future<Uint8List> codePicture(String code) async {
+  const w = 520.0, h = 180.0;
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder, const Rect.fromLTWH(0, 0, w, h));
+  canvas.drawRect(const Rect.fromLTWH(0, 0, w, h), Paint()..color = Colors.white);
+  final text = TextPainter(
+    text: TextSpan(
+      text: code,
+      style: const TextStyle(color: Colors.black, fontSize: 72, fontWeight: FontWeight.bold),
+    ),
+    textDirection: ui.TextDirection.ltr,
+  )..layout();
+  text.paint(canvas, Offset((w - text.width) / 2, (h - text.height) / 2));
+  final image = await recorder.endRecording().toImage(w.toInt(), h.toInt());
+  final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  return bytes!.buffer.asUint8List();
 }

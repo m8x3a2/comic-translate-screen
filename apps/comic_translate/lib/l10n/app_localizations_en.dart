@@ -7158,4 +7158,126 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get screenOpenRecognition => 'Recognition settings';
+
+  @override
+  String get settingsWebChats => 'Chat sites';
+
+  @override
+  String get webChatsIntro => 'Your recipes of chat sites, one library for the editor and the Screen Translator. Add a recipe once (paste an AI\'s answer, choose a file or save a recording) and choose it wherever "Chat site in a browser" is.';
+
+  @override
+  String get webChatsBuiltIn => 'The program\'s';
+
+  @override
+  String get webChatsMine => 'My recipes';
+
+  @override
+  String get webChatsNone => 'No recipes of your own yet.';
+
+  @override
+  String get webChatsPaste => 'Paste a recipe…';
+
+  @override
+  String get webChatsPasteHelp => 'Paste the recipe\'s JSON or the whole answer of an AI: the program finds the recipe in it.';
+
+  @override
+  String get webChatsAddSite => 'Add a site…';
+
+  @override
+  String get webChatsAddSiteHelp => 'The name and the address of the chat\'s page: the program makes a simple recipe that finds the field, the button and the answer by itself. Check it with "Check: ask the site"; if it does not fit, record what you do or have an AI fix it.';
+
+  @override
+  String get webChatsSiteName => 'Name';
+
+  @override
+  String get webChatsSiteAddress => 'Address of the chat\'s page (https://…)';
+
+  @override
+  String webChatsCheckOk(String name, String host, String images) {
+    return 'The recipe fits: "$name", site $host, pictures: $images.';
+  }
+
+  @override
+  String webChatsCheckBad(String why) {
+    return 'The recipe does not fit: $why';
+  }
+
+  @override
+  String webChatsSaved(String name) {
+    return 'Saved: $name';
+  }
+
+  @override
+  String get webChatsRename => 'Rename';
+
+  @override
+  String get webChatsReplace => 'Replace the recipe…';
+
+  @override
+  String get webChatsDelete => 'Delete';
+
+  @override
+  String webChatsDeleteAsk(String name) {
+    return 'Delete the recipe "$name"? Where it is chosen, choose another one.';
+  }
+
+  @override
+  String webChatsUsedBy(String where) {
+    return 'Chosen: $where';
+  }
+
+  @override
+  String get webChatsUseEditorTranslate => 'editor — translation';
+
+  @override
+  String get webChatsUseEditorOcr => 'editor — recognition';
+
+  @override
+  String get webChatsUseScreenOcr => 'screen — recognition';
+
+  @override
+  String get webChatsUseScreenTranslate => 'screen — translation';
+
+  @override
+  String get webChatRecipeChooser => 'Recipe';
+
+  @override
+  String get webChatRecipeLibrary => 'Chat sites…';
+
+  @override
+  String webChatRecipeMissing(String path) {
+    return 'The recipe file is gone: $path. Find it or choose another recipe: the program\'s own is not put in its place by itself.';
+  }
+
+  @override
+  String get webChatRecipeFind => 'Find the file…';
+
+  @override
+  String webChatRecipeExternal(String name) {
+    return 'File: $name';
+  }
+
+  @override
+  String webChatRecipeSendsTo(String to) {
+    return 'Sends to: $to';
+  }
+
+  @override
+  String get webChatCheckImage => 'Check with a picture';
+
+  @override
+  String get webChatCheckImagePrompt => 'What is written in the picture? Answer with that text only.';
+
+  @override
+  String webChatCheckImageOk(String code) {
+    return 'The picture got there: the site read "$code".';
+  }
+
+  @override
+  String webChatCheckImageNo(String code, String answer) {
+    return 'An answer came, but without the code of the picture ($code): the picture may not have been attached. Answer: $answer';
+  }
+
+  @override
+  String get webChatCheckTextOnly => 'The text check does not check pictures: "Check with a picture" does.';
 }

@@ -1,0 +1,132 @@
+// The library of chat sites: a recipe added once (pasted, from a file, by a
+// site's address) is there for the editor and the screen by the same entry;
+// renamed, it keeps its file and id; a file chosen before the library is
+// copied in; a data folder moved finds it again by the entry; a file gone is
+// told, never replaced.
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:comic_translate/ui/settings/web_chats_section.dart' show starterRecipe;
+import 'package:comic_translate/web_chat/recipe_library.dart';
+import 'package:ct_core/ct_core.dart';
+import 'package:ct_providers/ct_providers.dart' show webChatOcrId, webChatTranslatorId;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+
+void main() {
+  late Directory root;
+  late RecipeLibrary library;
+  final deepseek = File('test/fixtures/deepseek-webview-text-and-images.ctsrecipe.json').readAsStringSync();
+
+  setUp(() async {
+    root = await Directory.systemTemp.createTemp('cts_library');
+    library = RecipeLibrary(Directory(p.join(root.path, 'web_chat', 'library')));
+  });
+  tearDown(() => root.delete(recursive: true));
+
+  test('an AI\'s whole answer: the recipe found in it, checked, saved under the user\'s name', () {
+    final answer = 'Here is the fixed recipe:\n\n```json\n$deepseek\n```\nTry it.';
+    final check = RecipeCheck.of(answer);
+    expect(check.ok, isTrue);
+    expect(check.recipe!.images, isTrue);
+    expect(check.recipe!.recipientLabel, 'https://chat.deepseek.com');
+    final entry = library.add(answer, name: 'DeepSeek — перевод комиксов');
+    expect(entry.name, 'DeepSeek — перевод комиксов');
+    expect(entry.id, startsWith('my_'), reason: 'never the id of a recipe of the program');
+    expect(entry.images, isTrue);
+    expect(library.list().single.name, 'DeepSeek — перевод комиксов');
+    // Not a recipe: the reason, nothing saved.
+    expect(RecipeCheck.of('hello').ok, isFalse);
+    expect(RecipeCheck.of('{"format": "cts-web-recipe"}').error, isNotEmpty);
+    expect(() => library.add('{}'), throwsFormatException);
+    expect(library.list(), hasLength(1));
+  });
+
+  test('two recipes of one site, renamed: the file and the id stay, the choice by id still finds it', () {
+    final text = library.add(deepseek, name: 'Только перевод текста');
+    final images = library.add(deepseek, name: 'Перевод с картинки');
+    expect(text.id, isNot(images.id));
+    library.rename(text.id, 'DeepSeek — текст');
+    final renamed = library.byId(text.id)!;
+    expect(renamed.name, 'DeepSeek — текст');
+    expect(renamed.file.path, text.file.path);
+    expect(library.byPath(images.file.path)!.name, 'Перевод с картинки');
+    // A new recipe in its place (an AI fixed it): the name stays.
+    library.replace(images.id, deepseek.replaceFirst('"images": true', '"images": false'));
+    expect(library.byId(images.id)!.name, 'Перевод с картинки');
+  });
+
+  test('a site added by its address: a simple recipe of the agent\'s own finding, for that site only', () {
+    final json = starterRecipe('Мой чат', Uri.parse('https://www.chat.example.com/new'));
+    final recipe = WebRecipe.fromJson(json);
+    expect(recipe.covers(Uri.parse('https://chat.example.com/c/1')), isTrue);
+    expect(recipe.covers(Uri.parse('https://other.example.org/')), isFalse);
+    expect(recipe.images, isFalse);
+    final entry = library.add(jsonEncode(json), name: 'Мой чат');
+    expect(entry.host, 'www.chat.example.com');
+  });
+
+  test('chosen before the library: copied in once for the editor and the screen, the same entry for both', () {
+    final outside = File(p.join(root.path, 'Downloads', 'deepseek.ctsrecipe.json'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync(deepseek);
+    final s = AppSettings();
+    s.plugins[webChatOcrId] = {'recipe_file': outside.path};
+    s.screenTool = s.screenTool.copyWith(
+      ocr: const ScreenOcrSettings().copyWith(
+        values: {
+          webChatOcrId: {'recipe_file': outside.path},
+        },
+      ),
+      translatorValues: {
+        webChatTranslatorId: {'recipe': 'deepseek'},
+      },
+    );
+    expect(adoptRecipeFiles(s, library), isTrue);
+    final entry = library.list().single;
+    expect(entry.name, 'DeepSeek — текст и картинки');
+    expect(s.plugins[webChatOcrId]!['recipe_file'], entry.file.path);
+    expect(s.plugins[webChatOcrId]![libraryRecipeKey], entry.id);
+    expect(s.screenTool.ocr!.values[webChatOcrId]![libraryRecipeKey], entry.id, reason: 'the same entry');
+    expect(s.screenTool.translatorValues[webChatTranslatorId]!['recipe'], 'deepseek', reason: 'built-in untouched');
+    // Nothing more to do the next time.
+    expect(adoptRecipeFiles(s, library), isFalse);
+    expect(library.list(), hasLength(1));
+  });
+
+  test('the data folder moved: the entry found by its id; a file gone told, not replaced', () {
+    final entry = library.add(deepseek, name: 'DeepSeek');
+    final s = AppSettings();
+    s.plugins[webChatTranslatorId] = {
+      'recipe_file': r'C:\old\data\web_chat\library\x.ctsrecipe.json',
+      libraryRecipeKey: entry.id,
+    };
+    s.plugins[webChatOcrId] = {'recipe_file': p.join(root.path, 'gone.ctsrecipe.json')};
+    final missing = <String>[];
+    expect(adoptRecipeFiles(s, library, missing: missing.add), isTrue);
+    expect(s.plugins[webChatTranslatorId]!['recipe_file'], entry.file.path);
+    expect(missing, [p.join(root.path, 'gone.ctsrecipe.json')]);
+    expect(s.plugins[webChatOcrId]!['recipe_file'], p.join(root.path, 'gone.ctsrecipe.json'), reason: 'kept as it was');
+  });
+
+  test('brought by an import: the same recipe linked to its entry; another one of the same id copied, not mixed', () {
+    final entry = library.add(deepseek, name: 'DeepSeek — текст и картинки');
+    final recipes = Directory(p.join(root.path, 'web_chat', 'recipes'))..createSync(recursive: true);
+    // The export carried the library's copy (its name in the recipe itself).
+    final same = File(p.join(recipes.path, p.basename(entry.file.path)))
+      ..writeAsStringSync(entry.file.readAsStringSync());
+    final s = AppSettings();
+    s.plugins[webChatOcrId] = {'recipe_file': same.path, libraryRecipeKey: entry.id};
+    expect(adoptRecipeFiles(s, library), isTrue);
+    expect(s.plugins[webChatOcrId]!['recipe_file'], entry.file.path);
+    expect(library.list(), hasLength(1));
+    // Another device's recipe that happens to have this id: a copy of its own.
+    final other = File(p.join(recipes.path, 'other.ctsrecipe.json'))
+      ..writeAsStringSync(deepseek.replaceFirst('DeepSeek — текст и картинки', 'Чужой DeepSeek'));
+    s.plugins[webChatTranslatorId] = {'recipe_file': other.path, libraryRecipeKey: entry.id};
+    expect(adoptRecipeFiles(s, library), isTrue);
+    expect(s.plugins[webChatTranslatorId]![libraryRecipeKey], isNot(entry.id));
+    expect(library.list().map((r) => r.name), containsAll(['DeepSeek — текст и картинки', 'Чужой DeepSeek']));
+  });
+}

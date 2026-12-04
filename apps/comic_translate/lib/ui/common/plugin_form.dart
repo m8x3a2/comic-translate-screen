@@ -6,7 +6,8 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:ct_core/ct_core.dart';
-import 'package:ct_providers/ct_providers.dart' show webBrowserSetting, webChatOcrId, webChatTranslatorId, webHideSetting;
+import 'package:ct_providers/ct_providers.dart'
+    show webBrowserSetting, webChatOcrId, webChatTranslatorId, webHideSetting, webRecipeFileSetting, webRecipeSetting;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -65,6 +66,9 @@ class PluginSettingsForm extends ConsumerWidget {
     final webChat = info.id == webChatTranslatorId || info.id == webChatOcrId;
     final hiddenFields = {
       ...this.hiddenFields,
+      // The recipe is chosen in the chat site's own panel (the program's and
+      // the library's in one list).
+      if (webChat) ...[webRecipeSetting.key, webRecipeFileSetting.key],
       if (Platform.isAndroid && webChat) ...[webBrowserSetting.key, webHideSetting.key],
     };
     Widget row(SettingField field) =>

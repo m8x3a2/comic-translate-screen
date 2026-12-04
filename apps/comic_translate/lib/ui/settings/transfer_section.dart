@@ -11,6 +11,7 @@ import '../../app_info.dart';
 import '../../services/user_files.dart';
 import '../../state/app_state.dart';
 import '../../state/transfer.dart';
+import '../../web_chat/recipe_library.dart';
 import '../../web_chat/web_chat_provider.dart';
 import '../common/labels.dart';
 import 'settings_screen.dart' show SettingsGroup;
@@ -188,6 +189,10 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
       return _say(l.transferRollbackFailed('${e.cause}', [...e.keys, ...e.recipes].join(', ')), error: true);
     }
     if (secrets.isNotEmpty) ref.read(credentialRevisionProvider.notifier).changed();
+    // The recipes brought go into the library, with the editor's and the
+    // screen's choice of them.
+    final adopted = deepCopySettings(ref.read(settingsProvider));
+    if (adoptRecipeFiles(adopted, host.library)) await ref.read(settingsProvider.notifier).replace(adopted);
     if (!mounted) return;
     final names = [
       for (final part in TransferPart.values)

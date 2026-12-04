@@ -7605,4 +7605,126 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get screenOpenRecognition => 'Настройки распознавания';
+
+  @override
+  String get settingsWebChats => 'Чат-сайты';
+
+  @override
+  String get webChatsIntro => 'Ваши рецепты чат-сайтов — одна библиотека для редактора и экранного переводчика. Добавьте рецепт один раз (вставьте ответ нейросети, выберите файл или сохраните запись действий) — и выбирайте его везде, где есть «Чат-сайт в браузере».';
+
+  @override
+  String get webChatsBuiltIn => 'Встроенные';
+
+  @override
+  String get webChatsMine => 'Мои рецепты';
+
+  @override
+  String get webChatsNone => 'Своих рецептов пока нет.';
+
+  @override
+  String get webChatsPaste => 'Вставить рецепт…';
+
+  @override
+  String get webChatsPasteHelp => 'Вставьте JSON рецепта или весь ответ нейросети: программа сама найдёт в нём рецепт.';
+
+  @override
+  String get webChatsAddSite => 'Добавить сайт…';
+
+  @override
+  String get webChatsAddSiteHelp => 'Название и адрес страницы чата: программа сделает простой рецепт, который сам ищет поле, кнопку и ответ. Проверьте его кнопкой «Проверить: спросить сайт»; если не подойдёт — запишите свои действия или попросите нейросеть исправить рецепт.';
+
+  @override
+  String get webChatsSiteName => 'Название';
+
+  @override
+  String get webChatsSiteAddress => 'Адрес страницы чата (https://…)';
+
+  @override
+  String webChatsCheckOk(String name, String host, String images) {
+    return 'Рецепт подходит: «$name», сайт $host, картинки: $images.';
+  }
+
+  @override
+  String webChatsCheckBad(String why) {
+    return 'Рецепт не подходит: $why';
+  }
+
+  @override
+  String webChatsSaved(String name) {
+    return 'Сохранён: $name';
+  }
+
+  @override
+  String get webChatsRename => 'Переименовать';
+
+  @override
+  String get webChatsReplace => 'Заменить рецепт…';
+
+  @override
+  String get webChatsDelete => 'Удалить';
+
+  @override
+  String webChatsDeleteAsk(String name) {
+    return 'Удалить рецепт «$name»? Там, где он выбран, нужно будет выбрать другой.';
+  }
+
+  @override
+  String webChatsUsedBy(String where) {
+    return 'Выбран: $where';
+  }
+
+  @override
+  String get webChatsUseEditorTranslate => 'редактор — перевод';
+
+  @override
+  String get webChatsUseEditorOcr => 'редактор — распознавание';
+
+  @override
+  String get webChatsUseScreenOcr => 'экран — распознавание';
+
+  @override
+  String get webChatsUseScreenTranslate => 'экран — перевод';
+
+  @override
+  String get webChatRecipeChooser => 'Рецепт';
+
+  @override
+  String get webChatRecipeLibrary => 'Чат-сайты…';
+
+  @override
+  String webChatRecipeMissing(String path) {
+    return 'Файл рецепта не найден: $path. Найдите его или выберите другой рецепт — встроенный сам не подставится.';
+  }
+
+  @override
+  String get webChatRecipeFind => 'Найти файл…';
+
+  @override
+  String webChatRecipeExternal(String name) {
+    return 'Файл: $name';
+  }
+
+  @override
+  String webChatRecipeSendsTo(String to) {
+    return 'Отправляет на: $to';
+  }
+
+  @override
+  String get webChatCheckImage => 'Проверить с картинкой';
+
+  @override
+  String get webChatCheckImagePrompt => 'Что написано на картинке? Ответьте только этим текстом.';
+
+  @override
+  String webChatCheckImageOk(String code) {
+    return 'Картинка дошла: сайт прочитал «$code».';
+  }
+
+  @override
+  String webChatCheckImageNo(String code, String answer) {
+    return 'Ответ пришёл, но кода с картинки ($code) в нём нет: картинка могла не прикрепиться. Ответ: $answer';
+  }
+
+  @override
+  String get webChatCheckTextOnly => 'Проверка текстом не проверяет картинки — для этого «Проверить с картинкой».';
 }
