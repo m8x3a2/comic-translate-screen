@@ -61,3 +61,8 @@ reader of the recognition levels; see packages/ct_llama/third_party/llama.cpp.
 Machine-learning models are not bundled. On first use they are downloaded
 from their original publishers and remain under their own licenses; see
 docs/MODELS.md.
+
+packages/desktop_webview_window is a copy of desktop_webview_window 0.4.3
+(https://github.com/MixinNetwork/flutter-plugins, Copyright Mixin Network and
+contributors, licensed under the Apache License, Version 2.0; its LICENSE is
+beside it), changed to add setCookie on Windows (see its CHANGELOG.md).

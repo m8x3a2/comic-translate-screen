@@ -131,6 +131,30 @@ class WebChatTool(private val activity: Activity, private val channel: MethodCha
                     result.success(null)
                 }
                 "reset" -> reset(call.argument<String>("profile") ?: "", result)
+                // The sign-in of a site: its cookies read and put back by the
+                // browser itself (protected ones too, which a page cannot set).
+                "getCookies" -> {
+                    val manager = cookiesOf(call.argument<String>("profile") ?: "") ?: return result.error("shared", "one profile for all windows", null)
+                    val urls = call.argument<List<String>>("urls") ?: emptyList()
+                    result.success(urls.associateWith { manager.getCookie(it) ?: "" })
+                }
+                "setCookies" -> {
+                    val manager = cookiesOf(call.argument<String>("profile") ?: "") ?: return result.error("shared", "one profile for all windows", null)
+                    val cookies = call.argument<List<Map<String, String>>>("cookies") ?: emptyList()
+                    var left = cookies.size
+                    var taken = 0
+                    if (left == 0) return result.success(0)
+                    for (c in cookies) {
+                        manager.setCookie(c["url"] ?: "", c["line"] ?: "") { ok ->
+                            if (ok) taken++
+                            left--
+                            if (left == 0) {
+                                manager.flush()
+                                result.success(taken)
+                            }
+                        }
+                    }
+                }
                 else -> result.notImplemented()
             }
         } catch (e: Exception) {
@@ -524,6 +548,14 @@ class WebChatTool(private val activity: Activity, private val channel: MethodCha
             return result.success(true)
         }
         attempt(10)
+    }
+
+    /** The cookie store of [profile] (null: "Clean" on a WebView with one profile for both). */
+    private fun cookiesOf(profile: String): CookieManager? {
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+            return ProfileStore.getInstance().getOrCreateProfile(profileName(profile)).cookieManager
+        }
+        return if (profile == "main") CookieManager.getInstance() else null
     }
 
     /** The activity stops: sign-ins are written down. */

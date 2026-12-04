@@ -130,6 +130,54 @@ void main() {
     expect(next.plugins['web_chat']?['library_recipe'], '', reason: 'another library\'s my_deepseek is another recipe');
   });
 
+  test('sign-ins go only locked, only when chosen, never "to give to someone else"; the keys apart', () async {
+    final secrets = {
+      'plugin.openrouter.api_key': 'k',
+      '${signInSecretPrefix}chat.example.com': '{"format":"cts-sign-in"}',
+    };
+    final onlySignIns = decodeTransfer(
+      await encodeTransfer(
+        settings: AppSettings(),
+        parts: {TransferPart.signIns},
+        registry: registry,
+        secrets: secrets,
+        password: 'right horse',
+        iterations: 10000,
+      ),
+    );
+    expect(onlySignIns.locked, isTrue);
+    final opened = await openTransferKeys(onlySignIns, 'right horse');
+    expect(opened.keys, ['${signInSecretPrefix}chat.example.com'], reason: 'no key without the keys part');
+    final onlyKeys = await openTransferKeys(
+      decodeTransfer(
+        await encodeTransfer(
+          settings: AppSettings(),
+          parts: {TransferPart.keys},
+          registry: registry,
+          secrets: secrets,
+          password: 'right horse',
+          iterations: 10000,
+        ),
+      ),
+      'right horse',
+    );
+    expect(onlyKeys.keys, ['plugin.openrouter.api_key']);
+    await expectLater(
+      encodeTransfer(
+        settings: AppSettings(),
+        parts: {TransferPart.signIns},
+        registry: registry,
+        share: true,
+        password: 'x',
+      ),
+      throwsArgumentError,
+    );
+    await expectLater(
+      encodeTransfer(settings: AppSettings(), parts: {TransferPart.signIns}, registry: registry),
+      throwsArgumentError,
+    );
+  });
+
   test('every recipe of the library goes into the file, chosen or not', () async {
     final library = Directory(p.join(dir.path, 'web_chat', 'library'))..createSync(recursive: true);
     File(p.join(library.path, 'my_a.ctsrecipe.json')).writeAsStringSync('{"a": 1}');

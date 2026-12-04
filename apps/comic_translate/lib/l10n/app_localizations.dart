@@ -12992,6 +12992,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The text check does not check pictures: "Check with a picture" does.'**
   String get webChatCheckTextOnly;
+
+  /// No description provided for @transferPartSignIns.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-ins on chat sites'**
+  String get transferPartSignIns;
+
+  /// No description provided for @transferPartSignInsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The cookies and sign-in data of the sites chosen below from the program's browser window (profile "Mine"), locked with the password: no signing in again on the other device. Never in a file "to give to someone else".'**
+  String get transferPartSignInsHelp;
+
+  /// No description provided for @transferSignInSites.
+  ///
+  /// In en, this message translates to:
+  /// **'Sites whose sign-in goes:'**
+  String get transferSignInSites;
+
+  /// No description provided for @transferSignInReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the sign-in: {site}…'**
+  String transferSignInReading(String site);
+
+  /// No description provided for @transferSignInWriting.
+  ///
+  /// In en, this message translates to:
+  /// **'Putting in the sign-in: {site}…'**
+  String transferSignInWriting(String site);
+
+  /// No description provided for @signInsResultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-ins on chat sites'**
+  String get signInsResultTitle;
+
+  /// No description provided for @signInRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'{site}: signed in again'**
+  String signInRestored(String site);
+
+  /// No description provided for @signInAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'{site}: sign in again: the sign-in expired or the site asks for it anew. The settings and recipes came all the same.'**
+  String signInAgain(String site);
+
+  /// No description provided for @signInCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'{site}: the site asks for a check: open the browser window'**
+  String signInCheck(String site);
+
+  /// No description provided for @signInFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{site}: not put in ({why})'**
+  String signInFailed(String site, String why);
+
+  /// No description provided for @webChatsSignIns.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in on the sites'**
+  String get webChatsSignIns;
+
+  /// No description provided for @webChatsSignInsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in lives in the program's browser window (profile "Mine"). Paste it from another browser (the export of the Cookie-Editor extension, or the text copied here), or copy it from here, to sign in on a phone for one. Protected (HttpOnly) cookies go as they are. "Export and import" carries sign-ins too, locked with a password.'**
+  String get webChatsSignInsHelp;
+
+  /// No description provided for @webChatsSignInPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the sign-in…'**
+  String get webChatsSignInPaste;
+
+  /// No description provided for @webChatsSignInPasteHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the export of Cookie-Editor (Export → JSON) for this site, the sign-in text copied in this program, or the value of the site's sign-in key.'**
+  String get webChatsSignInPasteHelp;
+
+  /// No description provided for @webChatsSignInCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the sign-in'**
+  String get webChatsSignInCopy;
+
+  /// No description provided for @webChatsSignInCopyWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the access to your account on {site}: whoever gets it is signed in as you. Never send it to anyone and never paste it into a chat. Copy it?'**
+  String webChatsSignInCopyWarn(String site);
+
+  /// No description provided for @webChatsSignInCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in is copied. On the other device: Chat sites → Paste the sign-in…'**
+  String get webChatsSignInCopied;
+
+  /// No description provided for @webChatsSignInDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{site}: cookies put in: {cookies}, storage entries: {storage}.'**
+  String webChatsSignInDone(String site, String cookies, String storage);
 }
 
 class _AppLocalizationsDelegate

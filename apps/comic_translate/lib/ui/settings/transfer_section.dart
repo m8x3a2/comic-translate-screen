@@ -4,6 +4,7 @@ library;
 
 import 'dart:convert';
 
+import 'package:ct_core/ct_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -12,6 +13,8 @@ import '../../services/user_files.dart';
 import '../../state/app_state.dart';
 import '../../state/transfer.dart';
 import '../../web_chat/recipe_library.dart';
+import '../../web_chat/sign_ins.dart';
+import '../../web_chat/web_chat_host.dart';
 import '../../web_chat/web_chat_provider.dart';
 import '../common/labels.dart';
 import 'settings_screen.dart' show SettingsGroup;
@@ -24,6 +27,7 @@ import 'settings_screen.dart' show SettingsGroup;
     TransferPart.screen => (l.transferPartScreen, l.transferPartScreenHelp, Icons.screenshot_monitor_outlined),
     TransferPart.servers => (l.transferPartServers, l.transferPartServersHelp, Icons.dns_outlined),
     TransferPart.keys => (l.transferPartKeys, l.transferPartKeysHelp, Icons.key_outlined),
+    TransferPart.signIns => (l.transferPartSignIns, l.transferPartSignInsHelp, Icons.login),
     TransferPart.recipes => (l.transferPartRecipes, l.transferPartRecipesHelp, Icons.receipt_long_outlined),
     TransferPart.interface => (l.transferPartInterface, l.transferPartInterfaceHelp, Icons.tune),
   };
@@ -37,7 +41,16 @@ class TransferSection extends ConsumerStatefulWidget {
 }
 
 class _TransferSectionState extends ConsumerState<TransferSection> {
-  final _export = {...TransferPart.values}..remove(TransferPart.keys);
+  final _export = {...TransferPart.values}
+    ..remove(TransferPart.keys)
+    ..remove(TransferPart.signIns);
+
+  /// The sites whose sign-in goes ([TransferPart.signIns]): one recipe each.
+  Future<List<WebRecipe>>? _sites;
+  final _signInHosts = <String>{};
+
+  /// The parts never in a file "to give to someone else".
+  static const _private = {TransferPart.keys, TransferPart.signIns};
   final _password = TextEditingController();
   final _again = TextEditingController();
 
@@ -95,18 +108,31 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
   Future<void> _save() => _locked(() async {
     final l = context.l10n;
     if (_export.isEmpty) return _say(l.transferNothing, error: true);
-    final keys = !_share && _export.contains(TransferPart.keys);
+    final parts = {..._export}..removeWhere((p) => _share && _private.contains(p));
+    final keys = transferLocked(parts);
     if (keys && _password.text.length < 6) return _say(l.backupPasswordShort, error: true);
     if (keys && _password.text != _again.text) return _say(l.backupPasswordMismatch, error: true);
     final services = ref.read(servicesProvider);
     final settings = ref.read(settingsProvider);
+    final host = ref.read(webChatHostProvider);
+    // The sign-ins chosen, read by the program's browser (profile "Mine").
+    final signIns = <String, String>{};
+    if (parts.contains(TransferPart.signIns)) {
+      for (final recipe in await (_sites ??= signInSites(host))) {
+        if (!_signInHosts.contains(recipe.host)) continue;
+        _say(l.transferSignInReading(recipe.host));
+        final session = await host.readSignIn(WebProfile.main, recipe);
+        if (!session.isEmpty) signIns['$signInSecretPrefix${recipe.host}'] = session.toExportText(recipe.host);
+      }
+      _say('');
+    }
     final String text;
     try {
       text = await encodeTransfer(
         settings: settings,
-        parts: {..._export}..removeWhere((p) => _share && p == TransferPart.keys),
+        parts: parts,
         registry: services.registry,
-        secrets: keys ? await readAllSecrets(services.secrets) : const {},
+        secrets: {if (parts.contains(TransferPart.keys)) ...await readAllSecrets(services.secrets), ...signIns},
         recipes: _export.contains(TransferPart.recipes)
             ? await readRecipes(
                 ref.read(webChatHostProvider).recipesDir,
@@ -166,11 +192,24 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
     var secrets = const <String, String>{};
     var opened = package;
     // A backup of the build before is locked whole; a new file, its keys.
-    if (package.legacy != null || chosen.contains(TransferPart.keys)) {
+    var signIns = const <String, String>{};
+    if (package.legacy != null || transferLocked(chosen)) {
       try {
         final unlocked = await unlockTransfer(package, _importPassword.text);
         opened = unlocked.package;
-        if (chosen.contains(TransferPart.keys)) secrets = unlocked.secrets;
+        // The keys and the sign-ins share the lock: each goes only when chosen.
+        if (chosen.contains(TransferPart.keys)) {
+          secrets = {
+            for (final e in unlocked.secrets.entries)
+              if (!e.key.startsWith(signInSecretPrefix)) e.key: e.value,
+          };
+        }
+        if (chosen.contains(TransferPart.signIns)) {
+          signIns = {
+            for (final e in unlocked.secrets.entries)
+              if (e.key.startsWith(signInSecretPrefix)) e.key.substring(signInSecretPrefix.length): e.value,
+          };
+        }
       } on TransferPasswordException {
         return _say(l.backupWrongPassword, error: true);
       }
@@ -199,6 +238,25 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
     if (chosen.contains(TransferPart.recipes)) host.library.addAllFrom(opened.recipes);
     final adopted = deepCopySettings(ref.read(settingsProvider));
     if (adoptRecipeFiles(adopted, host.library)) await ref.read(settingsProvider.notifier).replace(adopted);
+    // The sign-ins last: the settings and recipes are in whatever comes of them.
+    final outcomes = <(String, SignInOutcome, String)>[];
+    if (signIns.isNotEmpty) {
+      final sites = await signInSites(host);
+      for (final MapEntry(key: site, value: text) in signIns.entries) {
+        _say(l.transferSignInWriting(site));
+        try {
+          final recipe = recipeForSignIn(site, text, sites);
+          final session = WebSession.parse(text, recipe, protectedToo: true);
+          final r = await host.writeSignIn(WebProfile.main, recipe, session);
+          outcomes.add((site, signInOutcome(r.state), ''));
+        } on Object catch (e) {
+          outcomes.add((site, SignInOutcome.failed, e is FormatException ? e.message : WebChatHost.safeText('$e')));
+        }
+      }
+      _say('');
+    }
+    if (!mounted) return;
+    if (outcomes.isNotEmpty) await showSignInOutcomes(context, outcomes);
     if (!mounted) return;
     final names = [
       for (final part in TransferPart.values)
@@ -207,6 +265,37 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
     setState(() => _package = null);
     _say(l.transferApplied(names.join(', ')));
   });
+
+  /// The sites whose sign-in goes, ticked (all at first).
+  Widget _signInSiteList(TextStyle? small) {
+    final host = ref.read(webChatHostProvider);
+    final sites = _sites ??= signInSites(host).then((all) {
+      if (mounted) setState(() => _signInHosts.addAll([for (final r in all) r.host]));
+      return all;
+    });
+    return Padding(
+      padding: const EdgeInsets.only(left: 56, bottom: 8),
+      child: FutureBuilder<List<WebRecipe>>(
+        future: sites,
+        builder: (context, snap) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(context.l10n.transferSignInSites, style: small),
+            for (final r in snap.data ?? const <WebRecipe>[])
+              CheckboxListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                value: _signInHosts.contains(r.host),
+                onChanged: _busy
+                    ? null
+                    : (v) => setState(() => v == true ? _signInHosts.add(r.host) : _signInHosts.remove(r.host)),
+                title: Text(r.host),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _partTile(TransferPart part, Set<TransferPart> set, {bool enabled = true}) {
     final (name, help, icon) = transferPartLabel(context, part);
@@ -264,7 +353,8 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
               ),
             ),
             for (final part in TransferPart.values)
-              _partTile(part, _export, enabled: !(_share && part == TransferPart.keys)),
+              _partTile(part, _export, enabled: !(_share && _private.contains(part))),
+            if (!_share && _export.contains(TransferPart.signIns)) _signInSiteList(small),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: _share,
@@ -272,7 +362,7 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
               title: Text(l.transferShare),
               subtitle: Text(l.transferShareHelp),
             ),
-            if (!_share && _export.contains(TransferPart.keys)) ...[
+            if (!_share && transferLocked(_export)) ...[
               Text(l.backupPasswordHelp, style: small),
               password(_password, l.backupPassword),
               password(_again, l.backupPasswordAgain),
@@ -310,8 +400,7 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
               if (package.legacy != null) Text(l.transferLegacy, style: small),
               for (final part in TransferPart.values)
                 if (package.parts.contains(part)) _partTile(part, _import),
-              if (package.legacy != null ||
-                  (package.parts.contains(TransferPart.keys) && _import.contains(TransferPart.keys)))
+              if (package.legacy != null || transferLocked(package.parts.intersection(_import)))
                 password(_importPassword, l.backupPassword),
               const SizedBox(height: 8),
               Wrap(
@@ -331,4 +420,39 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
       ],
     );
   }
+}
+
+/// How each sign-in brought came out: restored, to sign in again (expired,
+/// or the site asks anew), a check, or not put in.
+Future<void> showSignInOutcomes(BuildContext context, List<(String, SignInOutcome, String)> outcomes) {
+  final l = context.l10n;
+  return showDialog<void>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(l.signInsResultTitle),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final (site, outcome, why) in outcomes)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(switch (outcome) {
+                SignInOutcome.restored => Icons.check_circle_outline,
+                SignInOutcome.again => Icons.login,
+                SignInOutcome.check => Icons.verified_user_outlined,
+                SignInOutcome.failed => Icons.error_outline,
+              }, color: outcome == SignInOutcome.restored ? Colors.green : null),
+              title: Text(switch (outcome) {
+                SignInOutcome.restored => l.signInRestored(site),
+                SignInOutcome.again => l.signInAgain(site),
+                SignInOutcome.check => l.signInCheck(site),
+                SignInOutcome.failed => l.signInFailed(site, why),
+              }),
+            ),
+        ],
+      ),
+      actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(MaterialLocalizations.of(c).okButtonLabel))],
+    ),
+  );
 }

@@ -44,6 +44,11 @@ enum TransferPart {
   /// The API keys (locked with a password).
   keys,
 
+  /// The sign-ins to chat sites the user chose: cookies and local storage
+  /// of the program's browser (locked with the password with the keys;
+  /// never in a file "to give to someone else").
+  signIns,
+
   /// The chat site recipes of the recipes folder and the own recipe files.
   recipes,
 
@@ -218,8 +223,17 @@ void copyTransferParts(AppSettings s, AppSettings from, PluginRegistry registry,
   }
 }
 
-/// The text of a file carrying [parts] of [settings]: with [secrets] locked
-/// by [password] when [TransferPart.keys] is among them, and [recipes].
+/// The secrets' entry of the sign-in to [site] (its text: `WebSession.toExportText`).
+const signInSecretPrefix = 'signin:';
+
+/// Whether [parts] need the password (the keys, the sign-ins).
+bool transferLocked(Set<TransferPart> parts) =>
+    parts.contains(TransferPart.keys) || parts.contains(TransferPart.signIns);
+
+/// The text of a file carrying [parts] of [settings]: with [secrets] (the
+/// keys, and the sign-ins under [signInSecretPrefix]) locked by [password]
+/// when [TransferPart.keys] or [TransferPart.signIns] is among them, and
+/// [recipes].
 Future<String> encodeTransfer({
   required AppSettings settings,
   required Set<TransferPart> parts,
@@ -237,8 +251,14 @@ Future<String> encodeTransfer({
   // the comics' and the screen's alike.
   mapRecipeFiles(out, parts, (file) => parts.contains(TransferPart.recipes) ? p.basename(file) : '');
   Map<String, Object?>? keys;
-  if (parts.contains(TransferPart.keys)) {
+  if (share && parts.contains(TransferPart.signIns)) throw ArgumentError('sign-ins never go to someone else');
+  if (transferLocked(parts)) {
     if (password.isEmpty) throw ArgumentError('the keys go only with a password');
+    secrets = {
+      for (final e in secrets.entries)
+        if (e.key.startsWith(signInSecretPrefix) ? parts.contains(TransferPart.signIns) : parts.contains(TransferPart.keys))
+          e.key: e.value,
+    };
     final salt = SecretKeyData.random(length: 16).bytes;
     final key = await _derive(password, salt, iterations);
     final box = await _cipher.encrypt(utf8.encode(jsonEncode(secrets)), secretKey: key);
@@ -328,7 +348,7 @@ TransferPackage decodeTransfer(String text) {
         ?TransferPart.values.where((x) => x.name == name).firstOrNull,
     };
     final keys = file['keys'];
-    if (parts.contains(TransferPart.keys) && keys is! Map) throw const TransferFormatException();
+    if (transferLocked(parts) && keys is! Map) throw const TransferFormatException();
     return TransferPackage(
       parts: parts,
       settings: AppSettings.fromJson((file['settings']! as Map).cast<String, Object?>()),

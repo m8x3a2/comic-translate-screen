@@ -7280,4 +7280,74 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get webChatCheckTextOnly => 'The text check does not check pictures: "Check with a picture" does.';
+
+  @override
+  String get transferPartSignIns => 'Sign-ins on chat sites';
+
+  @override
+  String get transferPartSignInsHelp => 'The cookies and sign-in data of the sites chosen below from the program\'s browser window (profile "Mine"), locked with the password: no signing in again on the other device. Never in a file "to give to someone else".';
+
+  @override
+  String get transferSignInSites => 'Sites whose sign-in goes:';
+
+  @override
+  String transferSignInReading(String site) {
+    return 'Reading the sign-in: $site…';
+  }
+
+  @override
+  String transferSignInWriting(String site) {
+    return 'Putting in the sign-in: $site…';
+  }
+
+  @override
+  String get signInsResultTitle => 'Sign-ins on chat sites';
+
+  @override
+  String signInRestored(String site) {
+    return '$site: signed in again';
+  }
+
+  @override
+  String signInAgain(String site) {
+    return '$site: sign in again: the sign-in expired or the site asks for it anew. The settings and recipes came all the same.';
+  }
+
+  @override
+  String signInCheck(String site) {
+    return '$site: the site asks for a check: open the browser window';
+  }
+
+  @override
+  String signInFailed(String site, String why) {
+    return '$site: not put in ($why)';
+  }
+
+  @override
+  String get webChatsSignIns => 'Sign-in on the sites';
+
+  @override
+  String get webChatsSignInsHelp => 'The sign-in lives in the program\'s browser window (profile "Mine"). Paste it from another browser (the export of the Cookie-Editor extension, or the text copied here), or copy it from here, to sign in on a phone for one. Protected (HttpOnly) cookies go as they are. "Export and import" carries sign-ins too, locked with a password.';
+
+  @override
+  String get webChatsSignInPaste => 'Paste the sign-in…';
+
+  @override
+  String get webChatsSignInPasteHelp => 'Paste the export of Cookie-Editor (Export → JSON) for this site, the sign-in text copied in this program, or the value of the site\'s sign-in key.';
+
+  @override
+  String get webChatsSignInCopy => 'Copy the sign-in';
+
+  @override
+  String webChatsSignInCopyWarn(String site) {
+    return 'This is the access to your account on $site: whoever gets it is signed in as you. Never send it to anyone and never paste it into a chat. Copy it?';
+  }
+
+  @override
+  String get webChatsSignInCopied => 'The sign-in is copied. On the other device: Chat sites → Paste the sign-in…';
+
+  @override
+  String webChatsSignInDone(String site, String cookies, String storage) {
+    return '$site: cookies put in: $cookies, storage entries: $storage.';
+  }
 }

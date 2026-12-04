@@ -7727,4 +7727,74 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get webChatCheckTextOnly => 'Проверка текстом не проверяет картинки — для этого «Проверить с картинкой».';
+
+  @override
+  String get transferPartSignIns => 'Входы на чат-сайтах';
+
+  @override
+  String get transferPartSignInsHelp => 'Cookies и данные входа выбранных ниже сайтов из окна браузера программы (профиль «Мой»), под паролем: на другом устройстве не придётся входить заново. Никогда не попадают в файл «Для передачи другим».';
+
+  @override
+  String get transferSignInSites => 'Сайты, вход на которые переносится:';
+
+  @override
+  String transferSignInReading(String site) {
+    return 'Читаю вход: $site…';
+  }
+
+  @override
+  String transferSignInWriting(String site) {
+    return 'Записываю вход: $site…';
+  }
+
+  @override
+  String get signInsResultTitle => 'Входы на чат-сайтах';
+
+  @override
+  String signInRestored(String site) {
+    return '$site: вход восстановлен';
+  }
+
+  @override
+  String signInAgain(String site) {
+    return '$site: нужно войти снова — сессия истекла или сайт просит войти заново. Настройки и рецепты всё равно перенесены.';
+  }
+
+  @override
+  String signInCheck(String site) {
+    return '$site: сайт просит проверку — откройте окно браузера';
+  }
+
+  @override
+  String signInFailed(String site, String why) {
+    return '$site: не удалось ($why)';
+  }
+
+  @override
+  String get webChatsSignIns => 'Вход на сайты';
+
+  @override
+  String get webChatsSignInsHelp => 'Вход хранится в окне браузера программы (профиль «Мой»). Его можно вставить из другого браузера (экспорт расширения Cookie-Editor или текст, скопированный здесь) или скопировать отсюда — например, чтобы войти на телефоне. Защищённые (HttpOnly) cookies переносятся как есть. «Экспорт и импорт» тоже переносит входы — под паролем.';
+
+  @override
+  String get webChatsSignInPaste => 'Вставить вход…';
+
+  @override
+  String get webChatsSignInPasteHelp => 'Вставьте экспорт Cookie-Editor (Export → JSON) для этого сайта, текст входа, скопированный в этой программе, или значение ключа входа сайта.';
+
+  @override
+  String get webChatsSignInCopy => 'Скопировать вход';
+
+  @override
+  String webChatsSignInCopyWarn(String site) {
+    return 'Это доступ к вашему аккаунту на $site: кто его получит, войдёт как вы. Не отправляйте его никому и не вставляйте в чаты. Скопировать?';
+  }
+
+  @override
+  String get webChatsSignInCopied => 'Вход скопирован. На другом устройстве: «Чат-сайты → Вставить вход…».';
+
+  @override
+  String webChatsSignInDone(String site, String cookies, String storage) {
+    return '$site: записано cookies: $cookies, записей хранилища: $storage.';
+  }
 }

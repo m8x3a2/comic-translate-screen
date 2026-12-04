@@ -33,7 +33,21 @@ abstract interface class ChatBrowser {
   /// lines.
   Future<List<String>> describe();
 
+  /// The cookies of [profile]'s browser that [recipe]'s sites get (their
+  /// protected ones too): the sign-in, read by the browser itself.
+  Future<List<WebCookie>> cookiesOf(WebProfile profile, WebRecipe recipe);
+
+  /// [cookies] put into [profile]'s browser as they are (protected ones
+  /// too); how many it took.
+  Future<int> putCookies(WebProfile profile, List<WebCookie> cookies);
+
   Future<void> dispose();
+}
+
+/// Whether the cookie of [domain] (no leading dot) goes to [recipe]'s sites.
+bool cookieForRecipe(String domain, WebRecipe recipe) {
+  final host = domain.startsWith('.') ? domain.substring(1) : domain;
+  return host.isNotEmpty && recipe.covers(Uri(scheme: 'https', host: host));
 }
 
 /// A page whose window may stop drawing when the user minimises it

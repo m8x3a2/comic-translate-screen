@@ -9,6 +9,7 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show HttpDate;
 
 import 'package:ct_core/ct_core.dart';
 import 'package:flutter/services.dart';
@@ -136,6 +137,61 @@ class AndroidBrowser implements ChatBrowser {
       rethrow;
     }
     log.info('web_window_reset', {'profile': profile.name});
+  }
+
+  /// Android's cookie store tells only names and values for an address: the
+  /// cookies read here are of the site's host, for its whole path, secure,
+  /// for 30 days (the site renews them as it does).
+  @override
+  Future<List<WebCookie>> cookiesOf(WebProfile profile, WebRecipe recipe) async {
+    final urls = {recipe.start.origin, for (final d in recipe.domains) 'https://$d'};
+    final Map<Object?, Object?>? found;
+    try {
+      found = await _channel.invokeMapMethod<Object?, Object?>('getCookies', {
+        'profile': profile.name,
+        'urls': [...urls],
+      });
+    } on PlatformException catch (e) {
+      if (e.code == 'shared') throw TranslationException(cleanUnavailable, kind: TranslationErrorKind.config);
+      rethrow;
+    }
+    final expires = DateTime.now().toUtc().add(const Duration(days: 30));
+    final out = <String, WebCookie>{};
+    for (final MapEntry(:key, :value) in (found ?? const {}).entries) {
+      final host = Uri.tryParse('$key')?.host ?? '';
+      for (final part in '${value ?? ''}'.split(';')) {
+        final i = part.indexOf('=');
+        if (i <= 0) continue;
+        final name = part.substring(0, i).trim();
+        out['$host $name'] = WebCookie(name: name, value: part.substring(i + 1).trim(), domain: host, expires: expires);
+      }
+    }
+    return [...out.values];
+  }
+
+  @override
+  Future<int> putCookies(WebProfile profile, List<WebCookie> cookies) async {
+    String line(WebCookie c) => [
+      '${c.name}=${c.value}',
+      if (c.domain.isNotEmpty && !c.name.startsWith('__Host-')) 'Domain=${c.domain}',
+      'Path=${c.path}',
+      if (c.expires != null) 'Expires=${HttpDate.format(c.expires!)}',
+      if (c.secure) 'Secure',
+      if (c.httpOnly) 'HttpOnly',
+      if (c.sameSite.isNotEmpty) 'SameSite=${c.sameSite}',
+    ].join('; ');
+    try {
+      final n = await _channel.invokeMethod<int>('setCookies', {
+        'profile': profile.name,
+        'cookies': [
+          for (final c in cookies) {'url': 'https://${c.domain}${c.path}', 'line': line(c)},
+        ],
+      });
+      return n ?? 0;
+    } on PlatformException catch (e) {
+      if (e.code == 'shared') throw TranslationException(cleanUnavailable, kind: TranslationErrorKind.config);
+      rethrow;
+    }
   }
 
   @override

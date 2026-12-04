@@ -102,6 +102,57 @@ class WindowBrowser implements ChatBrowser {
   }
 
   @override
+  Future<List<WebCookie>> cookiesOf(WebProfile profile, WebRecipe recipe) async {
+    final page = await this.page(profile, hidden: true) as _WindowPage;
+    return [
+      for (final c in await page.view.getAllCookies())
+        if (cookieForRecipe(c.domain, recipe))
+          WebCookie(
+            name: c.name,
+            value: c.value,
+            domain: c.domain.startsWith('.') ? c.domain.substring(1) : c.domain,
+            path: c.path.isEmpty ? '/' : c.path,
+            expires: c.sessionOnly ? null : c.expires?.toUtc(),
+            secure: c.secure,
+            httpOnly: c.httpOnly,
+          ),
+    ];
+  }
+
+  @override
+  Future<int> putCookies(WebProfile profile, List<WebCookie> cookies) async {
+    final page = await this.page(profile, hidden: true) as _WindowPage;
+    var taken = 0;
+    for (final c in cookies) {
+      try {
+        await page.view.setCookie(
+          WebviewCookie(
+            name: c.name,
+            value: c.value,
+            // A cookie for the subdomains too, as the site set it.
+            domain: c.domain,
+            path: c.path,
+            expires: c.expires,
+            secure: c.secure,
+            httpOnly: c.httpOnly,
+            sessionOnly: c.expires == null,
+          ),
+          sameSite: switch (c.sameSite) {
+            'None' => 0,
+            'Lax' => 1,
+            'Strict' => 2,
+            _ => -1,
+          },
+        );
+        taken++;
+      } on PlatformException catch (e) {
+        log.warn('web_cookie_refused', {'profile': profile.name, 'domain': c.domain, 'error': e.message});
+      }
+    }
+    return taken;
+  }
+
+  @override
   bool get hasDevTools => true;
 
   @override

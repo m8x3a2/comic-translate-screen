@@ -191,6 +191,50 @@ class RecipeLibrary {
   }
 }
 
+/// The simple recipe of a site added by its address: the agent finds the
+/// field, the button and the answer by itself.
+Map<String, Object?> starterRecipe(String name, Uri start) {
+  final host = start.host.startsWith('www.') ? start.host.substring(4) : start.host;
+  return {
+    'format': webRecipeFormat,
+    'version': 1,
+    'id': 'my_${host.replaceAll(RegExp(r'[^a-z0-9]+'), '_')}',
+    'name': name,
+    'description': 'Made by "Add a site": the agent finds the field, the button and the answer by itself.',
+    'start': start.toString(),
+    'domains': [host],
+    'images': false,
+    'steps': [
+      {
+        'do': 'waitFor',
+        'for': ['auto:input'],
+        'timeoutS': 40,
+      },
+      {
+        'do': 'type',
+        'into': ['auto:input'],
+      },
+      {
+        'do': 'send',
+        'click': ['auto:send'],
+        'press': 'Enter',
+        'timeoutS': 30,
+      },
+      {
+        'do': 'wait',
+        'busy': ['aria:Stop', 'aria:Остановить'],
+        'stableMs': 2500,
+        'minMs': 1500,
+        'timeoutS': 180,
+      },
+      {
+        'do': 'read',
+        'from': ['auto:answer'],
+      },
+    ],
+  };
+}
+
 /// What [adoptRecipeFiles] found of one chosen recipe.
 class AdoptedRecipe {
   const AdoptedRecipe(this.where, this.path, {this.missing = false, this.adopted = false});

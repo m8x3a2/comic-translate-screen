@@ -37,6 +37,8 @@
   const getCookie = bindTo(Object.getOwnPropertyDescriptor(Document.prototype, 'cookie').get);
   const setItem = bindTo(Storage.prototype.setItem);
   const getItem = bindTo(Storage.prototype.getItem);
+  const keyOf = bindTo(Storage.prototype.key);
+  const lengthOf = bindTo(Object.getOwnPropertyDescriptor(Storage.prototype, 'length').get);
   // Pages without storage (sandboxed, data:) refuse even to show it.
   let pageStorage = null;
   try {
@@ -862,6 +864,23 @@
   }
 
   /**
+   * The sign-in kept in the page's local storage, read for the user's own
+   * copy of it (a settings file locked with a password, or "Copy the
+   * sign-in"): every entry of this document of the recipe's site.
+   */
+  function signInStorage(args) {
+    if (!WEB || !onSite(domainsOf(args))) return { ok: false, error: 'the page is not on the site: ' + HOST };
+    if (!pageStorage) return { ok: true, storage: {} };
+    const out = {};
+    const n = lengthOf(pageStorage);
+    for (let i = 0; i < n; i++) {
+      const k = keyOf(pageStorage, i);
+      if (k !== null) out[k] = getItem(pageStorage, k);
+    }
+    return { ok: true, storage: out };
+  }
+
+  /**
    * What the page offers, for fixing a recipe ("a package for an AI"): the
    * fields and buttons by their names, roles and attributes. Nothing the
    * user wrote or asked goes into it: not the address's query or hash (a
@@ -1091,6 +1110,7 @@
     probe,
     record,
     session,
+    signInStorage,
     problem: (args) => {
       shadowRoots = null;
       return problem(args.recipe, domainsOf(args));

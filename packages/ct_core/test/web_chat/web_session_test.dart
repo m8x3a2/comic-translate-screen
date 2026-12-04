@@ -118,4 +118,42 @@ void main() {
     expect(() => WebSession.parse('   ', _recipe()), throwsFormatException);
     expect(() => WebSession.parse('a value', _recipe()), throwsFormatException, reason: 'no session in the recipe');
   });
+
+  test('the program\'s window sets protected cookies itself: kept with protectedToo, refused without', () {
+    final export = jsonEncode([
+      {'name': 'ds_session_id', 'value': 's1', 'domain': '.chat.example.com', 'httpOnly': true, 'secure': true},
+      {'name': 'aws-waf-token', 'value': 'w', 'domain': 'chat.example.com', 'httpOnly': false},
+    ]);
+    final kept = WebSession.parse(export, _recipe(), protectedToo: true);
+    expect(kept.cookies.map((c) => c.name), ['ds_session_id', 'aws-waf-token']);
+    expect(kept.cookies.first.httpOnly, isTrue);
+    expect(kept.refused, 0);
+    expect(WebSession.parse(export, _recipe()).refused, 1);
+  });
+
+  test('the sign-in copied as text comes back whole: cookies with their attributes and local storage', () {
+    final session = WebSession(
+      cookies: [
+        WebCookie(
+          name: 'ds_session_id',
+          value: 'v=1',
+          domain: 'chat.example.com',
+          httpOnly: true,
+          sameSite: 'Lax',
+          expires: DateTime.utc(2027, 1, 2),
+        ),
+      ],
+      storage: const {'userToken': '{"value":"t"}'},
+    );
+    final text = session.toExportText('chat.example.com');
+    expect(jsonDecode(text)['format'], webSignInFormat);
+    final back = WebSession.parse(text, _recipe(), protectedToo: true);
+    final c = back.cookies.single;
+    expect(
+      (c.name, c.value, c.domain, c.httpOnly, c.sameSite),
+      ('ds_session_id', 'v=1', 'chat.example.com', true, 'Lax'),
+    );
+    expect(c.expires, DateTime.utc(2027, 1, 2));
+    expect(back.storage, {'userToken': '{"value":"t"}'});
+  });
 }

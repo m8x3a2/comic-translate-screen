@@ -661,6 +661,89 @@ class WebChatHost {
     return result;
   }
 
+  /// The sign-in of [recipe]'s site in [profile]'s window, read by the
+  /// browser: its cookies (protected ones too) and the local storage of the
+  /// site's page (opened hidden when it is not). For the user's own copy:
+  /// "Copy the sign-in", a settings file locked with a password. Never in
+  /// the log.
+  Future<WebSession> readSignIn(WebProfile profile, WebRecipe recipe) async {
+    final browser = await window();
+    final cookies = await browser.cookiesOf(profile, recipe);
+    final page = await browser.page(profile, hidden: true);
+    await _onSite(page, recipe);
+    final r = await page.call('signInStorage', {'domains': recipe.domains});
+    final storage = <String, String>{};
+    if (r is Map && r['storage'] is Map) {
+      for (final e in (r['storage'] as Map).entries) {
+        if (e.key is String && e.value is String) storage[e.key as String] = e.value as String;
+      }
+    }
+    log.info('web_sign_in_read', {'site': recipe.host, 'cookies': cookies.length, 'storage': storage.length});
+    return WebSession(cookies: cookies, storage: storage);
+  }
+
+  /// [session] put into [profile]'s window for [recipe]'s site: the cookies
+  /// by the browser itself (protected ones as they were), the local storage
+  /// on the site's page; then the page loads anew and tells whether the site
+  /// lets the user in ([WebOpenState.opened]) or wants a sign-in
+  /// ([WebOpenState.signIn]: the sign-in expired or the site asks again).
+  Future<({int cookies, int storage, WebOpenState state})> writeSignIn(
+    WebProfile profile,
+    WebRecipe recipe,
+    WebSession session, {
+    Duration timeout = const Duration(seconds: 40),
+  }) async {
+    final browser = await window();
+    final cookies = [
+      for (final c in session.cookies)
+        if (c.domain.isEmpty)
+          WebCookie(
+            name: c.name,
+            value: c.value,
+            domain: recipe.start.host,
+            path: c.path,
+            expires: c.expires,
+            secure: c.secure,
+            sameSite: c.sameSite,
+            httpOnly: c.httpOnly,
+          )
+        else
+          c,
+    ];
+    final taken = cookies.isEmpty ? 0 : await browser.putCookies(profile, cookies);
+    final page = await browser.page(profile, hidden: true);
+    var storage = 0;
+    if (session.storage.isNotEmpty) {
+      await _onSite(page, recipe);
+      final r = await page.call('session', {
+        'cookies': const [],
+        'storage': session.storage,
+        'domains': recipe.domains,
+      });
+      if (r is Map) storage = (r['storage'] as num?)?.toInt() ?? 0;
+    }
+    // The site reads its sign-in when its page loads.
+    await page.open(recipe.start);
+    var state = WebOpenState.failed;
+    final sw = Stopwatch()..start();
+    while (sw.elapsed < timeout) {
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      final now = await _openState(page, recipe, false).catchError((Object _) => null);
+      if (now != null) {
+        state = now.state;
+        break;
+      }
+    }
+    log.info('web_sign_in_written', {
+      'site': recipe.host,
+      'cookies': taken,
+      'of': cookies.length,
+      'storage': storage,
+      'state': state.name,
+    });
+    return (cookies: taken, storage: storage, state: state);
+  }
+
   /// [page] on a page of [recipe]'s site, loaded (opened when it is not).
   Future<void> _onSite(WebPage page, WebRecipe recipe) async {
     for (var i = 0; i < 150; i++) {

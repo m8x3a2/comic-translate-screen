@@ -62,6 +62,19 @@ Sign in right in the program's browser window, as on any site: by e-mail or phon
 not let one sign in inside a program's window, so for a site that signs in only through Google
 choose "My Chrome or Edge": you are signed in there already. AI Mode needs no sign-in.
 
+### Carrying the sign-in (cookies)
+
+- Computer to phone, all at once: Settings → "Export and import", tick "Sign-ins on chat sites" (off
+  at first), choose the sites, set a password. The import tells for each site whether you are signed
+  in again or must sign in anew; the settings and recipes come either way. Never in a file "to give
+  to someone else".
+- One site: Settings → "Chat sites" → "Sign-in on the sites": "Copy the sign-in" on one device,
+  "Paste the sign-in…" on the other.
+- From your own browser: Cookie-Editor's Export → JSON on the site's page, pasted into "Paste the
+  sign-in…". Protected (HttpOnly) cookies go as they are.
+
+A sign-in is the access to your account: never send the copied text to anyone.
+
 ## Your own Chrome or Edge
 
 "Extension folder" → in the browser `chrome://extensions` (or `edge://extensions`), "Developer

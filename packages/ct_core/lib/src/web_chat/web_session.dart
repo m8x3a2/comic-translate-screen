@@ -13,6 +13,9 @@ import 'dart:convert';
 
 import 'web_recipe.dart';
 
+/// The `format` of the program's sign-in text ([WebSession.toExportText]).
+const webSignInFormat = 'cts-sign-in';
+
 /// One cookie to set.
 class WebCookie {
   const WebCookie({
@@ -53,6 +56,25 @@ class WebCookie {
     if (expires != null) 'expires': expires!.toUtc().toIso8601String(),
     'secure': secure,
     if (sameSite.isNotEmpty) 'sameSite': sameSite,
+    if (httpOnly) 'httpOnly': true,
+  };
+
+  /// As Cookie-Editor exports it (the sign-in copied, or in a settings file).
+  Map<String, Object?> toExport() => {
+    'name': name,
+    'value': value,
+    'domain': domain,
+    'path': path,
+    'secure': secure,
+    'httpOnly': httpOnly,
+    if (expires != null) 'expirationDate': expires!.millisecondsSinceEpoch / 1000,
+    'session': expires == null,
+    'sameSite': switch (sameSite) {
+      'Strict' => 'strict',
+      'Lax' => 'lax',
+      'None' => 'no_restriction',
+      _ => 'unspecified',
+    },
   };
 }
 
@@ -74,6 +96,16 @@ class WebSession {
 
   bool get isEmpty => cookies.isEmpty && storage.isEmpty;
 
+  /// The sign-in of [site] as text to keep or carry: the cookies as
+  /// Cookie-Editor exports them, and the local storage ([parse] reads it
+  /// back).
+  String toExportText(String site) => const JsonEncoder.withIndent('  ').convert({
+    'format': webSignInFormat,
+    'site': site,
+    'cookies': [for (final c in cookies) c.toExport()],
+    'localStorage': storage,
+  });
+
   /// For the page agent.
   Map<String, Object?> toJson() => {
     'cookies': [for (final c in cookies) c.toJson()],
@@ -86,7 +118,11 @@ class WebSession {
   /// to values, `name=value` lines, or the bare value of the one key the
   /// recipe's `session` names. Only cookies of the recipe's sites are taken.
   /// Throws a [FormatException] the user can act on.
-  static WebSession parse(String input, WebRecipe recipe) {
+  ///
+  /// [protectedToo]: the browser takes protected (HttpOnly) cookies as they
+  /// are (the program's window sets them itself, not the page), so they are
+  /// kept, not refused.
+  static WebSession parse(String input, WebRecipe recipe, {bool protectedToo = false}) {
     final text = input.trim();
     if (text.isEmpty) throw const FormatException('nothing was pasted');
     final keys = recipe.session;
@@ -106,7 +142,7 @@ class WebSession {
       final host = c.domain.isEmpty ? recipe.start.host : c.domain;
       if (!recipe.covers(Uri(scheme: 'https', host: host))) {
         skipped++;
-      } else if (c.httpOnly) {
+      } else if (c.httpOnly && !protectedToo) {
         refused++;
       } else {
         cookies.add(c);
@@ -123,6 +159,17 @@ class WebSession {
     }
 
     switch (json) {
+      // The program's own sign-in text ([toExportText]): cookies and local storage.
+      case {'cookies': final List<Object?> list}:
+        for (final item in list) {
+          if (item is Map) cookie(_fromExport(item.cast<String, Object?>()));
+        }
+        final local = (json as Map)['localStorage'];
+        if (local is Map) {
+          for (final e in local.entries) {
+            if (e.key is String && e.value is String) storage[e.key as String] = e.value as String;
+          }
+        }
       case final List<Object?> list:
         for (final item in list) {
           if (item is! Map) throw const FormatException('a cookie export is a list of cookies');

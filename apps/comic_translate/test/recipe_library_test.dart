@@ -7,8 +7,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:comic_translate/ui/settings/web_chats_section.dart' show starterRecipe;
 import 'package:comic_translate/web_chat/recipe_library.dart';
+import 'package:comic_translate/web_chat/sign_ins.dart';
 import 'package:ct_core/ct_core.dart';
 import 'package:ct_providers/ct_providers.dart' show webChatOcrId, webChatTranslatorId;
 import 'package:flutter_test/flutter_test.dart';
@@ -159,5 +159,15 @@ void main() {
     // Again: nothing more.
     expect(other.addAllFrom(files), isEmpty);
     expect(other.list(), hasLength(2));
+  });
+
+  test('a sign-in brought from elsewhere: the site\'s recipe, else a simple one of its own', () {
+    final mine = library.add(deepseek, name: 'DeepSeek');
+    final text = const WebSession(storage: {'userToken': 't'}).toExportText('chat.deepseek.com');
+    expect(signInSiteOf(text), 'chat.deepseek.com');
+    expect(signInSiteOf('[]'), '');
+    expect(recipeForSignIn('chat.deepseek.com', text, [mine.recipe]).name, 'DeepSeek');
+    final other = recipeForSignIn('chat.other.example', text, [mine.recipe]);
+    expect(other.covers(Uri.parse('https://chat.other.example/x')), isTrue);
   });
 }

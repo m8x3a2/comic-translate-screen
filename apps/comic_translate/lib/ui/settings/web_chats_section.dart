@@ -10,12 +10,15 @@ import 'dart:convert';
 import 'package:ct_core/ct_core.dart';
 import 'package:ct_providers/ct_providers.dart' show builtInWebRecipes, webChatOcrId, webChatTranslatorId;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../services/user_files.dart';
 import '../../state/app_state.dart';
 import '../../web_chat/recipe_library.dart';
+import '../../web_chat/sign_ins.dart';
+import '../../web_chat/web_chat_host.dart';
 import '../../web_chat/web_chat_provider.dart';
 import 'settings_screen.dart' show SettingsGroup;
 
@@ -165,50 +168,6 @@ Future<String?> _askName(BuildContext context, RecipeCheck check) {
       ],
     ),
   ).whenComplete(field.dispose);
-}
-
-/// The simple recipe of a site added by its address: the agent finds the
-/// field, the button and the answer by itself.
-Map<String, Object?> starterRecipe(String name, Uri start) {
-  final host = start.host.startsWith('www.') ? start.host.substring(4) : start.host;
-  return {
-    'format': webRecipeFormat,
-    'version': 1,
-    'id': 'my_${host.replaceAll(RegExp(r'[^a-z0-9]+'), '_')}',
-    'name': name,
-    'description': 'Made by "Add a site": the agent finds the field, the button and the answer by itself.',
-    'start': start.toString(),
-    'domains': [host],
-    'images': false,
-    'steps': [
-      {
-        'do': 'waitFor',
-        'for': ['auto:input'],
-        'timeoutS': 40,
-      },
-      {
-        'do': 'type',
-        'into': ['auto:input'],
-      },
-      {
-        'do': 'send',
-        'click': ['auto:send'],
-        'press': 'Enter',
-        'timeoutS': 30,
-      },
-      {
-        'do': 'wait',
-        'busy': ['aria:Stop', 'aria:Остановить'],
-        'stableMs': 2500,
-        'minMs': 1500,
-        'timeoutS': 180,
-      },
-      {
-        'do': 'read',
-        'from': ['auto:answer'],
-      },
-    ],
-  };
 }
 
 /// "Add a site…": a name and the chat's address; a simple recipe saved.
@@ -381,6 +340,7 @@ class _WebChatsSectionState extends ConsumerState<WebChatsSection> {
             ],
           ],
         ),
+        _SignInGroup(key: ValueKey(mine.length)),
         SettingsGroup(
           title: l.webChatsBuiltIn,
           children: [
@@ -414,5 +374,154 @@ class _WebChatsSectionState extends ConsumerState<WebChatsSection> {
         ],
       ),
     ).whenComplete(field.dispose);
+  }
+}
+
+/// "Sign-in on the sites": the sign-in of each site pasted in (Cookie-Editor,
+/// the text copied here, a key's value) or copied out, profile "Mine".
+class _SignInGroup extends ConsumerStatefulWidget {
+  const _SignInGroup({super.key});
+
+  @override
+  ConsumerState<_SignInGroup> createState() => _SignInGroupState();
+}
+
+class _SignInGroupState extends ConsumerState<_SignInGroup> {
+  late final Future<List<WebRecipe>> _sites = signInSites(ref.read(webChatHostProvider));
+  String? _busy;
+
+  Future<void> _paste(WebRecipe recipe) async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final field = TextEditingController();
+    final text = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('${l.webChatsSignInPaste} ${recipe.host}'),
+        content: SizedBox(
+          width: 560,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(l.webChatsSignInPasteHelp, style: Theme.of(c).textTheme.bodySmall),
+              const SizedBox(height: 8),
+              TextField(
+                controller: field,
+                autofocus: true,
+                minLines: 5,
+                maxLines: 12,
+                style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                decoration: const InputDecoration(border: OutlineInputBorder()),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: Text(l.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(c, field.text), child: Text(l.webChatRecordSave)),
+        ],
+      ),
+    ).whenComplete(field.dispose);
+    if (text == null || text.trim().isEmpty) return;
+    setState(() => _busy = recipe.host);
+    try {
+      final session = WebSession.parse(text, recipe, protectedToo: true);
+      final r = await ref.read(webChatHostProvider).writeSignIn(WebProfile.main, recipe, session);
+      messenger.showSnackBar(
+        SnackBar(
+          showCloseIcon: true,
+          duration: const Duration(seconds: 8),
+          content: Text(
+            [
+              l.webChatsSignInDone(recipe.host, '${r.cookies}', '${r.storage}'),
+              switch (signInOutcome(r.state)) {
+                SignInOutcome.restored => l.signInRestored(recipe.host),
+                SignInOutcome.again => l.signInAgain(recipe.host),
+                SignInOutcome.check => l.signInCheck(recipe.host),
+                SignInOutcome.failed => '',
+              },
+            ].where((t) => t.isNotEmpty).join('\n'),
+          ),
+        ),
+      );
+    } on FormatException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(l.webChatFailed(e.message)), showCloseIcon: true));
+    } on Object catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(l.webChatFailed(WebChatHost.safeText('$e'))), showCloseIcon: true));
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
+
+  Future<void> _copy(WebRecipe recipe) async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        icon: const Icon(Icons.warning_amber_rounded),
+        content: Text(l.webChatsSignInCopyWarn(recipe.host)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(l.webChatsSignInCopy)),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    setState(() => _busy = recipe.host);
+    try {
+      final session = await ref.read(webChatHostProvider).readSignIn(WebProfile.main, recipe);
+      await Clipboard.setData(ClipboardData(text: session.toExportText(recipe.host)));
+      messenger.showSnackBar(SnackBar(content: Text(l.webChatsSignInCopied), showCloseIcon: true));
+    } on Object catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(l.webChatFailed(WebChatHost.safeText('$e'))), showCloseIcon: true));
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return SettingsGroup(
+      title: l.webChatsSignIns,
+      children: [
+        Text(l.webChatsSignInsHelp, style: theme.textTheme.bodySmall),
+        FutureBuilder<List<WebRecipe>>(
+          future: _sites,
+          builder: (context, snap) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final r in snap.data ?? const <WebRecipe>[])
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      SizedBox(width: 180, child: Text(r.host, overflow: TextOverflow.ellipsis)),
+                      OutlinedButton.icon(
+                        onPressed: _busy != null ? null : () => _paste(r),
+                        icon: const Icon(Icons.login),
+                        label: Text(l.webChatsSignInPaste),
+                      ),
+                      TextButton.icon(
+                        onPressed: _busy != null ? null : () => _copy(r),
+                        icon: const Icon(Icons.copy),
+                        label: Text(l.webChatsSignInCopy),
+                      ),
+                      if (_busy == r.host)
+                        const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }

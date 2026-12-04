@@ -12,6 +12,9 @@ workspace:
   - packages/ct_llama
   - packages/ct_onnx
   - packages/ct_providers
+  # desktop_webview_window 0.4.3 with setCookie on Windows (the sign-ins of
+  # the chat sites, HttpOnly cookies too).
+  - packages/desktop_webview_window
 
 hooks:
   user_defines:
