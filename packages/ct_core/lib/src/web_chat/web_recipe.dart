@@ -44,7 +44,9 @@ const webRecipeGuide = '''How a recipe is written:
 - "steps", done in order for each question; each is an object with "do":
   waitFor {for}; click {click}; attach {into, via: ["input","paste","drop"], target, button, ready, ms};
   type {into}; send {click | press: "Enter" | submit: true}; wait {busy, stableMs, minMs, timeoutS};
-  read {from}; pause {ms}; open {url}. Any step may have "timeoutS".
+  read {from}; pause {ms}; open {url}. Any step may have "timeoutS". A send step clicks only a control that
+  belongs with the chat's field (its form or its block; never a link, nothing in navigation, menus, header,
+  footer, a side panel or another section of the page); when none does, its "press" or "submit" is used.
 - A locator is "kind:value": css:SELECTOR (also bare), aria:NAME (accessible name contains), placeholder:TEXT,
   text:TEXT, role:ROLE, auto:input | auto:send | auto:answer | auto:file (guessed by the agent), url:REGEX
   (problems only). A list of locators is tried in order; the first that finds a visible element wins.

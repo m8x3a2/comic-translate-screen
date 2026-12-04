@@ -31,7 +31,7 @@ bool modelFitsSearch(ModelSpec spec, String query, {required String title, requi
     spec.id,
     spec.purpose,
     spec.license,
-    for (final f in spec.files) f.host,
+    for (final f in spec.files) ...[f.name, f.host],
   ].join(' ').toLowerCase();
   return words.every(text.contains);
 }
@@ -299,7 +299,7 @@ class _ModelsSectionState extends ConsumerState<ModelsSection> {
               controller: _search,
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.search),
-                hintText: l.modelsSearch,
+                hintText: l.modelsSearchLocal,
                 suffixIcon: _query.isEmpty
                     ? null
                     : IconButton(

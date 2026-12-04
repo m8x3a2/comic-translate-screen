@@ -7502,4 +7502,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get modelsSearchClear => 'Очистить поиск';
+
+  @override
+  String get modelsSearchLocal => 'Поиск: название, язык, назначение, файл, сайт или лицензия';
 }

@@ -12597,6 +12597,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear the search'**
   String get modelsSearchClear;
+
+  /// No description provided for @modelsSearchLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Search: name, language, purpose, file, site or licence'**
+  String get modelsSearchLocal;
 }
 
 class _AppLocalizationsDelegate

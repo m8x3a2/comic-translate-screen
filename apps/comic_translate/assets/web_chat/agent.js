@@ -208,9 +208,14 @@
     !b.closest(NOT_SEND_PLACE) &&
     !NOT_SEND.test(nameOf(b) + ' ' + String(b.innerText || '').slice(0, 60));
 
+  /** The block above [n], across a shadow root's boundary too. */
+  const up = (n) => n.parentElement || (n.parentNode && n.parentNode.host) || null;
+
   /** The block that holds both [a] and [b]. */
   function common(a, b) {
-    for (let n = a; n; n = n.parentElement) if (n.contains(b)) return n;
+    const above = new Set();
+    for (let n = b; n; n = up(n)) above.add(n);
+    for (let n = a; n; n = up(n)) if (above.has(n)) return n;
     return null;
   }
 
@@ -218,49 +223,57 @@
   function treeDistance(input, el) {
     const c = common(input, el);
     let d = 0;
-    for (let n = input; n && n !== c; n = n.parentElement) d++;
+    for (let n = input; n && n !== c; n = up(n)) d++;
     return c ? d : Infinity;
   }
 
-  /**
-   * [els] that belong with the chat's field: none whose only common block
-   * with it is the page itself; the nearest first. Without a field: as they are.
-   */
-  // Blocks that are parts of a page of their own: a button in one belongs to
-  // it, not to a field elsewhere.
-  const PAGE_PART = 'section, nav, aside, header, footer, main, article, form, [role]';
+  // Blocks that are parts of a page of their own: a control in one that does
+  // not hold the field belongs to that part, not to the field.
+  const PAGE_PART =
+    'section, article, aside, nav, header, footer, main, form, dialog, [role=region], [role=main], ' +
+    '[role=navigation], [role=complementary], [role=banner], [role=contentinfo], [role=form], ' +
+    '[role=search], [role=dialog], [role=article], [role=menu], [role=menubar]';
 
+  const isPage = (n) => !n || n === document.body || n === document.documentElement;
+
+  /**
+   * Whether [el] belongs with the chat's field [input]: in its form; else no
+   * part of the page of its own between [el] and the block they share; and
+   * when only the page holds both, [el] lies loose in it or in the block
+   * right next to the field's.
+   */
+  function withField(input, el) {
+    if (input.form && el.form === input.form) return true;
+    if (input.form && el.form) return false;
+    const c = common(input, el);
+    if (!c) return false;
+    for (let n = up(el); n && n !== c; n = up(n)) if (n.matches(PAGE_PART)) return false;
+    if (!isPage(c)) return true;
+    const branch = (n) => {
+      while (n && up(n) !== c) n = up(n);
+      return n;
+    };
+    const mine = branch(el);
+    if (mine === el) return true;
+    const theirs = branch(input);
+    return mine.nextElementSibling === theirs || mine.previousElementSibling === theirs;
+  }
+
+  /** [els] that belong with the chat's field, the nearest first. Without a field: as they are. */
   function nearField(els) {
     const input = autoInput()[0];
     if (!input) return els;
-    const page = (n) => !n || n === document.body || n === document.documentElement;
-    /** The child of [top] that holds [n]. */
-    const branch = (top, n) => {
-      while (n && n.parentElement !== top) n = n.parentElement;
-      return n;
-    };
-    const belongs = (el) => {
-      const c = common(input, el);
-      if (!page(c) || (input.form && el.form === input.form)) return true;
-      // Only the page holds both: a control loose in it, or one in the block
-      // right next to the field's that is no part of a page of its own.
-      const mine = branch(c, el);
-      const theirs = branch(c, input);
-      if (mine === el) return true;
-      const next = mine.nextElementSibling === theirs || mine.previousElementSibling === theirs;
-      return next && !mine.matches(PAGE_PART);
-    };
     return els
-      .filter(belongs)
+      .filter((el) => withField(input, el))
       .map((el, i) => [treeDistance(input, el), i, el])
       .sort((a, b) => a[0] - b[0] || a[1] - b[1])
       .map((x) => x[2]);
   }
 
   /**
-   * The chat's send button: by its name, among the buttons around the field
-   * (its form, else the nearest block around it that has one): never one
-   * elsewhere on the page.
+   * The chat's send button: by its name, in the field's form, else among the
+   * buttons that belong with the field at most six levels above it (the
+   * nearest first, then the closest on screen): never one elsewhere on the page.
    */
   function autoSend() {
     const input = autoInput()[0];
@@ -270,23 +283,17 @@
       const own = deepAll(ROLES.button).filter((b) => b.form === input.form && named(b));
       if (own.length) return own;
     }
-    let box = input.parentElement;
-    for (let up = 0; box && up < 6; up++, box = box.parentElement) {
-      // Never the page as a whole: a button of another part of it.
-      if (box === document.body || box === document.documentElement) break;
-      const near = [...box.querySelectorAll(ROLES.button)].filter(
-        (b) => named(b) && (!b.form || !input.form || b.form === input.form),
-      );
-      if (near.length) {
-        const c = input.getBoundingClientRect();
-        const dist = (b) => {
-          const r = b.getBoundingClientRect();
-          return Math.hypot(r.left + r.width / 2 - (c.left + c.width / 2), r.top + r.height / 2 - (c.top + c.height / 2));
-        };
-        return near.sort((a, b) => dist(a) - dist(b));
-      }
-    }
-    return [];
+    const c = input.getBoundingClientRect();
+    const dist = (b) => {
+      const r = b.getBoundingClientRect();
+      return Math.hypot(r.left + r.width / 2 - (c.left + c.width / 2), r.top + r.height / 2 - (c.top + c.height / 2));
+    };
+    return deepAll(ROLES.button)
+      .filter((b) => named(b) && withField(input, b))
+      .map((b) => [treeDistance(input, b), dist(b), b])
+      .filter((x) => x[0] <= 6)
+      .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+      .map((x) => x[2]);
   }
 
   function autoFile() {

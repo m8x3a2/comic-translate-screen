@@ -425,6 +425,68 @@ await check('send: no link by role, nothing in the navigation or another part of
   assert.equal(r.clicked, 'arrow ds-button--primary', JSON.stringify(r));
 });
 
+await check('send: sibling parts inside one main stay apart; a plain pair in body works; Google falls back to Enter', async (page) => {
+  await page.goto(base + 'textarea_chat.html');
+  await page.evaluate((src) => (0, eval)(src), agent);
+  async function sendWith(html, step) {
+    await page.evaluate((h) => {
+      document.body.innerHTML = h;
+      window.clicked = null;
+      window.pressed = null;
+      for (const b of document.querySelectorAll('[role], button')) {
+        // The element clicked, not a block around it the click bubbles to.
+        b.addEventListener('click', (e) => e.target === b && (window.clicked = b.getAttribute('aria-label') || b.className));
+      }
+      for (const t of document.querySelectorAll('textarea')) {
+        t.addEventListener('keydown', (e) => (window.pressed = e.key));
+      }
+    }, html);
+    return page.evaluate((s) => {
+      const r = window.__cts.step({
+        recipe: { id: 't', start: location.href, domains: ['127.0.0.1'], steps: [Object.assign({ do: 'send' }, s)] },
+        domains: ['127.0.0.1'],
+        origins: [location.origin],
+        index: 0,
+        memo: {},
+        marker: { start: 'm' + Math.random(), tail: 't' + Math.random() },
+      });
+      return { state: r && r.state, clicked: window.clicked, pressed: window.pressed, via: r && r.memo && r.memo.sentVia };
+    }, step);
+  }
+  const sections =
+    '<main><section><textarea aria-label="Ask anything">Test question</textarea></section>' +
+    '<section><button aria-label="Send">Send</button></section></main>';
+  // Codex: a "Send" of the neighbouring section inside a common main.
+  let r = await sendWith(sections, { click: ['aria:Send'] });
+  assert.equal(r.clicked, null, JSON.stringify(r));
+  assert.equal(r.state, 'wait', JSON.stringify(r));
+  r = await sendWith(sections, { click: ['auto:send'] });
+  assert.equal(r.clicked, null, JSON.stringify(r));
+  // The built-in Google recipe's send step: no button of its own, so Enter in the field.
+  const google = JSON.parse(readFileSync(new URL('../../apps/comic_translate/assets/web_chat/recipes/google_ai_mode.ctsrecipe.json', import.meta.url)));
+  const googleSend = google.steps.find((s) => s.do === 'send');
+  r = await sendWith(sections, googleSend);
+  assert.equal(r.clicked, null, JSON.stringify(r));
+  assert.equal(r.pressed, 'Enter', JSON.stringify(r));
+  assert.equal(r.via && r.via.press, 'Enter', JSON.stringify(r));
+  // Codex: the field and the button side by side right in body, no form.
+  const pair = '<textarea aria-label="Ask anything">Test question</textarea><button aria-label="Send">Send</button>';
+  r = await sendWith(pair, { click: ['auto:send'] });
+  assert.equal(r.clicked, 'Send', JSON.stringify(r));
+  assert.equal(r.state, 'next', JSON.stringify(r));
+  // The same pair in one section of main: still the field's own button.
+  r = await sendWith('<main><section>' + pair + '</section><section><button aria-label="Send">x</button></section></main>', {
+    click: ['aria:Send'],
+  });
+  assert.equal(r.clicked, 'Send', JSON.stringify(r));
+  // A toolbar (role) around the button next to the field is no part of a page of its own.
+  r = await sendWith(
+    '<main><div><textarea aria-label="Ask anything"></textarea><div role="toolbar"><button aria-label="Send">Send</button></div></div></main>',
+    { click: ['auto:send'] },
+  );
+  assert.equal(r.clicked, 'Send', JSON.stringify(r));
+});
+
 await browser.close();
 server.close();
 for (const [status, name, ms, error] of results) {

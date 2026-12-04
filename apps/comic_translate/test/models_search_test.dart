@@ -26,4 +26,13 @@ void main() {
     expect(found('zzzz nothing'), isEmpty);
     expect(found('${one.displayName} zzzz'), isEmpty, reason: 'every word');
   });
+
+  test('by the names of its files and their site (Codex: RT-DETR)', () {
+    const m = ModelCatalog.rtdetrV2;
+    final name = m.files.first.name;
+    expect(name, 'detector-v4-s_int8.onnx');
+    expect(found(name), contains(m.id));
+    expect(found('DETECTOR-V4 huggingface.co'), contains(m.id));
+    expect(found('rtdetr-v2-int8 huggingface.co'), contains(m.id));
+  });
 }

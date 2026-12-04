@@ -7057,4 +7057,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get modelsSearchClear => 'Clear the search';
+
+  @override
+  String get modelsSearchLocal => 'Search: name, language, purpose, file, site or licence';
 }
