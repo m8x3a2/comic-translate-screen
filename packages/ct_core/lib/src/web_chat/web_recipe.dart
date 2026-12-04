@@ -39,7 +39,9 @@ const webRecipeGuide = '''How a recipe is written:
   "domains" (sites the agent may act on; a domain covers its subdomains), "images": true when it sends pictures,
   "recipients" (optional: more exact addresses like https://chat.example.com the message may be typed and sent on;
   the start page's address always is one; the user is asked about each).
-- "steps", done in order; each is an object with "do":
+- "setup" (optional): steps done once on a page the program opened anew, before "steps" (open, waitFor, click,
+  pause only): what readies the chat, such as a click on its mode. Skipped in a chat kept open.
+- "steps", done in order for each question; each is an object with "do":
   waitFor {for}; click {click}; attach {into, via: ["input","paste","drop"], target, button, ready, ms};
   type {into}; send {click | press: "Enter" | submit: true}; wait {busy, stableMs, minMs, timeoutS};
   read {from}; pause {ms}; open {url}. Any step may have "timeoutS".
@@ -265,6 +267,7 @@ class WebRecipe {
     required this.start,
     required this.domains,
     required this.steps,
+    this.setup = const [],
     List<String>? recipients,
     this.description = '',
     this.images = false,
@@ -293,6 +296,26 @@ class WebRecipe {
   /// Longest prompt the site takes in one message (0: no limit known).
   final int maxPromptChars;
   final List<WebStep> steps;
+
+  /// Done once before [steps] on a page the program opened anew (not in a
+  /// chat kept open, "Continue in the open chat"): what readies the chat,
+  /// such as a click on its mode. Only [setupKinds]: nothing of the user's
+  /// goes out in them.
+  final List<WebStep> setup;
+
+  /// The steps [setup] may have.
+  static const setupKinds = {WebStepKind.open, WebStepKind.waitFor, WebStepKind.click, WebStepKind.pause};
+
+  /// The steps of a question: [setup] first on a fresh page.
+  List<WebStep> stepsFor({required bool fresh}) => fresh && setup.isNotEmpty ? [...setup, ...steps] : steps;
+
+  /// [json] with the steps of [stepsFor] (what the page agent follows).
+  Map<String, Object?> jsonFor({required bool fresh}) => fresh && setup.isNotEmpty
+      ? {
+          ...json,
+          'steps': [...?(json['setup'] as List?), ...?(json['steps'] as List?)],
+        }
+      : json;
   final Map<WebProblemKind, List<String>> problems;
 
   /// Where the site keeps its sign-in, when the recipe says so.
@@ -394,6 +417,18 @@ class WebRecipe {
     };
     if (!steps.any((s) => s.kind == WebStepKind.read)) throw const FormatException('the steps need a "read"');
     if (!steps.any((s) => s.kind == WebStepKind.send)) throw const FormatException('the steps need a "send"');
+    final setup = switch (map['setup']) {
+      null => const <WebStep>[],
+      final List<Object?> l => [for (final (i, s) in l.indexed) WebStep.fromJson(s, i)],
+      _ => throw const FormatException('"setup" is a list of steps'),
+    };
+    for (final st in setup) {
+      if (!setupKinds.contains(st.kind)) {
+        throw FormatException(
+          '"setup" readies the chat: ${setupKinds.map((k) => k.name).join(', ')} only, not "${st.kind.name}"',
+        );
+      }
+    }
     final problems = <WebProblemKind, List<String>>{};
     switch (map['problems']) {
       case null:
@@ -436,6 +471,7 @@ class WebRecipe {
       start: start,
       domains: domains,
       steps: steps,
+      setup: setup,
       images: images,
       problems: problems,
       maxPromptChars: maxChars as int? ?? 0,

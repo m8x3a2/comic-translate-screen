@@ -50,6 +50,13 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
   final _import = <TransferPart>{};
   final _importPassword = TextEditingController();
 
+  /// The passwords shown as typed (the eye by the field).
+  bool _showPasswords = false;
+
+  /// "To give to someone else": no keys, addresses without their user,
+  /// query or fragment.
+  bool _share = false;
+
   @override
   void dispose() {
     _password.dispose();
@@ -87,14 +94,14 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
   Future<void> _save() => _locked(() async {
     final l = context.l10n;
     if (_export.isEmpty) return _say(l.transferNothing, error: true);
-    final keys = _export.contains(TransferPart.keys);
+    final keys = !_share && _export.contains(TransferPart.keys);
     if (keys && _password.text.length < 6) return _say(l.backupPasswordShort, error: true);
     if (keys && _password.text != _again.text) return _say(l.backupPasswordMismatch, error: true);
     final services = ref.read(servicesProvider);
     final settings = ref.read(settingsProvider);
     final text = await encodeTransfer(
       settings: settings,
-      parts: {..._export},
+      parts: {..._export}..removeWhere((p) => _share && p == TransferPart.keys),
       registry: services.registry,
       secrets: keys ? await readAllSecrets(services.secrets) : const {},
       recipes: _export.contains(TransferPart.recipes)
@@ -102,6 +109,7 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
           : const {},
       password: keys ? _password.text : '',
       program: '${AppInfo.name} ${AppInfo.version}',
+      share: _share,
     );
     final now = DateTime.now();
     String two(int v) => '$v'.padLeft(2, '0');
@@ -116,7 +124,12 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
 
   Future<void> _open() => _locked(() async {
     final l = context.l10n;
-    final bytes = await openUserFile(extension: transferExtension.substring(1), label: l.settingsTransfer);
+    final bytes = await openUserFile(
+      extension: transferExtension.substring(1),
+      // The backups of the build before are read too.
+      more: [legacyBackupExtension.substring(1)],
+      label: l.settingsTransfer,
+    );
     if (bytes == null) return;
     final TransferPackage package;
     try {
@@ -141,24 +154,34 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
     final chosen = _import.intersection(package.parts);
     if (chosen.isEmpty) return _say(l.transferNothing, error: true);
     var secrets = const <String, String>{};
-    if (chosen.contains(TransferPart.keys)) {
+    var opened = package;
+    // A backup of the build before is locked whole; a new file, its keys.
+    if (package.legacy != null || chosen.contains(TransferPart.keys)) {
       try {
-        secrets = await openTransferKeys(package, _importPassword.text);
+        final unlocked = await unlockTransfer(package, _importPassword.text);
+        opened = unlocked.package;
+        if (chosen.contains(TransferPart.keys)) secrets = unlocked.secrets;
       } on TransferPasswordException {
         return _say(l.backupWrongPassword, error: true);
       }
     }
     final services = ref.read(servicesProvider);
     final host = ref.read(webChatHostProvider);
-    final next = settingsWithTransfer(ref.read(settingsProvider), package, chosen, services.registry, host.recipesDir);
-    await applyTransfer(
-      next: next,
-      saveSettings: ref.read(settingsProvider.notifier).replace,
-      store: services.secrets,
-      recipesDir: host.recipesDir,
-      secrets: secrets,
-      recipes: chosen.contains(TransferPart.recipes) ? package.recipes : const {},
-    );
+    final next = settingsWithTransfer(ref.read(settingsProvider), opened, chosen, services.registry, host.recipesDir);
+    try {
+      await applyTransfer(
+        next: next,
+        saveSettings: ref.read(settingsProvider.notifier).replace,
+        store: services.secrets,
+        recipesDir: host.recipesDir,
+        secrets: secrets,
+        recipes: chosen.contains(TransferPart.recipes) ? opened.recipes : const {},
+      );
+    } on TransferRollbackException catch (e) {
+      // Some of it stays as the file made it: told apart from a clean failure.
+      if (e.keys.isNotEmpty) ref.read(credentialRevisionProvider.notifier).changed();
+      return _say(l.transferRollbackFailed('${e.cause}', [...e.keys, ...e.recipes].join(', ')), error: true);
+    }
     if (secrets.isNotEmpty) ref.read(credentialRevisionProvider.notifier).changed();
     if (!mounted) return;
     final names = [
@@ -187,6 +210,18 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
     final theme = Theme.of(context);
     final small = theme.textTheme.bodySmall;
     final package = _package;
+    Widget password(TextEditingController c, String label) => TextField(
+      controller: c,
+      obscureText: !_showPasswords,
+      decoration: InputDecoration(
+        labelText: label,
+        suffixIcon: IconButton(
+          tooltip: _showPasswords ? l.passwordHide : l.passwordShow,
+          icon: Icon(_showPasswords ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+          onPressed: () => setState(() => _showPasswords = !_showPasswords),
+        ),
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -212,19 +247,19 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
                 child: Text(l.transferAll),
               ),
             ),
-            for (final part in TransferPart.values) _partTile(part, _export),
-            if (_export.contains(TransferPart.keys)) ...[
+            for (final part in TransferPart.values)
+              _partTile(part, _export, enabled: !(_share && part == TransferPart.keys)),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _share,
+              onChanged: _busy ? null : (v) => setState(() => _share = v),
+              title: Text(l.transferShare),
+              subtitle: Text(l.transferShareHelp),
+            ),
+            if (!_share && _export.contains(TransferPart.keys)) ...[
               Text(l.backupPasswordHelp, style: small),
-              TextField(
-                controller: _password,
-                obscureText: true,
-                decoration: InputDecoration(labelText: l.backupPassword),
-              ),
-              TextField(
-                controller: _again,
-                obscureText: true,
-                decoration: InputDecoration(labelText: l.backupPasswordAgain),
-              ),
+              password(_password, l.backupPassword),
+              password(_again, l.backupPasswordAgain),
               const SizedBox(height: 8),
             ],
             Wrap(
@@ -256,14 +291,12 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
             ),
             if (package != null) ...[
               if (package.program.isNotEmpty) Text(l.transferFrom(package.program), style: small),
+              if (package.legacy != null) Text(l.transferLegacy, style: small),
               for (final part in TransferPart.values)
                 if (package.parts.contains(part)) _partTile(part, _import),
-              if (package.parts.contains(TransferPart.keys) && _import.contains(TransferPart.keys))
-                TextField(
-                  controller: _importPassword,
-                  obscureText: true,
-                  decoration: InputDecoration(labelText: l.backupPassword),
-                ),
+              if (package.legacy != null ||
+                  (package.parts.contains(TransferPart.keys) && _import.contains(TransferPart.keys)))
+                password(_importPassword, l.backupPassword),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,

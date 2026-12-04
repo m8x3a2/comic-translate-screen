@@ -97,6 +97,14 @@ class WindowBrowser {
     return page;
   }
 
+  /// The developer tools of [profile]'s window (opened when it is not):
+  /// off until asked, then F12 and the page's "Inspect" work there too.
+  Future<void> openDevTools(WebProfile profile) async {
+    final page = await this.page(profile) as _WindowPage;
+    await page.view.openDevToolsWindow();
+    await page.show();
+  }
+
   /// Whether the window of [profile] is open.
   bool isOpen(WebProfile profile) => !(_pages[profile]?.closed ?? true);
 

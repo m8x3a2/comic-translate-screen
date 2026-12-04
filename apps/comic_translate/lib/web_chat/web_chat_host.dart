@@ -15,6 +15,7 @@ import 'package:path/path.dart' as p;
 
 import 'extension_bridge.dart';
 import 'web_chat_runner.dart';
+import 'web_recording.dart';
 import 'window_browser.dart';
 
 /// The page agent and the recipes that come with the program.
@@ -95,6 +96,9 @@ class WebChatHost {
 
   late final WebChatRunner _runner = WebChatRunner(words: words, onProblem: onProblem, log: log);
   WindowBrowser? _window;
+
+  /// The program's browser window, when it was made (no new one is).
+  WindowBrowser? get madeWindow => _window;
   ExtensionBridge? _extension;
   final Map<String, Future<void>> _queues = {};
 
@@ -638,7 +642,7 @@ class WebChatHost {
   /// failure and what the page offers now (fields and buttons with their
   /// names; no text of the conversation). The page of the site should be
   /// open in the browser.
-  Future<String> aiPackage(WebChatAsk ask) async {
+  Future<String> aiPackage(WebChatAsk ask, {WebRecording? recording}) async {
     final recipe = await recipeFor(ask);
     final page =
         testPage?.call(ask) ??
@@ -679,6 +683,19 @@ class WebChatHost {
       json.convert(probe),
       '```',
       '',
+      if (recording != null && !recording.isEmpty) ...[
+        'What the user did on the site, recorded by the program (what was typed and any answer are not kept); '
+            '"part" is "setup" (readying the chat, once) or "steps" (a question, each time):',
+        '```json',
+        json.convert(recording.toJson()),
+        '```',
+        '',
+        'A draft recipe the program made of it:',
+        '```json',
+        json.convert(draftRecipe(recording).recipe),
+        '```',
+        '',
+      ],
       'Answer with the whole fixed recipe in one ```json block. Prefer locators by accessible name (aria:), '
           'placeholder or role over CSS classes that look generated; keep a fallback in each list.',
     ].join('\n');
@@ -686,8 +703,8 @@ class WebChatHost {
 
   /// [aiPackage] as a file in `web_chat/ai_packages` (to attach it to a
   /// chat, or keep it); returns the file.
-  Future<File> saveAiPackage(WebChatAsk ask) async {
-    final text = await aiPackage(ask);
+  Future<File> saveAiPackage(WebChatAsk ask, {WebRecording? recording}) async {
+    final text = await aiPackage(ask, recording: recording);
     final recipe = await recipeFor(ask);
     final now = DateTime.now();
     String two(int v) => '$v'.padLeft(2, '0');
@@ -697,6 +714,42 @@ class WebChatHost {
     await file.writeAsString(text);
     return file;
   }
+
+  /// "Record what I do" in [profile]'s window: [op] is start, mark (the
+  /// question starts here), read or stop. What the agent has recorded, or
+  /// null (none going on, or the page went to another site: each site keeps
+  /// its own).
+  Future<WebRecording?> record(WebProfile profile, String op) async {
+    final page =
+        testPage?.call(WebChatAsk(recipeId: '', prompt: '', profile: profile)) ?? await (await window()).page(profile);
+    if (op == 'start') await page.show();
+    final r = await page.call('record', {'op': op});
+    return r is Map ? WebRecording.fromJson(r.cast<String, Object?>()) : null;
+  }
+
+  /// [url] (https only) opened in [profile]'s window, shown: a site of the
+  /// user's own, to record what they do there.
+  Future<void> openAddress(WebProfile profile, Uri url) async {
+    if (url.scheme != 'https' || !url.hasAuthority) throw ArgumentError('an https:// address');
+    final page =
+        testPage?.call(WebChatAsk(recipeId: '', prompt: '', profile: profile)) ?? await (await window()).page(profile);
+    await page.open(url);
+    await page.show();
+  }
+
+  /// [profile]'s window shown as it is, when it is open (nothing loads): to
+  /// see what the site shows now. Whether it was open.
+  Future<bool> showWindow(WebProfile profile) async {
+    final w = _window;
+    final page = w?.openPage(profile);
+    if (page == null) return false;
+    await page.show();
+    return true;
+  }
+
+  /// The developer tools of [profile]'s browser window (for a recipe: the
+  /// field, the button and the answer's block).
+  Future<void> openDevTools(WebProfile profile) async => (await window()).openDevTools(profile);
 
   /// Wipes [profile]: its window closes and its folder goes.
   Future<void> resetProfile(WebProfile profile) async => (await window()).reset(profile);

@@ -502,6 +502,7 @@ Future<bool> enterScreenMode(BuildContext context, WidgetRef ref) async {
             'title': AppInfo.name,
             'text': l.screenNotificationText,
             'stop': l.screenNotificationStop,
+            'ball': l.screenNotificationBall,
           })
           .catchError((Object _) {});
       await ref.read(screenNativeProvider).setActive(true);

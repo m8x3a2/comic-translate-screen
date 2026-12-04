@@ -5,12 +5,15 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:ct_core/ct_core.dart';
 import 'package:flutter/material.dart';
 import 'package:ct_providers/ct_providers.dart' show WebChatSettings;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../state/batch.dart';
@@ -18,6 +21,7 @@ import '../shell_full/batch_dialogs.dart' show DialogBatchUi;
 import '../../web_chat/extension_bridge.dart';
 import '../../web_chat/web_chat_host.dart';
 import '../../web_chat/web_chat_provider.dart';
+import '../../web_chat/web_recording.dart';
 import '../../web_chat/web_chat_runner.dart' show WebOpenState, WebOpenStatus;
 import '../common/help_dialog.dart';
 import '../common/labels.dart';
@@ -101,6 +105,7 @@ class WebChatPanel extends ConsumerWidget {
                   browser: browser,
                   profile: profile,
                   timeout: WebChatSettings(config).timeout,
+                  keepPage: WebChatSettings(config).keepPage,
                   host: WebChatSettings(config, pluginId: info.id).host,
                   pluginId: info.id,
                 ),
@@ -213,8 +218,247 @@ class WebChatPanel extends ConsumerWidget {
               label: Text(l.webChatAiPackageSave),
             ),
           ),
+          if (browser == WebBrowser.window)
+            _RecordBox(
+              host: host,
+              profile: profile,
+              ask: WebChatAsk(
+                recipeId: recipeId,
+                recipeFile: recipeFile,
+                prompt: '',
+                browser: browser,
+                profile: profile,
+              ),
+            ),
         ],
       ),
+    );
+  }
+}
+
+/// "Record what I do": the user readies the chat in the browser window and
+/// asks one question as always; the program keeps which fields and buttons
+/// were used (never the text) and makes a draft recipe of it.
+class _RecordBox extends StatefulWidget {
+  const _RecordBox({required this.host, required this.profile, required this.ask});
+
+  final WebChatHost host;
+  final WebProfile profile;
+  final WebChatAsk ask;
+
+  @override
+  State<_RecordBox> createState() => _RecordBoxState();
+}
+
+class _RecordBoxState extends State<_RecordBox> {
+  /// Going on: what was recorded so far (polled once a second).
+  WebRecording? _now;
+  bool _on = false;
+  Timer? _poll;
+
+  /// Stopped: what was recorded and its draft.
+  WebRecording? _done;
+  String _error = '';
+  final _address = TextEditingController();
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    _address.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openAddress() async {
+    var text = _address.text.trim();
+    if (text.isEmpty) return;
+    if (!text.contains('://')) text = 'https://$text';
+    try {
+      await widget.host.openAddress(widget.profile, Uri.parse(text));
+      if (mounted) setState(() => _error = '');
+    } on Object catch (e) {
+      if (mounted) setState(() => _error = WebChatHost.safeText('$e'));
+    }
+  }
+
+  Future<void> _do(String op) async {
+    try {
+      final r = await widget.host.record(widget.profile, op);
+      if (!mounted) return;
+      setState(() {
+        _error = '';
+        switch (op) {
+          case 'start':
+            _on = true;
+            _done = null;
+            _now = r;
+            _poll?.cancel();
+            _poll = Timer.periodic(const Duration(seconds: 1), (_) => unawaited(_read()));
+          case 'stop':
+            _poll?.cancel();
+            _on = false;
+            // Another site's page keeps no recording of this one: the last read.
+            _done = r ?? _now;
+            _now = null;
+          default:
+            _now = r ?? _now;
+        }
+      });
+    } on Object catch (e) {
+      if (mounted) setState(() => _error = WebChatHost.safeText('$e'));
+    }
+  }
+
+  Future<void> _read() async {
+    try {
+      final r = await widget.host.record(widget.profile, 'read');
+      if (mounted && r != null) setState(() => _now = r);
+    } on Object {
+      // A page loading: next time.
+    }
+  }
+
+  Future<void> _save(Map<String, Object?> recipe) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l = context.l10n;
+    try {
+      final dir = widget.host.recipesDir;
+      await dir.create(recursive: true);
+      final id = '${recipe['id']}';
+      var file = File(p.join(dir.path, '$id$webRecipeExtension'));
+      for (var n = 2; file.existsSync(); n++) {
+        file = File(p.join(dir.path, '${id}_$n$webRecipeExtension'));
+      }
+      await file.writeAsString(const JsonEncoder.withIndent('  ').convert(recipe));
+      messenger.showSnackBar(SnackBar(content: Text(l.webChatRecordSaved(file.path)), showCloseIcon: true));
+    } on Object catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(l.webChatFailed('$e')), showCloseIcon: true));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final small = Theme.of(context).textTheme.bodySmall;
+    final now = _now;
+    final done = _done;
+    final draft = done == null || done.isEmpty ? null : draftRecipe(done);
+    final question = now?.actions.isNotEmpty == true && now!.marked;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 8),
+        Text(l.webChatRecordHelp, style: small),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _address,
+                decoration: InputDecoration(labelText: l.webChatRecordAddress, hintText: 'https://chat.example.com/'),
+                keyboardType: TextInputType.url,
+                onSubmitted: (_) => _openAddress(),
+              ),
+            ),
+            const SizedBox(width: 8),
+            TextButton.icon(
+              onPressed: _openAddress,
+              icon: const Icon(Icons.open_in_browser),
+              label: Text(l.webChatRecordOpen),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (!_on)
+              OutlinedButton.icon(
+                onPressed: () => _do('start'),
+                icon: const Icon(Icons.fiber_manual_record, color: Colors.red),
+                label: Text(l.webChatRecord),
+              )
+            else ...[
+              Text(
+                l.webChatRecording(
+                  question ? l.webChatRecordQuestion : l.webChatRecordSetup,
+                  '${now?.actions.length ?? 0}',
+                ),
+                style: small?.copyWith(color: Colors.red),
+              ),
+              if (!question)
+                OutlinedButton.icon(
+                  onPressed: () => _do('mark'),
+                  icon: const Icon(Icons.skip_next),
+                  label: Text(l.webChatRecordMark),
+                ),
+              FilledButton.tonalIcon(
+                onPressed: () => _do('stop'),
+                icon: const Icon(Icons.stop),
+                label: Text(l.webChatRecordStop),
+              ),
+            ],
+          ],
+        ),
+        if (_error.isNotEmpty)
+          Text(l.webChatFailed(_error), style: small?.copyWith(color: Theme.of(context).colorScheme.error)),
+        if (done != null && draft == null) Text(l.webChatRecordNothing, style: small),
+        if (draft != null) ...[
+          const SizedBox(height: 6),
+          Text(l.webChatRecordDraft, style: small),
+          for (final n in draft.notes) Text('• $n', style: small),
+          const SizedBox(height: 4),
+          Container(
+            constraints: const BoxConstraints(maxHeight: 240),
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              border: Border.all(color: Theme.of(context).dividerColor),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: SingleChildScrollView(
+              child: SelectableText(
+                const JsonEncoder.withIndent('  ').convert(draft.recipe),
+                style: small?.copyWith(fontFamily: 'monospace'),
+              ),
+            ),
+          ),
+          Wrap(
+            spacing: 8,
+            children: [
+              TextButton.icon(
+                onPressed: () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  await Clipboard.setData(
+                    ClipboardData(text: const JsonEncoder.withIndent('  ').convert(draft.recipe)),
+                  );
+                  messenger.showSnackBar(SnackBar(content: Text(l.webChatRecordCopied)));
+                },
+                icon: const Icon(Icons.copy),
+                label: Text(l.webChatRecordCopy),
+              ),
+              TextButton.icon(
+                onPressed: () => _save(draft.recipe),
+                icon: const Icon(Icons.save_outlined),
+                label: Text(l.webChatRecordSave),
+              ),
+              TextButton.icon(
+                onPressed: () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  try {
+                    final text = await widget.host.aiPackage(widget.ask, recording: done);
+                    await Clipboard.setData(ClipboardData(text: text));
+                    messenger.showSnackBar(SnackBar(content: Text(l.webChatAiPackageCopied)));
+                  } on Object catch (e) {
+                    messenger.showSnackBar(SnackBar(content: Text(l.webChatFailed('$e')), showCloseIcon: true));
+                  }
+                },
+                icon: const Icon(Icons.smart_toy_outlined),
+                label: Text(l.webChatRecordAiPackage),
+              ),
+            ],
+          ),
+        ],
+      ],
     );
   }
 }
@@ -625,6 +869,17 @@ class _OpenWindowBoxState extends State<_OpenWindowBox> {
               onPressed: () => showHelp(context, HelpTopic.webChat),
               icon: const Icon(Icons.help_outline),
               label: Text(l.helpTitle),
+            ),
+            TextButton.icon(
+              onPressed: () async {
+                try {
+                  await widget.host.openDevTools(widget.profile);
+                } on Object catch (e) {
+                  if (mounted) setState(() => _error = WebChatHost.safeText('$e'));
+                }
+              },
+              icon: const Icon(Icons.code),
+              label: Text(l.webChatDevTools),
             ),
           ],
         ),

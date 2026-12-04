@@ -21,6 +21,10 @@ import 'package:path/path.dart' as p;
 import 'settings_reset.dart';
 
 const transferExtension = '.ctssettings';
+
+/// The backups of the build before (af5b37c): read too.
+const legacyBackupExtension = '.ctsbackup';
+const _legacyFormat = 'cts-backup';
 const _format = 'cts-settings';
 const _iterations = 600000;
 
@@ -64,7 +68,16 @@ class TransferPackage {
     this.recipes = const {},
     this.keys,
     this.program = '',
+    this.legacy,
   });
+
+  /// A backup of the build before (`.ctsbackup`, `cts-backup`): everything
+  /// in it, settings included, is locked with the password; [settings] are
+  /// the defaults until it is opened ([unlockTransfer]).
+  final String? legacy;
+
+  /// Its settings and keys can only be read with the password.
+  bool get locked => legacy != null || keys != null;
 
   final Set<TransferPart> parts;
 
@@ -95,6 +108,9 @@ const _recipeFileKey = 'recipe_file';
 /// not settings: they are written apart).
 void copyTransferParts(AppSettings s, AppSettings from, PluginRegistry registry, Set<TransferPart> parts) {
   if (parts.contains(TransferPart.comic)) {
+    // The reading part of the comics also holds the screen's own reading
+    // fields: they stay as they were unless the screen is chosen too.
+    final screen = (s.screenDetector, s.screenTextPrep, s.screenReadLevel);
     for (final part in const [
       SettingsPart.translator,
       SettingsPart.exchange,
@@ -109,7 +125,10 @@ void copyTransferParts(AppSettings s, AppSettings from, PluginRegistry registry,
     s
       ..emptyFrames = from.emptyFrames
       ..rememberPages = from.rememberPages
-      ..levelAuto = from.levelAuto;
+      ..levelAuto = from.levelAuto
+      ..screenDetector = screen.$1
+      ..screenTextPrep = screen.$2
+      ..screenReadLevel = screen.$3;
   }
   if (parts.contains(TransferPart.screen)) {
     s
@@ -156,10 +175,11 @@ Future<String> encodeTransfer({
   Map<String, String> recipes = const {},
   String password = '',
   String program = '',
+  bool share = false,
   int iterations = _iterations,
 }) async {
   final out = AppSettings();
-  copyTransferParts(out, settings, registry, parts);
+  copyTransferParts(out, deepCopySettings(settings), registry, parts);
   // An own recipe file goes by its name only (its folder is this device's).
   for (final id in _recipePlugins) {
     final config = out.plugins[id];
@@ -192,16 +212,47 @@ Future<String> encodeTransfer({
       for (final part in TransferPart.values)
         if (parts.contains(part)) part.name,
     ],
-    'settings': out.toJson(),
+    // "To share": every address in the settings without its user, query or
+    // fragment (a private parameter of an own server stays home).
+    'settings': share ? shareSafe(out.toJson()) : out.toJson(),
     if (parts.contains(TransferPart.recipes)) 'recipes': recipes,
     'keys': ?keys,
   });
 }
 
+/// [json] with every web address in its texts cut to scheme, host, port and
+/// path (no user, query or fragment), for a file given to someone else.
+Object? shareSafe(Object? json) => switch (json) {
+  final Map<Object?, Object?> m => {for (final e in m.entries) e.key: shareSafe(e.value)},
+  final List<Object?> l => [for (final v in l) shareSafe(v)],
+  final String t => t.replaceAllMapped(_urlPattern, (m) {
+    final url = Uri.tryParse(m[0]!);
+    if (url == null || !url.hasAuthority) return m[0]!;
+    return Uri(scheme: url.scheme, host: url.host, port: url.hasPort ? url.port : null, path: url.path).toString();
+  }),
+  _ => json,
+};
+
+final _urlPattern = RegExp(r'''https?://[^\s"'<>]+''');
+
 /// What the file [text] carries (the keys still locked).
 TransferPackage decodeTransfer(String text) {
   try {
     final file = (jsonDecode(text) as Map).cast<String, Object?>();
+    if (file['format'] == _legacyFormat && file['version'] == 1 && file['data'] is String) {
+      return TransferPackage(
+        parts: const {
+          TransferPart.comic,
+          TransferPart.screen,
+          TransferPart.servers,
+          TransferPart.keys,
+          TransferPart.interface,
+        },
+        settings: AppSettings(),
+        program: file['program'] as String? ?? '',
+        legacy: text,
+      );
+    }
     if (file['format'] != _format || file['version'] != 1) throw const TransferFormatException();
     final parts = {
       for (final name in (file['parts']! as List).whereType<String>())
@@ -230,10 +281,51 @@ TransferPackage decodeTransfer(String text) {
 bool _safeName(String name) =>
     name.isNotEmpty && name.length <= 120 && p.basename(name) == name && RegExp(r'^[\w .()-]+$').hasMatch(name);
 
-/// The keys of [package], opened with [password].
-Future<Map<String, String>> openTransferKeys(TransferPackage package, String password) async {
+/// What [package] keeps under its password, opened with [password]: the
+/// keys, and for a backup of the build before its settings too.
+Future<({TransferPackage package, Map<String, String> secrets})> unlockTransfer(
+  TransferPackage package,
+  String password,
+) async {
+  final legacy = package.legacy;
+  if (legacy != null) {
+    final file = (jsonDecode(legacy) as Map).cast<String, Object?>();
+    final plain = await _open(file, password);
+    try {
+      final content = (jsonDecode(plain) as Map).cast<String, Object?>();
+      return (
+        package: TransferPackage(
+          parts: package.parts,
+          settings: AppSettings.fromJson((content['settings']! as Map).cast<String, Object?>()),
+          program: package.program,
+        ),
+        secrets: _strings(content['secrets']),
+      );
+    } on Object {
+      throw const TransferFormatException();
+    }
+  }
   final box = package.keys;
-  if (box == null) return const {};
+  if (box == null) return (package: package, secrets: const <String, String>{});
+  final plain = await _open(box, password);
+  try {
+    return (package: package, secrets: _strings(jsonDecode(plain)));
+  } on Object {
+    throw const TransferFormatException();
+  }
+}
+
+/// The keys of [package], opened with [password].
+Future<Map<String, String>> openTransferKeys(TransferPackage package, String password) async =>
+    (await unlockTransfer(package, password)).secrets;
+
+Map<String, String> _strings(Object? map) => {
+  for (final e in (map! as Map).entries)
+    if (e.key is String && e.value is String) e.key as String: e.value as String,
+};
+
+/// The text locked in [box] (salt, nonce, mac, data, iterations).
+Future<String> _open(Map<String, Object?> box, String password) async {
   final List<int> salt, nonce, mac, data;
   final int iterations;
   try {
@@ -248,24 +340,23 @@ Future<Map<String, String>> openTransferKeys(TransferPackage package, String pas
   }
   if (iterations < 10000 || iterations > 10000000) throw const TransferFormatException();
   final key = await _derive(password, salt, iterations);
-  final List<int> plain;
   try {
-    plain = await _cipher.decrypt(
-      SecretBox(data, nonce: nonce, mac: Mac(mac)),
-      secretKey: key,
+    return utf8.decode(
+      await _cipher.decrypt(
+        SecretBox(data, nonce: nonce, mac: Mac(mac)),
+        secretKey: key,
+      ),
     );
   } on SecretBoxAuthenticationError {
     throw const TransferPasswordException();
-  }
-  try {
-    return {
-      for (final e in (jsonDecode(utf8.decode(plain)) as Map).entries)
-        if (e.key is String && e.value is String) e.key as String: e.value as String,
-    };
-  } on Object {
+  } on FormatException {
     throw const TransferFormatException();
   }
 }
+
+/// [s] copied through JSON: nothing of it shared.
+AppSettings deepCopySettings(AppSettings s) =>
+    AppSettings.fromJson((jsonDecode(jsonEncode(s.toJson())) as Map).cast<String, Object?>());
 
 /// Every secret of [store] (the API keys and the own servers' keys).
 Future<Map<String, String>> readAllSecrets(SecretStore store) async => {
@@ -299,10 +390,13 @@ AppSettings settingsWithTransfer(
   PluginRegistry registry,
   Directory recipesDir,
 ) {
-  final next = AppSettings.fromJson(current.toJson());
+  // A copy that shares nothing with [current] (nested maps included).
+  final next = deepCopySettings(current);
   final chosen = parts.intersection(package.parts);
-  copyTransferParts(next, package.settings, registry, chosen);
-  if (chosen.contains(TransferPart.comic) || chosen.contains(TransferPart.screen)) {
+  copyTransferParts(next, deepCopySettings(package.settings), registry, chosen);
+  // Only the comics carry the chat site plugins' settings (and their own
+  // recipe file): those that came are pointed here, no other is touched.
+  if (chosen.contains(TransferPart.comic)) {
     for (final id in _recipePlugins) {
       final config = next.plugins[id];
       final name = config?[_recipeFileKey];
@@ -315,10 +409,29 @@ AppSettings settingsWithTransfer(
   return next;
 }
 
+/// Putting back what an import changed did not work for all of it: the
+/// keys and recipe files named are as the file made them, or deleted.
+class TransferRollbackException implements Exception {
+  const TransferRollbackException(this.cause, {required this.keys, required this.recipes});
+
+  /// Why the import stopped.
+  final Object cause;
+
+  /// Keys and recipe files that could not be put back.
+  final List<String> keys;
+  final List<String> recipes;
+
+  @override
+  String toString() =>
+      'the import stopped ($cause), and putting back did not work for: '
+      '${[...keys.map((k) => 'key $k'), ...recipes.map((r) => 'recipe $r')].join(', ')}';
+}
+
 /// Applies an import, all of it or none: [secrets] and [recipes] (into
 /// [recipesDir]) first, then [next] through [saveSettings]. When a step
 /// fails, what was written is put back (the settings were not touched) and
-/// the error is thrown again.
+/// the error is thrown again; when putting back fails too, a
+/// [TransferRollbackException] tells what is left changed.
 Future<void> applyTransfer({
   required AppSettings next,
   required Future<void> Function(AppSettings settings) saveSettings,
@@ -341,13 +454,17 @@ Future<void> applyTransfer({
       await file.writeAsString(e.value, flush: true);
     }
     await saveSettings(next);
-  } catch (_) {
+  } catch (cause) {
+    final keysLeft = <String>[];
+    final recipesLeft = <String>[];
     for (final e in oldSecrets.entries) {
       try {
         final old = e.value;
         old == null ? await store.delete(e.key) : await store.write(e.key, old);
+        // Checked: the store holds what it held before.
+        if (await store.read(e.key) != old) keysLeft.add(e.key);
       } on Object {
-        // Put back what can be.
+        keysLeft.add(e.key);
       }
     }
     for (final e in oldRecipes.entries) {
@@ -355,8 +472,11 @@ Future<void> applyTransfer({
         final old = e.value;
         old == null ? await e.key.delete() : await e.key.writeAsString(old, flush: true);
       } on Object {
-        // Put back what can be.
+        recipesLeft.add(p.basename(e.key.path));
       }
+    }
+    if (keysLeft.isNotEmpty || recipesLeft.isNotEmpty) {
+      throw TransferRollbackException(cause, keys: keysLeft, recipes: recipesLeft);
     }
     rethrow;
   }

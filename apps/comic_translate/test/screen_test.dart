@@ -74,6 +74,13 @@ class _FakeScreen implements ScreenNative {
   }
 
   @override
+  Future<bool> showTallOverlay(int id, ScreenRect rect, Uint8List rgba, {required int fullH, required int top}) async =>
+      false;
+
+  @override
+  Future<void> scrollOverlay(int id, int top) async {}
+
+  @override
   Future<bool> showOverlay(int id, ScreenRect rect, Uint8List rgba, {bool interactive = false}) async {
     overlays[id] = rect;
     pictures[id] = rgba;
@@ -182,6 +189,12 @@ class _FakeScreen implements ScreenNative {
 typedef _Read = Future<ScreenReading> Function(RgbImage image, CancelToken cancel, bool whole);
 
 class _FakeHost implements ScreenHost {
+  @override
+  bool webChatOpen = false;
+
+  @override
+  Future<void> showWebChat() async {}
+
   _FakeHost(this.screen);
 
   final _FakeScreen screen;
@@ -1386,9 +1399,9 @@ void main() {
 
     Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 30));
 
-    Future<void> waitFor(bool Function() ready) async {
+    Future<void> waitFor(bool Function() ready, {Duration timeout = const Duration(seconds: 3)}) async {
       final timer = Stopwatch()..start();
-      while (!ready() && timer.elapsed < const Duration(seconds: 3)) {
+      while (!ready() && timer.elapsed < timeout) {
         await settle();
       }
     }
@@ -1756,6 +1769,26 @@ void main() {
           ..add(const WidgetEvent(ballOverlayId, 'move', 120, 120));
         await waitFor(() => host.tool.ballY > 0.8 && !host.tool.ballRight);
         expect(screen.overlays[ballOverlayId]!.y, greaterThan(1800));
+        await c.dispose();
+      });
+    });
+
+    testWidgets('a phone turned without a word: looked at now and then, the ball is put by the new size', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        touchScreen = true;
+        addTearDown(() => touchScreen = false);
+        screen = _FakeScreen()
+          ..monitorInfo = const MonitorInfo(ScreenRect(0, 0, 1080, 2400), ScreenRect(0, 100, 1080, 2200), 264);
+        host = _FakeHost(screen)..tool = const ScreenToolSettings(watchMs: 200, profile: ScreenProfile.own, ballY: 0.9);
+        c = ScreenController(screen, host);
+        await c.start();
+        await settle();
+        expect(screen.overlays[ballOverlayId]!.y, greaterThan(1500));
+        screen.monitorInfo = const MonitorInfo(ScreenRect(0, 0, 2400, 1080), ScreenRect(0, 0, 2280, 1080), 264);
+        await waitFor(() => screen.overlays[ballOverlayId]!.bottom <= 1080, timeout: const Duration(seconds: 5));
+        expect(screen.overlays[ballOverlayId]!.right, lessThanOrEqualTo(2280));
         await c.dispose();
       });
     });

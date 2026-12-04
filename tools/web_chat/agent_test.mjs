@@ -266,6 +266,27 @@ await check('the banner works under Trusted Types and the probe lists the field'
   assert.ok(probe.buttons.some((x) => x.name === 'Send'));
 });
 
+await check('recording: fields and buttons as locators, never the typed text; goes on after a reload', async (page) => {
+  await page.goto(base + 'textarea_chat.html');
+  await page.evaluate((src) => (0, eval)(src), agent);
+  const started = await page.evaluate(() => window.__cts.record({ op: 'start' }));
+  assert.equal(started.part, 'setup');
+  // A page of the same site loads anew: the agent comes again, the recording goes on.
+  await page.reload();
+  await page.evaluate((src) => (0, eval)(src), agent);
+  await page.evaluate(() => window.__cts.record({ op: 'mark' }));
+  await page.fill('textarea', 'секретный вопрос пользователя');
+  await page.click('[aria-label="Send"]');
+  const r = await page.evaluate(() => window.__cts.record({ op: 'stop' }));
+  const kinds = r.actions.map((a) => a.do);
+  assert.deepEqual(kinds, ['type', 'send'], JSON.stringify(r));
+  assert.ok(r.actions.every((a) => a.part === 'steps'));
+  assert.ok(r.actions[1].click.includes('aria:Send'), JSON.stringify(r.actions[1]));
+  assert.ok(r.actions[0].into.includes('auto:input'));
+  assert.doesNotMatch(JSON.stringify(r), /секретный/);
+  assert.equal(await page.evaluate(() => window.__cts.record({ op: 'read' })), null);
+});
+
 await browser.close();
 server.close();
 for (const [status, name, ms, error] of results) {

@@ -214,9 +214,22 @@ class WebChatRunner {
     var index = 0;
     Map<String, Object?> memo = {};
     var reopen = true;
+    // The recipe's "setup" runs first on a page opened anew, not in a chat
+    // kept open.
+    var steps = recipe.steps;
+    var json = recipe.json;
     for (var attempt = 0; ; attempt++) {
       if (reopen) {
-        await _openStart(page, recipe, cancel);
+        // "Continue in the open chat": a next message in the chat the user
+        // opened (a restart, "Send again" too), while it shows the site.
+        final kept = ask.keepPage && await _onRecipePage(page, recipe);
+        if (kept) {
+          log.info('web_chat_keep_page', {'recipe': recipe.id});
+        } else {
+          await _openStart(page, recipe, cancel);
+        }
+        steps = recipe.stepsFor(fresh: !kept);
+        json = recipe.jsonFor(fresh: !kept);
         index = 0;
         memo = {};
       }
@@ -225,7 +238,7 @@ class WebChatRunner {
       while (true) {
         cancel.throwIfCancelled();
         spend();
-        final step = recipe.steps[index];
+        final step = steps[index];
         // The prompt and the pictures are typed, attached and sent only on a
         // page at an address the user allowed, as the browser reports it now
         // (after any redirect); the agent checks its document again. On
@@ -253,7 +266,7 @@ class WebChatRunner {
         var lost = false;
         try {
           raw = await page.call('step', {
-            'recipe': recipe.json,
+            'recipe': json,
             // The agent checks them first, with what it took before the
             // page's scripts ran.
             'domains': recipe.domains,
@@ -364,6 +377,18 @@ class WebChatRunner {
   Future<void> _sleep(CancelToken cancel) async {
     await Future<void>.delayed(tick);
     cancel.throwIfCancelled();
+  }
+
+  /// Whether [page] shows a loaded page of [recipe]'s sites now.
+  Future<bool> _onRecipePage(WebPage page, WebRecipe recipe) async {
+    final at = await page.currentUrl().catchError((Object _) => null);
+    if (at == null || !recipe.covers(at)) return false;
+    try {
+      final r = await page.call('ready', const {});
+      return r is Map && r['ready'] == true;
+    } on Object {
+      return false;
+    }
   }
 
   /// A new chat on the recipe's start page.

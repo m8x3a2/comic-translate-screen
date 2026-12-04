@@ -38,12 +38,17 @@ Future<String?> saveUserFile({
   return place.path;
 }
 
-/// The bytes of a file the user chooses, or null when none was.
-Future<Uint8List?> openUserFile({required String extension, required String label}) async {
+/// The bytes of a file the user chooses ([extension], or one of [more]),
+/// or null when none was.
+Future<Uint8List?> openUserFile({
+  required String extension,
+  List<String> more = const [],
+  required String label,
+}) async {
   if (Platform.isAndroid) return _files.invokeMethod<Uint8List>('open');
   final file = await openFile(
     acceptedTypeGroups: [
-      XTypeGroup(label: label, extensions: [extension]),
+      XTypeGroup(label: label, extensions: [extension, ...more]),
     ],
   );
   return file?.readAsBytes();

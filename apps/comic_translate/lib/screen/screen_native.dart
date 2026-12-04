@@ -6,6 +6,7 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:ct_core/ct_core.dart';
 import 'package:flutter/services.dart';
@@ -40,7 +41,11 @@ class ScreenRect {
 
 /// A monitor: its bounds, the part without the taskbar and its dpi.
 class MonitorInfo {
-  const MonitorInfo(this.bounds, this.work, this.dpi);
+  const MonitorInfo(this.bounds, this.work, this.dpi, {this.debug = const {}});
+
+  /// What the native half's sources told (Android: the display, the overlay
+  /// context, the activity, the rotation), for the log.
+  final Map<String, Object?> debug;
 
   final ScreenRect bounds;
   final ScreenRect work;
@@ -131,6 +136,15 @@ abstract interface class ScreenNative {
   /// takes the mouse ([widgetEvents]) instead of letting it through.
   Future<bool> showOverlay(int id, ScreenRect rect, Uint8List rgba, {bool interactive = false});
 
+  /// Shows overlay [id] at [rect] with rows [top]… of the taller picture
+  /// [rgba] ([fullH] rows), so that [scrollOverlay] moves it without sending
+  /// the picture again. False where that is not done (nothing shown then:
+  /// the caller sends the part itself).
+  Future<bool> showTallOverlay(int id, ScreenRect rect, Uint8List rgba, {required int fullH, required int top});
+
+  /// Overlay [id] shown from row [top] of its taller picture.
+  Future<void> scrollOverlay(int id, int top);
+
   /// Hides or shows overlay [id] alone (it stays hidden when redrawn).
   Future<void> setOverlayShown(int id, bool shown);
 
@@ -218,6 +232,7 @@ class ChannelScreenNative implements ScreenNative {
       ScreenRect.fromMap(m),
       ScreenRect.fromMap(m['work']! as Map<Object?, Object?>),
       (m['dpi'] as num).toInt(),
+      debug: {...?(m['debug'] as Map?)?.map((k, v) => MapEntry('$k', v))},
     );
   }
 
@@ -229,6 +244,23 @@ class ChannelScreenNative implements ScreenNative {
 
   @override
   Future<void> setActive(bool on) => _channel.invokeMethod<void>('active', on);
+
+  @override
+  Future<bool> showTallOverlay(int id, ScreenRect rect, Uint8List rgba, {required int fullH, required int top}) async {
+    if (!Platform.isAndroid) return false;
+    await _channel.invokeMethod<bool>('overlay', {
+      'id': id,
+      ...rect.toMap(),
+      'rgba': rgba,
+      'interactive': true,
+      'fullH': fullH,
+      'top': top,
+    });
+    return true;
+  }
+
+  @override
+  Future<void> scrollOverlay(int id, int top) => _channel.invokeMethod<void>('overlayScroll', {'id': id, 'top': top});
 
   @override
   Future<void> showProgram(bool show) => _channel.invokeMethod<void>('program', {'show': show});

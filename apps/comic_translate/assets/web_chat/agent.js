@@ -787,6 +787,176 @@
     };
   }
 
+  // ------------------------------------------------------------ recording
+  //
+  // "Record what I do" (a recipe for a site of one's own): which fields and
+  // buttons the user clicks, types into and sends from, as locators. Never
+  // what is typed, nor any answer; the address keeps only its path and the
+  // query's number values (udm=50 chooses Google's mode; a question in it
+  // does not stay). Kept in the tab's sessionStorage, so it goes on after a
+  // page of the same site loads anew.
+  const REC_KEY = '__cts_record';
+  let recStore = null;
+  try {
+    recStore = window.sessionStorage;
+  } catch (e) {
+    recStore = null;
+  }
+  let rec = null;
+  let recOn = false;
+
+  function recLoad() {
+    try {
+      const v = recStore && getItem(recStore, REC_KEY);
+      rec = v ? JSON.parse(v) : null;
+    } catch (e) {
+      rec = null;
+    }
+  }
+
+  function recSave() {
+    try {
+      if (!recStore) return;
+      if (rec) setItem(recStore, REC_KEY, JSON.stringify(rec));
+      else recStore.removeItem(REC_KEY);
+    } catch (e) {
+      // No storage: the recording lives as long as the page.
+    }
+  }
+
+  /** [href] without what the user may have written into it. */
+  function recUrl(href) {
+    try {
+      const u = new NewUrl(Str(href));
+      const kept = [];
+      for (const [k, v] of u.searchParams) if (/^\d{1,6}$/.test(v) && /^[\w-]{1,20}$/.test(k)) kept.push(k + '=' + v);
+      return u.origin + u.pathname + (kept.length ? '?' + kept.join('&') : '');
+    } catch (e) {
+      return '';
+    }
+  }
+
+  const SEND_WORDS = /send|submit|ask|отправ|спрос|送信|发送|전송/i;
+
+  /** Locators that find [el] again, the steadiest first. */
+  function recLocators(el, editable) {
+    const out = [];
+    const testid = el.getAttribute('data-testid');
+    if (testid && testid.length <= 60) out.push('css:[data-testid="' + testid.replace(/["\\]/g, '') + '"]');
+    const name = nameOf(el);
+    if (name && name.length <= 60) out.push('aria:' + name);
+    const ph = placeholderOf(el);
+    if (ph && ph.length <= 60) out.push('placeholder:' + ph);
+    if (!editable && !inField(el)) {
+      const t = String(el.innerText || '').trim();
+      if (t && t.length <= 30 && t.indexOf('\n') < 0) out.push('text:' + t);
+    }
+    // An id that does not look made up by the site's build.
+    if (el.id && el.id.length <= 40 && !/\d{3,}|[:]|[a-z0-9]{12,}/i.test(el.id)) out.push('css:#' + CSS.escape(el.id));
+    const role = el.getAttribute('role');
+    if (!out.length && role) out.push('role:' + role);
+    if (editable) out.push('auto:input');
+    return out.slice(0, 4);
+  }
+
+  function recDescribe(el) {
+    const short = (s, n) => (s ? String(s).trim().slice(0, n) : undefined) || undefined;
+    return {
+      tag: el.tagName.toLowerCase(),
+      role: el.getAttribute('role') || undefined,
+      name: short(nameOf(el), 60),
+      placeholder: short(placeholderOf(el), 60),
+      testid: short(el.getAttribute('data-testid'), 60),
+      type: el.getAttribute('type') || undefined,
+    };
+  }
+
+  function recPush(action, el) {
+    if (!rec) return;
+    action.part = rec.part;
+    action.url = recUrl(location.href);
+    if (el) action.el = recDescribe(el);
+    rec.actions.push(action);
+    if (rec.actions.length > 200) rec.actions.shift();
+    recSave();
+  }
+
+  const recTarget = (e) => {
+    const t = (e.composedPath && e.composedPath()[0]) || e.target;
+    return t && t.nodeType === 1 ? t : t && t.parentElement;
+  };
+  const CLICKABLE =
+    BUTTONS + ', [role=tab], [role=menuitem], [role=option], [role=radio], [role=switch], [role=checkbox]';
+
+  function recClick(e) {
+    const t = recTarget(e);
+    if (!rec || !t || (local.banner && local.banner.contains(t))) return;
+    const field = t.closest(EDITABLE);
+    if (field) return; // A click into the field: typing records it.
+    const el = t.closest(CLICKABLE) || t;
+    const last = rec.actions[rec.actions.length - 1];
+    const words = nameOf(el) + ' ' + String(el.innerText || '').slice(0, 40);
+    if (last && last.do === 'type' && (el.getAttribute('type') === 'submit' || SEND_WORDS.test(words))) {
+      recPush({ do: 'send', click: recLocators(el, false) }, el);
+    } else {
+      recPush({ do: 'click', click: recLocators(el, false) }, el);
+    }
+  }
+
+  function recInput(e) {
+    const t = recTarget(e);
+    const el = t && t.closest(EDITABLE);
+    if (!rec || !el) return;
+    const last = rec.actions[rec.actions.length - 1];
+    if (last && last.do === 'type') return; // Still the same typing.
+    recPush({ do: 'type', into: recLocators(el, true) }, el);
+  }
+
+  function recKey(e) {
+    if (!rec || e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+    const t = recTarget(e);
+    if (!t || !t.closest(EDITABLE)) return;
+    recPush({ do: 'send', press: 'Enter' }, null);
+  }
+
+  function recListen(on) {
+    if (on === recOn) return;
+    recOn = on;
+    const f = on ? document.addEventListener : document.removeEventListener;
+    f.call(document, 'click', recClick, true);
+    f.call(document, 'input', recInput, true);
+    f.call(document, 'keydown', recKey, true);
+  }
+
+  function record(args) {
+    switch (args.op) {
+      case 'start':
+        rec = { part: 'setup', start: recUrl(location.href), actions: [] };
+        recSave();
+        recListen(true);
+        return rec;
+      case 'mark':
+        if (rec) {
+          rec.part = 'steps';
+          recSave();
+        }
+        return rec;
+      case 'stop': {
+        const out = rec;
+        rec = null;
+        recSave();
+        recListen(false);
+        return out;
+      }
+      default:
+        return rec;
+    }
+  }
+
+  // A recording going on in this tab goes on in this page.
+  recLoad();
+  if (rec) recListen(true);
+
   // Neither replaced nor deleted by the page's own scripts (the program puts
   // the agent into a document before them).
   const api = Object.freeze({
@@ -795,6 +965,7 @@
     ready: () => ({ ready: document.readyState !== 'loading', url: location.href, doc: docId }),
     step,
     probe,
+    record,
     session,
     problem: (args) => {
       shadowRoots = null;

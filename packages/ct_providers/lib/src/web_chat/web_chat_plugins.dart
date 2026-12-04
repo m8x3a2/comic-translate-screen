@@ -93,6 +93,14 @@ const _webPagePictures = BoolSetting(
   defaultValue: false,
 );
 
+const webKeepPageSetting = BoolSetting(
+  key: 'keep_page',
+  label: 'Continue in the open chat',
+  help: 'The questions go into the chat open in the browser window, as next messages: open the chat, set it '
+      'up, hide the window. The start page opens only when the window shows another site.',
+  defaultValue: false,
+);
+
 const _webResend = BoolSetting(
   key: 'resend_missing',
   label: 'Ask again for the missing ones',
@@ -125,6 +133,7 @@ const _webCommon = [
   webBrowserSetting,
   webProfileSetting,
   webHideSetting,
+  webKeepPageSetting,
   webRecipeFileSetting,
   webTimeoutSetting,
 ];
@@ -195,6 +204,7 @@ class WebChatSettings {
       browser = WebBrowser.values.byName(config.value<String>(webBrowserSetting.key)),
       profile = WebProfile.values.byName(config.value<String>(webProfileSetting.key)),
       hideWindow = config.value<bool>(webHideSetting.key),
+      keepPage = config.value<bool>(webKeepPageSetting.key),
       timeout = Duration(seconds: config.value<int>(webTimeoutSetting.key)),
       host = webChatEndpoint(config).host,
       instructions = config.values[llmPromptSetting.key] as String? ?? '';
@@ -204,6 +214,7 @@ class WebChatSettings {
   final WebBrowser browser;
   final WebProfile profile;
   final bool hideWindow;
+  final bool keepPage;
   final Duration timeout;
   final String host;
   final String instructions;
@@ -223,6 +234,7 @@ class WebChatSettings {
     profile: profile,
     timeout: timeout,
     hideWindow: hideWindow,
+    keepPage: keepPage,
     page: context.page ?? '',
     // What the user allowed sending to; the program checks the recipe that
     // runs against it.

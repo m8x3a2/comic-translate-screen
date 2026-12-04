@@ -74,7 +74,10 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
 
     /** The screen's size when last told to Dart: turned, it is told again. */
     private var lastBounds: Rect? = null
-    private val displays = activity.getSystemService(Context.DISPLAY_SERVICE) as android.hardware.display.DisplayManager
+    // The application's: its configuration follows the screen in the
+    // background too (the activity's stays as it was when it stopped).
+    private val displays =
+        activity.applicationContext.getSystemService(Context.DISPLAY_SERVICE) as android.hardware.display.DisplayManager
     private val displayListener = object : android.hardware.display.DisplayManager.DisplayListener {
         override fun onDisplayAdded(displayId: Int) {}
         override fun onDisplayRemoved(displayId: Int) {}
@@ -135,6 +138,15 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
                     result.success(null)
                 }
                 "overlay" -> result.success(showOverlay(call))
+                "overlayScroll" -> {
+                    // A taller picture shown from another row (the menu scrolled).
+                    val o = overlays[call.argument<Number>("id")!!.toInt()]
+                    if (o != null) {
+                        o.top = call.argument<Number>("top")!!.toInt().coerceIn(0, max(0, o.fullH - o.rect.height()))
+                        o.view.invalidate()
+                    }
+                    result.success(o != null)
+                }
                 "overlayShown" -> {
                     val id = (call.argument<Number>("id"))!!.toInt()
                     overlays[id]?.let {
@@ -200,6 +212,7 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
             closeChooser()
             for (id in overlays.keys.toList()) remove(id)
             ScreenCaptureService.onStopped = null
+            ScreenCaptureService.onBall = null
             activity.stopService(Intent(activity, ScreenCaptureService::class.java))
             result.success(null)
             return
@@ -237,6 +250,8 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
             // Stopped from the notification or by the system: Dart turns off.
             main.post { channel.invokeMethod("hotKey", 11) }
         }
+        // hotKey 13: ballBackKey (lib/screen/screen_controller.dart).
+        ScreenCaptureService.onBall = { channel.invokeMethod("hotKey", 13) }
         val intent = Intent(activity, ScreenCaptureService::class.java)
             .putExtra(ScreenCaptureService.EXTRA_RESULT_CODE, resultCode)
             .putExtra(ScreenCaptureService.EXTRA_DATA, data)
@@ -252,11 +267,53 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
      * went off the screen, the menu and the buttons of a frame were placed
      * by the wrong size).
      */
-    private fun screenBounds(): Rect {
-        val m = android.util.DisplayMetrics()
+    private fun screenBounds(): Rect = sizes().chosen
+
+    /**
+     * The screen's size now, and what each source told (for the log: a
+     * turned phone whose size was told wrong put the ball off the screen).
+     * The size comes from the overlay window context (Android 11+) or the
+     * display; whichever told it, its orientation is made the display's
+     * rotation's now (the display's own mode says which way is natural).
+     */
+    private data class Sizes(val chosen: Rect, val debug: Map<String, Any>)
+
+    private fun sizes(): Sizes {
+        val d = displays.getDisplay(android.view.Display.DEFAULT_DISPLAY)
+        val real = android.util.DisplayMetrics()
         @Suppress("DEPRECATION")
-        displays.getDisplay(android.view.Display.DEFAULT_DISPLAY).getRealMetrics(m)
-        return Rect(0, 0, m.widthPixels, m.heightPixels)
+        d.getRealMetrics(real)
+        var w = real.widthPixels
+        var h = real.heightPixels
+        val ctx = if (Build.VERSION.SDK_INT >= 30) overlayWm?.currentWindowMetrics?.bounds else null
+        if (ctx != null && ctx.width() > 0 && ctx.height() > 0) {
+            w = ctx.width()
+            h = ctx.height()
+        }
+        val mode = d.mode
+        val naturalPortrait = mode.physicalWidth < mode.physicalHeight
+        val rotation = d.rotation
+        val turned = rotation == android.view.Surface.ROTATION_90 || rotation == android.view.Surface.ROTATION_270
+        val wantPortrait = naturalPortrait != turned
+        var swapped = false
+        if ((w < h) != wantPortrait && w != h) {
+            val t = w
+            w = h
+            h = t
+            swapped = true
+        }
+        val act = if (Build.VERSION.SDK_INT >= 30) wm.currentWindowMetrics.bounds else null
+        return Sizes(
+            Rect(0, 0, w, h),
+            mapOf(
+                "real" to "${real.widthPixels}x${real.heightPixels}",
+                "ctx" to (ctx?.let { "${it.width()}x${it.height()}" } ?: "-"),
+                "activity" to (act?.let { "${it.width()}x${it.height()}" } ?: "-"),
+                "rotation" to rotation,
+                "natural" to "${mode.physicalWidth}x${mode.physicalHeight}",
+                "swapped" to swapped,
+            ),
+        )
     }
 
     /** How often Dart was told again while the window context lagged behind a turn. */
@@ -266,7 +323,7 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
     private val overlayWm: WindowManager? by lazy {
         if (Build.VERSION.SDK_INT >= 30) {
             val display = displays.getDisplay(android.view.Display.DEFAULT_DISPLAY)
-            activity.createWindowContext(display, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+            activity.applicationContext.createWindowContext(display, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
                 .getSystemService(WindowManager::class.java)
         } else {
             null
@@ -293,7 +350,8 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
     }
 
     private fun monitor(): Map<String, Any> {
-        val b = screenBounds()
+        val sizes = sizes()
+        val b = sizes.chosen
         val w = workArea(b)
         // Dart sizes its buttons by dpi / 96 (as on Windows): a phone's
         // density-independent pixel (1/160 inch) is that unit here, so the
@@ -303,6 +361,7 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
             "x" to b.left, "y" to b.top, "w" to b.width(), "h" to b.height(),
             "work" to mapOf("x" to w.left, "y" to w.top, "w" to w.width(), "h" to w.height()),
             "dpi" to dpi,
+            "debug" to sizes.debug,
         )
     }
 
@@ -353,6 +412,10 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
         var fingerDown = false
         var lastRaw = Pair(0f, 0f)
         var outline: OutlineView? = null
+
+        // A picture taller than the window ([fullH] rows) shown from row [top].
+        var fullH = 0
+        var top = 0
     }
 
     private fun baseParams(rect: Rect, touchable: Boolean): WindowManager.LayoutParams {
@@ -392,15 +455,21 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
         val rgba = call.argument<ByteArray>("rgba")!!
         val interactive = call.argument<Boolean>("interactive") == true
         val rect = Rect(x, y, x + w, y + h)
-        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        if (rgba.size >= w * h * 4) {
+        // A taller picture (the menu on a short screen): kept whole, the
+        // window shows rows from [top] and scrolls without a new picture.
+        val fullH = max(h, call.argument<Number>("fullH")?.toInt() ?: h)
+        val top = (call.argument<Number>("top")?.toInt() ?: 0).coerceIn(0, fullH - h)
+        val bitmap = Bitmap.createBitmap(w, fullH, Bitmap.Config.ARGB_8888)
+        if (rgba.size >= w * fullH * 4) {
             // Premultiplied RGBA, as an ARGB_8888 bitmap keeps it in memory.
-            bitmap.copyPixelsFromBuffer(ByteBuffer.wrap(rgba, 0, w * h * 4))
+            bitmap.copyPixelsFromBuffer(ByteBuffer.wrap(rgba, 0, w * fullH * 4))
         }
         val existing = overlays[id]
         if (existing != null && existing.interactive == interactive && existing.dragResult == null) {
             existing.bitmap?.recycle()
             existing.bitmap = bitmap
+            existing.fullH = fullH
+            existing.top = top
             existing.view.bitmap = bitmap
             if (existing.rect != rect) {
                 existing.rect = rect
@@ -416,6 +485,8 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
             val o = Overlay(id)
             o.rect = rect
             o.bitmap = bitmap
+            o.fullH = fullH
+            o.top = top
             o.interactive = interactive
             o.params = baseParams(rect, interactive)
             o.view = OverlayView(activity, o)
@@ -498,11 +569,17 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
         var bitmap: Bitmap? = null
         private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
         private val dst = Rect()
+        private val src = Rect()
 
         override fun onDraw(canvas: Canvas) {
             val b = bitmap ?: return
             dst.set(0, 0, width, height)
-            canvas.drawBitmap(b, null, dst, paint)
+            if (b.height > o.rect.height()) {
+                src.set(0, o.top, b.width, o.top + o.rect.height())
+                canvas.drawBitmap(b, src, dst, paint)
+            } else {
+                canvas.drawBitmap(b, null, dst, paint)
+            }
         }
 
         @SuppressLint("ClickableViewAccessibility")

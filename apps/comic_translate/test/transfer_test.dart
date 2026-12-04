@@ -23,6 +23,19 @@ class _FailingStore extends MemorySecretStore {
   }
 }
 
+/// A store that writes once, then refuses every write (putting back too).
+class _BrokenAfterFirst extends MemorySecretStore {
+  _BrokenAfterFirst(super.initial);
+
+  var writes = 0;
+
+  @override
+  Future<void> write(String key, String value) async {
+    if (++writes > 1) throw StateError('the store broke');
+    await super.write(key, value);
+  }
+}
+
 void main() {
   final registry = builtInRegistry();
   late Directory dir;
@@ -141,6 +154,95 @@ void main() {
     expect(await store2.read('c'), isNull);
     expect(File(p.join(recipes.path, 'x.ctsrecipe.json')).readAsStringSync(), 'old x');
     expect(File(p.join(recipes.path, 'y.ctsrecipe.json')).existsSync(), isFalse);
+  });
+
+  test(
+    'a backup of the build before (af5b37c, its own file): read with its password, this device keeps its own',
+    () async {
+      final package = decodeTransfer(File('test/fixtures/af5b37c.ctsbackup').readAsStringSync());
+      expect(package.legacy, isNotNull);
+      expect(package.locked, isTrue);
+      await expectLater(unlockTransfer(package, 'wrong horse'), throwsA(isA<TransferPasswordException>()));
+      final opened = await unlockTransfer(package, 'right horse');
+      expect(opened.secrets.values, containsAll(['fictional-key-1', 'fictional-key-2']));
+      expect(opened.package.settings.translator, 'openrouter');
+      expect(opened.package.settings.ownServerNames, {'home': 'Home'});
+      final here = AppSettings(modelsDir: '/data/models', useGpu: false)..recentProjects.add('/b.ctsproj');
+      final next = settingsWithTransfer(here, opened.package, opened.package.parts, registry, dir);
+      expect((next.translator, next.theme), ('openrouter', 'light'));
+      expect(next.screenTool.swipeToClose, isTrue);
+      expect(next.ownServerNames, {'home': 'Home'});
+      expect((next.modelsDir, next.useGpu), ('/data/models', false), reason: 'this device\'s own');
+      expect(next.recentProjects, ['/b.ctsproj']);
+    },
+  );
+
+  test('one part imported changes no other: the comics\' recipe file, the screen\'s reading', () async {
+    final from = AppSettings(translator: 'deepl')
+      ..screenDetector = 'other_detector'
+      ..screenTextPrep = 'other_prep'
+      ..screenReadLevel = ReadLevel.high
+      ..screenTool = const ScreenToolSettings(swipeToClose: true)
+      ..plugins['web_chat'] = {'recipe_file': '/elsewhere/theirs.ctsrecipe.json'};
+    final package = decodeTransfer(
+      await encodeTransfer(settings: from, parts: {TransferPart.comic, TransferPart.screen}, registry: registry),
+    );
+    final here = mine();
+    final ownFile = here.plugins['web_chat']!['recipe_file'];
+    final recipes = Directory(p.join(dir.path, 'recipes'));
+    // The screen alone: the comics' chat site keeps its own recipe file.
+    final screenOnly = settingsWithTransfer(here, package, {TransferPart.screen}, registry, recipes);
+    expect(screenOnly.screenTool.swipeToClose, isTrue);
+    expect(screenOnly.screenDetector, 'other_detector');
+    expect(screenOnly.translator, 'openrouter');
+    expect(screenOnly.plugins['web_chat']?['recipe_file'], ownFile);
+    // Nothing shared with the settings it was made from.
+    screenOnly.plugins['web_chat']!['recipe_file'] = 'changed';
+    expect(here.plugins['web_chat']!['recipe_file'], ownFile);
+    // The comics alone: the screen's own reading stays.
+    final comicOnly = settingsWithTransfer(here, package, {TransferPart.comic}, registry, recipes);
+    expect(comicOnly.translator, 'deepl');
+    expect(
+      (comicOnly.screenDetector, comicOnly.screenTextPrep, comicOnly.screenReadLevel),
+      (here.screenDetector, here.screenTextPrep, here.screenReadLevel),
+    );
+    // Their recipe file did not come (recipes not in the file): not pointed anywhere.
+    expect(comicOnly.plugins['web_chat']?['recipe_file'], '');
+  });
+
+  test('"to give to someone else": no login, query or fragment in any address', () async {
+    final s = mine()
+      ..plugins['${AppSettings.ownServerStoragePrefix}home'] = {
+        'api_url': 'https://user:pass@home.example.org/v1?token=private#frag',
+      };
+    final text = await encodeTransfer(settings: s, parts: {TransferPart.servers}, registry: registry, share: true);
+    expect(text, contains('https://home.example.org/v1'));
+    expect(text, isNot(contains('private')));
+    expect(text, isNot(contains('pass@')));
+    expect(text, isNot(contains('#frag')));
+    // Kept as it is otherwise.
+    final own = await encodeTransfer(settings: s, parts: {TransferPart.servers}, registry: registry);
+    expect(own, contains('token=private'));
+  });
+
+  test('putting back fails too: told apart, with what stays changed', () async {
+    // The settings refuse, and the store refuses every write after the first.
+    final store = _BrokenAfterFirst({'a': 'old-a'});
+    await expectLater(
+      applyTransfer(
+        next: AppSettings(),
+        saveSettings: (_) async => throw const FileSystemException('disk full'),
+        store: store,
+        recipesDir: dir,
+        secrets: const {'a': 'new-a'},
+      ),
+      throwsA(
+        isA<TransferRollbackException>()
+            .having((e) => e.keys, 'keys', ['a'])
+            .having((e) => e.cause, 'cause', isA<FileSystemException>()),
+      ),
+    );
+    expect(await store.read('a'), 'new-a', reason: 'what is left, as told');
   });
 
   test('not a file of these, or a recipe name with a folder in it: refused or left out', () async {

@@ -13,6 +13,7 @@ import 'dart:typed_data';
 import 'package:comic_translate/web_chat/extension_bridge.dart';
 import 'package:comic_translate/web_chat/web_chat_host.dart';
 import 'package:comic_translate/web_chat/web_chat_runner.dart';
+import 'package:comic_translate/web_chat/web_recording.dart';
 import 'package:comic_translate/web_chat/window_browser.dart' show navigateUntilStarted;
 import 'package:ct_core/ct_core.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -161,6 +162,17 @@ class _LoadFailPage extends _FakePage implements WebPageLoadErrors {
   Future<void> open(Uri url) async {
     await super.open(url);
     loadError = error;
+  }
+}
+
+/// A page that goes where it is told to open.
+class _MovingPage extends _FakePage {
+  _MovingPage(super.answer, {super.url});
+
+  @override
+  Future<void> open(Uri url) async {
+    await super.open(url);
+    this.url = '$url';
   }
 }
 
@@ -1185,6 +1197,144 @@ void main() {
         expect(page.prompts, ['secret']);
       },
     );
+
+    test('"continue in the open chat": no start page, "Send again" stays too; another site opens the start', () async {
+      final sending = WebRecipe.fromJson(
+        _recipeJson('https://chat.example.com/', [
+          {'do': 'send', 'press': 'Enter'},
+          {'do': 'read'},
+        ]),
+      );
+      var sends = 0;
+      // The first send's answer is lost; "Send again" is chosen.
+      final inner = _FakePage((m, a) {
+        if (m == 'banner') return {'shown': true};
+        if (m == 'bannerState') return {'action': 'resend', 'shown': true};
+        if (m != 'step') return null;
+        final index = (a['index'] as num).toInt();
+        if (index == 0) {
+          sends++;
+          return {
+            'state': 'next',
+            'index': 1,
+            'memo': {...(a['memo'] as Map), 'sent': 1},
+          };
+        }
+        return {'state': 'done', 'index': 1, 'memo': a['memo'], 'text': 'the answer'};
+      }, url: 'https://chat.example.com/c/123');
+      final page = _LossyPage(inner, 0);
+      final text = await WebChatRunner(
+        words: () => _words,
+        tick: const Duration(milliseconds: 5),
+      ).run(page, sending, const WebChatAsk(recipeId: 'mock', prompt: 'hi', keepPage: true), CancelToken());
+      expect(text, 'the answer');
+      expect(sends, 2, reason: 'sent again after the user said so');
+      expect(inner.doc, 0, reason: 'the open chat was never left');
+      // On another site: the start page opens.
+      final away = _MovingPage(
+        (m, a) => m == 'step' ? {'state': 'done', 'index': 1, 'memo': a['memo'], 'text': 'ok'} : null,
+        url: 'https://other.example.org/',
+      );
+      await WebChatRunner(
+        words: () => _words,
+        tick: const Duration(milliseconds: 5),
+      ).run(away, sending, const WebChatAsk(recipeId: 'mock', prompt: 'hi', keepPage: true), CancelToken());
+      expect(away.doc, 1);
+    });
+
+    test('the recipe\'s "setup" runs on a page opened anew, not in a chat kept open', () async {
+      final recipe = WebRecipe.fromJson({
+        ..._recipeJson('https://chat.example.com/', [
+          {'do': 'send', 'press': 'Enter'},
+          {'do': 'read'},
+        ]),
+        'setup': [
+          {
+            'do': 'click',
+            'click': ['aria:AI mode'],
+          },
+        ],
+      });
+      List<String> kinds(List<Object?> seen) => [for (final k in seen) '$k'];
+      Object? answer(List<Object?> seen, String m, Map<String, Object?> a) {
+        if (m != 'step') return null;
+        final index = (a['index'] as num).toInt();
+        final step = ((a['recipe']! as Map)['steps']! as List)[index] as Map;
+        seen.add(step['do']);
+        if (step['do'] == 'read') return {'state': 'done', 'index': index, 'memo': a['memo'], 'text': 'ok'};
+        return {'state': 'next', 'index': index + 1, 'memo': a['memo']};
+      }
+
+      final fresh = <Object?>[];
+      final away = _MovingPage((m, a) => answer(fresh, m, a), url: 'https://other.example.org/');
+      await WebChatRunner(
+        words: () => _words,
+        tick: const Duration(milliseconds: 5),
+      ).run(away, recipe, const WebChatAsk(recipeId: 'mock', prompt: 'hi', keepPage: true), CancelToken());
+      expect(kinds(fresh), ['click', 'send', 'read']);
+      final kept = <Object?>[];
+      final open = _FakePage((m, a) => answer(kept, m, a), url: 'https://chat.example.com/c/1');
+      await WebChatRunner(
+        words: () => _words,
+        tick: const Duration(milliseconds: 5),
+      ).run(open, recipe, const WebChatAsk(recipeId: 'mock', prompt: 'hi', keepPage: true), CancelToken());
+      expect(kinds(kept), ['send', 'read']);
+      // Only readying steps: nothing of the user's goes out in the setup.
+      expect(
+        () => WebRecipe.fromJson({
+          ..._recipeJson('https://chat.example.com/', [
+            {'do': 'send', 'press': 'Enter'},
+            {'do': 'read'},
+          ]),
+          'setup': [
+            {
+              'do': 'type',
+              'into': ['auto:input'],
+            },
+          ],
+        }),
+        throwsFormatException,
+      );
+    });
+
+    test('a recording makes a draft recipe: setup clicks, the question\'s steps, no typed text', () {
+      final rec = WebRecording.fromJson({
+        'start': 'https://www.example.com/chat?mode=2',
+        'actions': [
+          {
+            'do': 'click',
+            'click': ['aria:AI mode'],
+            'part': 'setup',
+          },
+          {
+            'do': 'click',
+            'click': ['aria:AI mode'],
+            'part': 'setup',
+          },
+          {
+            'do': 'type',
+            'into': ['placeholder:Ask', 'auto:input'],
+            'part': 'steps',
+          },
+          {'do': 'send', 'press': 'Enter', 'part': 'steps'},
+        ],
+      });
+      final draft = draftRecipe(rec).recipe;
+      expect(draft['id'], 'example_com');
+      expect(draft['domains'], ['example.com']);
+      expect(draft['setup'], [
+        {
+          'do': 'click',
+          'click': ['aria:AI mode'],
+        },
+      ]);
+      final steps = [for (final s in draft['steps']! as List) (s as Map)['do']];
+      expect(steps, ['waitFor', 'type', 'send', 'wait', 'read']);
+      // It is a recipe the program takes.
+      final recipe = WebRecipe.fromJson(draft);
+      expect(recipe.setup.single.kind, WebStepKind.click);
+      expect(recipe.start.toString(), 'https://www.example.com/chat?mode=2');
+    });
 
     group('a check once the message was sent', () {
       /// The page: the check comes while waiting for the answer (the message

@@ -40,6 +40,9 @@ double get chipWidth => chipCellWidth * chipCells.length;
 /// [ScreenToolSettings.swipeToClose]); a swipe up this long (logical
 /// pixels) takes it away.
 const platePeekAfter = Duration(milliseconds: 300);
+
+/// How often the screen is looked at on a phone (a turn without an event).
+const screenWatchEvery = Duration(seconds: 2);
 const plateSwipeLength = 40.0;
 
 /// A touch screen (Android): the hints speak of a finger, not a mouse.
@@ -61,6 +64,10 @@ const captureStoppedKey = 11;
 /// Android: the screen turned (or changed its size): everything placed by
 /// the old size is placed again.
 const screenChangedKey = 12;
+
+/// Android: "Ball back" in the notification (the ball was not to be seen):
+/// the screen is read again and the ball placed at its default height.
+const ballBackKey = 13;
 
 /// The pages of the Screen Translator's settings the menu opens.
 enum ScreenSettingsPage { main, recognition, history }
@@ -206,6 +213,13 @@ abstract interface class ScreenHost {
   /// The keys Windows refused (taken by another program): the settings say
   /// so.
   void keysRefused(List<ScreenKeyAction> actions);
+
+  /// The program's browser window of a chat site is open (the chat site
+  /// translates or reads), maybe hidden.
+  bool get webChatOpen;
+
+  /// That window shown as it is: what the site shows now.
+  Future<void> showWebChat();
 }
 
 class ScreenController {
@@ -337,10 +351,42 @@ class ScreenController {
 
   AppLocalizations get _l => host.l;
 
+  /// The screen as the native half tells it now, logged when it changed.
+  Future<MonitorInfo> _readScreen() async {
+    final m = await native.monitor();
+    final before = _monitor;
+    if (before == null || before.bounds != m.bounds || before.work != m.work) {
+      _session?.log?.info('screen_monitor', {
+        'bounds': '${m.bounds.w}x${m.bounds.h}',
+        'work': '${m.work.x},${m.work.y} ${m.work.w}x${m.work.h}',
+        'dpi': m.dpi,
+        ...m.debug,
+      });
+    }
+    return m;
+  }
+
+  /// Android: the screen looked at now and then, so a turn not told by an
+  /// event still places everything anew.
+  Timer? _screenWatch;
+
   Future<void> start({bool forceShowInShots = false}) async {
     try {
       _monitor = await native.monitor();
+      if (touchScreen) {
+        _screenWatch = Timer.periodic(screenWatchEvery, (_) async {
+          if (_disposed || _choosing) return;
+          final now = await native.monitor();
+          final before = _monitor;
+          if (before != null && (before.bounds != now.bounds || before.work != now.work)) {
+            await screenChanged();
+          }
+        });
+      }
       _session = host.newSession(_onSession);
+      // Logged with what each source told (a turned phone told it wrong once).
+      _monitor = null;
+      _monitor = await _readScreen();
       _forceShowInShots = forceShowInShots;
       await _updateCaptureVisibility(forceShowInShots || host.settings.showInShots);
       await native.setActive(true);
@@ -375,6 +421,7 @@ class ScreenController {
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
+    _screenWatch?.cancel();
     _ticker?.cancel();
     _peekTimer?.cancel();
     _clickTimer?.cancel();
@@ -493,6 +540,10 @@ class ScreenController {
     }
     if (id == screenChangedKey) {
       unawaited(screenChanged());
+      return;
+    }
+    if (id == ballBackKey) {
+      unawaited(ballBack());
       return;
     }
     if (id == escapeKey) {
@@ -660,10 +711,30 @@ class ScreenController {
       await native.closeChooser();
       await _finish(const []);
     }
-    _monitor = await native.monitor();
+    _monitor = await _readScreen();
     _ballKey = null;
     await _paintBall();
+    final m = _monitor;
+    if (m != null) {
+      final ball = _ballRect();
+      _session?.log?.info('screen_ball', {
+        'ball': [ball.x, ball.y, ball.w, ball.h],
+        'work': [m.work.x, m.work.y, m.work.w, m.work.h],
+      });
+    }
     await _session?.clearOnce();
+  }
+
+  /// The ball placed again from scratch: the screen read anew, its window
+  /// made again at the default height of its side (it was lost somewhere).
+  Future<void> ballBack() async {
+    if (_disposed) return;
+    _session?.log?.info('screen_ball_back', {});
+    await native.removeOverlay(ballOverlayId);
+    if (host.settings.ballY != ScreenToolSettings().ballY) {
+      await host.change((s) => s.copyWith(ballY: ScreenToolSettings().ballY));
+    }
+    await screenChanged();
   }
 
   // ---------------------------------------------------------------- the menu
@@ -729,7 +800,10 @@ class ScreenController {
         final rgba = await paintPanel(layout, scale, hovered: _hovered, pressed: _pressed, idleHelp: _l.screenBallTips);
         if (!_menuOpen || _disposed) return;
         _menuPicture = (rgba, w, fullH);
-        await _showMenuPart();
+        // Taller than the window: the whole picture once, scrolled there.
+        final top = _menuScroll.round();
+        _menuTall = fullH > h && await native.showTallOverlay(menuOverlayId, _menuRect!, rgba, fullH: fullH, top: top);
+        if (!_menuTall) await _showMenuPart();
       } while (_menuDirty);
     } finally {
       _menuPainting = false;
@@ -930,6 +1004,12 @@ class ScreenController {
           help: tool.profile == ScreenProfile.editor ? l.screenTranslatorByEditor : l.screenTranslatorSwitch,
         ),
     ]);
+    // The chat site's browser window, hidden while it works: to see it.
+    if (host.webChatOpen) {
+      b.chips([
+        PanelSpec('webchat', l.screenWebChatWindow, icon: Icons.open_in_browser, help: l.screenWebChatWindowHelp),
+      ]);
+    }
     if (s.areas.isNotEmpty || tool.sets.isNotEmpty) b.divider();
     if (s.areas.isNotEmpty) {
       b.chips([
@@ -1095,14 +1175,38 @@ class ScreenController {
 
   /// The part of the menu's picture in view (all of it when it fits).
   Future<void> _showMenuPart() async {
-    final picture = _menuPicture;
-    final rect = _menuRect;
-    if (picture == null || rect == null || !_menuOpen || _disposed) return;
-    final (rgba, w, fullH) = picture;
-    final top = _menuScroll.round().clamp(0, math.max(0, fullH - rect.h)).toInt();
-    final part = rect.h >= fullH ? rgba : Uint8List.sublistView(rgba, top * w * 4, (top + rect.h) * w * 4);
-    await native.showOverlay(menuOverlayId, rect, Uint8List.fromList(part), interactive: true);
+    // One picture on its way at a time; a finger moving on meanwhile sends
+    // only where it is then (no queue of old places: smooth scrolling).
+    if (_menuSending) {
+      _menuSendAgain = true;
+      return;
+    }
+    _menuSending = true;
+    try {
+      do {
+        _menuSendAgain = false;
+        final picture = _menuPicture;
+        final rect = _menuRect;
+        if (picture == null || rect == null || !_menuOpen || _disposed) return;
+        final (rgba, w, fullH) = picture;
+        final top = _menuScroll.round().clamp(0, math.max(0, fullH - rect.h)).toInt();
+        if (_menuTall) {
+          await native.scrollOverlay(menuOverlayId, top);
+          continue;
+        }
+        final part = rect.h >= fullH ? rgba : Uint8List.sublistView(rgba, top * w * 4, (top + rect.h) * w * 4);
+        await native.showOverlay(menuOverlayId, rect, Uint8List.fromList(part), interactive: true);
+      } while (_menuSendAgain);
+    } finally {
+      _menuSending = false;
+    }
   }
+
+  bool _menuSending = false;
+
+  /// The menu's whole picture is in its window, which scrolls it.
+  bool _menuTall = false;
+  bool _menuSendAgain = false;
 
   /// The menu scrolled by [by] pixels (down when positive).
   void _scrollMenu(double by) {
@@ -1121,6 +1225,9 @@ class ScreenController {
       case 'report':
         await closeMenu();
         await host.bugReport();
+      case 'webchat':
+        await closeMenu();
+        await host.showWebChat();
       case 'whole':
         await closeMenu();
         await translateWholeScreen();

@@ -26,6 +26,7 @@ import '../../state/app_state.dart';
 import '../app.dart' show notifyUnexpectedError;
 import '../common/plugin_strings.dart';
 import '../shell_full/main_screen.dart' show showInExplorer;
+import '../../web_chat/web_chat_provider.dart';
 
 /// Errors of reading that are not the program's fault (the network, the
 /// translator's server, a model not downloaded): logged, but no bug report.
@@ -292,9 +293,25 @@ class _ScreenHostState extends ConsumerState<ScreenHostWidget> implements Screen
     final services = ref.read(servicesProvider);
     try {
       final zip = await services.buildBugReport(note: 'Screen Translator');
+      // Android: the picker that saves it opens over the program.
+      if (Platform.isAndroid) await _native.showProgram(true);
       await showInExplorer(zip.path);
     } catch (e, st) {
       services.appLog.error('screen_bug_report_failed', e, st);
+    }
+  }
+
+  @override
+  bool get webChatOpen {
+    final w = ref.read(webChatHostProvider).madeWindow;
+    return w != null && WebProfile.values.any(w.isOpen);
+  }
+
+  @override
+  Future<void> showWebChat() async {
+    final host = ref.read(webChatHostProvider);
+    for (final profile in WebProfile.values) {
+      if (await host.showWindow(profile)) return;
     }
   }
 

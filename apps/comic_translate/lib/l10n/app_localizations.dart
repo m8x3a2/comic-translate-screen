@@ -12313,6 +12313,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'When the ball\'s menu is taller than the screen (a phone on its side): scrolled with a finger or the mouse wheel, or drawn smaller so all of it shows at once.'**
   String get screenMenuFitHelp;
+
+  /// No description provided for @webChatDevTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Developer tools (F12)'**
+  String get webChatDevTools;
+
+  /// No description provided for @saveCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a copy…'**
+  String get saveCopy;
+
+  /// No description provided for @saveLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Save logs…'**
+  String get saveLogs;
+
+  /// No description provided for @screenNotificationBall.
+  ///
+  /// In en, this message translates to:
+  /// **'Ball back'**
+  String get screenNotificationBall;
+
+  /// No description provided for @webChatRecordHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing a recipe for your own site: record what you do. In the browser window, first ready the chat once (for example, choose its AI mode), press "Now a usual question", then ask one question as always (type and send). The program keeps which fields and buttons you used, never what you typed, and makes a draft recipe.'**
+  String get webChatRecordHelp;
+
+  /// No description provided for @webChatRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record my actions'**
+  String get webChatRecord;
+
+  /// No description provided for @webChatRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording: {part} ({count} actions)'**
+  String webChatRecording(String part, String count);
+
+  /// No description provided for @webChatRecordSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'readying the chat'**
+  String get webChatRecordSetup;
+
+  /// No description provided for @webChatRecordQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'a usual question'**
+  String get webChatRecordQuestion;
+
+  /// No description provided for @webChatRecordMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Now a usual question'**
+  String get webChatRecordMark;
+
+  /// No description provided for @webChatRecordStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get webChatRecordStop;
+
+  /// No description provided for @webChatRecordNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was recorded. Act in the program's browser window (not in another browser) while recording.'**
+  String get webChatRecordNothing;
+
+  /// No description provided for @webChatRecordDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft recipe (check it, then save it and choose it in "Own recipe file"; or give the package to an AI to finish it):'**
+  String get webChatRecordDraft;
+
+  /// No description provided for @webChatRecordCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the recipe'**
+  String get webChatRecordCopy;
+
+  /// No description provided for @webChatRecordCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'The recipe is copied.'**
+  String get webChatRecordCopied;
+
+  /// No description provided for @webChatRecordSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to the recipes folder'**
+  String get webChatRecordSave;
+
+  /// No description provided for @webChatRecordSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved: {path}. Choose it in "Own recipe file".'**
+  String webChatRecordSaved(String path);
+
+  /// No description provided for @webChatRecordAiPackage.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the package for an AI, with the recording'**
+  String get webChatRecordAiPackage;
+
+  /// No description provided for @screenWebChatWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat site window'**
+  String get screenWebChatWindow;
+
+  /// No description provided for @screenWebChatWindowHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows the program's browser window as it is: what the chat site shows now (it may be hidden while it works).'**
+  String get screenWebChatWindowHelp;
+
+  /// No description provided for @passwordShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the password'**
+  String get passwordShow;
+
+  /// No description provided for @passwordHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the password'**
+  String get passwordHide;
+
+  /// No description provided for @transferShare.
+  ///
+  /// In en, this message translates to:
+  /// **'To give to someone else'**
+  String get transferShare;
+
+  /// No description provided for @transferShareHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'No keys; addresses lose their login, query and fragment (a private parameter of your server stays home). Still in the file: server and site addresses, prompts and your own instructions, recipe texts, the chosen models and languages. Look at it before you give it.'**
+  String get transferShareHelp;
+
+  /// No description provided for @transferLegacy.
+  ///
+  /// In en, this message translates to:
+  /// **'A backup of an earlier build: everything in it is under its password.'**
+  String get transferLegacy;
+
+  /// No description provided for @transferRollbackFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The import stopped ({cause}), and these could not be put back as they were: {left}. Check them (the keys in the server settings), or import the file again.'**
+  String transferRollbackFailed(String cause, String left);
+
+  /// No description provided for @webChatRecordAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Your site's address (to open it in the window)'**
+  String get webChatRecordAddress;
+
+  /// No description provided for @webChatRecordOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get webChatRecordOpen;
 }
 
 class _AppLocalizationsDelegate

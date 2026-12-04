@@ -18,6 +18,7 @@ import 'package:path/path.dart' as p;
 
 import '../../app_info.dart';
 import '../../services/file_clipboard.dart';
+import '../../services/user_files.dart';
 import '../../pipeline/pipeline_worker.dart' show GpuFallback, gpuFallbacks;
 import '../../screen/screen_mode.dart';
 import '../../state/app_state.dart';
@@ -60,8 +61,21 @@ import 'text_import_dialog.dart';
 import 'text_panel.dart';
 import 'translation_review.dart';
 
-/// Opens [path] in Windows Explorer (selecting it when it is a file).
+/// Opens [path] in Windows Explorer (selecting it when it is a file). On
+/// Android, which has no folder to open, a file is saved where the user
+/// chooses (the system's picker) instead.
 Future<void> showInExplorer(String path) async {
+  if (Platform.isAndroid) {
+    if (!FileSystemEntity.isFileSync(path)) return;
+    final name = p.basename(path);
+    await saveUserFile(
+      name: name,
+      extension: p.extension(name).replaceFirst('.', ''),
+      label: name,
+      bytes: await File(path).readAsBytes(),
+    );
+    return;
+  }
   if (!Platform.isWindows) return;
   if (FileSystemEntity.isFileSync(path)) {
     await Process.run('explorer.exe', ['/select,', path]);
@@ -307,7 +321,10 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                 if (mounted) {
                   _snack(
                     l.bugReportDone(zip.path),
-                    action: SnackBarAction(label: l.showInFolder, onPressed: () => showInExplorer(zip.path)),
+                    action: SnackBarAction(
+                      label: Platform.isAndroid ? l.saveCopy : l.showInFolder,
+                      onPressed: () => showInExplorer(zip.path),
+                    ),
                   );
                 }
               },

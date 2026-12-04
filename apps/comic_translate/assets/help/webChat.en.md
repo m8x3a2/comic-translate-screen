@@ -16,6 +16,18 @@ translates.
    site open at all?).
 4. Translate as usual. On the first request the program asks whether it may send to the site.
 
+## Working in a chat already open
+
+Turn on "Continue in the open chat" to ready the chat yourself: open the browser window, sign in,
+choose the mode, send your own prompt if you like. Then the program sends its questions into that
+same chat and takes the answers, without opening the page anew ("Send again" too). The recipe's
+start page opens only when the window shows another site.
+
+The browser window stays open by default: you see what goes on. "Hide the window while it works"
+hides it; it comes to the front by itself for a check or a sign-in. To see what the site shows
+now: "Open the browser window" (the page is not loaded again), or "Chat site window" in the Screen
+Translator's ball menu.
+
 ## When the site asks for something
 
 The window comes to the front with a note in its corner. Pass the check in the window and the
@@ -24,7 +36,8 @@ was sent, the program does not send it again by itself: "Wait for the answer" or
 
 ## Signing in to the site
 
-Sign in right in the program's browser window, as on any site: by e-mail or phone. Google does
+Sign in right in the program's browser window, as on any site: by e-mail or phone. The profile
+"Mine" stays signed in between runs (as a usual browser does); "Clean" is wiped by a button. Google does
 not let one sign in inside a program's window, so for a site that signs in only through Google
 choose "My Chrome or Edge": you are signed in there already. AI Mode needs no sign-in.
 
@@ -46,7 +59,17 @@ stays, you watch the message go and the answer come.
 ## Your own site: your own recipe
 
 A recipe is a file by which the program finds the field, the button and the answer on a site. For
-your own site:
+your own site the easiest way is to **record what you do** (the program's browser window only):
+
+1. Write your site's address in the field above "Record my actions" and press "Open".
+2. "Record my actions". In the window ready the chat once (for example, choose its AI mode), then
+   "Now a usual question" and ask one question as always: type and send.
+3. "Stop". The program shows a draft recipe: which fields and buttons you used (what you typed is
+   not kept). The readying goes into `setup`: done once on a fresh page, skipped in a chat kept open.
+4. "Save to the recipes folder" and choose the file in "Own recipe file". It does not work: "Copy
+   the package for an AI, with the recording" and ask any chat AI to finish the recipe.
+
+Or by hand:
 
 1. Save the template as `my_chat.ctsrecipe.json` and fill in `id` (Latin letters), `name`, `start`
    (the address of the chat page) and `domains` (the site itself):
@@ -69,7 +92,8 @@ your own site:
 
 2. "Own recipe file" in the chat site's settings: choose this file.
 3. "Open the browser window", then "Check: ask the site". "The site answered: …": done.
-4. It did not work: in the browser window press F12, right-click the field, the button or the
+4. It did not work: "Developer tools (F12)" (the F12 key does not work in the program's window),
+   right-click the field, the button or the
    answer → "Inspect" and write a hint: `placeholder:the field's hint`, `aria:the button's name` or
    `css:a selector`. Several, separated by commas, are tried in order.
 5. Or "Copy the package for an AI" right after the failure and ask any chat AI to fix the recipe:
@@ -78,7 +102,7 @@ your own site:
 
 ## If the site changed
 
-"Open the browser window" (F12: developer tools), then "Copy the package for an AI" or "Save the
+"Open the browser window", then "Copy the package for an AI" or "Save the
 package to a file": paste the package into any chat AI and ask it to fix the recipe. Put the fixed
 file into the "Recipes folder".
 

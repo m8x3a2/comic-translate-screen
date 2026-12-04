@@ -7344,4 +7344,94 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get screenMenuFitHelp =>
       'Когда меню шарика выше экрана (телефон боком): прокручивается пальцем или колесом мыши, или рисуется мельче, чтобы было видно всё сразу.';
+
+  @override
+  String get webChatDevTools => 'Инструменты разработчика (F12)';
+
+  @override
+  String get saveCopy => 'Сохранить копию…';
+
+  @override
+  String get saveLogs => 'Сохранить логи…';
+
+  @override
+  String get screenNotificationBall => 'Вернуть шарик';
+
+  @override
+  String get webChatRecordHelp => 'Рецепт для своего сайта: запишите свои действия. В окне браузера сначала один раз подготовьте чат (например, включите режим ИИ), нажмите «Дальше — обычный запрос» и задайте один вопрос как обычно (напечатать и отправить). Программа запомнит, какие поля и кнопки вы использовали, но не то, что вы печатали, и сделает черновик рецепта.';
+
+  @override
+  String get webChatRecord => 'Записать мои действия';
+
+  @override
+  String webChatRecording(String part, String count) {
+    return 'Идёт запись: $part (действий: $count)';
+  }
+
+  @override
+  String get webChatRecordSetup => 'подготовка чата';
+
+  @override
+  String get webChatRecordQuestion => 'обычный запрос';
+
+  @override
+  String get webChatRecordMark => 'Дальше — обычный запрос';
+
+  @override
+  String get webChatRecordStop => 'Стоп';
+
+  @override
+  String get webChatRecordNothing => 'Ничего не записано. Действуйте в окне браузера программы (не в другом браузере), пока идёт запись.';
+
+  @override
+  String get webChatRecordDraft => 'Черновик рецепта (проверьте, сохраните и выберите в «Свой файл рецепта»; или отдайте пакет нейросети, чтобы доделала):';
+
+  @override
+  String get webChatRecordCopy => 'Скопировать рецепт';
+
+  @override
+  String get webChatRecordCopied => 'Рецепт скопирован.';
+
+  @override
+  String get webChatRecordSave => 'Сохранить в папку рецептов';
+
+  @override
+  String webChatRecordSaved(String path) {
+    return 'Сохранено: $path. Выберите его в «Свой файл рецепта».';
+  }
+
+  @override
+  String get webChatRecordAiPackage => 'Скопировать пакет для нейросети с записью';
+
+  @override
+  String get screenWebChatWindow => 'Окно чат-сайта';
+
+  @override
+  String get screenWebChatWindowHelp => 'Показывает окно браузера программы как есть: что сейчас на чат-сайте (пока работает, оно может быть скрыто).';
+
+  @override
+  String get passwordShow => 'Показать пароль';
+
+  @override
+  String get passwordHide => 'Скрыть пароль';
+
+  @override
+  String get transferShare => 'Для передачи другим';
+
+  @override
+  String get transferShareHelp => 'Без ключей; из адресов убираются логин, параметры после «?» и «#» (личный параметр вашего сервера останется у вас). В файле остаются: адреса серверов и сайтов, промпты и ваши инструкции, тексты рецептов, выбранные модели и языки. Просмотрите файл, прежде чем отдавать.';
+
+  @override
+  String get transferLegacy => 'Резервная копия прежней сборки: всё в ней под паролем.';
+
+  @override
+  String transferRollbackFailed(String cause, String left) {
+    return 'Импорт прервался ($cause), и вернуть прежнее не удалось для: $left. Проверьте их (ключи — в настройках серверов) или импортируйте файл ещё раз.';
+  }
+
+  @override
+  String get webChatRecordAddress => 'Адрес вашего сайта (открыть его в окне)';
+
+  @override
+  String get webChatRecordOpen => 'Открыть';
 }

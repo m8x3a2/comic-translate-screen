@@ -73,7 +73,10 @@ void _showErrorNotice(AppServices services, Future<File?>? report) {
           content: Text(l.unexpectedErrorReported(zip.path)),
           duration: _errorNoticeTime,
           showCloseIcon: true,
-          action: SnackBarAction(label: l.showInFolder, onPressed: () => showInExplorer(zip.path)),
+          action: SnackBarAction(
+            label: Platform.isAndroid ? l.saveCopy : l.showInFolder,
+            onPressed: () => showInExplorer(zip.path),
+          ),
         ),
       );
       return;
@@ -92,7 +95,10 @@ void _showErrorNotice(AppServices services, Future<File?>? report) {
                 content: Text(l.bugReportDone(zip.path)),
                 duration: _errorNoticeTime,
                 showCloseIcon: true,
-                action: SnackBarAction(label: l.showInFolder, onPressed: () => showInExplorer(zip.path)),
+                action: SnackBarAction(
+                  label: Platform.isAndroid ? l.saveCopy : l.showInFolder,
+                  onPressed: () => showInExplorer(zip.path),
+                ),
               ),
             );
           },

@@ -6897,4 +6897,94 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get screenMenuFitHelp => 'When the ball\'s menu is taller than the screen (a phone on its side): scrolled with a finger or the mouse wheel, or drawn smaller so all of it shows at once.';
+
+  @override
+  String get webChatDevTools => 'Developer tools (F12)';
+
+  @override
+  String get saveCopy => 'Save a copy…';
+
+  @override
+  String get saveLogs => 'Save logs…';
+
+  @override
+  String get screenNotificationBall => 'Ball back';
+
+  @override
+  String get webChatRecordHelp => 'Writing a recipe for your own site: record what you do. In the browser window, first ready the chat once (for example, choose its AI mode), press "Now a usual question", then ask one question as always (type and send). The program keeps which fields and buttons you used, never what you typed, and makes a draft recipe.';
+
+  @override
+  String get webChatRecord => 'Record my actions';
+
+  @override
+  String webChatRecording(String part, String count) {
+    return 'Recording: $part ($count actions)';
+  }
+
+  @override
+  String get webChatRecordSetup => 'readying the chat';
+
+  @override
+  String get webChatRecordQuestion => 'a usual question';
+
+  @override
+  String get webChatRecordMark => 'Now a usual question';
+
+  @override
+  String get webChatRecordStop => 'Stop';
+
+  @override
+  String get webChatRecordNothing => 'Nothing was recorded. Act in the program\'s browser window (not in another browser) while recording.';
+
+  @override
+  String get webChatRecordDraft => 'Draft recipe (check it, then save it and choose it in "Own recipe file"; or give the package to an AI to finish it):';
+
+  @override
+  String get webChatRecordCopy => 'Copy the recipe';
+
+  @override
+  String get webChatRecordCopied => 'The recipe is copied.';
+
+  @override
+  String get webChatRecordSave => 'Save to the recipes folder';
+
+  @override
+  String webChatRecordSaved(String path) {
+    return 'Saved: $path. Choose it in "Own recipe file".';
+  }
+
+  @override
+  String get webChatRecordAiPackage => 'Copy the package for an AI, with the recording';
+
+  @override
+  String get screenWebChatWindow => 'Chat site window';
+
+  @override
+  String get screenWebChatWindowHelp => 'Shows the program\'s browser window as it is: what the chat site shows now (it may be hidden while it works).';
+
+  @override
+  String get passwordShow => 'Show the password';
+
+  @override
+  String get passwordHide => 'Hide the password';
+
+  @override
+  String get transferShare => 'To give to someone else';
+
+  @override
+  String get transferShareHelp => 'No keys; addresses lose their login, query and fragment (a private parameter of your server stays home). Still in the file: server and site addresses, prompts and your own instructions, recipe texts, the chosen models and languages. Look at it before you give it.';
+
+  @override
+  String get transferLegacy => 'A backup of an earlier build: everything in it is under its password.';
+
+  @override
+  String transferRollbackFailed(String cause, String left) {
+    return 'The import stopped ($cause), and these could not be put back as they were: $left. Check them (the keys in the server settings), or import the file again.';
+  }
+
+  @override
+  String get webChatRecordAddress => 'Your site\'s address (to open it in the window)';
+
+  @override
+  String get webChatRecordOpen => 'Open';
 }

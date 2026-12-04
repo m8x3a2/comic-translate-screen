@@ -33,6 +33,7 @@ class ScreenCaptureService : Service() {
         const val EXTRA_RESULT_CODE = "resultCode"
         const val EXTRA_DATA = "data"
         const val ACTION_STOP = "io.github.m8x3a2.comic_translate.STOP_SCREEN"
+        const val ACTION_BALL = "io.github.m8x3a2.comic_translate.SCREEN_BALL"
         private const val CHANNEL = "screen_translator"
         private const val NOTIFICATION_ID = 7301
 
@@ -52,6 +53,10 @@ class ScreenCaptureService : Service() {
         /** The notification's words in the app's language (Dart sets them). */
         @Volatile
         var texts: Map<String, String> = emptyMap()
+
+        /** "Ball back" in the notification: the ball is placed again. */
+        @Volatile
+        var onBall: (() -> Unit)? = null
 
         /** Told once the projection runs (true) or could not start (false). */
         @Volatile
@@ -80,6 +85,10 @@ class ScreenCaptureService : Service() {
         if (intent?.action == ACTION_STOP) {
             tellStopped()
             stopSelf()
+            return START_NOT_STICKY
+        }
+        if (intent?.action == ACTION_BALL) {
+            onBall?.let { told -> android.os.Handler(android.os.Looper.getMainLooper()).post { told() } }
             return START_NOT_STICKY
         }
         startForegroundNow()
@@ -134,6 +143,11 @@ class ScreenCaptureService : Service() {
             Intent(this, ScreenCaptureService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        val ball = PendingIntent.getService(
+            this, 2,
+            Intent(this, ScreenCaptureService::class.java).setAction(ACTION_BALL),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
         val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL) else {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
@@ -144,6 +158,7 @@ class ScreenCaptureService : Service() {
             .setContentText(texts["text"] ?: "Screen Translator is on. Stop turns it off.")
             .setContentIntent(open)
             .setOngoing(true)
+            .addAction(Notification.Action.Builder(null, texts["ball"] ?: "Ball back", ball).build())
             .addAction(Notification.Action.Builder(null, texts["stop"] ?: "Stop", stop).build())
             .build()
         if (Build.VERSION.SDK_INT >= 29) {
@@ -156,7 +171,7 @@ class ScreenCaptureService : Service() {
     /** The screen's size now, in physical pixels, and its density. */
     private fun screenSize(): Triple<Int, Int, Int> {
         // The display as it is now (after a turn too), not a context's old configuration.
-        val dm = getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+        val dm = applicationContext.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
         val m = android.util.DisplayMetrics()
         @Suppress("DEPRECATION")
         dm.getDisplay(android.view.Display.DEFAULT_DISPLAY).getRealMetrics(m)

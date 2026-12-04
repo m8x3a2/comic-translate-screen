@@ -31,6 +31,7 @@ class WebChatAsk {
     this.profile = WebProfile.main,
     this.timeout = const Duration(minutes: 3),
     this.hideWindow = false,
+    this.keepPage = false,
     this.page = '',
     this.host = '',
     this.pluginId = '',
@@ -55,6 +56,11 @@ class WebChatAsk {
 
   /// The program's window hides while everything works.
   final bool hideWindow;
+
+  /// Asked in the chat open in the browser (a next message), not on the
+  /// recipe's start page: the user opened and set up the chat there. The
+  /// start page opens only when the window shows another site.
+  final bool keepPage;
 
   /// The page asked for, for the log.
   final String page;

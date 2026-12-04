@@ -1074,10 +1074,14 @@ class _GeneralSection extends ConsumerWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
+                // Android has no folder to open: the logs go out in a report
+                // saved where the user chooses.
                 OutlinedButton.icon(
-                  onPressed: () => showInExplorer(services.paths.logs.path),
-                  icon: const Icon(Icons.folder_outlined),
-                  label: Text(l.openLogs),
+                  onPressed: Platform.isAndroid
+                      ? () async => showInExplorer((await services.buildBugReport(note: 'logs')).path)
+                      : () => showInExplorer(services.paths.logs.path),
+                  icon: Icon(Platform.isAndroid ? Icons.save_alt : Icons.folder_outlined),
+                  label: Text(Platform.isAndroid ? l.saveLogs : l.openLogs),
                 ),
                 OutlinedButton.icon(
                   onPressed: () async {
@@ -1086,7 +1090,10 @@ class _GeneralSection extends ConsumerWidget {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(l.bugReportDone(zip.path)),
-                          action: SnackBarAction(label: l.showInFolder, onPressed: () => showInExplorer(zip.path)),
+                          action: SnackBarAction(
+                            label: Platform.isAndroid ? l.saveCopy : l.showInFolder,
+                            onPressed: () => showInExplorer(zip.path),
+                          ),
                         ),
                       );
                     }
