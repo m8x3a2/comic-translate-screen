@@ -7,6 +7,7 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' show Color, Offset;
 
@@ -33,6 +34,15 @@ const chipHeight = 24.0;
 
 /// The buttons over a frame, logical pixels wide.
 double get chipWidth => chipCellWidth * chipCells.length;
+
+/// A press held this long on a translation hides it while held (with
+/// [ScreenToolSettings.swipeToClose]); a swipe up this long (logical
+/// pixels) takes it away.
+const platePeekAfter = Duration(milliseconds: 300);
+const plateSwipeLength = 40.0;
+
+/// A touch screen (Android): the hints speak of a finger, not a mouse.
+bool touchScreen = Platform.isAndroid;
 
 /// Clicks on the ball closer than this are a double click.
 const doubleClickTime = Duration(milliseconds: 250);
@@ -265,6 +275,8 @@ class ScreenController {
   // Clicks on the translations ("a click takes it away").
   int? _plateDown;
   Offset? _plateAt;
+  Timer? _platePeekTimer;
+  int? _platePeeking;
 
   // The outlines of a frame set.
   int? _outlined;
@@ -345,6 +357,7 @@ class ScreenController {
     _peekTimer?.cancel();
     _clickTimer?.cancel();
     _chipTimer?.cancel();
+    _platePeekTimer?.cancel();
     for (final t in _noticeTimers.values) {
       t.cancel();
     }
@@ -1169,10 +1182,11 @@ class ScreenController {
     _multi = multi;
     _drawn = [];
     try {
-      final hint = multi ? '' : '${watch ? _l.screenWatch : _l.screenOnce}: ${_l.screenChooseHint}';
-      final bounds = await native.openChooser(multi: multi, hint: hint, bar: multi ? barOverlayId : null);
+      // The bar over the chooser for one frame too: what to do, and "Cancel"
+      // (a way out by mouse or finger, not only Esc).
+      final bounds = await native.openChooser(multi: multi, bar: barOverlayId);
       _chooserMonitor = await native.monitor(x: bounds.x + bounds.w ~/ 2, y: bounds.y + bounds.h ~/ 2);
-      if (multi) await _paintBar();
+      await _paintBar();
     } catch (e) {
       _choosing = false;
       _error = '$e';
@@ -1199,6 +1213,9 @@ class ScreenController {
     if (!_choosing) return;
     _choosing = false;
     _bar = null;
+    // Whoever ended it, the chooser goes (Windows' closes itself for one
+    // frame; Android's too, but never left over the screen).
+    await native.closeChooser();
     await native.removeOverlay(barOverlayId);
     final whole = host.settings.whole;
     final frames = [
@@ -1214,11 +1231,34 @@ class ScreenController {
   /// The bar over the chooser while several frames are drawn.
   Future<void> _paintBar() async {
     final m = _chooserMonitor;
-    if (m == null || !_choosing || !_multi) return;
+    if (m == null || !_choosing) return;
     final l = _l;
     final ocr = host.ocrLabel;
-    final b = PanelBuilder(barWidth)
-      ..text('${l.screenMultiHint}  ${l.screenFramesCount(_drawn.length)}', lines: 2)
+    // As wide as the screen allows (a phone is narrower than the bar).
+    final width = math.min(barWidth, m.work.w / m.scale - 16);
+    if (!_multi) {
+      final one = PanelBuilder(width)
+        ..text(
+          '${_chooseWatch ? l.screenWatch : l.screenOnce}: ${touchScreen ? l.screenChooseHintTouch : l.screenChooseHint}',
+          lines: 3,
+        )
+        ..chips([
+          PanelSpec('bar:cancel', l.cancel, icon: Icons.close),
+          PanelSpec(
+            'bar:move',
+            '',
+            icon: _barAtBottom ? Icons.vertical_align_top : Icons.vertical_align_bottom,
+            help: l.screenBarMove,
+          ),
+        ]);
+      await _showBar(one, m);
+      return;
+    }
+    final b = PanelBuilder(width)
+      ..text(
+        '${touchScreen ? l.screenMultiHintTouch : l.screenMultiHint}  ${l.screenFramesCount(_drawn.length)}',
+        lines: 3,
+      )
       ..chips([
         PanelSpec('bar:once', l.screenOnce, selected: !_chooseWatch, help: l.screenOnceHelp),
         PanelSpec('bar:watch', l.screenWatch, selected: _chooseWatch, help: l.screenWatchHelp),
@@ -1262,11 +1302,16 @@ class ScreenController {
           help: l.screenBarMove,
         ),
       ]);
+    await _showBar(b, m);
+  }
+
+  Future<void> _showBar(PanelBuilder b, MonitorInfo m) async {
     final layout = _bar = b.build();
     final (w, h) = panelPixels(layout, m.scale);
     final margin = (12 * m.scale).round();
-    final x = m.bounds.x + (m.bounds.w - w) ~/ 2;
-    final y = _barAtBottom ? m.bounds.bottom - h - margin * 4 : m.bounds.y + margin;
+    // Inside the part of the screen the system's bars leave.
+    final x = m.work.x + math.max(0, (m.work.w - w) ~/ 2).toInt();
+    final y = _barAtBottom ? m.work.bottom - h - margin * 4 : m.work.y + margin;
     final rgba = await paintPanel(layout, m.scale, hovered: _barHovered, pressed: _barPressed);
     if (!_choosing || _disposed) return;
     await native.showOverlay(barOverlayId, ScreenRect(x, y, w, h), rgba, interactive: true);
@@ -1469,17 +1514,43 @@ class ScreenController {
   /// text changes.
   void _onPlate(int id, WidgetEvent e) {
     final at = Offset(e.x.toDouble(), e.y.toDouble());
+    final scale = _area(id)?.scale ?? 1;
+    final swipe = host.settings.swipeToClose;
     switch (e.event) {
       case 'down':
         _plateDown = id;
         _plateAt = at;
+        _platePeekTimer?.cancel();
+        if (swipe) {
+          // A press held: the translation hides while held (the original).
+          _platePeekTimer = Timer(platePeekAfter, () {
+            if (_plateDown != id || _platePeeking != null) return;
+            _platePeeking = id;
+            unawaited(_session?.peek(id, true));
+          });
+        }
+      case 'move':
+        final from = _plateAt;
+        if (from != null && _plateDown == id && (at - from).distance > 8 * scale) _platePeekTimer?.cancel();
       case 'up':
+        _platePeekTimer?.cancel();
         final from = _plateAt;
         final was = _plateDown == id;
         _plateDown = null;
-        if (!was || from == null || (at - from).distance > 8 * (_area(id)?.scale ?? 1)) return;
+        if (_platePeeking == id) {
+          _platePeeking = null;
+          unawaited(_session?.peek(id, false));
+          return;
+        }
+        if (!was || from == null) return;
         final area = _area(id);
         if (area == null) return;
+        final moved = at - from;
+        final gone = swipe
+            // Up by a finger's width, more up than sideways.
+            ? moved.dy < -plateSwipeLength * scale && moved.dy.abs() > moved.dx.abs()
+            : moved.distance <= 8 * scale;
+        if (!gone) return;
         if (area.watch) {
           unawaited(_toggleHidden(id));
         } else {

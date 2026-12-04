@@ -305,6 +305,7 @@ class ScreenToolSettings {
     this.windowOriginal = false,
     this.frameButtons = true,
     this.tapToClose = true,
+    this.swipeToClose = false,
     this.escToClose = true,
     this.highlight = true,
     this.watchMode = ScreenWatchMode.auto,
@@ -430,6 +431,10 @@ class ScreenToolSettings {
   /// A click on a translation takes it away.
   final bool tapToClose;
 
+  /// With [tapToClose]: a swipe up on a translation takes it away instead of
+  /// a tap, and a press held hides it while held (the original under it).
+  final bool swipeToClose;
+
   /// Esc takes the one-time translations away (while there are some).
   final bool escToClose;
 
@@ -529,6 +534,7 @@ class ScreenToolSettings {
     bool? windowOriginal,
     bool? frameButtons,
     bool? tapToClose,
+    bool? swipeToClose,
     bool? escToClose,
     bool? highlight,
     ScreenWatchMode? watchMode,
@@ -568,6 +574,7 @@ class ScreenToolSettings {
     windowOriginal: windowOriginal ?? this.windowOriginal,
     frameButtons: frameButtons ?? this.frameButtons,
     tapToClose: tapToClose ?? this.tapToClose,
+    swipeToClose: swipeToClose ?? this.swipeToClose,
     escToClose: escToClose ?? this.escToClose,
     highlight: highlight ?? this.highlight,
     watchMode: watchMode ?? this.watchMode,
@@ -600,6 +607,7 @@ class ScreenToolSettings {
     display,
     windowOriginal,
     tapToClose,
+    swipeToClose,
   );
 
   Map<String, Object?> toJson() => {
@@ -628,6 +636,7 @@ class ScreenToolSettings {
     if (windowOriginal) 'window_original': true,
     'frame_buttons': frameButtons,
     'tap_to_close': tapToClose,
+    'swipe_to_close': swipeToClose,
     'esc_to_close': escToClose,
     'highlight': highlight,
     'watch_mode': watchMode.name,
@@ -698,6 +707,7 @@ class ScreenToolSettings {
       windowOriginal: json['window_original'] == true,
       frameButtons: flag('frame_buttons', d.frameButtons),
       tapToClose: flag('tap_to_close', d.tapToClose),
+      swipeToClose: flag('swipe_to_close', d.swipeToClose),
       escToClose: flag('esc_to_close', d.escToClose),
       highlight: flag('highlight', d.highlight),
       watchMode: ScreenWatchMode.values.asNameMap()[json['watch_mode']] ?? d.watchMode,

@@ -955,6 +955,22 @@ class ScreenSession {
     noteExcluded(await native.showOverlay(id, area.rect, rgba, interactive: clickable));
   }
 
+  /// The translation of frame [id] hidden while a press is held on it
+  /// ([on]), the original under it showing; back when let go. The window
+  /// stays (nearly see-through), so the press goes on to its end.
+  Future<void> peek(int id, bool on) async {
+    final area = _area(id);
+    if (area == null || !_readings.containsKey(id) || area.rect.isEmpty) return;
+    if (!on) return _show(id);
+    final faint = Uint8List(area.rect.w * area.rect.h * 4);
+    // Alpha 1 of 255: not seen, but still a window that takes the press
+    // (where nothing is drawn, a see-through window lets it through).
+    for (var i = 3; i < faint.length; i += 4) {
+      faint[i] = 1;
+    }
+    await native.showOverlay(id, area.rect, faint, interactive: _interactive[id] ?? true);
+  }
+
   /// The translations on the screen drawn again (another look).
   Future<void> repaint() async {
     for (final a in [..._state.areas]) {

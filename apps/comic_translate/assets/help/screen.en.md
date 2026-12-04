@@ -6,6 +6,7 @@ Settings → Screen with "Turn on" (or `comic_translate.exe --screen`); a ball a
 ## The ball and its menu
 
 Click the ball for the menu, double click for the whole screen, hold for the original, drag to move it.
+While a frame is chosen, a bar at the top tells what to do and has "Cancel" (Esc and the right button cancel too).
 The menu has "Whole screen", "Area", "Several frames", "Watch", "Again", "Clear all". Below them the
 OCR line tells what reads the screen ("OCR: PP-OCR", "From picture: Own server · model"). The full
 names of the model and the connection are in its hint; a click opens Screen → Recognition.
@@ -20,10 +21,16 @@ stays in the shade; its "Stop" turns the Translator off.
 
 Once on, the program steps back and the ball floats over everything. All works as on a computer, by
 finger: a tap opens the menu, a double tap translates the whole screen, a held press shows the
-original, a drag moves the ball. Draw a frame with a finger; a tap without drawing cancels. A phone
-has no hot keys. Translation windows are a little see-through: that is how Android lets touches
-through them to the game or reader below. While the screen is pictured, the translations hide for
-a moment (a phone cannot keep them out of the picture only).
+original, a drag moves the ball. Draw a frame with a finger. To leave choosing a frame:
+"Cancel" on the bar at the top, a tap without drawing, Back or a volume key; left untouched for a
+minute and a half, it closes by itself. A phone has no hot keys. While the screen is pictured, the
+translations hide for a moment (a phone cannot keep them out of the picture only).
+
+What a touch on a translation does — the screen setting "A touch on a translation": "A tap takes it
+away"; "A swipe up takes it away, a press held shows the original" (while the finger is held the
+translation is hidden and the original shows; let go and it is back); "Goes through to the app
+below" (translations are then a little see-through: that is how Android lets touches through).
+Holding the ball shows the original under all translations at once.
 
 ## From the picture or OCR + translation
 

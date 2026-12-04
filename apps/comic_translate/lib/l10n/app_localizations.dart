@@ -12013,6 +12013,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Capturing the screen was not allowed: without it the Screen Translator cannot see what to translate. Android asks each time it is turned on.'**
   String get screenCaptureDenied;
+
+  /// No description provided for @screenChooseHintTouch.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw a frame around the text with your finger. A tap without drawing, Back or \"Cancel\" goes back.'**
+  String get screenChooseHintTouch;
+
+  /// No description provided for @screenMultiHintTouch.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw frames around all the places with your finger, then \"Translate\". \"Cancel\" or Back goes back.'**
+  String get screenMultiHintTouch;
+
+  /// No description provided for @screenPlateTouch.
+  ///
+  /// In en, this message translates to:
+  /// **'A touch on a translation'**
+  String get screenPlateTouch;
+
+  /// No description provided for @screenPlateTap.
+  ///
+  /// In en, this message translates to:
+  /// **'A tap takes it away'**
+  String get screenPlateTap;
+
+  /// No description provided for @screenPlateSwipe.
+  ///
+  /// In en, this message translates to:
+  /// **'A swipe up takes it away, a press held shows the original'**
+  String get screenPlateSwipe;
+
+  /// No description provided for @screenPlateThrough.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes through to the app below'**
+  String get screenPlateThrough;
+
+  /// No description provided for @screenPlateTouchHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A one-time translation goes, a watching one hides until the text changes. \"Swipe up\": while a finger (or the mouse button) is held on a translation, the original shows; let go and it is back. \"Goes through\": touches and clicks reach the app under the translation (on Android translations are then a little see-through).'**
+  String get screenPlateTouchHelp;
+
+  /// No description provided for @screenNotificationText.
+  ///
+  /// In en, this message translates to:
+  /// **'The Screen Translator is on. \"Stop\" turns it off.'**
+  String get screenNotificationText;
+
+  /// No description provided for @screenNotificationStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get screenNotificationStop;
 }
 
 class _AppLocalizationsDelegate

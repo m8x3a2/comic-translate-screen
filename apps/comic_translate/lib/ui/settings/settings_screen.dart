@@ -1709,7 +1709,12 @@ class _ScreenSection extends ConsumerWidget {
         if (!Platform.isAndroid)
           SettingsGroup(
             children: [
-              _switch(l.screenHotKeys, t.hotKeys, (v) => tool((t) => t.copyWith(hotKeys: v)), help: l.screenHotKeysHelp),
+              _switch(
+                l.screenHotKeys,
+                t.hotKeys,
+                (v) => tool((t) => t.copyWith(hotKeys: v)),
+                help: l.screenHotKeysHelp,
+              ),
               const ScreenKeysEditor(),
             ],
           ),
@@ -2003,11 +2008,12 @@ class _ScreenMain extends ConsumerWidget {
               help: l.screenHighlightHelp,
             ),
             if (t.display == ScreenDisplay.over)
-              _switch(
-                l.screenTapToClose,
-                t.tapToClose,
-                (v) => tool((t) => t.copyWith(tapToClose: v)),
-                help: l.screenTapToCloseHelp,
+              _Dropdown<String>(
+                label: l.screenPlateTouch,
+                value: !t.tapToClose ? 'through' : (t.swipeToClose ? 'swipe' : 'tap'),
+                options: {'tap': l.screenPlateTap, 'swipe': l.screenPlateSwipe, 'through': l.screenPlateThrough},
+                help: l.screenPlateTouchHelp,
+                onChanged: (v) => tool((t) => t.copyWith(tapToClose: v != 'through', swipeToClose: v == 'swipe')),
               ),
             _switch(
               l.screenWindowOriginal,

@@ -6730,4 +6730,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get screenCaptureDenied => 'Capturing the screen was not allowed: without it the Screen Translator cannot see what to translate. Android asks each time it is turned on.';
+
+  @override
+  String get screenChooseHintTouch => 'Draw a frame around the text with your finger. A tap without drawing, Back or "Cancel" goes back.';
+
+  @override
+  String get screenMultiHintTouch => 'Draw frames around all the places with your finger, then "Translate". "Cancel" or Back goes back.';
+
+  @override
+  String get screenPlateTouch => 'A touch on a translation';
+
+  @override
+  String get screenPlateTap => 'A tap takes it away';
+
+  @override
+  String get screenPlateSwipe => 'A swipe up takes it away, a press held shows the original';
+
+  @override
+  String get screenPlateThrough => 'Goes through to the app below';
+
+  @override
+  String get screenPlateTouchHelp => 'A one-time translation goes, a watching one hides until the text changes. "Swipe up": while a finger (or the mouse button) is held on a translation, the original shows; let go and it is back. "Goes through": touches and clicks reach the app under the translation (on Android translations are then a little see-through).';
+
+  @override
+  String get screenNotificationText => 'The Screen Translator is on. "Stop" turns it off.';
+
+  @override
+  String get screenNotificationStop => 'Stop';
 }

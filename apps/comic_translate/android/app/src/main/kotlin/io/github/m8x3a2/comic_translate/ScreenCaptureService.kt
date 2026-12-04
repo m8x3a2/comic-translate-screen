@@ -41,9 +41,17 @@ class ScreenCaptureService : Service() {
         var instance: ScreenCaptureService? = null
             private set
 
-        /** Told when the projection ends (the user stopped it, or the system). */
+        /**
+         * Told once when capturing ends however it ends: "Stop" in the
+         * notification, the system's own stop, the service destroyed. Not
+         * told when the app itself turned it off (it clears this first).
+         */
         @Volatile
         var onStopped: (() -> Unit)? = null
+
+        /** The notification's words in the app's language (Dart sets them). */
+        @Volatile
+        var texts: Map<String, String> = emptyMap()
 
         /** Told once the projection runs (true) or could not start (false). */
         @Volatile
@@ -57,11 +65,20 @@ class ScreenCaptureService : Service() {
     private var handler: Handler? = null
     private val lock = Object()
     private var latest: Image? = null
+    private val stopTold = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /** Tells the app capturing stopped, once (on the main thread). */
+    private fun tellStopped() {
+        if (!stopTold.compareAndSet(false, true)) return
+        val told = onStopped ?: return
+        android.os.Handler(android.os.Looper.getMainLooper()).post { told() }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
+            tellStopped()
             stopSelf()
             return START_NOT_STICKY
         }
@@ -86,8 +103,7 @@ class ScreenCaptureService : Service() {
             handler = Handler(thread!!.looper)
             p.registerCallback(object : MediaProjection.Callback() {
                 override fun onStop() {
-                    release()
-                    onStopped?.invoke()
+                    tellStopped()
                     stopSelf()
                 }
             }, handler)
@@ -124,11 +140,11 @@ class ScreenCaptureService : Service() {
         }
         val notification = builder
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("Comic Translate Screen")
-            .setContentText("Screen Translator")
+            .setContentTitle(texts["title"] ?: "Comic Translate Screen")
+            .setContentText(texts["text"] ?: "Screen Translator is on. Stop turns it off.")
             .setContentIntent(open)
             .setOngoing(true)
-            .addAction(Notification.Action.Builder(null, "Stop", stop).build())
+            .addAction(Notification.Action.Builder(null, texts["stop"] ?: "Stop", stop).build())
             .build()
         if (Build.VERSION.SDK_INT >= 29) {
             startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
@@ -255,10 +271,16 @@ class ScreenCaptureService : Service() {
     }
 
     override fun onDestroy() {
+        // Told before anything is let go: the app's windows go with it.
+        tellStopped()
         val p = projection
         projection = null
+        try {
+            p?.stop()
+        } catch (e: Exception) {
+            // Stopped already.
+        }
         release()
-        p?.stop()
         super.onDestroy()
     }
 }

@@ -1030,11 +1030,43 @@ void main() {
         expect(text, isNot(contains('token=')));
         expect(text, isNot(contains('session=')));
         expect(text, contains('https://chat.example.com/new'));
-        expect(text, contains('udm=50'));
+        // A same-named parameter in a recipe of the user's may be anything: gone.
+        expect(text, isNot(contains('udm=')));
         expect(text, contains('https://docs.example.com/x'));
         // The path is the recipe's own (a site's address), kept; values in a query or after "#" are not.
         expect(RegExp('[?#&=]$secret').hasMatch(text), isFalse);
         expect(text, isNot(contains('user:')));
+        // The program's own recipe keeps exactly what it needs (udm=50 at www.google.com)...
+        final own = await host.aiPackage(const WebChatAsk(recipeId: 'google_ai_mode', prompt: ''));
+        expect(own, contains('https://www.google.com/search?udm=50'));
+        // ... a user's recipe on the same site with the same parameters does not ...
+        final google = File(p.join(data.path, 'google$webRecipeExtension'))
+          ..writeAsStringSync(
+            jsonEncode(
+              _recipeJson('https://www.google.com/search?udm=50&hl=ru&q=$secret', [
+                {'do': 'send', 'press': 'Enter'},
+                {'do': 'read'},
+              ]),
+            ),
+          );
+        final mine = await host.aiPackage(WebChatAsk(recipeId: '', recipeFile: google.path, prompt: ''));
+        expect(mine, contains('"start": "https://www.google.com/search"'));
+        expect(mine, isNot(contains('udm=')));
+        expect(mine, isNot(contains(secret)));
+        // ... nor a copy of the program's recipe in the recipes folder.
+        File(p.join(host.recipesDir.path, 'google_ai_mode$webRecipeExtension'))
+          ..createSync(recursive: true)
+          ..writeAsStringSync(
+            jsonEncode({
+              ..._recipeJson('https://www.google.com/search?udm=50', [
+                {'do': 'send', 'press': 'Enter'},
+                {'do': 'read'},
+              ]),
+              'id': 'google_ai_mode',
+            }),
+          );
+        final copy = await host.aiPackage(const WebChatAsk(recipeId: 'google_ai_mode', prompt: ''));
+        expect(copy, isNot(contains('udm=')));
       });
 
       test('the diagnostics: made even when the page cannot be read; no query, no conversation', () async {

@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../app_info.dart';
 import '../l10n/app_localizations.dart';
 import '../state/app_state.dart';
 import '../state/batch.dart';
@@ -495,6 +496,14 @@ Future<bool> enterScreenMode(BuildContext context, WidgetRef ref) async {
     // The system asks whether the screen may be captured (each time); no:
     // nothing is turned on.
     try {
+      // The notification of the running Translator in the program's language.
+      await const MethodChannel('comic_translate/screen')
+          .invokeMethod<void>('notificationTexts', {
+            'title': AppInfo.name,
+            'text': l.screenNotificationText,
+            'stop': l.screenNotificationStop,
+          })
+          .catchError((Object _) {});
       await ref.read(screenNativeProvider).setActive(true);
     } on PlatformException catch (e) {
       messenger?.showSnackBar(

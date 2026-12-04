@@ -46,6 +46,10 @@ Uint8List _page({int bar = 6}) => _bgra(200, 100, bar: bar);
 class _FakeScreen implements ScreenNative {
   var picture = _page();
   final overlays = <int, ScreenRect>{};
+
+  /// The last picture of each overlay.
+  final pictures = <int, Uint8List>{};
+  var monitorInfo = const MonitorInfo(ScreenRect(0, 0, 1920, 1080), ScreenRect(0, 0, 1920, 1040), 96);
   var visible = true;
   var excluded = true;
   var captures = 0;
@@ -72,6 +76,7 @@ class _FakeScreen implements ScreenNative {
   @override
   Future<bool> showOverlay(int id, ScreenRect rect, Uint8List rgba, {bool interactive = false}) async {
     overlays[id] = rect;
+    pictures[id] = rgba;
     shows.add(id);
     if (interactive) {
       this.interactive.add(id);
@@ -170,8 +175,7 @@ class _FakeScreen implements ScreenNative {
   Stream<int> get hotKeys => hotKeys$.stream;
 
   @override
-  Future<MonitorInfo> monitor({int? x, int? y}) async =>
-      const MonitorInfo(ScreenRect(0, 0, 1920, 1080), ScreenRect(0, 0, 1920, 1040), 96);
+  Future<MonitorInfo> monitor({int? x, int? y}) async => monitorInfo;
 }
 
 /// What the fake translator gives for a frame.
@@ -1636,6 +1640,86 @@ void main() {
         await tap('details');
         expect(host.pages, [ScreenSettingsPage.history]);
         expect(c.menuOpen, isFalse);
+        await c.dispose();
+      });
+    });
+
+    testWidgets('one frame: the bar with Cancel over the chooser; Cancel or a chosen frame closes it', (tester) async {
+      await tester.runAsync(() async {
+        await start();
+        await c.choose(watch: false);
+        expect(screen.chooserOpen, isTrue);
+        expect(screen.overlays, contains(barOverlayId));
+        final cancel = c.barLayout!.byId('bar:cancel')!.rect;
+        await click(barOverlayId, cancel.center.dx, cancel.center.dy);
+        await waitFor(() => !screen.chooserOpen);
+        expect(screen.overlays, isNot(contains(barOverlayId)));
+        expect(c.state.areas, isEmpty);
+        // A frame chosen: the chooser goes whoever ended it (the native one
+        // too, never left over the screen).
+        await c.choose(watch: false);
+        expect(screen.chooserOpen, isTrue);
+        screen.chooser.add(const ChooserEvent('done', [ScreenRect(100, 100, 300, 200)]));
+        await waitFor(() => !screen.chooserOpen && c.state.areas.isNotEmpty);
+        expect(screen.overlays, isNot(contains(barOverlayId)));
+        await c.dispose();
+      });
+    });
+
+    testWidgets('a phone: the bar fits the screen, below the status bar; the hint speaks of a finger', (tester) async {
+      await tester.runAsync(() async {
+        touchScreen = true;
+        addTearDown(() => touchScreen = false);
+        await start();
+        screen.monitorInfo = const MonitorInfo(ScreenRect(0, 0, 1080, 2400), ScreenRect(0, 100, 1080, 2200), 264);
+        for (final multi in [false, true]) {
+          await c.choose(watch: false, multi: multi);
+          final bar = screen.overlays[barOverlayId]!;
+          expect(bar.x, greaterThanOrEqualTo(0), reason: 'multi=$multi');
+          expect(bar.right, lessThanOrEqualTo(1080), reason: 'multi=$multi');
+          expect(bar.y, greaterThanOrEqualTo(100), reason: 'multi=$multi');
+          final text = c.barLayout!.items.firstWhere((i) => i.kind == PanelKind.text).label;
+          expect(text, contains(multi ? host.l.screenMultiHintTouch : host.l.screenChooseHintTouch));
+          final cancel = c.barLayout!.byId('bar:cancel')!.rect;
+          await click(barOverlayId, cancel.center.dx * 2.75, cancel.center.dy * 2.75);
+          await waitFor(() => !screen.chooserOpen);
+        }
+        await c.dispose();
+      });
+    });
+
+    testWidgets('"swipe up": a press held hides the translation while held, a swipe up takes it away', (tester) async {
+      await tester.runAsync(() async {
+        await start(tool: const ScreenToolSettings(watchMs: 200, profile: ScreenProfile.own, swipeToClose: true));
+        await c.choose(watch: false);
+        screen.chooser.add(const ChooserEvent('done', [ScreenRect(100, 100, 300, 200)]));
+        await waitFor(() {
+          final a = c.state.areas.singleOrNull;
+          return a != null && screen.overlays.containsKey(a.id) && screen.interactive.contains(a.id);
+        });
+        final id = c.state.areas.single.id;
+        // Hidden: alpha 1 everywhere (not seen, still taking the press).
+        bool faint() {
+          final p = screen.pictures[id]!;
+          return p.length > 3 && p[3] == 1 && p.every((b) => b <= 1);
+        }
+
+        expect(faint(), isFalse);
+        // Held: hidden (the window stays, nearly see-through), back when let go.
+        screen.widgets.add(WidgetEvent(id, 'down', 50, 50));
+        await waitFor(faint);
+        expect(screen.overlays, contains(id));
+        screen.widgets.add(WidgetEvent(id, 'up', 50, 50));
+        await waitFor(() => !faint());
+        expect(c.state.areas, hasLength(1), reason: 'held, not taken away');
+        // A tap does nothing in this way; a swipe up takes it away.
+        await click(id, 60, 60);
+        expect(c.state.areas, hasLength(1));
+        screen.widgets
+          ..add(WidgetEvent(id, 'down', 60, 150))
+          ..add(WidgetEvent(id, 'move', 62, 90))
+          ..add(WidgetEvent(id, 'up', 62, 40));
+        await waitFor(() => c.state.areas.isEmpty);
         await c.dispose();
       });
     });

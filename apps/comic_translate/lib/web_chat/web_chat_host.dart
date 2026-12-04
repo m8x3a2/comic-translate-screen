@@ -489,34 +489,48 @@ class WebChatHost {
     r'''(?<![\w/])(?:[A-Za-z]:[\\/]|\\\\|/(?:home|Users|root|tmp|var|mnt|data)/)[^\s"'<>]*''',
   );
 
-  /// [url] without its query, fragment or user: `https://site/path`.
-  /// The query parameters a recipe's address may keep in an export: public
-  /// switches the program's own recipes need (`udm=50`: Google's AI Mode;
-  /// the interface language), never a value someone typed.
-  static const publicUrlParameters = {'udm', 'hl', 'gl'};
+  /// The query parameters an address of a program's own recipe keeps in an
+  /// export, by recipe, host and exact `name=value`: what that recipe needs
+  /// to be understood (`udm=50`: Google's AI Mode). Nothing else is kept, and
+  /// nothing at all for a recipe file of the user's or a copy of a program's
+  /// recipe in the recipes folder (a same-named parameter there may be
+  /// anything).
+  static const builtInPublicParameters = <String, Map<String, Set<String>>>{
+    'google_ai_mode': {
+      'www.google.com': {'udm=50'},
+    },
+  };
 
   /// [json] (a recipe as read) for an export: every address in it without
-  /// user, fragment or query, but the [publicUrlParameters] with short plain
-  /// values.
-  static Object? safeRecipe(Object? json) => switch (json) {
-    final Map<Object?, Object?> m => {for (final e in m.entries) e.key: safeRecipe(e.value)},
-    final List<Object?> l => [for (final v in l) safeRecipe(v)],
-    final String s when _urlPattern.hasMatch(s) => s.replaceAllMapped(_urlPattern, (m) => _recipeUrl(m[0]!)),
+  /// user, fragment or query, but the parameters in [keep] (host → exact
+  /// `name=value`; see [builtInPublicParameters]).
+  static Object? safeRecipe(Object? json, {Map<String, Set<String>> keep = const {}}) => switch (json) {
+    final Map<Object?, Object?> m => {for (final e in m.entries) e.key: safeRecipe(e.value, keep: keep)},
+    final List<Object?> l => [for (final v in l) safeRecipe(v, keep: keep)],
+    final String s when _urlPattern.hasMatch(s) => s.replaceAllMapped(_urlPattern, (m) => _recipeUrl(m[0]!, keep)),
     _ => json,
   };
 
-  static String _recipeUrl(String text) {
+  static String _recipeUrl(String text, Map<String, Set<String>> keep) {
     final url = Uri.tryParse(text);
     if (url == null) return '[address]';
     final plain = _plainUrl(url);
-    if (!plain.startsWith('http')) return plain;
+    final scheme = url.scheme.toLowerCase();
+    if (scheme != 'https' && scheme != 'http') return plain;
+    final allowed = keep[url.host.toLowerCase()] ?? const {};
     final kept = {
       for (final e in url.queryParameters.entries)
-        if (publicUrlParameters.contains(e.key) && RegExp(r'^[A-Za-z0-9_-]{1,12}$').hasMatch(e.value)) e.key: e.value,
+        if (allowed.contains('${e.key}=${e.value}')) e.key: e.value,
     };
     return kept.isEmpty ? plain : '$plain?${Uri(queryParameters: kept).query}';
   }
 
+  /// Whether [ask]'s recipe is the program's own, as it came (not a file of
+  /// the user's, nor a copy of it in the recipes folder).
+  bool _builtIn(WebChatAsk ask) =>
+      ask.recipeFile.isEmpty && !File(p.join(recipesDir.path, '${ask.recipeId}$webRecipeExtension')).existsSync();
+
+  /// [url] without its query, fragment or user: `https://site/path`.
   /// Never throws: an address of an unexpected kind becomes a placeholder.
   static String _plainUrl(Uri url) {
     try {
@@ -650,7 +664,9 @@ class WebChatHost {
       '',
       'The recipe now:',
       '```json',
-      json.convert(safeRecipe(recipe.json)),
+      json.convert(
+        safeRecipe(recipe.json, keep: _builtIn(ask) ? builtInPublicParameters[recipe.id] ?? const {} : const {}),
+      ),
       '```',
       '',
       'Its last failure: ${safeText(lastFailures[recipe.id] ?? 'none recorded')}',

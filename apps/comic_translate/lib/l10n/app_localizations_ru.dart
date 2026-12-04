@@ -7167,4 +7167,35 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get screenCaptureDenied =>
       'Запись экрана не разрешена: без неё переводчик экрана не видит, что переводить. Android спрашивает при каждом включении.';
+
+  @override
+  String get screenChooseHintTouch =>
+      'Обведите текст пальцем. Касание без рисования, «Назад» или «Отмена» — выход.';
+
+  @override
+  String get screenMultiHintTouch =>
+      'Обведите пальцем все нужные места, затем «Перевести». «Отмена» или «Назад» — выход.';
+
+  @override
+  String get screenPlateTouch => 'Касание перевода';
+
+  @override
+  String get screenPlateTap => 'Нажатие убирает';
+
+  @override
+  String get screenPlateSwipe => 'Свайп вверх убирает, удержание — оригинал';
+
+  @override
+  String get screenPlateThrough => 'Проходит в приложение под ним';
+
+  @override
+  String get screenPlateTouchHelp =>
+      'Разовый перевод уходит, следящий прячется до смены текста. «Свайп вверх»: пока палец (или кнопка мыши) держит перевод, виден оригинал; отпустили — перевод вернулся. «Проходит»: касания и щелчки достаются приложению под переводом (на Android переводы тогда слегка прозрачны).';
+
+  @override
+  String get screenNotificationText =>
+      'Переводчик экрана включён. «Стоп» выключает его.';
+
+  @override
+  String get screenNotificationStop => 'Стоп';
 }

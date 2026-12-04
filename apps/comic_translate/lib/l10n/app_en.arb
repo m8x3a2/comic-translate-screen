@@ -4033,5 +4033,14 @@
   "immersiveHelp": "The status bar and the navigation buttons are hidden. Swipe from the edge of the screen to show them for a moment; the program's buttons move out from under them.",
   "screenOverlayNeeded": "The Screen Translator shows its ball and the translations over other apps. Android asks you to allow that once: in the settings that open, turn on \"Display over other apps\" for Comic Translate Screen, come back and turn the Screen Translator on again.",
   "screenOverlayOpen": "Open the settings",
-  "screenCaptureDenied": "Capturing the screen was not allowed: without it the Screen Translator cannot see what to translate. Android asks each time it is turned on."
+  "screenCaptureDenied": "Capturing the screen was not allowed: without it the Screen Translator cannot see what to translate. Android asks each time it is turned on.",
+  "screenChooseHintTouch": "Draw a frame around the text with your finger. A tap without drawing, Back or \"Cancel\" goes back.",
+  "screenMultiHintTouch": "Draw frames around all the places with your finger, then \"Translate\". \"Cancel\" or Back goes back.",
+  "screenPlateTouch": "A touch on a translation",
+  "screenPlateTap": "A tap takes it away",
+  "screenPlateSwipe": "A swipe up takes it away, a press held shows the original",
+  "screenPlateThrough": "Goes through to the app below",
+  "screenPlateTouchHelp": "A one-time translation goes, a watching one hides until the text changes. \"Swipe up\": while a finger (or the mouse button) is held on a translation, the original shows; let go and it is back. \"Goes through\": touches and clicks reach the app under the translation (on Android translations are then a little see-through).",
+  "screenNotificationText": "The Screen Translator is on. \"Stop\" turns it off.",
+  "screenNotificationStop": "Stop"
 }

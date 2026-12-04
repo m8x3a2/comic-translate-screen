@@ -28,7 +28,6 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.nio.ByteBuffer
 import java.util.concurrent.Executors
-import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -51,6 +50,17 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
     companion object {
         const val PROJECTION_REQUEST = 7302
         private const val OVERLAY_TYPE_OLD = 2002 // TYPE_PHONE, before Android 8.
+
+        /**
+         * The ball, its menu and the bar over the chooser (ballOverlayId and
+         * the two after it, lib/screen/overlay_painter.dart and
+         * screen_controller.dart): kept above the translations, which are
+         * added later and would cover them.
+         */
+        private val ON_TOP = setOf(3000000, 3000001, 3000002)
+
+        /** A chooser nobody touches goes by itself (a way out, whatever happens). */
+        private const val CHOOSER_IDLE_MS = 90_000L
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -82,6 +92,11 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
                     ) {
                         activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7303)
                     }
+                    result.success(null)
+                }
+                "notificationTexts" -> {
+                    @Suppress("UNCHECKED_CAST")
+                    ScreenCaptureService.texts = (call.arguments as? Map<String, String>) ?: emptyMap()
                     result.success(null)
                 }
                 "monitor" -> result.success(monitor())
@@ -129,7 +144,9 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
                 }
                 "overlaysVisible" -> {
                     visible = call.arguments as Boolean
-                    for (o in overlays.values) applyVisibility(o)
+                    // Back in order: the ball, the menu and the bar last (on top).
+                    for (o in overlays.values) if (o.id !in ON_TOP) applyVisibility(o, raise = false)
+                    for (o in overlays.values) if (o.id in ON_TOP) applyVisibility(o, raise = false)
                     changedAt = System.nanoTime()
                     result.success(null)
                 }
@@ -360,15 +377,27 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
         return false
     }
 
-    private fun applyVisibility(o: Overlay) {
+    private fun applyVisibility(o: Overlay, raise: Boolean = true) {
         val want = visible && o.shown
         val attached = o.view.isAttachedToWindow || o.view.parent != null
         if (want && !attached) {
             wm.addView(o.view, o.params)
+            if (raise && o.id !in ON_TOP) raiseTop()
         } else if (!want && attached) {
             wm.removeViewImmediate(o.view)
         }
         changedAt = System.nanoTime()
+    }
+
+    /** The ball, the menu and the bar above everything else of ours. */
+    private fun raiseTop() {
+        for (id in ON_TOP) {
+            val t = overlays[id] ?: continue
+            // Not while a finger is on it: taking the window away would end the touch.
+            if (t.view.parent == null || t.fingerDown || t.dragResult != null) continue
+            wm.removeViewImmediate(t.view)
+            wm.addView(t.view, t.params)
+        }
     }
 
     private fun setOutsideWatch(o: Overlay, on: Boolean, apply: Boolean = true) {
@@ -533,8 +562,14 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
         p.height = WindowManager.LayoutParams.MATCH_PARENT
         p.x = 0
         p.y = 0
+        // Focusable, so Back (and a volume key) can cancel it: a way out
+        // even when nothing else answers.
+        p.flags = p.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
         wm.addView(view, p)
+        view.isFocusableInTouchMode = true
+        view.requestFocus()
         chooser = view
+        view.touched()
         // The bar of a choice of several frames stays above the chooser.
         overlays[bar]?.let {
             if (it.view.parent != null) {
@@ -546,8 +581,18 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
     }
 
     private fun closeChooser() {
-        chooser?.let { if (it.parent != null) wm.removeViewImmediate(it) }
+        chooser?.let {
+            main.removeCallbacks(it.idle)
+            if (it.parent != null) wm.removeViewImmediate(it)
+        }
         chooser = null
+    }
+
+    /** The chooser is left without frames: told, and it goes. */
+    private fun cancelChooser(rects: List<Rect>) {
+        if (chooser == null) return
+        closeChooser()
+        chooserEvent("cancel", rects)
     }
 
     private fun chooserEvent(event: String, rects: List<Rect>) {
@@ -562,6 +607,25 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
     @SuppressLint("ViewConstructor")
     private inner class ChooserView(context: Context, val multi: Boolean, val hint: String) : View(context) {
         private val rects = ArrayList<Rect>()
+        val idle = Runnable { cancelChooser(rects) }
+
+        /** Touched: the idle way out starts again. */
+        fun touched() {
+            main.removeCallbacks(idle)
+            main.postDelayed(idle, CHOOSER_IDLE_MS)
+        }
+
+        override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+            val code = event.keyCode
+            val out = code == android.view.KeyEvent.KEYCODE_BACK ||
+                code == android.view.KeyEvent.KEYCODE_ESCAPE ||
+                code == android.view.KeyEvent.KEYCODE_VOLUME_DOWN ||
+                code == android.view.KeyEvent.KEYCODE_VOLUME_UP
+            if (!out) return super.dispatchKeyEvent(event)
+            if (event.action == android.view.KeyEvent.ACTION_UP) cancelChooser(rects)
+            return true
+        }
+
         private var start: Pair<Float, Float>? = null
         private var current: RectF? = null
         private val density = context.resources.displayMetrics.density
@@ -593,13 +657,22 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
                 canvas.drawRect(it, stroke)
             }
             if (hint.isNotEmpty()) {
-                val w = text.measureText(hint)
-                canvas.drawText(hint, max(8f * density, (width - w) / 2), 64f * density, text)
+                val margin = 16f * density
+                val tp = android.text.TextPaint(text)
+                val layout = android.text.StaticLayout.Builder
+                    .obtain(hint, 0, hint.length, tp, (width - 2 * margin).toInt().coerceAtLeast(1))
+                    .setAlignment(android.text.Layout.Alignment.ALIGN_CENTER)
+                    .build()
+                canvas.save()
+                canvas.translate(margin, 56f * density)
+                layout.draw(canvas)
+                canvas.restore()
             }
         }
 
         @SuppressLint("ClickableViewAccessibility")
         override fun onTouchEvent(e: MotionEvent): Boolean {
+            touched()
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     start = Pair(e.x, e.y)
@@ -617,7 +690,8 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
                     invalidate()
                     val small = c == null || c.width() < 12 * density || c.height() < 8 * density
                     if (small) {
-                        if (!multi && abs((c?.width() ?: 0f)) < 6 * density) chooserEvent("cancel", rects)
+                        // A tap without drawing: one frame wanted, so none (it goes).
+                        if (!multi) cancelChooser(rects)
                         return true
                     }
                     val loc = IntArray(2)
@@ -627,7 +701,14 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
                         c.right.roundToInt() + loc[0], c.bottom.roundToInt() + loc[1],
                     )
                     rects.add(r)
-                    if (multi) chooserEvent("rect", rects) else chooserEvent("done", rects)
+                    if (multi) {
+                        chooserEvent("rect", rects)
+                    } else {
+                        // One frame: chosen, the chooser goes (as on Windows).
+                        val chosen = ArrayList(rects)
+                        closeChooser()
+                        chooserEvent("done", chosen)
+                    }
                 }
                 MotionEvent.ACTION_CANCEL -> {
                     start = null
