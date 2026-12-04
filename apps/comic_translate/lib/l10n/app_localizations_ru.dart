@@ -7815,4 +7815,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get webChatsSignInNoCookies => 'На Android cookies не копируются (система не сообщает их защиту и область) — в копии только хранилище сайта.';
+
+  @override
+  String get webChatsSignInAllStorage => 'И всё хранилище сайта (ключ входа для него неизвестен — там могут быть и черновики, настройки)';
 }

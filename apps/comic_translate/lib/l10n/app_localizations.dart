@@ -13131,6 +13131,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cookies are not copied on Android (it does not tell their protection and reach): only the site's local storage is in it.'**
   String get webChatsSignInNoCookies;
+
+  /// No description provided for @webChatsSignInAllStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'All of the site's storage too (its sign-in key is not known: drafts and settings may be in it as well)'**
+  String get webChatsSignInAllStorage;
 }
 
 class _AppLocalizationsDelegate

@@ -194,7 +194,8 @@ void main() {
     expect(signInSiteOf(text), 'chat.deepseek.com');
     expect(signInSiteOf('[]'), '');
     expect(recipeForSignIn('chat.deepseek.com', text, [mine.recipe]).name, 'DeepSeek');
-    final other = recipeForSignIn('chat.other.example', text, [mine.recipe]);
+    final otherText = const WebSession(storage: {'k': 'v'}).toExportText('chat.other.example');
+    final other = recipeForSignIn('chat.other.example', otherText, [mine.recipe]);
     expect(other.covers(Uri.parse('https://chat.other.example/x')), isTrue);
     // Codex: a recipe whose domains cover the host is another site's: not taken;
     // the exact address the sign-in names is.
@@ -203,5 +204,12 @@ void main() {
     final r = recipeForSignIn('beta.deepseek.com', sub, [mine.recipe]);
     expect(r.name, isNot('DeepSeek'));
     expect(r.start, Uri.parse('https://beta.deepseek.com/chat'));
+    // Codex: the same host on another port is another site.
+    final eight = WebRecipe.fromJson(starterRecipe('Port 8443', Uri.parse('https://chat.example.com:8443/')));
+    final plain = WebRecipe.fromJson(starterRecipe('Port 443', Uri.parse('https://chat.example.com/')));
+    final copy = const WebSession(origin: 'https://chat.example.com:8443')
+        .toExportText('chat.example.com', start: 'https://chat.example.com:8443/c');
+    expect(recipeForSignIn('chat.example.com', copy, [plain, eight]).name, 'Port 8443');
+    expect(recipeForSignIn('chat.example.com', copy, [plain]).start, Uri.parse('https://chat.example.com:8443/c'));
   });
 }

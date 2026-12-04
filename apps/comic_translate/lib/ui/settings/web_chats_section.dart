@@ -394,40 +394,54 @@ class _SignInGroupState extends ConsumerState<_SignInGroup> {
     final l = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final field = TextEditingController();
+    // A site whose sign-in keys are not known: its whole storage only when chosen.
+    final unknownKeys = WebChatHost.signInKeys(recipe) == null;
+    var allStorage = false;
     final text = await showDialog<String>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: Text('${l.webChatsSignInPaste} ${recipe.host}'),
-        content: SizedBox(
-          width: 560,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(l.webChatsSignInPasteHelp, style: Theme.of(c).textTheme.bodySmall),
-              const SizedBox(height: 8),
-              TextField(
-                controller: field,
-                autofocus: true,
-                minLines: 5,
-                maxLines: 12,
-                style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-                decoration: const InputDecoration(border: OutlineInputBorder()),
-              ),
-            ],
+      builder: (c) => StatefulBuilder(
+        builder: (c, setState) => AlertDialog(
+          title: Text('${l.webChatsSignInPaste} ${recipe.host}'),
+          content: SizedBox(
+            width: 560,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(l.webChatsSignInPasteHelp, style: Theme.of(c).textTheme.bodySmall),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: field,
+                  autofocus: true,
+                  minLines: 5,
+                  maxLines: 12,
+                  style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                  decoration: const InputDecoration(border: OutlineInputBorder()),
+                ),
+                if (unknownKeys)
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: allStorage,
+                    onChanged: (v) => setState(() => allStorage = v ?? false),
+                    title: Text(l.webChatsSignInAllStorage),
+                  ),
+              ],
+            ),
           ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c), child: Text(l.cancel)),
+            FilledButton(onPressed: () => Navigator.pop(c, field.text), child: Text(l.webChatRecordSave)),
+          ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: Text(l.cancel)),
-          FilledButton(onPressed: () => Navigator.pop(c, field.text), child: Text(l.webChatRecordSave)),
-        ],
       ),
     ).whenComplete(field.dispose);
     if (text == null || text.trim().isEmpty) return;
     setState(() => _busy = recipe.host);
     try {
       final session = WebSession.parse(text, recipe, protectedToo: true);
-      final r = await ref.read(webChatHostProvider).writeSignIn(WebProfile.main, recipe, session);
+      final r = await ref
+          .read(webChatHostProvider)
+          .writeSignIn(WebProfile.main, recipe, session, allStorage: allStorage);
       messenger.showSnackBar(
         SnackBar(
           showCloseIcon: true,
@@ -459,21 +473,37 @@ class _SignInGroupState extends ConsumerState<_SignInGroup> {
   Future<void> _copy(WebRecipe recipe) async {
     final l = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    final unknownKeys = WebChatHost.signInKeys(recipe) == null;
+    var allStorage = false;
     final yes = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
-        icon: const Icon(Icons.warning_amber_rounded),
-        content: Text(l.webChatsSignInCopyWarn(recipe.host)),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l.cancel)),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(l.webChatsSignInCopy)),
-        ],
+      builder: (c) => StatefulBuilder(
+        builder: (c, setState) => AlertDialog(
+          icon: const Icon(Icons.warning_amber_rounded),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(l.webChatsSignInCopyWarn(recipe.host)),
+              if (unknownKeys)
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: allStorage,
+                  onChanged: (v) => setState(() => allStorage = v ?? false),
+                  title: Text(l.webChatsSignInAllStorage),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l.cancel)),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(l.webChatsSignInCopy)),
+          ],
+        ),
       ),
     );
     if (yes != true) return;
     setState(() => _busy = recipe.host);
     try {
-      final session = await ref.read(webChatHostProvider).readSignIn(WebProfile.main, recipe);
+      final session = await ref.read(webChatHostProvider).readSignIn(WebProfile.main, recipe, allStorage: allStorage);
       await Clipboard.setData(ClipboardData(text: session.toExportText(recipe.host, start: recipe.start.toString())));
       messenger.showSnackBar(
         SnackBar(

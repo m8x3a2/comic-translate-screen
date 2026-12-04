@@ -668,7 +668,11 @@ class WebChatHost {
   /// the keys its recipe names, when it names any). For the user's own copy:
   /// "Copy the sign-in", a settings file locked with a password. Never in
   /// the log. [WebSession.refused]: cookies left out (Android).
-  Future<WebSession> readSignIn(WebProfile profile, WebRecipe recipe) async {
+  ///
+  /// [allStorage]: a site whose sign-in keys are not known ([signInKeys]
+  /// null) gives its whole local storage (drafts and settings may be in it
+  /// too) only when the user chose so; else none of it.
+  Future<WebSession> readSignIn(WebProfile profile, WebRecipe recipe, {bool allStorage = false}) async {
     final browser = await window();
     final all = await browser.cookiesOf(profile, recipe);
     final cookies = browser.cookieAttributesKnown ? all : const <WebCookie>[];
@@ -679,9 +683,10 @@ class WebChatHost {
     // A page redirected elsewhere (another origin of the site): its storage
     // is not this sign-in's.
     final at = await page.currentUrl().catchError((Object _) => null);
-    if (at != null && at.hasAuthority && at.origin == origin) {
-      final r = await page.call('signInStorage', {'domains': recipe.domains});
-      final keys = signInKeys(recipe);
+    final keys = signInKeys(recipe);
+    if (at != null && at.hasAuthority && at.origin == origin && (keys != null || allStorage)) {
+      // The origin checked again by the page in the same call.
+      final r = await page.call('signInStorage', {'domains': recipe.domains, 'origin': origin});
       if (r is Map && r['storage'] is Map) {
         for (final e in (r['storage'] as Map).entries) {
           if (e.key is! String || e.value is! String) continue;
@@ -718,11 +723,14 @@ class WebChatHost {
   /// the local storage only on a page of its exact origin (after any
   /// redirect) and only the sign-in's keys ([signInKeys]); then the page
   /// loads anew and the outcome is told apart ([SignInWritten]).
+  ///
+  /// [allStorage]: as for [readSignIn], for a site whose keys are not known.
   Future<SignInWritten> writeSignIn(
     WebProfile profile,
     WebRecipe recipe,
     WebSession session, {
     Duration timeout = const Duration(seconds: 40),
+    bool allStorage = false,
   }) async {
     final browser = await window();
     final cookies = [
@@ -746,7 +754,7 @@ class WebChatHost {
     final keys = signInKeys(recipe);
     final entries = {
       for (final e in session.storage.entries)
-        if (keys == null || keys.contains(e.key)) e.key: e.value,
+        if (keys == null ? allStorage : keys.contains(e.key)) e.key: e.value,
     };
     var storage = 0;
     var wrongOrigin = false;
@@ -757,7 +765,13 @@ class WebChatHost {
       if (at == null || !at.hasAuthority || at.origin != origin) {
         wrongOrigin = true;
       } else {
-        final r = await page.call('session', {'cookies': const [], 'storage': entries, 'domains': recipe.domains});
+        final r = await page.call('session', {
+          'cookies': const [],
+          'storage': entries,
+          'domains': recipe.domains,
+          'origin': origin,
+        });
+        if (r is Map && r['ok'] == false) wrongOrigin = true;
         if (r is Map) storage = (r['storage'] as num?)?.toInt() ?? 0;
       }
     }
@@ -778,7 +792,9 @@ class WebChatHost {
     bool? signedIn;
     final marks = recipe.session?.signedIn ?? const [];
     if (state == WebOpenState.opened && marks.isNotEmpty) {
-      final r = await page.call('present', {'locators': marks}).catchError((Object _) => null);
+      final r = await page
+          .call('present', {'locators': marks, 'origin': recipe.start.origin})
+          .catchError((Object _) => null);
       signedIn = r is Map && r['present'] == true;
     }
     final written = SignInWritten(

@@ -502,6 +502,17 @@ class ScreenController {
       _ballKey = null;
       await _paintBall();
     }
+    // The way of touches or the display changed while a press held the
+    // translations hidden: they come back, the catcher follows the new way.
+    if ((before.wholeScreenTouch != now.wholeScreenTouch || before.display != now.display) &&
+        (_catcherPeeking || _catcherAt != null)) {
+      _catcherTimer?.cancel();
+      _catcherAt = null;
+      if (_catcherPeeking) {
+        _catcherPeeking = false;
+        await _peekAll(false);
+      }
+    }
     if (before.frameButtons != now.frameButtons ||
         before.lookKey != now.lookKey ||
         before.highlight != now.highlight ||
@@ -1752,6 +1763,10 @@ class ScreenController {
   /// a one-time frame goes, a watched one hides its translation until the
   /// text changes.
   void _onPlate(int id, WidgetEvent e) {
+    // "Anywhere on the screen": a press on a translation is one anywhere (the
+    // translations take the press themselves, so Android draws them as
+    // opaque as set: a window that lets touches through is drawn at most 80 %).
+    if (host.settings.wholeScreenTouch && host.settings.display == ScreenDisplay.over) return _onCatcher(e);
     final at = Offset(e.x.toDouble(), e.y.toDouble());
     final scale = _area(id)?.scale ?? 1;
     final swipe = host.settings.swipeToClose;
@@ -1805,7 +1820,15 @@ class ScreenController {
   /// gets its touches again).
   Future<void> _syncCatcher(ScreenSessionState s) async {
     final m = _screen;
-    final want = host.settings.wholeScreenTouch && m != null && s.areas.any((a) => a.status == AreaStatus.shown);
+    // A translation seen: shown, not hidden by its eye or a swipe, not under
+    // "Original", over its text (in a window of its own there is no such way).
+    // A press going on keeps the catcher until it ends.
+    final seen = !s.originalShown && s.areas.any((a) => a.status == AreaStatus.shown && !_hiddenAreas.containsKey(a.id));
+    final want =
+        host.settings.wholeScreenTouch &&
+        host.settings.display == ScreenDisplay.over &&
+        m != null &&
+        (seen || _catcherAt != null || _catcherPeeking);
     final rect = want ? m.bounds : null;
     if (rect == _catcher) return;
     if (_catcher != null) {
@@ -1859,9 +1882,11 @@ class ScreenController {
         _catcherAt = null;
         if (_catcherPeeking) {
           _catcherPeeking = false;
-          unawaited(_peekAll(false));
+          unawaited(_peekAll(false).then((_) => _sync()));
           return;
         }
+        // The press over: the catcher goes when nothing is seen any more.
+        unawaited(_sync());
         if (from == null) return;
         final moved = at - from;
         // Up by a finger's width, more up than sideways.

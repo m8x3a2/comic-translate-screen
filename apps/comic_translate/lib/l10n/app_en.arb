@@ -4253,5 +4253,6 @@
   "signInNoneTaken": "the browser took none of it",
   "signInWrongOrigin": "{site}: the site's page was of another address than the sign-in's, its storage was not written",
   "@signInWrongOrigin": {"placeholders": {"site": {"type": "String"}}},
-  "webChatsSignInNoCookies": "Cookies are not copied on Android (it does not tell their protection and reach): only the site's local storage is in it."
+  "webChatsSignInNoCookies": "Cookies are not copied on Android (it does not tell their protection and reach): only the site's local storage is in it.",
+  "webChatsSignInAllStorage": "All of the site's storage too (its sign-in key is not known: drafts and settings may be in it as well)"
 }

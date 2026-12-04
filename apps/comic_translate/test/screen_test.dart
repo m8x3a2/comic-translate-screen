@@ -1811,10 +1811,11 @@ void main() {
         );
         await waitFor(() => c.state.areas.length == 2 && c.state.areas.every((a) => screen.overlays.containsKey(a.id)));
         await waitFor(() => screen.overlays.containsKey(catcherOverlayId));
-        // The catcher takes the presses; the translations let them through to it.
+        // The catcher takes the presses, the translations too (so Android draws
+        // them as opaque as set, not at 80 % as a window that lets touches by).
         expect(screen.interactive, contains(catcherOverlayId));
         for (final a in c.state.areas) {
-          expect(screen.interactive, isNot(contains(a.id)));
+          expect(screen.interactive, contains(a.id));
         }
         bool faint(int id) {
           final p = screen.pictures[id]!;
@@ -1828,6 +1829,11 @@ void main() {
         screen.widgets.add(const WidgetEvent(catcherOverlayId, 'up', 900, 50));
         await waitFor(() => !ids.any(faint));
         expect(c.state.areas, hasLength(2));
+        // A press held on one translation is one anywhere: both hidden.
+        screen.widgets.add(WidgetEvent(ids.first, 'down', 20, 20));
+        await waitFor(() => ids.every(faint));
+        screen.widgets.add(WidgetEvent(ids.first, 'up', 20, 20));
+        await waitFor(() => !ids.any(faint));
         // A swipe up anywhere: all of them go, the catcher too (the app gets its touches).
         screen.widgets
           ..add(const WidgetEvent(catcherOverlayId, 'down', 900, 900))
@@ -1835,6 +1841,55 @@ void main() {
           ..add(const WidgetEvent(catcherOverlayId, 'up', 902, 700));
         await waitFor(() => c.state.areas.isEmpty);
         await waitFor(() => !screen.overlays.containsKey(catcherOverlayId));
+        await c.dispose();
+      });
+    });
+
+    testWidgets('Codex: no catcher once nothing is seen: a watched frame swiped away, "Original", a window display', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await start(
+          tool: const ScreenToolSettings(
+            watchMs: 60000,
+            profile: ScreenProfile.own,
+            swipeToClose: true,
+            wholeScreenTouch: true,
+          ),
+        );
+        await c.choose(watch: true);
+        screen.chooser.add(const ChooserEvent('done', [ScreenRect(100, 100, 300, 200)]));
+        await waitFor(() => c.state.areas.singleOrNull?.status == AreaStatus.shown);
+        await waitFor(() => screen.overlays.containsKey(catcherOverlayId));
+        // The one watched frame swiped away: hidden until its text changes, the game free.
+        screen.widgets
+          ..add(const WidgetEvent(catcherOverlayId, 'down', 900, 900))
+          ..add(const WidgetEvent(catcherOverlayId, 'move', 902, 800))
+          ..add(const WidgetEvent(catcherOverlayId, 'up', 902, 700));
+        await waitFor(() => !screen.overlays.containsKey(catcherOverlayId));
+        expect(c.state.areas, hasLength(1), reason: 'watched: hidden, not removed');
+        await c.dispose();
+      });
+    });
+
+    testWidgets('Codex: "anywhere on the screen" does nothing with the translations in windows of their own', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await start(
+          tool: const ScreenToolSettings(
+            watchMs: 200,
+            profile: ScreenProfile.own,
+            swipeToClose: true,
+            wholeScreenTouch: true,
+            display: ScreenDisplay.window,
+          ),
+        );
+        await c.choose(watch: false);
+        screen.chooser.add(const ChooserEvent('done', [ScreenRect(100, 100, 300, 200)]));
+        await waitFor(() => c.state.areas.singleOrNull?.status == AreaStatus.shown);
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        expect(screen.overlays.containsKey(catcherOverlayId), isFalse);
         await c.dispose();
       });
     });

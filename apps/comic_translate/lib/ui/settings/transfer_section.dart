@@ -48,6 +48,8 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
 
   /// The sites whose sign-in goes ([TransferPart.signIns]): one recipe each.
   Future<List<WebRecipe>>? _sites;
+
+  /// By exact origin (two ports of one host are two sites).
   final _signInHosts = <String>{};
 
   /// The parts never in a file "to give to someone else".
@@ -120,11 +122,11 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
     final signIns = <String, String>{};
     if (parts.contains(TransferPart.signIns)) {
       for (final recipe in await (_sites ??= signInSites(host))) {
-        if (!_signInHosts.contains(recipe.host)) continue;
+        if (!_signInHosts.contains(recipe.start.origin)) continue;
         _say(l.transferSignInReading(recipe.host));
         final session = await host.readSignIn(WebProfile.main, recipe);
         if (!session.isEmpty) {
-          signIns['$signInSecretPrefix${recipe.host}'] = session.toExportText(
+          signIns['$signInSecretPrefix${recipe.start.origin}'] = session.toExportText(
             recipe.host,
             start: recipe.start.toString(),
           );
@@ -258,7 +260,7 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
       for (final MapEntry(key: site, value: text) in signIns.entries) {
         _say(l.transferSignInWriting(site));
         try {
-          final recipe = recipeForSignIn(site, text, sites);
+          final recipe = recipeForSignIn(Uri.tryParse(site)?.host ?? site, text, sites);
           final session = WebSession.parse(text, recipe, protectedToo: true);
           final r = await host.writeSignIn(WebProfile.main, recipe, session);
           outcomes.add((site, r.outcome, r.outcome == SignInOutcome.failed ? l.signInNoneTaken : ''));
@@ -284,7 +286,7 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
   Widget _signInSiteList(TextStyle? small) {
     final host = ref.read(webChatHostProvider);
     final sites = _sites ??= signInSites(host).then((all) {
-      if (mounted) setState(() => _signInHosts.addAll([for (final r in all) r.host]));
+      if (mounted) setState(() => _signInHosts.addAll([for (final r in all) r.start.origin]));
       return all;
     });
     return Padding(
@@ -299,11 +301,13 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
               CheckboxListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
-                value: _signInHosts.contains(r.host),
+                value: _signInHosts.contains(r.start.origin),
                 onChanged: _busy
                     ? null
-                    : (v) => setState(() => v == true ? _signInHosts.add(r.host) : _signInHosts.remove(r.host)),
-                title: Text(r.host),
+                    : (v) => setState(
+                        () => v == true ? _signInHosts.add(r.start.origin) : _signInHosts.remove(r.start.origin),
+                      ),
+                title: Text(r.start.origin),
               ),
           ],
         ),

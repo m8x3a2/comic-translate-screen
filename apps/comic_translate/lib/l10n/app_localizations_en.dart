@@ -7369,4 +7369,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get webChatsSignInNoCookies => 'Cookies are not copied on Android (it does not tell their protection and reach): only the site\'s local storage is in it.';
+
+  @override
+  String get webChatsSignInAllStorage => 'All of the site\'s storage too (its sign-in key is not known: drafts and settings may be in it as well)';
 }

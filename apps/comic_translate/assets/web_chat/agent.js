@@ -815,6 +815,7 @@
    */
   function session(args) {
     if (!WEB || !onSite(domainsOf(args))) return { ok: false, error: 'the page is not on the site: ' + HOST };
+    if (args.origin && lowerOf(Str(args.origin)) !== ORIGIN) return { ok: false, error: 'another origin: ' + ORIGIN };
     // Counted only when the browser shows it took them (read back); a
     // cookie it refused (a path elsewhere, a "secure" rule) is "failed".
     let cookies = 0;
@@ -870,6 +871,9 @@
    */
   function signInStorage(args) {
     if (!WEB || !onSite(domainsOf(args))) return { ok: false, error: 'the page is not on the site: ' + HOST };
+    // The exact origin the program checked, in this very call (the document
+    // may have changed since).
+    if (args.origin && lowerOf(Str(args.origin)) !== ORIGIN) return { ok: false, error: 'another origin: ' + ORIGIN };
     if (!pageStorage) return { ok: true, storage: {} };
     const out = {};
     const n = lengthOf(pageStorage);
@@ -1115,6 +1119,7 @@
     // back: the site's sign of a signed-in user).
     present: (args) => {
       shadowRoots = null;
+      if (args.origin && lowerOf(Str(args.origin)) !== ORIGIN) return { present: false, error: 'another origin' };
       try {
         return { present: !!find(args.locators || []) };
       } catch (e) {

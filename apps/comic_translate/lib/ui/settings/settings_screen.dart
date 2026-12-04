@@ -2076,9 +2076,7 @@ class _ScreenMain extends ConsumerWidget {
             if (t.display == ScreenDisplay.over)
               _Dropdown<String>(
                 label: l.screenPlateTouch,
-                value: t.wholeScreenTouch
-                    ? 'screen'
-                    : (!t.tapToClose ? 'through' : (t.swipeToClose ? 'swipe' : 'tap')),
+                value: t.wholeScreenTouch ? 'screen' : (!t.tapToClose ? 'through' : (t.swipeToClose ? 'swipe' : 'tap')),
                 options: {
                   'tap': l.screenPlateTap,
                   'swipe': l.screenPlateSwipe,

@@ -510,6 +510,32 @@ await check('Google: its cookie dialog over the page on the same site is a conse
   assert.equal(await ask(), null);
 });
 
+await check('a sign-in read and written only where the page is still of the origin the program checked', async (page) => {
+  await page.goto(base + 'textarea_chat.html');
+  await page.evaluate((src) => (0, eval)(src), agent);
+  const here = new URL(base).origin;
+  const r = await page.evaluate(([origin]) => {
+    localStorage.setItem('userToken', 't1');
+    const call = (name, extra) => window.__cts[name](Object.assign({ domains: ['127.0.0.1'] }, extra));
+    return {
+      readHere: call('signInStorage', { origin }),
+      // The document moved to another origin between the check and the call.
+      readThere: call('signInStorage', { origin: 'http://127.0.0.1:1' }),
+      writeThere: call('session', { origin: 'http://127.0.0.1:1', cookies: [], storage: { userToken: 'evil' } }),
+      after: localStorage.getItem('userToken'),
+      presentThere: call('present', { origin: 'http://127.0.0.1:1', locators: ['css:textarea'] }),
+      presentHere: call('present', { origin, locators: ['css:textarea'] }),
+    };
+  }, [here]);
+  assert.equal(r.readHere.ok, true, JSON.stringify(r));
+  assert.equal(r.readHere.storage.userToken, 't1');
+  assert.equal(r.readThere.ok, false);
+  assert.equal(r.writeThere.ok, false);
+  assert.equal(r.after, 't1', 'nothing written on another origin');
+  assert.equal(r.presentThere.present, false);
+  assert.equal(r.presentHere.present, true);
+});
+
 await browser.close();
 server.close();
 for (const [status, name, ms, error] of results) {
