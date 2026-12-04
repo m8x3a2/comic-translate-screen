@@ -32,20 +32,26 @@ import '../shell_full/main_screen.dart' show showInExplorer;
 /// "Check": the chat site asked one short question with the settings of
 /// plugin [pluginId] (the permission to send asked for this check only, as
 /// a run of its own); its answer, or null when the user did not allow it.
-final webChatCheckProvider = Provider<Future<String?> Function(BatchUi ui, String pluginId, WebChatAsk ask)>(
-  (ref) => (ui, pluginId, ask) async {
-    final network = NetworkRun(ref.read(onceApprovalsProvider));
-    try {
-      if (!await approvePluginNetwork(ref, ui, pluginId, sendsImage: false, run: network)) return null;
-      return await ref.read(webChatHostProvider).ask(ask, CancelToken());
-    } finally {
-      network.close();
-    }
-  },
-);
+/// [connection]: the settings [ask] was made of, when they are not the
+/// program's (the screen's own recipe): the permission is asked for the
+/// site that is asked.
+final webChatCheckProvider =
+    Provider<Future<String?> Function(BatchUi ui, String pluginId, WebChatAsk ask, {AppSettings? connection})>(
+      (ref) => (ui, pluginId, ask, {connection}) async {
+        final network = NetworkRun(ref.read(onceApprovalsProvider));
+        try {
+          if (!await approvePluginNetwork(ref, ui, pluginId, sendsImage: false, run: network, connection: connection)) {
+            return null;
+          }
+          return await ref.read(webChatHostProvider).ask(ask, CancelToken());
+        } finally {
+          network.close();
+        }
+      },
+    );
 
 class WebChatPanel extends ConsumerWidget {
-  const WebChatPanel(this.info, this.values, {this.write, super.key});
+  const WebChatPanel(this.info, this.values, {this.write, this.settingsOf, super.key});
 
   /// The plugin (the reader or the translator) and its stored settings.
   final PluginInfo info;
@@ -54,6 +60,10 @@ class WebChatPanel extends ConsumerWidget {
   /// Where a changed value goes (the screen keeps its own); null: the
   /// program's settings of [info].
   final void Function(AppSettings s, String key, Object? value)? write;
+
+  /// The settings [values] belong to (the screen's: `screenSettings`); null:
+  /// the program's.
+  final AppSettings Function(AppSettings s)? settingsOf;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -127,6 +137,7 @@ class WebChatPanel extends ConsumerWidget {
                   host: WebChatSettings(config, pluginId: info.id).host,
                   pluginId: info.id,
                 ),
+                connection: settingsOf?.call(ref.read(settingsProvider)),
               ),
             ),
             const SizedBox(height: 8),
@@ -1033,13 +1044,23 @@ class _ActiveRecipeState extends State<_ActiveRecipe> {
   String _message = '';
   bool _error = false;
 
+  /// The recipe file [_message] tells about ("Loaded: …" of the file
+  /// chosen); another choice since (the program's recipe too) clears it.
+  String? _messageFor;
+
   Future<WebRecipe> _load() =>
       widget.host.recipeFor(WebChatAsk(recipeId: widget.recipeId, recipeFile: widget.recipeFile, prompt: ''));
 
   @override
   void didUpdateWidget(_ActiveRecipe old) {
     super.didUpdateWidget(old);
-    if (old.recipeId != widget.recipeId || old.recipeFile != widget.recipeFile) _recipe = _load();
+    if (old.recipeId != widget.recipeId || old.recipeFile != widget.recipeFile) {
+      _recipe = _load();
+      if (_messageFor != widget.recipeFile) {
+        _message = '';
+        _messageFor = null;
+      }
+    }
   }
 
   Future<void> _choose() async {
@@ -1054,6 +1075,7 @@ class _ActiveRecipeState extends State<_ActiveRecipe> {
       final recipe = WebRecipe.fromJson((jsonDecode(await File(file.path).readAsString()) as Map).cast());
       widget.use(file.path);
       setState(() {
+        _messageFor = file.path;
         _error = false;
         _message = l.webChatRecipeLoaded(
           recipe.name,
@@ -1064,6 +1086,8 @@ class _ActiveRecipeState extends State<_ActiveRecipe> {
     } on Object catch (e) {
       // The choice stays as it was.
       setState(() {
+        // Told while the choice stays as it is.
+        _messageFor = widget.recipeFile;
         _error = true;
         _message = l.webChatRecipeRefused(p.basename(file.path), e is FormatException ? e.message : '$e');
       });

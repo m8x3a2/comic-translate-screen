@@ -7048,4 +7048,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get webChatRecipeTextOnlyForOcr => 'This recipe takes text only, and reading (OCR) sends the site a picture: choose a recipe that takes pictures here, or read with a local OCR and choose the chat site as the translator.';
+
+  @override
+  String get modelsInstalledOnly => 'Downloaded only';
+
+  @override
+  String get modelsNothingFound => 'No model fits the search.';
+
+  @override
+  String get modelsSearchClear => 'Clear the search';
 }

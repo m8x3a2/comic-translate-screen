@@ -12579,6 +12579,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This recipe takes text only, and reading (OCR) sends the site a picture: choose a recipe that takes pictures here, or read with a local OCR and choose the chat site as the translator.'**
   String get webChatRecipeTextOnlyForOcr;
+
+  /// No description provided for @modelsInstalledOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded only'**
+  String get modelsInstalledOnly;
+
+  /// No description provided for @modelsNothingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No model fits the search.'**
+  String get modelsNothingFound;
+
+  /// No description provided for @modelsSearchClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the search'**
+  String get modelsSearchClear;
 }
 
 class _AppLocalizationsDelegate

@@ -375,6 +375,56 @@ await check('send: "aria:Send" takes the send button, not a "Send feedback" link
   assert.equal(found['auto:send'].clicked, 'Send', JSON.stringify(found));
 });
 
+await check('send: no link by role, nothing in the navigation or another part of the page; a div arrow by the field works', async (page) => {
+  await page.goto(base + 'textarea_chat.html');
+  async function sendWith(html, locator) {
+    await page.evaluate((h) => {
+      document.body.innerHTML = h;
+      window.clicked = null;
+      for (const b of document.querySelectorAll('[role], button')) {
+        b.addEventListener('click', () => (window.clicked = b.getAttribute('aria-label') || b.className));
+      }
+    }, html);
+    return page.evaluate((l) => {
+      const r = window.__cts.step({
+        recipe: { id: 't', start: location.href, domains: ['127.0.0.1'], steps: [{ do: 'send', click: [l] }] },
+        domains: ['127.0.0.1'],
+        origins: [location.origin],
+        index: 0,
+        memo: {},
+        marker: { start: l + Math.random(), tail: l + Math.random() },
+      });
+      return { state: r && r.state, clicked: window.clicked };
+    }, locator);
+  }
+  await page.evaluate((src) => (0, eval)(src), agent);
+  // An explicit aria:Send that is a link by role, in the navigation.
+  let r = await sendWith(
+    '<nav><div role="link" aria-label="Send">s</div></nav><main><textarea aria-label="Ask"></textarea></main>',
+    'aria:Send',
+  );
+  assert.equal(r.clicked, null, JSON.stringify(r));
+  assert.equal(r.state, 'wait', JSON.stringify(r));
+  // auto:send with the field shallow in main and a "Send" button in the navigation.
+  r = await sendWith(
+    '<nav><button aria-label="Send">s</button></nav><main><textarea aria-label="Ask"></textarea></main>',
+    'auto:send',
+  );
+  assert.equal(r.clicked, null, JSON.stringify(r));
+  // A button "Send" of another part of the page (no navigation around it): not with the field.
+  r = await sendWith(
+    '<section><button aria-label="Send">s</button></section><main><textarea aria-label="Ask"></textarea></main>',
+    'aria:Send',
+  );
+  assert.equal(r.clicked, null, JSON.stringify(r));
+  // DeepSeek's arrow: a div with the role of a button next to the field.
+  r = await sendWith(
+    '<main><div class="box"><textarea name="search"></textarea><div><div role="button" class="arrow ds-button--primary" style="width:32px;height:32px"></div></div></div></main>',
+    'css:[role=button].ds-button--primary',
+  );
+  assert.equal(r.clicked, 'arrow ds-button--primary', JSON.stringify(r));
+});
+
 await browser.close();
 server.close();
 for (const [status, name, ms, error] of results) {

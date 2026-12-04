@@ -1630,6 +1630,7 @@ class _ScreenSection extends ConsumerWidget {
               WebChatPanel(
                 info,
                 screen.pluginValues(info.id),
+                settingsOf: screenSettings,
                 write: (s, key, value) =>
                     s.screenTool = s.screenTool.copyWith(ocr: s.screenOcr.withValue(info.id, key, value)),
               ),

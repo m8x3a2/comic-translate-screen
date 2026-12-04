@@ -7493,4 +7493,13 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get webChatRecipeTextOnlyForOcr => 'Этот рецепт только для текста, а для чтения (OCR) сайту отправляется картинка: выберите здесь рецепт с картинками или читайте локальным OCR, а чат-сайт выберите переводчиком.';
+
+  @override
+  String get modelsInstalledOnly => 'Только скачанные';
+
+  @override
+  String get modelsNothingFound => 'Ни одна модель не подходит под поиск.';
+
+  @override
+  String get modelsSearchClear => 'Очистить поиск';
 }

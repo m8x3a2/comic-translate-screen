@@ -19,6 +19,23 @@ import '../shell_full/main_screen.dart' show showInExplorer;
 import 'memory_panel.dart';
 import 'settings_screen.dart' show SettingsGroup;
 
+/// Whether [spec] fits the search [query]: every word of it in the model's
+/// [title], [info], file name, id, purpose, sites or licence (case aside).
+bool modelFitsSearch(ModelSpec spec, String query, {required String title, required String info}) {
+  final words = query.toLowerCase().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+  if (words.isEmpty) return true;
+  final text = [
+    title,
+    info,
+    spec.displayName,
+    spec.id,
+    spec.purpose,
+    spec.license,
+    for (final f in spec.files) f.host,
+  ].join(' ').toLowerCase();
+  return words.every(text.contains);
+}
+
 class ModelsSection extends ConsumerStatefulWidget {
   const ModelsSection({super.key});
 
@@ -38,6 +55,20 @@ class _ModelsSectionState extends ConsumerState<ModelsSection> {
 
   static const _shown = ModelCatalog.all;
 
+  /// "Search models": the words typed (each must be found), and "downloaded
+  /// only".
+  final _search = TextEditingController();
+  var _query = '';
+  var _installedOnly = false;
+
+  /// Whether [spec] fits the search: every word in its name, what it is
+  /// for, its file name, id, sites or licence.
+  bool _fits(ModelSpec spec) {
+    if (_installedOnly && _status[spec.id] != ModelStatus.installed) return false;
+    final (title, info) = modelText(context.l10n, spec);
+    return modelFitsSearch(spec, _query, title: title, info: info);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -49,6 +80,7 @@ class _ModelsSectionState extends ConsumerState<ModelsSection> {
     for (final c in _cancels.values) {
       c.cancel();
     }
+    _search.dispose();
     super.dispose();
   }
 
@@ -261,20 +293,54 @@ class _ModelsSectionState extends ConsumerState<ModelsSection> {
           ],
         ),
         _overview(l, theme, settings),
+        SettingsGroup(
+          children: [
+            TextField(
+              controller: _search,
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: l.modelsSearch,
+                suffixIcon: _query.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: l.modelsSearchClear,
+                        icon: const Icon(Icons.close),
+                        onPressed: () => setState(() {
+                          _search.clear();
+                          _query = '';
+                        }),
+                      ),
+              ),
+              onChanged: (v) => setState(() => _query = v),
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilterChip(
+                label: Text(l.modelsInstalledOnly),
+                selected: _installedOnly,
+                onSelected: (v) => setState(() => _installedOnly = v),
+              ),
+            ),
+            if (!_shown.any(_fits)) ...[const SizedBox(height: 8), Text(l.modelsNothingFound)],
+          ],
+        ),
         for (final (group, title, help) in [
           (ModelGroup.core, l.modelsCore, null),
           (ModelGroup.language, l.modelsLanguages, l.modelsLanguagesHelp),
           (ModelGroup.textPrep, l.modelsTextPrep, l.modelsTextPrepHelp),
           (ModelGroup.extra, l.modelsExtra, null),
         ])
-          SettingsGroup(
-            title: title,
-            children: [
-              if (help != null) ...[Text(help, style: theme.textTheme.bodySmall), const SizedBox(height: 8)],
-              for (final spec in _shown)
-                if (modelGroupOf(spec.id) == group) _tile(spec, theme),
-            ],
-          ),
+          // A group with nothing that fits the search is left out.
+          if (_shown.any((spec) => modelGroupOf(spec.id) == group && _fits(spec)))
+            SettingsGroup(
+              title: title,
+              children: [
+                if (help != null) ...[Text(help, style: theme.textTheme.bodySmall), const SizedBox(height: 8)],
+                for (final spec in _shown)
+                  if (modelGroupOf(spec.id) == group && _fits(spec)) _tile(spec, theme),
+              ],
+            ),
       ],
     );
   }

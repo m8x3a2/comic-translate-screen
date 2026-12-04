@@ -200,7 +200,62 @@
   // button of feedback, menus, products or settings.
   const SEND_NAME = /\b(send|submit|ask)\b|отправ|спрос|送信|发送|전송/i;
   const NOT_SEND = /feedback|отзыв|product|продукт|menu|меню|setting|настро|share|поделит|apps|приложени/i;
-  const sendable = (b) => !NOT_SEND.test(nameOf(b) + ' ' + String(b.innerText || '').slice(0, 60));
+  // Never a link (by tag or role), nor anything in the page's navigation,
+  // menus or side panels.
+  const NOT_SEND_PLACE = 'nav, [role=navigation], [role=menu], [role=menubar], aside, header, footer';
+  const sendable = (b) =>
+    !b.matches('a[href], [role=link]') &&
+    !b.closest(NOT_SEND_PLACE) &&
+    !NOT_SEND.test(nameOf(b) + ' ' + String(b.innerText || '').slice(0, 60));
+
+  /** The block that holds both [a] and [b]. */
+  function common(a, b) {
+    for (let n = a; n; n = n.parentElement) if (n.contains(b)) return n;
+    return null;
+  }
+
+  /** How far [el] is from [input] in the page's tree (the levels up to their common block). */
+  function treeDistance(input, el) {
+    const c = common(input, el);
+    let d = 0;
+    for (let n = input; n && n !== c; n = n.parentElement) d++;
+    return c ? d : Infinity;
+  }
+
+  /**
+   * [els] that belong with the chat's field: none whose only common block
+   * with it is the page itself; the nearest first. Without a field: as they are.
+   */
+  // Blocks that are parts of a page of their own: a button in one belongs to
+  // it, not to a field elsewhere.
+  const PAGE_PART = 'section, nav, aside, header, footer, main, article, form, [role]';
+
+  function nearField(els) {
+    const input = autoInput()[0];
+    if (!input) return els;
+    const page = (n) => !n || n === document.body || n === document.documentElement;
+    /** The child of [top] that holds [n]. */
+    const branch = (top, n) => {
+      while (n && n.parentElement !== top) n = n.parentElement;
+      return n;
+    };
+    const belongs = (el) => {
+      const c = common(input, el);
+      if (!page(c) || (input.form && el.form === input.form)) return true;
+      // Only the page holds both: a control loose in it, or one in the block
+      // right next to the field's that is no part of a page of its own.
+      const mine = branch(c, el);
+      const theirs = branch(c, input);
+      if (mine === el) return true;
+      const next = mine.nextElementSibling === theirs || mine.previousElementSibling === theirs;
+      return next && !mine.matches(PAGE_PART);
+    };
+    return els
+      .filter(belongs)
+      .map((el, i) => [treeDistance(input, el), i, el])
+      .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+      .map((x) => x[2]);
+  }
 
   /**
    * The chat's send button: by its name, among the buttons around the field
@@ -217,7 +272,11 @@
     }
     let box = input.parentElement;
     for (let up = 0; box && up < 6; up++, box = box.parentElement) {
-      const near = [...box.querySelectorAll(ROLES.button)].filter(named);
+      // Never the page as a whole: a button of another part of it.
+      if (box === document.body || box === document.documentElement) break;
+      const near = [...box.querySelectorAll(ROLES.button)].filter(
+        (b) => named(b) && (!b.form || !input.form || b.form === input.form),
+      );
       if (near.length) {
         const c = input.getBoundingClientRect();
         const dist = (b) => {
@@ -288,8 +347,9 @@
   function find(locators, options = {}) {
     for (const l of [].concat(locators || [])) {
       let els = locate(l, options);
-      // Sending is never a link nor a button of feedback or a menu.
-      if (options.send) els = els.filter((el) => !el.matches('a[href]') && sendable(el));
+      // Sending is never a link nor a button of feedback or a menu, and it
+      // belongs with the chat's field.
+      if (options.send) els = nearField(els.filter(sendable));
       if (els.length) return { el: options.last ? els[els.length - 1] : els[0], locator: l };
     }
     return null;
