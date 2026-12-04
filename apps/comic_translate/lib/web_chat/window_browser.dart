@@ -37,9 +37,6 @@ class WindowBrowser {
 
   Directory folderOf(WebProfile profile) => Directory(p.join(profilesDir.path, profile.name));
 
-  /// How often a window whose WebView2 is still being created is nudged.
-  static const nudgeEvery = Duration(milliseconds: 1500);
-
   /// Whether WebView2 is installed (Windows 10 may lack it).
   static Future<bool> available() => WebviewWindow.isWebviewAvailable();
 
@@ -48,7 +45,10 @@ class WindowBrowser {
   Future<WebPage> page(WebProfile profile, {bool hidden = false}) {
     final open = _pages[profile];
     if (open != null && !open.closed) return Future.value(open);
-    return _opening[profile] ??= _create(profile, hidden).whenComplete(() => _opening.remove(profile));
+    return _opening[profile] ??= _create(profile, hidden).whenComplete(() {
+      // Returning the removed entry would make this Future wait for itself.
+      _opening.remove(profile);
+    });
   }
 
   Future<_WindowPage> _create(WebProfile profile, bool hidden) async {
@@ -62,32 +62,17 @@ class WindowBrowser {
     setWebView2Arguments();
     final folder = folderOf(profile);
     await folder.create(recursive: true);
-    // The first window of the program may wait for its WebView2 until it is
-    // moved: nudged as a drag would while it waits (see nudgeWindowTitled);
-    // the log tells how long it took and how often it was nudged.
     final sw = Stopwatch()..start();
-    var nudges = 0;
-    final nudger = Timer.periodic(nudgeEvery, (_) {
-      if (nudgeWindowTitled(title(profile), activate: !hidden)) {
-        nudges++;
-        log.warn('web_window_nudge', {'profile': profile.name, 'ms': sw.elapsedMilliseconds, 'nudge': nudges});
-      }
-    });
-    final Webview view;
-    try {
-      view = await WebviewWindow.create(
-        configuration: CreateConfiguration(
-          windowWidth: 1100,
-          windowHeight: 820,
-          title: title(profile),
-          openHidden: hidden,
-          windows: WindowsWebviewOptions(userDataFolder: folder.path, denyCameraAndMicrophone: true),
-        ),
-      );
-    } finally {
-      nudger.cancel();
-    }
-    log.info('web_window_created', {'profile': profile.name, 'ms': sw.elapsedMilliseconds, 'nudges': nudges});
+    final view = await WebviewWindow.create(
+      configuration: CreateConfiguration(
+        windowWidth: 1100,
+        windowHeight: 820,
+        title: title(profile),
+        openHidden: hidden,
+        windows: WindowsWebviewOptions(userDataFolder: folder.path, denyCameraAndMicrophone: true),
+      ),
+    );
+    log.info('web_window_created', {'profile': profile.name, 'ms': sw.elapsedMilliseconds});
     // In every new document, before the site's own scripts.
     await view.addScriptToExecuteOnDocumentCreated(agentSource);
     final page = _WindowPage(view);
