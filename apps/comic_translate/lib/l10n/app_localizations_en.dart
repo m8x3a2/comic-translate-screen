@@ -7377,5 +7377,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get webChatsSignInPortNote => 'Cookies know no port: the sites of one host on two ports share them (the browser does so).';
 
   @override
-  String get signInsFromPhoneNote => 'From a phone a sign-in goes without its cookies (Android does not tell their protection and reach), only the site\'s storage: a site that keeps its sign-in in cookies (DeepSeek does) may ask to sign in again on the computer. Carry sign-ins from the computer to the phone: that way they go whole.';
+  String get signInsFromPhoneNote => 'From a phone a sign-in goes without its cookies (Android does not tell their protection and reach), only the site\'s storage. Many sites need no more (DeepSeek among them), but a site that keeps its sign-in in cookies may ask to sign in again on the computer. From the computer to the phone a sign-in goes whole.';
+
+  @override
+  String get webChatsEditRecipe => 'Edit…';
+
+  @override
+  String get webChatsNewRecipe => 'New recipe…';
+
+  @override
+  String get webChatsRecipeAddress => 'Address of the chat\'s page (https://…)';
+
+  @override
+  String get webChatsImagesBox => 'Accepts pictures';
+
+  @override
+  String get webChatsImagesBoxHelp => 'The recipe attaches the picture itself (an "attach" step): needed for reading from the screen. It tells what the recipe does, not what the site can; check it with "Check with a picture".';
+
+  @override
+  String get webChatsImagesAdded => 'An "attach" step was added: check it with "Check with a picture".';
+
+  @override
+  String get webChatsRecipeJson => 'The recipe (JSON): its steps, for those who know; the name, the address and the pictures above go into it by themselves';
+
+  @override
+  String get webChatsSiteRename => 'Rename the site';
+
+  @override
+  String get webChatsSiteMove => 'Change the address…';
+
+  @override
+  String get webChatsSiteMoveHelp => 'The site\'s recipes move to the new address.';
+
+  @override
+  String get webChatsSiteDelete => 'Delete the site';
+
+  @override
+  String webChatsSiteDeleteAsk(String name, String n) {
+    return 'Delete the site "$name" and its recipes ($n)? Where one is chosen, choose another.';
+  }
 }

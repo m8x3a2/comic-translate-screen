@@ -212,4 +212,45 @@ void main() {
     expect(recipeForSignIn('chat.example.com', copy, [plain, eight]).name, 'Port 8443');
     expect(recipeForSignIn('chat.example.com', copy, [plain]).start, Uri.parse('https://chat.example.com:8443/c'));
   });
+
+  test('sites: named with an address, their recipes under them, renamed, moved with them, deleted with them', () {
+    final site = library.addSite('DeepSeek — перевод комиксов', Uri.parse('https://chat.deepseek.com/'));
+    final text = library.add(deepseek, name: 'Только перевод текста');
+    final pictures = library.add(deepseek, name: 'Перевод с картинки');
+    expect(library.siteOf(text.recipe)!.name, 'DeepSeek — перевод комиксов');
+    // The same origin added again: the one site, renamed.
+    library.addSite('DeepSeek', Uri.parse('https://chat.deepseek.com/a'));
+    expect(library.sites(), hasLength(1));
+    library.renameSite(site.id, 'Мой DeepSeek');
+    expect(library.sites().single.name, 'Мой DeepSeek');
+    // Moved: its recipes follow the new address.
+    library.moveSite(site.id, Uri.parse('https://beta.example.org/chat'));
+    expect(library.byId(text.id)!.recipe.start, Uri.parse('https://beta.example.org/chat'));
+    expect(library.byId(pictures.id)!.recipe.covers(Uri.parse('https://beta.example.org/x')), isTrue);
+    expect(library.siteOf(library.byId(text.id)!.recipe)!.name, 'Мой DeepSeek');
+    // Another library's sites come in when their origin is new here.
+    library.mergeSites(
+      jsonEncode([
+        {'id': 'x', 'name': 'Другой', 'address': 'https://chat.other.example/'},
+        {'id': 'y', 'name': 'Тот же', 'address': 'https://beta.example.org/'},
+      ]),
+    );
+    expect(library.sites().map((s) => s.name), unorderedEquals(['Мой DeepSeek', 'Другой']));
+    // Deleted with its recipes.
+    library.deleteSite(site.id, recipes: true);
+    expect(library.list(), isEmpty);
+    expect(library.sites().map((s) => s.name), ['Другой']);
+  });
+
+  test('"Accepts pictures": images on, an attach step put before the typing once; off, images off', () {
+    final json = starterRecipe('Мой чат', Uri.parse('https://chat.example.com/'));
+    expect(setRecipeImages(json, true), isTrue);
+    final steps = [for (final s in json['steps']! as List) (s as Map)['do']];
+    expect(steps.indexOf('attach'), steps.indexOf('type') - 1);
+    expect(json['images'], isTrue);
+    expect(setRecipeImages(json, true), isFalse, reason: 'not twice');
+    expect(WebRecipe.fromJson(json).images, isTrue);
+    setRecipeImages(json, false);
+    expect(WebRecipe.fromJson(json).images, isFalse);
+  });
 }

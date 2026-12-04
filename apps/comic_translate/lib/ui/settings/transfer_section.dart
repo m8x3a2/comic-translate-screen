@@ -249,6 +249,9 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
     // The recipes brought go into the library (every recipe of the other
     // library, chosen or not), with the editor's and the screen's choice of
     // them.
+    // The other library's sites come with its recipes.
+    final sites = chosen.contains(TransferPart.recipes) ? opened.recipes[librarySitesName] : null;
+    if (sites != null) host.library.mergeSites(sites);
     final imported = chosen.contains(TransferPart.recipes)
         ? {
             for (final MapEntry(:key, :value) in host.library.addAllFrom(opened.recipes).entries)

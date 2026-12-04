@@ -466,6 +466,9 @@ Future<Map<String, String>> readRecipes(Directory recipesDir, AppSettings settin
   for (final (_, file) in recipeFilesOf(settings)) {
     if (File(file).existsSync()) out[p.basename(file)] = await File(file).readAsString();
   }
+  // The library's sites (names and addresses), with its recipes.
+  final sites = library == null ? null : File(p.join(library.path, 'my_sites.json'));
+  if (sites != null && sites.existsSync()) out['my_sites.json'] = await sites.readAsString();
   return out;
 }
 

@@ -73,6 +73,11 @@ choose "My Chrome or Edge": you are signed in there already. AI Mode needs no si
 - From your own browser: Cookie-Editor's Export → JSON on the site's page, pasted into "Paste the
   sign-in…". Protected (HttpOnly) cookies go as they are.
 
+From a phone a sign-in goes without its cookies (Android does not tell their protection and reach),
+only the site's storage; pasting a sign-in on a phone works fully. Many sites need no more (DeepSeek
+among them); a site that keeps its sign-in in cookies may ask to sign in again after a carry from the
+phone. From the computer to the phone a sign-in goes whole.
+
 A sign-in is the access to your account: never send the copied text to anyone.
 
 ## Your own Chrome or Edge
@@ -102,6 +107,12 @@ takes the editor's recipe; with its own settings choose any from the same list.
 - "Choose file…": the same for a `.ctsrecipe.json` file (a copy goes into the library).
 - "Add a site…": a name and the chat's address; a simple recipe that finds the field, the button
   and the answer by itself.
+
+Recipes are grouped by sites. A site has a name and the chat's address; its menu (⋯) holds "New
+recipe…", "Rename the site", "Change the address…" (the site's recipes move with it) and "Delete the
+site". A recipe has "Edit…" (an editor: name, address, an "Accepts pictures" box, the steps' JSON for
+those who know it; ticking the box adds the step that attaches the picture), "Rename", "Replace the
+recipe…" and "Delete"; where it is chosen is shown.
 
 The full way for a site of your own: open its address above "Record what I do", record readying the
 chat and one usual question, "Stop", "Copy the package for an AI with the recording", paste it into

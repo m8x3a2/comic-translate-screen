@@ -171,6 +171,129 @@ Future<String?> _askName(BuildContext context, RecipeCheck check) {
   ).whenComplete(field.dispose);
 }
 
+/// The recipe editor: its name, the address of the chat's page, "Accepts
+/// pictures" (an attach step added when it has none) and its JSON for those
+/// who know; checked before it is saved. [entry]: the recipe changed (else a
+/// new one, from [base]).
+Future<LibraryRecipe?> editRecipe(
+  BuildContext context,
+  RecipeLibrary library, {
+  LibraryRecipe? entry,
+  Map<String, Object?>? base,
+}) async {
+  final l = AppLocalizations.of(context);
+  final start = entry != null ? (jsonDecode(entry.file.readAsStringSync()) as Map).cast<String, Object?>() : {...?base};
+  final name = TextEditingController(text: '${start['name'] ?? ''}');
+  final address = TextEditingController(text: '${start['start'] ?? 'https://'}');
+  var images = start['images'] == true;
+  final text = TextEditingController(text: const JsonEncoder.withIndent('  ').convert(start));
+  var added = false;
+  // The recipe as the fields make it, or why not.
+  (Map<String, Object?>?, String?) build() {
+    final Map<String, Object?> json;
+    try {
+      json = (jsonDecode(text.text) as Map).cast<String, Object?>();
+    } on Object {
+      return (null, 'JSON');
+    }
+    if (name.text.trim().isNotEmpty) json['name'] = name.text.trim();
+    final uri = Uri.tryParse(address.text.trim());
+    if (uri != null && uri.scheme == 'https' && uri.hasAuthority) {
+      final before = Uri.tryParse('${json['start'] ?? ''}');
+      json['start'] = uri.toString();
+      if (before?.host != uri.host) json['domains'] = [siteDomainOf(uri)];
+    }
+    added = setRecipeImages(json, images);
+    final check = RecipeCheck.of(jsonEncode(json));
+    return check.ok ? (json, null) : (null, check.error);
+  }
+
+  final saved = await showDialog<LibraryRecipe>(
+    context: context,
+    builder: (c) => StatefulBuilder(
+      builder: (c, setState) {
+        final theme = Theme.of(c);
+        final (json, why) = build();
+        return AlertDialog(
+          title: Text(entry == null ? l.webChatsNewRecipe : l.webChatsEditRecipe),
+          content: SizedBox(
+            width: 600,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    controller: name,
+                    decoration: InputDecoration(labelText: l.webChatRecipeName),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  TextField(
+                    controller: address,
+                    keyboardType: TextInputType.url,
+                    decoration: InputDecoration(labelText: l.webChatsRecipeAddress),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: images,
+                    onChanged: (v) => setState(() => images = v ?? false),
+                    title: Text(l.webChatsImagesBox),
+                    subtitle: Text(l.webChatsImagesBoxHelp),
+                  ),
+                  if (images && added)
+                    Text(l.webChatsImagesAdded, style: theme.textTheme.bodySmall?.copyWith(color: Colors.orange)),
+                  const SizedBox(height: 8),
+                  Text(l.webChatsRecipeJson, style: theme.textTheme.bodySmall),
+                  TextField(
+                    controller: text,
+                    minLines: 6,
+                    maxLines: 16,
+                    style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                    decoration: const InputDecoration(border: OutlineInputBorder()),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    json != null ? recipeCheckText(l, RecipeCheck.of(jsonEncode(json))) : l.webChatsCheckBad('$why'),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: json != null ? Colors.green : theme.colorScheme.error,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c), child: Text(l.cancel)),
+            FilledButton(
+              onPressed: json == null
+                  ? null
+                  : () {
+                      final out = jsonEncode(json);
+                      if (entry != null) {
+                        library.replace(entry.id, out, name: name.text);
+                        Navigator.pop(c, library.byId(entry.id));
+                      } else {
+                        Navigator.pop(c, library.add(out, name: name.text));
+                      }
+                    },
+              child: Text(l.webChatRecordSave),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+  name.dispose();
+  address.dispose();
+  text.dispose();
+  if (saved != null && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.webChatsSaved(saved.name))));
+  }
+  return saved;
+}
+
 /// "Add a site…": a name and the chat's address; a simple recipe saved.
 Future<LibraryRecipe?> addSite(BuildContext context, RecipeLibrary library) async {
   final l = AppLocalizations.of(context);
@@ -210,8 +333,10 @@ Future<LibraryRecipe?> addSite(BuildContext context, RecipeLibrary library) asyn
             TextButton(onPressed: () => Navigator.pop(c), child: Text(l.cancel)),
             FilledButton(
               onPressed: ok
-                  ? () =>
-                        Navigator.pop(c, library.add(jsonEncode(starterRecipe(name.text.trim(), uri)), name: name.text))
+                  ? () {
+                      library.addSite(name.text.trim(), uri);
+                      Navigator.pop(c, library.add(jsonEncode(starterRecipe(name.text.trim(), uri)), name: name.text));
+                    }
                   : null,
               child: Text(l.webChatRecordSave),
             ),
@@ -252,10 +377,14 @@ class _WebChatsSectionState extends ConsumerState<WebChatsSection> {
     final library = ref.read(webChatHostProvider).library;
     final settings = ref.watch(settingsProvider);
     final mine = library.list();
-    final bySite = <String, List<LibraryRecipe>>{};
+    // The recipes under their site (by exact origin): the named sites first,
+    // then those of recipes with no site named.
+    final sites = library.sites();
+    final bySite = <String, List<LibraryRecipe>>{for (final s in sites) s.origin: []};
     for (final r in mine) {
-      bySite.putIfAbsent(r.host, () => []).add(r);
+      bySite.putIfAbsent(r.recipe.start.origin, () => []).add(r);
     }
+    ChatSite? siteAt(String origin) => sites.where((s) => s.origin == origin).firstOrNull;
     Future<void> act(Future<Object?> Function() work) async {
       await work();
       if (mounted) setState(() {});
@@ -291,10 +420,13 @@ class _WebChatsSectionState extends ConsumerState<WebChatsSection> {
           title: l.webChatsMine,
           children: [
             if (mine.isEmpty) Text(l.webChatsNone, style: theme.textTheme.bodySmall),
-            for (final MapEntry(key: site, value: recipes) in bySite.entries) ...[
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(site, style: theme.textTheme.titleSmall),
+            for (final MapEntry(key: origin, value: recipes) in bySite.entries) ...[
+              _SiteHeader(
+                site: siteAt(origin),
+                origin: origin,
+                recipes: recipes,
+                library: library,
+                onChanged: () => setState(() {}),
               ),
               for (final r in recipes)
                 ListTile(
@@ -311,6 +443,8 @@ class _WebChatsSectionState extends ConsumerState<WebChatsSection> {
                   trailing: PopupMenuButton<String>(
                     onSelected: (v) => act(() async {
                       switch (v) {
+                        case 'edit':
+                          await editRecipe(context, library, entry: r);
                         case 'rename':
                           final name = await _rename(context, r.name);
                           if (name != null) library.rename(r.id, name);
@@ -332,6 +466,7 @@ class _WebChatsSectionState extends ConsumerState<WebChatsSection> {
                       return null;
                     }),
                     itemBuilder: (_) => [
+                      PopupMenuItem(value: 'edit', child: Text(l.webChatsEditRecipe)),
                       PopupMenuItem(value: 'rename', child: Text(l.webChatsRename)),
                       PopupMenuItem(value: 'replace', child: Text(l.webChatsReplace)),
                       PopupMenuItem(value: 'delete', child: Text(l.webChatsDelete)),
@@ -581,6 +716,126 @@ class _SignInGroupState extends ConsumerState<_SignInGroup> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// A site's line in the library: its name (or its address when none is
+/// named), the address, and what is done with it: name or rename it, move
+/// it to another address (its recipes with it), a new recipe for it, delete
+/// it with its recipes.
+class _SiteHeader extends StatelessWidget {
+  const _SiteHeader({
+    required this.site,
+    required this.origin,
+    required this.recipes,
+    required this.library,
+    required this.onChanged,
+  });
+
+  final ChatSite? site;
+  final String origin;
+  final List<LibraryRecipe> recipes;
+  final RecipeLibrary library;
+  final VoidCallback onChanged;
+
+  Future<String?> _ask(BuildContext context, String title, String initial, {String help = ''}) {
+    final l = AppLocalizations.of(context);
+    final field = TextEditingController(text: initial);
+    return showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(title),
+        content: TextField(
+          controller: field,
+          autofocus: true,
+          decoration: InputDecoration(helperText: help.isEmpty ? null : help, helperMaxLines: 3),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: Text(l.cancel)),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, field.text.trim().isEmpty ? null : field.text.trim()),
+            child: Text(l.webChatRecordSave),
+          ),
+        ],
+      ),
+    ).whenComplete(field.dispose);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final site = this.site;
+    final address = site?.address ?? Uri.parse('$origin/');
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(site?.name ?? address.host, style: theme.textTheme.titleSmall),
+                Text(address.toString(), style: theme.textTheme.bodySmall),
+              ],
+            ),
+          ),
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_horiz),
+            onSelected: (v) async {
+              switch (v) {
+                case 'new':
+                  await editRecipe(context, library, base: starterRecipe(site?.name ?? address.host, address));
+                case 'name':
+                  final name = await _ask(
+                    context,
+                    site == null ? l.webChatsSiteName : l.webChatsSiteRename,
+                    site?.name ?? address.host,
+                  );
+                  if (name == null) break;
+                  if (site == null) {
+                    library.addSite(name, address);
+                  } else {
+                    library.renameSite(site.id, name);
+                  }
+                case 'move':
+                  final to = await _ask(context, l.webChatsSiteMove, address.toString(), help: l.webChatsSiteMoveHelp);
+                  final uri = to == null ? null : Uri.tryParse(to);
+                  if (uri == null || uri.scheme != 'https' || !uri.hasAuthority) break;
+                  final named = site ?? library.addSite(address.host, address);
+                  library.moveSite(named.id, uri);
+                case 'delete':
+                  final yes = await showDialog<bool>(
+                    context: context,
+                    builder: (c) => AlertDialog(
+                      content: Text(l.webChatsSiteDeleteAsk(site?.name ?? address.host, '${recipes.length}')),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l.cancel)),
+                        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(l.webChatsDelete)),
+                      ],
+                    ),
+                  );
+                  if (yes != true) break;
+                  if (site != null) {
+                    library.deleteSite(site.id, recipes: true);
+                  } else {
+                    for (final r in recipes) {
+                      library.delete(r.id);
+                    }
+                  }
+              }
+              onChanged();
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'new', child: Text(l.webChatsNewRecipe)),
+              PopupMenuItem(value: 'name', child: Text(site == null ? l.webChatsSiteName : l.webChatsSiteRename)),
+              PopupMenuItem(value: 'move', child: Text(l.webChatsSiteMove)),
+              PopupMenuItem(value: 'delete', child: Text(l.webChatsSiteDelete)),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

@@ -13147,8 +13147,80 @@ abstract class AppLocalizations {
   /// No description provided for @signInsFromPhoneNote.
   ///
   /// In en, this message translates to:
-  /// **'From a phone a sign-in goes without its cookies (Android does not tell their protection and reach), only the site's storage: a site that keeps its sign-in in cookies (DeepSeek does) may ask to sign in again on the computer. Carry sign-ins from the computer to the phone: that way they go whole.'**
+  /// **'From a phone a sign-in goes without its cookies (Android does not tell their protection and reach), only the site's storage. Many sites need no more (DeepSeek among them), but a site that keeps its sign-in in cookies may ask to sign in again on the computer. From the computer to the phone a sign-in goes whole.'**
   String get signInsFromPhoneNote;
+
+  /// No description provided for @webChatsEditRecipe.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit…'**
+  String get webChatsEditRecipe;
+
+  /// No description provided for @webChatsNewRecipe.
+  ///
+  /// In en, this message translates to:
+  /// **'New recipe…'**
+  String get webChatsNewRecipe;
+
+  /// No description provided for @webChatsRecipeAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address of the chat's page (https://…)'**
+  String get webChatsRecipeAddress;
+
+  /// No description provided for @webChatsImagesBox.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepts pictures'**
+  String get webChatsImagesBox;
+
+  /// No description provided for @webChatsImagesBoxHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The recipe attaches the picture itself (an "attach" step): needed for reading from the screen. It tells what the recipe does, not what the site can; check it with "Check with a picture".'**
+  String get webChatsImagesBoxHelp;
+
+  /// No description provided for @webChatsImagesAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'An "attach" step was added: check it with "Check with a picture".'**
+  String get webChatsImagesAdded;
+
+  /// No description provided for @webChatsRecipeJson.
+  ///
+  /// In en, this message translates to:
+  /// **'The recipe (JSON): its steps, for those who know; the name, the address and the pictures above go into it by themselves'**
+  String get webChatsRecipeJson;
+
+  /// No description provided for @webChatsSiteRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename the site'**
+  String get webChatsSiteRename;
+
+  /// No description provided for @webChatsSiteMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the address…'**
+  String get webChatsSiteMove;
+
+  /// No description provided for @webChatsSiteMoveHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The site's recipes move to the new address.'**
+  String get webChatsSiteMoveHelp;
+
+  /// No description provided for @webChatsSiteDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the site'**
+  String get webChatsSiteDelete;
+
+  /// No description provided for @webChatsSiteDeleteAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the site "{name}" and its recipes ({n})? Where one is chosen, choose another.'**
+  String webChatsSiteDeleteAsk(String name, String n);
 }
 
 class _AppLocalizationsDelegate

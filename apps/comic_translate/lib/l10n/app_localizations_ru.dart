@@ -7823,5 +7823,43 @@ class AppLocalizationsRu extends AppLocalizations {
   String get webChatsSignInPortNote => 'У cookies нет порта: сайты одного хоста на разных портах делят их (так устроен браузер).';
 
   @override
-  String get signInsFromPhoneNote => 'С телефона вход переносится без cookies (Android не сообщает их защиту и область), только хранилище сайта: сайт, который держит вход в cookies (так делает DeepSeek), может на компьютере попросить войти снова. Переносите входы с компьютера на телефон — так они переносятся полностью.';
+  String get signInsFromPhoneNote => 'С телефона вход переносится без cookies (Android не сообщает их защиту и область), только хранилище сайта. Многим сайтам этого хватает (DeepSeek — да), но сайт, который держит вход в cookies, может на компьютере попросить войти снова. С компьютера на телефон вход переносится полностью.';
+
+  @override
+  String get webChatsEditRecipe => 'Изменить…';
+
+  @override
+  String get webChatsNewRecipe => 'Новый рецепт…';
+
+  @override
+  String get webChatsRecipeAddress => 'Адрес страницы чата (https://…)';
+
+  @override
+  String get webChatsImagesBox => 'Принимает картинки';
+
+  @override
+  String get webChatsImagesBoxHelp => 'Рецепт сам прикрепляет картинку (шаг attach) — нужно для чтения с экрана. Галочка описывает рецепт, а не сайт; проверьте её кнопкой «Проверить с картинкой».';
+
+  @override
+  String get webChatsImagesAdded => 'Добавлен шаг прикрепления картинки (attach) — проверьте его кнопкой «Проверить с картинкой».';
+
+  @override
+  String get webChatsRecipeJson => 'Рецепт (JSON): шаги — для знающих; название, адрес и картинки сверху подставятся сами';
+
+  @override
+  String get webChatsSiteRename => 'Переименовать сайт';
+
+  @override
+  String get webChatsSiteMove => 'Изменить адрес…';
+
+  @override
+  String get webChatsSiteMoveHelp => 'Рецепты сайта переедут на новый адрес.';
+
+  @override
+  String get webChatsSiteDelete => 'Удалить сайт';
+
+  @override
+  String webChatsSiteDeleteAsk(String name, String n) {
+    return 'Удалить сайт «$name» и его рецепты ($n)? Там, где они выбраны, нужно будет выбрать другие.';
+  }
 }

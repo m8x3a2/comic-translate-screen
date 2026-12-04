@@ -1204,7 +1204,7 @@ class _ActiveRecipeState extends State<_ActiveRecipe> {
               for (final r in mine)
                 DropdownMenuItem(
                   value: 'lib:${r.id}',
-                  child: Text('${r.name} · ${r.host}${r.images ? ' · 🖼' : ''}', overflow: TextOverflow.ellipsis),
+                  child: Text('${library.siteOf(r.recipe)?.name ?? r.host} — ${r.name}${r.images ? ' · 🖼' : ''}', overflow: TextOverflow.ellipsis),
                 ),
               if (value == 'file')
                 DropdownMenuItem(value: 'file', child: Text(l.webChatRecipeExternal(p.basename(file)))),

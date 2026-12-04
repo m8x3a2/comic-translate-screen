@@ -38,6 +38,35 @@ class LibraryRecipe {
   bool get images => recipe.images;
 }
 
+/// A chat site of the library: its name and the address of its chat's page.
+/// Its recipes are those whose start page is of its exact origin.
+class ChatSite {
+  const ChatSite({required this.id, required this.name, required this.address});
+
+  final String id;
+  final String name;
+  final Uri address;
+
+  String get origin => address.origin;
+
+  Map<String, Object?> toJson() => {'id': id, 'name': name, 'address': address.toString()};
+
+  static ChatSite? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final address = Uri.tryParse('${json['address'] ?? ''}');
+    final id = '${json['id'] ?? ''}';
+    final name = '${json['name'] ?? ''}'.trim();
+    if (address == null || address.scheme != 'https' || !address.hasAuthority || id.isEmpty || name.isEmpty) {
+      return null;
+    }
+    return ChatSite(id: id, name: name, address: address);
+  }
+}
+
+/// The name of the library's file of sites, in the library's folder and in
+/// a settings file (with the recipes).
+const librarySitesName = 'my_sites.json';
+
 /// A recipe checked before it is saved: what it is, or why not.
 class RecipeCheck {
   const RecipeCheck.ok(WebRecipe this.recipe) : error = null;
@@ -154,6 +183,106 @@ class RecipeLibrary {
 
   void delete(String id) => byId(id)?.file.deleteSync();
 
+  // ------------------------------------------------------------------ sites
+
+  File get _sitesFile => File(p.join(dir.path, librarySitesName));
+
+  /// The sites the user named, by name.
+  List<ChatSite> sites() {
+    try {
+      final json = jsonDecode(_sitesFile.readAsStringSync());
+      final out = [
+        for (final e in json is List ? json : const []) ?ChatSite.fromJson(e),
+      ];
+      out.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      return out;
+    } on Object {
+      return const [];
+    }
+  }
+
+  void _saveSites(List<ChatSite> sites) {
+    dir.createSync(recursive: true);
+    _sitesFile.writeAsStringSync(const JsonEncoder.withIndent('  ').convert([for (final s in sites) s.toJson()]));
+  }
+
+  /// The site of [recipe] (its start page's exact origin), or null.
+  ChatSite? siteOf(WebRecipe recipe) {
+    for (final s in sites()) {
+      if (s.origin == recipe.start.origin) return s;
+    }
+    return null;
+  }
+
+  /// A site named [name] at [address] (https); the one of that origin when
+  /// there is one already (renamed to [name]).
+  ChatSite addSite(String name, Uri address) {
+    final all = sites();
+    final same = all.where((s) => s.origin == address.origin).firstOrNull;
+    if (same != null) {
+      final renamed = ChatSite(id: same.id, name: name.trim(), address: same.address);
+      _saveSites([for (final s in all) s.id == same.id ? renamed : s]);
+      return renamed;
+    }
+    var id = _slug(name);
+    for (var n = 2; all.any((s) => s.id == id); n++) {
+      id = '${_slug(name)}_$n';
+    }
+    final site = ChatSite(id: id, name: name.trim(), address: address);
+    _saveSites([...all, site]);
+    return site;
+  }
+
+  void renameSite(String id, String name) {
+    if (name.trim().isEmpty) return;
+    _saveSites([for (final s in sites()) s.id == id ? ChatSite(id: s.id, name: name.trim(), address: s.address) : s]);
+  }
+
+  /// [id] at [address]: its recipes move with it (their start page and
+  /// sites follow the new address).
+  void moveSite(String id, Uri address) {
+    final all = sites();
+    final site = all.where((s) => s.id == id).firstOrNull;
+    if (site == null || address.scheme != 'https' || !address.hasAuthority) return;
+    for (final r in list()) {
+      if (r.recipe.start.origin != site.origin) continue;
+      final json = (jsonDecode(r.file.readAsStringSync()) as Map).cast<String, Object?>();
+      json['start'] = address.toString();
+      json['domains'] = [siteDomainOf(address)];
+      r.file.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(json));
+    }
+    _saveSites([for (final s in all) s.id == id ? ChatSite(id: s.id, name: s.name, address: address) : s]);
+  }
+
+  /// [id] gone, with its recipes when [recipes].
+  void deleteSite(String id, {bool recipes = false}) {
+    final all = sites();
+    final site = all.where((s) => s.id == id).firstOrNull;
+    if (site == null) return;
+    if (recipes) {
+      for (final r in list()) {
+        if (r.recipe.start.origin == site.origin) r.file.deleteSync();
+      }
+    }
+    _saveSites([for (final s in all) if (s.id != id) s]);
+  }
+
+  /// The sites of another library ([text]: its [librarySitesName]): those of
+  /// an origin this one has none of come in.
+  void mergeSites(String text) {
+    try {
+      final json = jsonDecode(text);
+      final all = sites();
+      final more = [
+        for (final e in json is List ? json : const [])
+          if (ChatSite.fromJson(e) case final s? when !all.any((x) => x.origin == s.origin || x.id == s.id)) s,
+      ];
+      if (more.isNotEmpty) _saveSites([...all, ...more]);
+    } on FormatException {
+      // Not a list of sites: nothing.
+    }
+  }
+
   /// The library's recipes of an import ([recipes]: file name → text; those
   /// of a library are `my_…`): each one this library does not hold yet, by
   /// its id and text, goes in (another recipe of a taken id under an id of
@@ -199,6 +328,34 @@ class RecipeLibrary {
     // the recipes folder, after an import, would replace that one).
     return 'my_${ascii.isEmpty ? 'recipe' : (ascii.length > 40 ? ascii.substring(0, 40) : ascii)}';
   }
+}
+
+/// The domain a site's recipe works on (its host without "www.").
+String siteDomainOf(Uri address) => address.host.startsWith('www.') ? address.host.substring(4) : address.host;
+
+/// The step that attaches the pictures, as "Accepts pictures" adds it to a
+/// recipe that has none: a file field, else paste, else drop on the field.
+const defaultAttachStep = <String, Object?>{
+  'do': 'attach',
+  'into': ['auto:file'],
+  'via': ['input', 'paste', 'drop'],
+  'target': ['auto:input'],
+  'ms': 4000,
+  'timeoutS': 60,
+};
+
+/// [json] (a recipe) taking pictures ([on]) or not: `images`, and an attach
+/// step put before the typing when it has none. Returns whether a step was
+/// added.
+bool setRecipeImages(Map<String, Object?> json, bool on) {
+  json['images'] = on;
+  if (!on) return false;
+  final steps = [...(json['steps'] as List? ?? const [])];
+  if (steps.any((s) => s is Map && s['do'] == 'attach')) return false;
+  final type = steps.indexWhere((s) => s is Map && s['do'] == 'type');
+  steps.insert(type < 0 ? 0 : type, {...defaultAttachStep});
+  json['steps'] = steps;
+  return true;
 }
 
 /// The simple recipe of a site added by its address: the agent finds the

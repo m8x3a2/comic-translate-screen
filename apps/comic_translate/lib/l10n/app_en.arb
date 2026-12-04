@@ -4256,5 +4256,18 @@
   "webChatsSignInNoCookies": "Cookies are not copied on Android (it does not tell their protection and reach): only the site's local storage is in it.",
   "webChatsSignInAllStorage": "All of the site's storage too (its sign-in key is not known: drafts and settings may be in it as well)",
   "webChatsSignInPortNote": "Cookies know no port: the sites of one host on two ports share them (the browser does so).",
-  "signInsFromPhoneNote": "From a phone a sign-in goes without its cookies (Android does not tell their protection and reach), only the site's storage: a site that keeps its sign-in in cookies (DeepSeek does) may ask to sign in again on the computer. Carry sign-ins from the computer to the phone: that way they go whole."
+  "signInsFromPhoneNote": "From a phone a sign-in goes without its cookies (Android does not tell their protection and reach), only the site's storage. Many sites need no more (DeepSeek among them), but a site that keeps its sign-in in cookies may ask to sign in again on the computer. From the computer to the phone a sign-in goes whole.",
+  "webChatsEditRecipe": "Edit…",
+  "webChatsNewRecipe": "New recipe…",
+  "webChatsRecipeAddress": "Address of the chat's page (https://…)",
+  "webChatsImagesBox": "Accepts pictures",
+  "webChatsImagesBoxHelp": "The recipe attaches the picture itself (an \"attach\" step): needed for reading from the screen. It tells what the recipe does, not what the site can; check it with \"Check with a picture\".",
+  "webChatsImagesAdded": "An \"attach\" step was added: check it with \"Check with a picture\".",
+  "webChatsRecipeJson": "The recipe (JSON): its steps, for those who know; the name, the address and the pictures above go into it by themselves",
+  "webChatsSiteRename": "Rename the site",
+  "webChatsSiteMove": "Change the address…",
+  "webChatsSiteMoveHelp": "The site's recipes move to the new address.",
+  "webChatsSiteDelete": "Delete the site",
+  "webChatsSiteDeleteAsk": "Delete the site \"{name}\" and its recipes ({n})? Where one is chosen, choose another.",
+  "@webChatsSiteDeleteAsk": {"placeholders": {"name": {"type": "String"}, "n": {"type": "String"}}}
 }
