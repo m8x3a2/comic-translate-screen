@@ -7818,4 +7818,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get webChatsSignInAllStorage => 'И всё хранилище сайта (ключ входа для него неизвестен — там могут быть и черновики, настройки)';
+
+  @override
+  String get webChatsSignInPortNote => 'У cookies нет порта: сайты одного хоста на разных портах делят их (так устроен браузер).';
 }

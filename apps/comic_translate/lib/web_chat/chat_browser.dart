@@ -51,10 +51,14 @@ abstract interface class ChatBrowser {
   Future<void> dispose();
 }
 
-/// Whether the cookie of [domain] (no leading dot) goes to [recipe]'s sites.
+/// Whether the browser sends the cookie of [domain] (".domain": the
+/// subdomains too, as WebView2 writes it) to [recipe]'s site itself (its
+/// start page's host): the sign-in of one site, never the others its recipe
+/// may work on ([WebCookie.appliesTo]).
 bool cookieForRecipe(String domain, WebRecipe recipe) {
-  final host = domain.startsWith('.') ? domain.substring(1) : domain;
-  return host.isNotEmpty && recipe.covers(Uri(scheme: 'https', host: host));
+  final dotted = domain.startsWith('.');
+  return WebCookie(name: '', value: '', domain: dotted ? domain.substring(1) : domain, hostOnly: !dotted)
+      .appliesTo(recipe.start.host);
 }
 
 /// A page whose window may stop drawing when the user minimises it

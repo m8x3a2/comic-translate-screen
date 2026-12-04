@@ -202,4 +202,20 @@ void main() {
     );
     expect([for (final c in txt.cookies) c.hostOnly], [true, false]);
   });
+
+  test('Codex: only the cookies the browser sends to the site\'s own host, whatever the recipe\'s domains', () {
+    final export = jsonEncode([
+      {'name': 'mine', 'value': '1', 'domain': 'chat.example.com', 'hostOnly': true},
+      {'name': 'parent', 'value': '2', 'domain': '.example.com', 'hostOnly': false},
+      {'name': 'other', 'value': '3', 'domain': 'mail.example.com', 'hostOnly': true},
+    ]);
+    final s = WebSession.parse(export, _recipe(), protectedToo: true);
+    expect(s.cookies.map((c) => c.name), ['mine', 'parent']);
+    expect(s.skipped, 1);
+    expect(
+      const WebCookie(name: 'a', value: '', domain: 'example.com', hostOnly: false).appliesTo('chat.example.com'),
+      isTrue,
+    );
+    expect(const WebCookie(name: 'a', value: '', domain: 'example.com').appliesTo('chat.example.com'), isFalse);
+  });
 }

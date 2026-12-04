@@ -30,6 +30,16 @@ class WebCookie {
     this.hostOnly = true,
   });
 
+  /// Whether the browser sends this cookie to [host]: one of that very host
+  /// ([hostOnly]), or one of a parent domain of it (or the host itself).
+  /// Cookies know no port: one host's two ports share them.
+  bool appliesTo(String host) {
+    final h = host.toLowerCase();
+    final d = domain.toLowerCase();
+    if (d.isEmpty) return false;
+    return hostOnly ? h == d : (h == d || h.endsWith('.$d'));
+  }
+
   final String name;
   final String value;
 
@@ -161,9 +171,11 @@ class WebSession {
     var origin = recipe.start.origin;
     var skipped = 0;
     var refused = 0;
+    // Only the cookies the browser sends to the site's own host (its start
+    // page): not those of the other sites its recipe may work on.
     void cookie(WebCookie c) {
-      final host = c.domain.isEmpty ? recipe.start.host : c.domain;
-      if (!recipe.covers(Uri(scheme: 'https', host: host))) {
+      final applies = c.domain.isEmpty || c.appliesTo(recipe.start.host);
+      if (!applies) {
         skipped++;
       } else if (c.httpOnly && !protectedToo) {
         refused++;

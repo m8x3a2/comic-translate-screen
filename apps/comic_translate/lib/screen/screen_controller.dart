@@ -1852,9 +1852,26 @@ class ScreenController {
       if (a.status == AreaStatus.shown && !_hiddenAreas.containsKey(a.id)) a,
   ];
 
+  /// Each hiding or showing of all ([_peekAll]); one begun since stops an
+  /// older one (a slow native call: the press already let go).
+  var _peekGen = 0;
+
   Future<void> _peekAll(bool on) async {
-    for (final a in on ? _shownAreas : [for (final a in _state.areas) if (a.status == AreaStatus.shown) a]) {
-      await _session?.peek(a.id, on);
+    final gen = ++_peekGen;
+    if (!on) {
+      for (final a in [for (final a in _state.areas) if (a.status == AreaStatus.shown) a]) {
+        await _session?.peek(a.id, false);
+      }
+      return;
+    }
+    for (final a in _shownAreas) {
+      if (gen != _peekGen) return;
+      await _session?.peek(a.id, true);
+      // Let go while this one was hidden: it comes back, no other hides.
+      if (gen != _peekGen) {
+        await _session?.peek(a.id, false);
+        return;
+      }
     }
   }
 

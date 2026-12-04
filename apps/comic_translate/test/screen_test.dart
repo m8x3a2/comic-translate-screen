@@ -86,8 +86,16 @@ class _FakeScreen implements ScreenNative {
   @override
   Future<void> scrollOverlay(int id, int top) async {}
 
+  /// The next faint picture (a translation hidden while held) waits for this.
+  Future<void>? faintGate;
+
   @override
   Future<bool> showOverlay(int id, ScreenRect rect, Uint8List rgba, {bool interactive = false}) async {
+    final gate = faintGate;
+    if (gate != null && rgba.length > 3 && rgba[3] == 1) {
+      faintGate = null;
+      await gate;
+    }
     overlays[id] = rect;
     pictures[id] = rgba;
     shows.add(id);
@@ -1841,6 +1849,42 @@ void main() {
           ..add(const WidgetEvent(catcherOverlayId, 'up', 902, 700));
         await waitFor(() => c.state.areas.isEmpty);
         await waitFor(() => !screen.overlays.containsKey(catcherOverlayId));
+        await c.dispose();
+      });
+    });
+
+    testWidgets('Codex: let go while the first frame is still being hidden: none stays hidden', (tester) async {
+      await tester.runAsync(() async {
+        await start(
+          tool: const ScreenToolSettings(
+            watchMs: 200,
+            profile: ScreenProfile.own,
+            swipeToClose: true,
+            wholeScreenTouch: true,
+          ),
+        );
+        await c.choose(watch: false, multi: true);
+        screen.chooser.add(
+          const ChooserEvent('done', [ScreenRect(100, 100, 300, 200), ScreenRect(500, 500, 300, 200)]),
+        );
+        await waitFor(() => c.state.areas.length == 2 && c.state.areas.every((a) => screen.overlays.containsKey(a.id)));
+        await waitFor(() => screen.overlays.containsKey(catcherOverlayId));
+        final ids = [for (final a in c.state.areas) a.id];
+        bool faint(int id) {
+          final p = screen.pictures[id]!;
+          return p.length > 3 && p[3] == 1 && p.every((b) => b <= 1);
+        }
+
+        // The first frame's hiding is slow; the finger lets go meanwhile.
+        final slow = Completer<void>();
+        screen.faintGate = slow.future;
+        screen.widgets.add(const WidgetEvent(catcherOverlayId, 'down', 900, 50));
+        await Future<void>.delayed(platePeekAfter + const Duration(milliseconds: 100));
+        screen.widgets.add(const WidgetEvent(catcherOverlayId, 'up', 900, 50));
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        slow.complete();
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        expect(ids.where(faint), isEmpty, reason: 'every translation back');
         await c.dispose();
       });
     });

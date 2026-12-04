@@ -7372,4 +7372,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get webChatsSignInAllStorage => 'All of the site\'s storage too (its sign-in key is not known: drafts and settings may be in it as well)';
+
+  @override
+  String get webChatsSignInPortNote => 'Cookies know no port: the sites of one host on two ports share them (the browser does so).';
 }

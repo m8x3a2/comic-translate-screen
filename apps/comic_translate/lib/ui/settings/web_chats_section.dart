@@ -401,7 +401,7 @@ class _SignInGroupState extends ConsumerState<_SignInGroup> {
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, setState) => AlertDialog(
-          title: Text('${l.webChatsSignInPaste} ${recipe.host}'),
+          title: Text('${l.webChatsSignInPaste} ${recipe.start.origin}'),
           content: SizedBox(
             width: 560,
             child: Column(
@@ -436,7 +436,7 @@ class _SignInGroupState extends ConsumerState<_SignInGroup> {
       ),
     ).whenComplete(field.dispose);
     if (text == null || text.trim().isEmpty) return;
-    setState(() => _busy = recipe.host);
+    setState(() => _busy = recipe.start.origin);
     try {
       final session = WebSession.parse(text, recipe, protectedToo: true);
       final r = await ref
@@ -448,15 +448,15 @@ class _SignInGroupState extends ConsumerState<_SignInGroup> {
           duration: const Duration(seconds: 8),
           content: Text(
             [
-              l.webChatsSignInDone(recipe.host, '${r.cookies}', '${r.storage}'),
+              l.webChatsSignInDone(recipe.start.origin, '${r.cookies}', '${r.storage}'),
               switch (r.outcome) {
-                SignInOutcome.restored => l.signInRestored(recipe.host),
-                SignInOutcome.again => l.signInAgain(recipe.host),
-                SignInOutcome.check => l.signInCheck(recipe.host),
-                SignInOutcome.manual => l.signInManual(recipe.host),
-                SignInOutcome.failed => l.signInFailed(recipe.host, l.signInNoneTaken),
+                SignInOutcome.restored => l.signInRestored(recipe.start.origin),
+                SignInOutcome.again => l.signInAgain(recipe.start.origin),
+                SignInOutcome.check => l.signInCheck(recipe.start.origin),
+                SignInOutcome.manual => l.signInManual(recipe.start.origin),
+                SignInOutcome.failed => l.signInFailed(recipe.start.origin, l.signInNoneTaken),
               },
-              if (r.wrongOrigin) l.signInWrongOrigin(recipe.host),
+              if (r.wrongOrigin) l.signInWrongOrigin(recipe.start.origin),
             ].where((t) => t.isNotEmpty).join('\n'),
           ),
         ),
@@ -483,7 +483,7 @@ class _SignInGroupState extends ConsumerState<_SignInGroup> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(l.webChatsSignInCopyWarn(recipe.host)),
+              Text(l.webChatsSignInCopyWarn(recipe.start.origin)),
               if (unknownKeys)
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
@@ -501,10 +501,12 @@ class _SignInGroupState extends ConsumerState<_SignInGroup> {
       ),
     );
     if (yes != true) return;
-    setState(() => _busy = recipe.host);
+    setState(() => _busy = recipe.start.origin);
     try {
       final session = await ref.read(webChatHostProvider).readSignIn(WebProfile.main, recipe, allStorage: allStorage);
-      await Clipboard.setData(ClipboardData(text: session.toExportText(recipe.host, start: recipe.start.toString())));
+      await Clipboard.setData(
+        ClipboardData(text: session.toExportText(recipe.start.origin, start: recipe.start.toString())),
+      );
       messenger.showSnackBar(
         SnackBar(
           content: Text([l.webChatsSignInCopied, if (session.refused > 0) l.webChatsSignInNoCookies].join('\n')),
@@ -526,6 +528,7 @@ class _SignInGroupState extends ConsumerState<_SignInGroup> {
       title: l.webChatsSignIns,
       children: [
         Text(l.webChatsSignInsHelp, style: theme.textTheme.bodySmall),
+        Text(l.webChatsSignInPortNote, style: theme.textTheme.bodySmall),
         FutureBuilder<List<WebRecipe>>(
           future: _sites,
           builder: (context, snap) => Column(
@@ -539,7 +542,7 @@ class _SignInGroupState extends ConsumerState<_SignInGroup> {
                     runSpacing: 4,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      SizedBox(width: 180, child: Text(r.host, overflow: TextOverflow.ellipsis)),
+                      SizedBox(width: 240, child: Text(r.start.origin, overflow: TextOverflow.ellipsis)),
                       OutlinedButton.icon(
                         onPressed: _busy != null ? null : () => _paste(r),
                         icon: const Icon(Icons.login),
@@ -550,7 +553,7 @@ class _SignInGroupState extends ConsumerState<_SignInGroup> {
                         icon: const Icon(Icons.copy),
                         label: Text(l.webChatsSignInCopy),
                       ),
-                      if (_busy == r.host)
+                      if (_busy == r.start.origin)
                         const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
                     ],
                   ),

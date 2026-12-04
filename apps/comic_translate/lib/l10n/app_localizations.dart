@@ -13137,6 +13137,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All of the site's storage too (its sign-in key is not known: drafts and settings may be in it as well)'**
   String get webChatsSignInAllStorage;
+
+  /// No description provided for @webChatsSignInPortNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Cookies know no port: the sites of one host on two ports share them (the browser does so).'**
+  String get webChatsSignInPortNote;
 }
 
 class _AppLocalizationsDelegate
