@@ -5914,11 +5914,7 @@ class AppLocalizationsEn extends AppLocalizations {
     return 'As in the program ($name)';
   }
 
-  @override
-  String get screenSourceAuto => 'Detect by the letters';
 
-  @override
-  String get screenSourceHelp => 'The screen often shows another language than the comics: a Japanese manga while the program is set to English. Japanese, Chinese, Korean and Cyrillic letters are told by themselves before translating in any case.';
 
   @override
   String get screenContentLabel => 'What is on the screen';
@@ -6991,4 +6987,65 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get screenMenuFitHelp => 'As large as ever: on a phone on its side the menu is scrolled with a finger (or the mouse wheel). Smaller: drawn so that all of it fits the screen\'s short side, the same size upright and on its side.';
+
+  @override
+  String get screenSourceAuto => 'Auto (by the letters)';
+
+  @override
+  String get screenSourceHelp => 'The screen often shows another language than the comics: a Japanese manga while the program is set to English. "Auto (by the letters)" tells the language by its letters: Japanese, Chinese, Korean, Cyrillic, Latin. Languages of one alphabet (English, French, Spanish…) are not told apart: choose the language itself for them.';
+
+  @override
+  String transferShareBadRecipe(String files) {
+    return 'These recipe files do not read as JSON, so their addresses cannot be made safe to give away: $files. Fix them, or untick "Chat site recipes".';
+  }
+
+  @override
+  String get webChatRecipeUse => 'Use this recipe';
+
+  @override
+  String get webChatRecipeName => 'The recipe\'s name';
+
+  @override
+  String get webChatRecipeNameHelp => 'Several recipes of one site can be kept: "DeepSeek — translation", "DeepSeek — with search".';
+
+  @override
+  String get webChatRecipeFiles => 'Recipes';
+
+  @override
+  String get webChatRecipeChoose => 'Choose a file…';
+
+  @override
+  String get webChatRecipeBuiltIn => 'the program\'s';
+
+  @override
+  String get webChatRecipeBuiltInUse => 'The program\'s recipe';
+
+  @override
+  String webChatRecipeActive(String name, String where, String images) {
+    return 'Recipe: $name ($where); pictures: $images';
+  }
+
+  @override
+  String get webChatRecipeImagesYes => 'yes';
+
+  @override
+  String get webChatRecipeImagesNo => 'no (text only)';
+
+  @override
+  String webChatRecipeBroken(String where, String error) {
+    return 'The recipe ($where) does not read: $error. Questions to the site fail until it is fixed or another one is chosen.';
+  }
+
+  @override
+  String webChatRecipeLoaded(String name, String domains, String images) {
+    return 'Loaded: $name — $domains; pictures: $images';
+  }
+
+  @override
+  String webChatRecipeRefused(String file, String error) {
+    return '$file was not taken: $error. The recipe stays as it was.';
+  }
+
+  @override
+  String get webChatRecipeTextOnlyForOcr => 'This recipe takes text only, and reading (OCR) sends the site a picture: choose a recipe that takes pictures here, or read with a local OCR and choose the chat site as the translator.';
 }

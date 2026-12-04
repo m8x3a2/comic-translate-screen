@@ -318,7 +318,12 @@ class WebChatRunner {
         switch (r['state']) {
           case 'next':
             index = (r['index'] as num).toInt();
-            log.info('web_chat_step', {'recipe': recipe.id, 'done': step.kind.name});
+            log.info('web_chat_step', {
+              'recipe': recipe.id,
+              'done': step.kind.name,
+              // Which locator found what (the recipe's words, no text of the page).
+              if (step.kind == WebStepKind.send && memo['sentVia'] != null) 'via': memo['sentVia'],
+            });
           case 'navigate':
             index = (r['index'] as num).toInt();
             final url = Uri.parse('${r['url']}');

@@ -99,18 +99,23 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
     if (keys && _password.text != _again.text) return _say(l.backupPasswordMismatch, error: true);
     final services = ref.read(servicesProvider);
     final settings = ref.read(settingsProvider);
-    final text = await encodeTransfer(
-      settings: settings,
-      parts: {..._export}..removeWhere((p) => _share && p == TransferPart.keys),
-      registry: services.registry,
-      secrets: keys ? await readAllSecrets(services.secrets) : const {},
-      recipes: _export.contains(TransferPart.recipes)
-          ? await readRecipes(ref.read(webChatHostProvider).recipesDir, settings)
-          : const {},
-      password: keys ? _password.text : '',
-      program: '${AppInfo.name} ${AppInfo.version}',
-      share: _share,
-    );
+    final String text;
+    try {
+      text = await encodeTransfer(
+        settings: settings,
+        parts: {..._export}..removeWhere((p) => _share && p == TransferPart.keys),
+        registry: services.registry,
+        secrets: keys ? await readAllSecrets(services.secrets) : const {},
+        recipes: _export.contains(TransferPart.recipes)
+            ? await readRecipes(ref.read(webChatHostProvider).recipesDir, settings)
+            : const {},
+        password: keys ? _password.text : '',
+        program: '${AppInfo.name} ${AppInfo.version}',
+        share: _share,
+      );
+    } on TransferShareException catch (e) {
+      return _say(l.transferShareBadRecipe(e.files.join(', ')), error: true);
+    }
     final now = DateTime.now();
     String two(int v) => '$v'.padLeft(2, '0');
     final where = await saveUserFile(

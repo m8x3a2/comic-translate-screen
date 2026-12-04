@@ -315,6 +315,66 @@ await check('recording: a click on the question or the answer, or a link in it, 
   assert.doesNotMatch(all, /Перевод|вопрос пользователя|личная ссылка/);
 });
 
+await check('recording: a link or a list item named by the user (aria-label, title, aria-labelledby) gives no name', async (page) => {
+  await page.setContent(`
+    <nav>
+      <a href="#c1" aria-label="Test-only conversation title">x</a>
+      <a href="#c2" title="Another test-only title">y</a>
+      <span id="t3">Third test-only title</span><a href="#c3" aria-labelledby="t3">z</a>
+      <a href="#c4" data-testid="history-item" aria-label="Fourth test-only title">w</a>
+    </nav>
+    <ul><li><div role="button" aria-label="Listed test-only title">v</div></li></ul>
+    <button aria-label="New chat">+</button>`);
+  await page.evaluate((src) => (0, eval)(src), agent);
+  await page.evaluate(() => window.__cts.record({ op: 'start' }));
+  for (const sel of ['[href="#c1"]', '[href="#c2"]', '[href="#c3"]', '[href="#c4"]', '[role=button]', 'button']) {
+    await page.click(sel);
+  }
+  const r = await page.evaluate(() => window.__cts.record({ op: 'stop' }));
+  const all = JSON.stringify(r);
+  assert.doesNotMatch(all, /test-only/i);
+  // Structural ones and the program's own button stay.
+  assert.deepEqual(
+    r.actions.map((a) => a.click[0]),
+    ['css:[data-testid="history-item"]', 'aria:New chat'],
+    all,
+  );
+});
+
+await check('send: "aria:Send" takes the send button, not a "Send feedback" link; auto:send keeps to the field', async (page) => {
+  await page.goto(base + 'textarea_chat.html');
+  await page.evaluate(() => {
+    document.body.innerHTML = `
+    <header><button aria-label="Google products">go</button><a href="#fb" aria-label="Send feedback">!</a></header>
+    <main><div class="box"><textarea aria-label="Ask"></textarea><div><button aria-label="Send">&gt;</button></div></div></main>`;
+    for (const b of document.querySelectorAll('button')) b.addEventListener('click', () => (window.clicked = b.getAttribute('aria-label')));
+  });
+  await page.evaluate((src) => (0, eval)(src), agent);
+  const found = await page.evaluate(() => {
+    const out = {};
+    for (const l of ['aria:Send', 'auto:send']) {
+      const r = window.__cts.step({
+        recipe: {
+          id: 't', start: location.href, domains: ['127.0.0.1'],
+          steps: [{ do: 'send', click: [l] }],
+        },
+        domains: ['127.0.0.1'],
+        origins: [location.origin],
+        index: 0,
+        memo: {},
+        // Another message each time (the same one is never sent twice).
+        marker: { start: l, tail: l },
+      });
+      out[l] = { ...(r && r.memo && r.memo.sentVia), clicked: window.clicked, state: r && r.state, why: r && (r.why || r.error) };
+      window.clicked = null;
+    }
+    return out;
+  });
+  assert.equal(found['aria:Send'].clicked, 'Send', JSON.stringify(found));
+  assert.equal(found['aria:Send'].tag, 'button', JSON.stringify(found));
+  assert.equal(found['auto:send'].clicked, 'Send', JSON.stringify(found));
+});
+
 await browser.close();
 server.close();
 for (const [status, name, ms, error] of results) {

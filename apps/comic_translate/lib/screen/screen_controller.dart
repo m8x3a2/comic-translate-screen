@@ -378,7 +378,8 @@ class ScreenController {
           if (_disposed || _choosing) return;
           final now = await native.monitor();
           final before = _monitor;
-          if (before != null && (before.bounds != now.bounds || before.work != now.work)) {
+          if (before != null &&
+              (before.bounds != now.bounds || before.work != now.work || _turnOf(before) != _turnOf(now))) {
             await screenChanged();
           }
         });
@@ -711,7 +712,8 @@ class ScreenController {
     // Only the system bars came or went (a game going full screen): the
     // screen is the same, the translations stay where they are; the ball
     // keeps to the new work area.
-    final barsOnly = before != null && before.bounds == now.bounds;
+    // A turn by 180° keeps the size: the rotation tells it (Android).
+    final barsOnly = before != null && before.bounds == now.bounds && _turnOf(before) == _turnOf(now);
     if (!barsOnly) {
       await closeMenu();
       if (_choosing) {
@@ -737,6 +739,9 @@ class ScreenController {
     }
     await _session?.clearOnce();
   }
+
+  /// How the screen is turned, as Android tells it (null elsewhere).
+  static Object? _turnOf(MonitorInfo m) => m.debug['rotation'];
 
   /// The ball placed again from scratch: the screen read anew, its window
   /// made again at the default height of its side (it was lost somewhere).

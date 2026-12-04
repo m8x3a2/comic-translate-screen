@@ -10574,17 +10574,7 @@ abstract class AppLocalizations {
   /// **'As in the program ({name})'**
   String screenSourceSame(String name);
 
-  /// No description provided for @screenSourceAuto.
-  ///
-  /// In en, this message translates to:
-  /// **'Detect by the letters'**
-  String get screenSourceAuto;
 
-  /// No description provided for @screenSourceHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'The screen often shows another language than the comics: a Japanese manga while the program is set to English. Japanese, Chinese, Korean and Cyrillic letters are told by themselves before translating in any case.'**
-  String get screenSourceHelp;
 
   /// No description provided for @screenContentLabel.
   ///
@@ -12481,11 +12471,114 @@ abstract class AppLocalizations {
   /// **'As large as ever: on a phone on its side the menu is scrolled with a finger (or the mouse wheel). Smaller: drawn so that all of it fits the screen's short side, the same size upright and on its side.'**
   String get screenMenuFitHelp;
 
+
+  /// No description provided for @screenSourceAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto (by the letters)'**
+  String get screenSourceAuto;
+
+  /// No description provided for @screenSourceHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The screen often shows another language than the comics: a Japanese manga while the program is set to English. "Auto (by the letters)" tells the language by its letters: Japanese, Chinese, Korean, Cyrillic, Latin. Languages of one alphabet (English, French, Spanish…) are not told apart: choose the language itself for them.'**
+  String get screenSourceHelp;
+
   /// No description provided for @transferShareHelp.
   ///
   /// In en, this message translates to:
-  /// **'No keys. In every address, in the settings and in the recipes alike, the login, the "#…" and the query values after "?" go, but for numbers (Google's udm=50, for one). Still in the file: server and site addresses, prompts and your own instructions, recipe texts (steps, button names), the chosen models and languages. Leave the recipes out by unticking "Chat site recipes". Look at the file before you give it.'**
+  /// **'No keys. In every address, in the settings and in the recipes alike, the login, the "#…" and the query after "?" go, but for parameters known to be public (Google's udm=50). Still in the file: server and site addresses, prompts and your own instructions, recipe texts (steps, button names), the chosen models and languages. Leave the recipes out by unticking "Chat site recipes". Look at the file before you give it.'**
   String get transferShareHelp;
+
+  /// No description provided for @transferShareBadRecipe.
+  ///
+  /// In en, this message translates to:
+  /// **'These recipe files do not read as JSON, so their addresses cannot be made safe to give away: {files}. Fix them, or untick "Chat site recipes".'**
+  String transferShareBadRecipe(String files);
+
+  /// No description provided for @webChatRecipeUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this recipe'**
+  String get webChatRecipeUse;
+
+  /// No description provided for @webChatRecipeName.
+  ///
+  /// In en, this message translates to:
+  /// **'The recipe's name'**
+  String get webChatRecipeName;
+
+  /// No description provided for @webChatRecipeNameHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Several recipes of one site can be kept: "DeepSeek — translation", "DeepSeek — with search".'**
+  String get webChatRecipeNameHelp;
+
+  /// No description provided for @webChatRecipeFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipes'**
+  String get webChatRecipeFiles;
+
+  /// No description provided for @webChatRecipeChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file…'**
+  String get webChatRecipeChoose;
+
+  /// No description provided for @webChatRecipeBuiltIn.
+  ///
+  /// In en, this message translates to:
+  /// **'the program's'**
+  String get webChatRecipeBuiltIn;
+
+  /// No description provided for @webChatRecipeBuiltInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'The program's recipe'**
+  String get webChatRecipeBuiltInUse;
+
+  /// No description provided for @webChatRecipeActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipe: {name} ({where}); pictures: {images}'**
+  String webChatRecipeActive(String name, String where, String images);
+
+  /// No description provided for @webChatRecipeImagesYes.
+  ///
+  /// In en, this message translates to:
+  /// **'yes'**
+  String get webChatRecipeImagesYes;
+
+  /// No description provided for @webChatRecipeImagesNo.
+  ///
+  /// In en, this message translates to:
+  /// **'no (text only)'**
+  String get webChatRecipeImagesNo;
+
+  /// No description provided for @webChatRecipeBroken.
+  ///
+  /// In en, this message translates to:
+  /// **'The recipe ({where}) does not read: {error}. Questions to the site fail until it is fixed or another one is chosen.'**
+  String webChatRecipeBroken(String where, String error);
+
+  /// No description provided for @webChatRecipeLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Loaded: {name} — {domains}; pictures: {images}'**
+  String webChatRecipeLoaded(String name, String domains, String images);
+
+  /// No description provided for @webChatRecipeRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'{file} was not taken: {error}. The recipe stays as it was.'**
+  String webChatRecipeRefused(String file, String error);
+
+  /// No description provided for @webChatRecipeTextOnlyForOcr.
+  ///
+  /// In en, this message translates to:
+  /// **'This recipe takes text only, and reading (OCR) sends the site a picture: choose a recipe that takes pictures here, or read with a local OCR and choose the chat site as the translator.'**
+  String get webChatRecipeTextOnlyForOcr;
 }
 
 class _AppLocalizationsDelegate

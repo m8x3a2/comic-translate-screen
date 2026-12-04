@@ -6282,12 +6282,7 @@ class AppLocalizationsRu extends AppLocalizations {
     return 'Как в программе ($name)';
   }
 
-  @override
-  String get screenSourceAuto => 'Определять по буквам';
 
-  @override
-  String get screenSourceHelp =>
-      'На экране часто другой язык, чем в комиксах: японская манга, а в программе стоит английский. Японские, китайские, корейские и кириллические буквы и так узнаются сами перед переводом.';
 
   @override
   String get screenContentLabel => 'Что на экране';
@@ -7437,4 +7432,65 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get screenMenuFitHelp => 'Обычный: на телефоне боком меню прокручивается пальцем (или колесом мыши). Мельче: меню рисуется так, чтобы целиком влезало по короткой стороне экрана — одного размера и в портрете, и в альбоме.';
+
+  @override
+  String get screenSourceAuto => 'Авто (по буквам)';
+
+  @override
+  String get screenSourceHelp => 'На экране часто другой язык, чем в комиксах: японская манга, а в программе стоит английский. «Авто (по буквам)» узнаёт язык по буквам: японский, китайский, корейский, кириллица, латиница. Языки одного алфавита (английский, французский, испанский…) так не различить — для них выберите сам язык.';
+
+  @override
+  String transferShareBadRecipe(String files) {
+    return 'Эти файлы рецептов не читаются как JSON, поэтому адреса в них нельзя очистить для передачи: $files. Исправьте их или снимите «Рецепты чат-сайтов».';
+  }
+
+  @override
+  String get webChatRecipeUse => 'Использовать этот рецепт';
+
+  @override
+  String get webChatRecipeName => 'Название рецепта';
+
+  @override
+  String get webChatRecipeNameHelp => 'Для одного сайта можно хранить несколько рецептов: «DeepSeek — перевод», «DeepSeek — перевод с поиском».';
+
+  @override
+  String get webChatRecipeFiles => 'Рецепты';
+
+  @override
+  String get webChatRecipeChoose => 'Выбрать файл…';
+
+  @override
+  String get webChatRecipeBuiltIn => 'встроенный';
+
+  @override
+  String get webChatRecipeBuiltInUse => 'Встроенный рецепт';
+
+  @override
+  String webChatRecipeActive(String name, String where, String images) {
+    return 'Рецепт: $name ($where); картинки: $images';
+  }
+
+  @override
+  String get webChatRecipeImagesYes => 'да';
+
+  @override
+  String get webChatRecipeImagesNo => 'нет (только текст)';
+
+  @override
+  String webChatRecipeBroken(String where, String error) {
+    return 'Рецепт ($where) не читается: $error. Пока его не исправить или не выбрать другой, вопросы сайту не пройдут.';
+  }
+
+  @override
+  String webChatRecipeLoaded(String name, String domains, String images) {
+    return 'Загружен: $name — $domains; картинки: $images';
+  }
+
+  @override
+  String webChatRecipeRefused(String file, String error) {
+    return '$file не принят: $error. Рецепт остался прежним.';
+  }
+
+  @override
+  String get webChatRecipeTextOnlyForOcr => 'Этот рецепт только для текста, а для чтения (OCR) сайту отправляется картинка: выберите здесь рецепт с картинками или читайте локальным OCR, а чат-сайт выберите переводчиком.';
 }

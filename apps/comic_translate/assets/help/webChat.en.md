@@ -66,8 +66,15 @@ your own site the easiest way is to **record what you do** (the program's browse
    "Now a usual question" and ask one question as always: type and send.
 3. "Stop". The program shows a draft recipe: which fields and buttons you used (what you typed is
    not kept). The readying goes into `setup`: done once on a fresh page, skipped in a chat kept open.
-4. "Save to the recipes folder" and choose the file in "Own recipe file". It does not work: "Copy
-   the package for an AI, with the recording" and ask any chat AI to finish the recipe.
+4. "Save to the recipes folder": the program asks for a name (one site can keep several:
+   "DeepSeek — translation", "DeepSeek — with search"), then "Use this recipe". Which recipe works
+   now is shown above "Open the browser window"; a ready file is chosen there with "Choose a file…"
+   (the file is checked first; one that does not fit leaves the choice as it was). It does not
+   work: "Copy the package for an AI, with the recording" and ask any chat AI to finish the recipe.
+
+Only clicks on buttons and links are recorded: clicks on the question's or the answer's text, and
+the names of links and list items (your past chats' titles may be there) are not kept. Reading the
+screen (OCR) needs a recipe that takes pictures: a recipe of text alone fits only as the translator.
 
 Or by hand:
 
@@ -90,7 +97,8 @@ Or by hand:
 }
 ```
 
-2. "Own recipe file" in the chat site's settings: choose this file.
+2. "Choose a file…" in the chat site's settings (or write the path into "Own recipe file" under
+   "More settings").
 3. "Open the browser window", then "Check: ask the site". "The site answered: …": done.
 4. It did not work: "Developer tools (F12)" (the F12 key does not work in the program's window),
    right-click the field, the button or the

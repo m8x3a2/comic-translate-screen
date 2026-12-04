@@ -196,21 +196,38 @@
     return r.width * r.height;
   };
 
+  // Whole words only ("go" is no part of "Google products"); never a
+  // button of feedback, menus, products or settings.
+  const SEND_NAME = /\b(send|submit|ask)\b|отправ|спрос|送信|发送|전송/i;
+  const NOT_SEND = /feedback|отзыв|product|продукт|menu|меню|setting|настро|share|поделит|apps|приложени/i;
+  const sendable = (b) => !NOT_SEND.test(nameOf(b) + ' ' + String(b.innerText || '').slice(0, 60));
+
+  /**
+   * The chat's send button: by its name, among the buttons around the field
+   * (its form, else the nearest block around it that has one): never one
+   * elsewhere on the page.
+   */
   function autoSend() {
     const input = autoInput()[0];
-    const words = /send|submit|ask|search|go|отправ|спрос|найти|送信|发送|전송/i;
-    const buttons = deepAll(ROLES.button).filter((b) => visible(b) && words.test(nameOf(b) + ' ' + (b.innerText || '')));
-    if (input && input.form) {
-      const own = buttons.filter((b) => b.form === input.form);
+    if (!input) return [];
+    const named = (b) => visible(b) && sendable(b) && SEND_NAME.test(nameOf(b) + ' ' + (b.innerText || ''));
+    if (input.form) {
+      const own = deepAll(ROLES.button).filter((b) => b.form === input.form && named(b));
       if (own.length) return own;
     }
-    if (!input) return buttons;
-    const c = input.getBoundingClientRect();
-    const dist = (b) => {
-      const r = b.getBoundingClientRect();
-      return Math.hypot(r.left + r.width / 2 - (c.left + c.width / 2), r.top + r.height / 2 - (c.top + c.height / 2));
-    };
-    return buttons.sort((a, b) => dist(a) - dist(b));
+    let box = input.parentElement;
+    for (let up = 0; box && up < 6; up++, box = box.parentElement) {
+      const near = [...box.querySelectorAll(ROLES.button)].filter(named);
+      if (near.length) {
+        const c = input.getBoundingClientRect();
+        const dist = (b) => {
+          const r = b.getBoundingClientRect();
+          return Math.hypot(r.left + r.width / 2 - (c.left + c.width / 2), r.top + r.height / 2 - (c.top + c.height / 2));
+        };
+        return near.sort((a, b) => dist(a) - dist(b));
+      }
+    }
+    return [];
   }
 
   function autoFile() {
@@ -226,11 +243,21 @@
       case 'css':
         found = deepAll(value);
         break;
-      case 'aria':
-        found = deepAll('[aria-label], [title], [aria-labelledby], [alt]').filter((el) =>
-          lower(nameOf(el)).includes(lower(value)),
-        );
+      case 'aria': {
+        // The exact name first, then one that starts with it, then any that
+        // has it ("Send" before "Send feedback").
+        const want = lower(value);
+        const score = (el) => {
+          const n = lower(nameOf(el)).trim();
+          return n === want ? 0 : n.startsWith(want) ? 1 : 2;
+        };
+        found = deepAll('[aria-label], [title], [aria-labelledby], [alt]')
+          .filter((el) => lower(nameOf(el)).includes(want))
+          .map((el, i) => [score(el), i, el])
+          .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+          .map((x) => x[2]);
         break;
+      }
       case 'placeholder':
         found = deepAll('[placeholder], [aria-placeholder], [data-placeholder]').filter((el) =>
           lower(placeholderOf(el)).includes(lower(value)),
@@ -260,7 +287,9 @@
   /** The first element the first fitting locator of [locators] finds. */
   function find(locators, options = {}) {
     for (const l of [].concat(locators || [])) {
-      const els = locate(l, options);
+      let els = locate(l, options);
+      // Sending is never a link nor a button of feedback or a menu.
+      if (options.send) els = els.filter((el) => !el.matches('a[href]') && sendable(el));
       if (els.length) return { el: options.last ? els[els.length - 1] : els[0], locator: l };
     }
     return null;
@@ -642,10 +671,16 @@
             return next();
           }
           if (!memo.sent) {
-            const hit = s.click ? find(s.click) : null;
+            const hit = s.click ? find(s.click, { send: true }) : null;
             if (hit && disabled(hit.el)) return wait('the send button is disabled');
             snapshot(from, marker);
             if (hit) {
+              // For the log: which locator found what (no text of the page).
+              memo.sentVia = {
+                locator: hit.locator,
+                tag: hit.el.tagName.toLowerCase(),
+                role: hit.el.getAttribute('role') || undefined,
+              };
               hit.el.click();
             } else if (s.submit) {
               const field = find(s.into || ['auto:input']);
@@ -654,6 +689,7 @@
             } else if (s.press) {
               const field = find(s.into || ['auto:input']);
               if (!field) return wait('no field to press ' + s.press + ' in');
+              memo.sentVia = { press: s.press, locator: field.locator };
               press(field.el, s.press);
             } else {
               return wait('no send button: ' + JSON.stringify(s.click));
@@ -838,18 +874,30 @@
 
   const SEND_WORDS = /send|submit|ask|отправ|спрос|送信|发送|전송/i;
 
+  // Where controls are named by what the user wrote: links (a past chat),
+  // lists and side panels (the chats' history).
+  const USER_NAMED = 'a[href], [role=link]';
+  const USER_LISTS = 'nav, aside, [role=navigation], [role=list], [role=listitem], [role=tree], [role=treeitem], li';
+
   /** Locators that find [el] again, the steadiest first. */
   function recLocators(el, editable) {
     const out = [];
     const testid = el.getAttribute('data-testid');
     if (testid && testid.length <= 60) out.push('css:[data-testid="' + testid.replace(/["\\]/g, '') + '"]');
-    const name = nameOf(el);
-    if (name && name.length <= 60) out.push('aria:' + name);
+    // A link or an item of a list may be named by the user's own words (a
+    // chat's title): found again only by its structure, never its name.
+    const structural = !editable && (el.matches(USER_NAMED) || !!el.closest(USER_LISTS));
+    if (!structural) {
+      // The control's own label only: aria-labelledby may point at the
+      // page's text.
+      const name = [el.getAttribute('aria-label'), el.getAttribute('title')].filter(Boolean).join(' ').trim();
+      if (name && name.length <= 60) out.push('aria:' + name);
+    }
     const ph = placeholderOf(el);
     if (ph && ph.length <= 60) out.push('placeholder:' + ph);
     // A button's own words; never a link's (a past chat's title is the
     // user's question), never a field's.
-    if (!editable && !inField(el) && el.matches(BUTTON_LIKE)) {
+    if (!structural && !editable && !inField(el) && el.matches(BUTTON_LIKE)) {
       const t = String(el.innerText || '').trim();
       if (t && t.length <= 30 && t.indexOf('\n') < 0) out.push('text:' + t);
     }
@@ -861,10 +909,12 @@
 
   function recDescribe(el) {
     const short = (s, n) => (s ? String(s).trim().slice(0, n) : undefined) || undefined;
+    const structural = el.matches(USER_NAMED) || !!el.closest(USER_LISTS);
     return {
       tag: el.tagName.toLowerCase(),
       role: el.getAttribute('role') || undefined,
-      name: short(nameOf(el), 60),
+      // Never the name of a link or a list item (the user's words).
+      name: structural ? undefined : short(el.getAttribute('aria-label') || el.getAttribute('title'), 60),
       placeholder: short(placeholderOf(el), 60),
       testid: short(el.getAttribute('data-testid'), 60),
       type: el.getAttribute('type') || undefined,

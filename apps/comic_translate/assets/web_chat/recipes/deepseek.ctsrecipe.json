@@ -3,7 +3,7 @@
   "version": 1,
   "id": "deepseek",
   "name": "DeepSeek",
-  "description": "chat.deepseek.com, text only. Sign-in: sign in in your own browser, then \"Transfer the sign-in\" (userToken). A draft: made without access to the live page, check it and fix with the browser's developer tools.",
+  "description": "chat.deepseek.com, text only. Sign in right in the program's browser window (by e-mail or phone); for a sign-in through Google choose \"My Chrome or Edge\". The field and the send arrow were checked on the live page (2026-12).",
   "start": "https://chat.deepseek.com/",
   "domains": ["chat.deepseek.com"],
   "maxPromptChars": 30000,
@@ -14,16 +14,18 @@
   "steps": [
     {
       "do": "waitFor",
-      "for": ["css:textarea#chat-input", "placeholder:DeepSeek", "css:textarea", "auto:input"],
+      "for": ["css:textarea[name=\"search\"][placeholder*=\"DeepSeek\"]", "css:textarea#chat-input", "placeholder:DeepSeek", "auto:input"],
       "timeoutS": 40
     },
     {
       "do": "type",
-      "into": ["css:textarea#chat-input", "placeholder:DeepSeek", "css:textarea", "auto:input"]
+      "into": ["css:textarea[name=\"search\"][placeholder*=\"DeepSeek\"]", "css:textarea#chat-input", "placeholder:DeepSeek", "auto:input"]
     },
     {
       "do": "send",
-      "press": "Enter",
+      "click": [
+        "css:div:has(> input[type=\"file\"]) > div > [role=\"button\"].ds-button--primary.ds-button--circle:not(.ds-button--disabled):not([aria-disabled=\"true\"])"
+      ],
       "timeoutS": 30
     },
     {

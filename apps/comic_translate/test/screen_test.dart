@@ -1241,7 +1241,8 @@ void main() {
     expect(back.ballRight, isFalse);
     expect(back.ballY, 0.7);
     expect(back.translator, ScreenToolSettings.sameTranslator);
-    expect(back.showInShots, isFalse);
+    expect(back.showInShots, isTrue);
+    expect(ScreenToolSettings.fromJson({}).showInShots, isTrue);
     expect(AppSettings().screenTool.look, ScreenLook.plate);
     // One size per paragraph and a history by default; both kept when changed.
     expect(back.sizeEach, isFalse);
@@ -1252,9 +1253,9 @@ void main() {
     // The first version saved 'opus_mt' by itself under another key: now as in the program.
     expect(ScreenToolSettings.fromJson({'translator': 'opus_mt'}).translator, ScreenToolSettings.sameTranslator);
     expect(
-      ScreenToolSettings.fromJson(const ScreenToolSettings(translator: 'opus_mt', showInShots: true).toJson())
+      ScreenToolSettings.fromJson(const ScreenToolSettings(translator: 'opus_mt', showInShots: false).toJson())
           .showInShots,
-      isTrue,
+      isFalse,
     );
   });
 
@@ -1459,7 +1460,7 @@ void main() {
 
     testWidgets('show in screenshots updates existing overlays and is reapplied on restart', (tester) async {
       await tester.runAsync(() async {
-        await start(tool: const ScreenToolSettings(showInShots: true));
+        await start();
         expect(screen.excluded, isFalse);
 
         final before = host.tool;
@@ -1808,6 +1809,35 @@ void main() {
         screen.hotKeys$.add(screenChangedKey);
         await waitFor(() => screen.overlays[ballOverlayId]!.right > 2300);
         expect(c.state.areas, isNotEmpty, reason: 'the same screen: the translation stays');
+        await c.dispose();
+      });
+    });
+
+    testWidgets('turned by 180° (the same size, another rotation): the one-time translations go', (tester) async {
+      await tester.runAsync(() async {
+        const left = MonitorInfo(
+          ScreenRect(0, 0, 2400, 1080),
+          ScreenRect(0, 0, 2400, 1080),
+          264,
+          debug: {'rotation': 1},
+        );
+        const right = MonitorInfo(
+          ScreenRect(0, 0, 2400, 1080),
+          ScreenRect(0, 0, 2400, 1080),
+          264,
+          debug: {'rotation': 3},
+        );
+        screen = _FakeScreen()..monitorInfo = left;
+        host = _FakeHost(screen)..tool = const ScreenToolSettings(watchMs: 200, profile: ScreenProfile.own);
+        c = ScreenController(screen, host);
+        await c.start();
+        await settle();
+        await c.choose(watch: false);
+        screen.chooser.add(const ChooserEvent('done', [ScreenRect(100, 100, 300, 200)]));
+        await waitFor(() => c.state.areas.isNotEmpty);
+        screen.monitorInfo = right;
+        screen.hotKeys$.add(screenChangedKey);
+        await waitFor(() => c.state.areas.isEmpty);
         await c.dispose();
       });
     });

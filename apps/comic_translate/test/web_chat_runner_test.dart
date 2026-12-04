@@ -592,6 +592,10 @@ void main() {
       expect(away, contains('another site'));
       expect(away, isNot(contains('Ask the chat')));
       expect(opened, isEmpty);
+      // A neighbour of the same site (another host or port): another page.
+      at = 'https://accounts.chat.example.com:8443/c/1';
+      final neighbour = await host.recordingPackage(WebProfile.main, rec);
+      expect(neighbour, isNot(contains('Ask the chat')));
     });
 
     test('the recipe must send to the site the user allowed: a copy of it for another site is refused', () async {

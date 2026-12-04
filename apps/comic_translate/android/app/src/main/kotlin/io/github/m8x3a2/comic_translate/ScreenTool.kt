@@ -530,7 +530,7 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
         val attached = o.view.isAttachedToWindow || o.view.parent != null
         if (want && !attached) {
             wm.addView(o.view, o.params)
-            if (raise && o.id !in ON_TOP) raiseTop()
+            if (raise && o.id !in ON_TOP) raiseTop(o.rect)
         } else if (!want && attached) {
             wm.removeViewImmediate(o.view)
         }
@@ -538,11 +538,14 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
     }
 
     /** The ball, the menu and the bar above everything else of ours. */
-    private fun raiseTop() {
+    // Only those [over] covers (a new window of ours elsewhere: the ball is
+    // not taken away and put back, which shows as a blink); null: all.
+    private fun raiseTop(over: Rect? = null) {
         raiseLater = false
         for (id in ON_TOP) {
             val t = overlays[id] ?: continue
             if (t.view.parent == null) continue
+            if (over != null && !Rect.intersects(over, t.rect)) continue
             // Not while a finger is on it: taking the window away would end
             // the touch. Done when the finger is lifted ([touchEnded]).
             if (t.fingerDown || t.dragResult != null) {

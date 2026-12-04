@@ -32,7 +32,7 @@ import '../common/plugin_form.dart';
 import '../common/plugin_strings.dart';
 import 'web_chat_panel.dart';
 import '../common/translator_history_dialog.dart';
-import '../shell_full/main_screen.dart' show showInExplorer;
+import '../shell_full/main_screen.dart' show saveCopyOf, showInExplorer;
 import '../shell_full/prompt_presets.dart';
 import '../../screen/screen_mode.dart';
 import '../../screen/screen_pipeline.dart' show screenOwnFromEditor, screenSettings;
@@ -1074,15 +1074,19 @@ class _GeneralSection extends ConsumerWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                // Android has no folder to open: the logs go out in a report
-                // saved where the user chooses.
+                // The logs in a report saved where the user chooses (to send
+                // it); Windows can open the folder too (Android has none).
                 OutlinedButton.icon(
-                  onPressed: Platform.isAndroid
-                      ? () async => showInExplorer((await services.buildBugReport(note: 'logs')).path)
-                      : () => showInExplorer(services.paths.logs.path),
-                  icon: Icon(Platform.isAndroid ? Icons.save_alt : Icons.folder_outlined),
-                  label: Text(Platform.isAndroid ? l.saveLogs : l.openLogs),
+                  onPressed: () async => saveCopyOf((await services.buildBugReport(note: 'logs')).path),
+                  icon: const Icon(Icons.save_alt),
+                  label: Text(l.saveLogs),
                 ),
+                if (Platform.isWindows)
+                  OutlinedButton.icon(
+                    onPressed: () => showInExplorer(services.paths.logs.path),
+                    icon: const Icon(Icons.folder_outlined),
+                    label: Text(l.openLogs),
+                  ),
                 OutlinedButton.icon(
                   onPressed: () async {
                     final zip = await services.buildBugReport();
@@ -1429,7 +1433,9 @@ class _ScreenSection extends ConsumerWidget {
     void ocr(ScreenOcrSettings Function(AppSettings s, ScreenOcrSettings o) change) =>
         _change(ref, (s) => s.screenTool = s.screenTool.copyWith(ocr: change(s, s.screenOcr)));
     final info = registry.contains(o.engine) ? registry.info(o.engine) : null;
-    final byModel = o.byModel && info != null;
+    // The mode switch: a model by key or a chat site (one switch for the
+    // settings, the ball's menu and the request).
+    final byModel = o.canTogether && info != null;
     final ownOcr = o.engine == ScreenOcrSettings.ownServerOcrId;
     final connection = registry.contains('openai_compatible') ? registry.info('openai_compatible') : null;
     final missing = s.screenOcrConnectionMissing;
@@ -1620,7 +1626,13 @@ class _ScreenSection extends ConsumerWidget {
                   if (ownOcr && profile != null) ...{'api_url', 'api_key', 'chat_path', 'models_path'},
                 },
               ),
-            if (info != null && info.id == webChatOcrId) WebChatPanel(info, screen.pluginValues(info.id)),
+            if (info != null && info.id == webChatOcrId)
+              WebChatPanel(
+                info,
+                screen.pluginValues(info.id),
+                write: (s, key, value) =>
+                    s.screenTool = s.screenTool.copyWith(ocr: s.screenOcr.withValue(info.id, key, value)),
+              ),
             if (info != null && info.privacy.sendsData && info.field('model') != null) PriceHint(info.id, model),
             ListTile(
               contentPadding: EdgeInsets.zero,

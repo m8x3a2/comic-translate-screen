@@ -177,8 +177,19 @@ class ScreenOcrSettings {
   /// The engine is a model by key.
   bool get byModel => modelReaders.contains(engine);
 
-  /// A model by key reads and translates in one request.
-  bool get together => byModel && fromImage;
+  /// The chat site in a browser as the reader: it can translate while it
+  /// reads too (its own "together", which the screen sets from [fromImage]).
+  static const webChatOcrId = 'web_chat_ocr';
+
+  /// The engines that can read and translate in one request: a model by key
+  /// or a chat site. [fromImage] is their one switch, for the settings, the
+  /// ball's menu and the request alike.
+  static const togetherReaders = {...modelReaders, webChatOcrId};
+
+  bool get canTogether => togetherReaders.contains(engine);
+
+  /// The engine reads and translates in one request.
+  bool get together => canTogether && fromImage;
 
   Map<String, Object?> valuesOf(String id) => values[id] ?? const {};
 
@@ -287,7 +298,7 @@ class ScreenToolSettings {
     this.hotKeys = true,
     this.ballRight = true,
     this.ballY = 0.4,
-    this.showInShots = false,
+    this.showInShots = true,
     this.whole = false,
     this.sets = const [],
     this.sizeEach = false,
@@ -697,7 +708,7 @@ class ScreenToolSettings {
       hotKeys: flag('hot_keys', d.hotKeys),
       ballRight: flag('ball_right', d.ballRight),
       ballY: ((json['ball_y'] as num?)?.toDouble() ?? d.ballY).clamp(0.0, 1.0),
-      showInShots: json['show_in_shots'] == true,
+      showInShots: flag('show_in_shots', d.showInShots),
       whole: json['whole'] == true,
       sizeEach: json['size_each'] == true,
       history: json['history'] != false,

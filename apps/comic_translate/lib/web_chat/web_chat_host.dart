@@ -499,10 +499,13 @@ class WebChatHost {
   /// nothing at all for a recipe file of the user's or a copy of a program's
   /// recipe in the recipes folder (a same-named parameter there may be
   /// anything).
-  static const builtInPublicParameters = <String, Map<String, Set<String>>>{
-    'google_ai_mode': {
-      'www.google.com': {'udm=50'},
-    },
+  static const builtInPublicParameters = <String, Map<String, Set<String>>>{'google_ai_mode': publicParameters};
+
+  /// Query parameters known to be public, by host and exact `name=value`:
+  /// kept in a file given to someone else ("To give to someone else"), in
+  /// a recipe of anyone's or the settings (`udm=50`: Google's AI Mode).
+  static const publicParameters = <String, Set<String>>{
+    'www.google.com': {'udm=50'},
   };
 
   /// [json] (a recipe as read) for an export: every address in it without
@@ -697,16 +700,25 @@ class WebChatHost {
     final draft = draftRecipe(recording).recipe;
     final domains = [for (final d in (draft['domains'] as List?) ?? const []) '$d'];
     final site = domains.isEmpty ? '' : domains.first;
+    // The exact origin recorded (scheme, host, port): a neighbour of the
+    // same site (accounts.…) is another page.
+    final recorded = Uri.tryParse(recording.start);
+    final origin = recorded == null || !recorded.hasAuthority ? '' : webOrigin(recorded);
     final page = testPage?.call(WebChatAsk(recipeId: '', prompt: '', profile: profile)) ?? _window?.openPage(profile);
     String note;
     Object? probe;
     try {
       final url = page == null ? null : await page.currentUrl().catchError((Object _) => null);
-      final host = url?.host.toLowerCase() ?? '';
-      final same = host.isNotEmpty && domains.any((d) => host == d || host.endsWith('.$d'));
-      if (page != null && same) {
-        probe = await page.call('probe', const {});
+      final same = url != null && origin.isNotEmpty && webOrigin(url) == origin;
+      Object? read;
+      if (page != null && same) read = await page.call('probe', const {});
+      // Read from the same origin still (the page may have moved meanwhile).
+      final readAt = read is Map ? Uri.tryParse('${read['url'] ?? ''}') : null;
+      if (readAt != null && readAt.hasAuthority && webOrigin(readAt) == origin) {
+        probe = read;
         note = 'What the page of $site offers now (visible fields, file fields and buttons):';
+      } else if (page != null && same) {
+        note = 'The page moved while it was read: only the recording and the draft are here.';
       } else {
         note = page == null
             ? 'The browser window is closed now: only the recording and the draft are here.'

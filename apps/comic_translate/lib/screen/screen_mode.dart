@@ -259,7 +259,8 @@ ScreenOcrLabel screenOcrLabel(
     screenOcrName(engine, screen.sourceLanguage, l, name),
     model: model,
     connection: connection,
-    byModel: byModel && known,
+    // Its mode switch works (a model by key, a chat site).
+    byModel: ScreenOcrSettings.togetherReaders.contains(engine) && known,
     together: together,
     maxPictures: maxPictures,
     problem: problem ?? (together ? null : screenPairProblem(settings, registry, l)),
@@ -351,12 +352,12 @@ ScreenOcrSettings screenOcrWithEngine(AppSettings s, ScreenOcrSettings o, String
   }
   final own = engine == ScreenOcrSettings.ownServerOcrId;
   final address = '${values[engine]?['api_url'] ?? ''}'.trim().isNotEmpty;
-  final model = ScreenOcrSettings.modelReaders.contains(engine);
+  final model = ScreenOcrSettings.togetherReaders.contains(engine);
   return ScreenOcrSettings(
     engine: engine,
     profile: own && o.profile == null && !address ? (s.ownServerOcrProfile ?? '') : o.profile,
     values: values,
-    fromImage: model && (o.byModel ? o.fromImage : true),
+    fromImage: model && (o.canTogether ? o.fromImage : true),
     onlyTranslation: o.onlyTranslation,
   );
 }

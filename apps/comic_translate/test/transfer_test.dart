@@ -210,21 +210,59 @@ void main() {
     expect(comicOnly.plugins['web_chat']?['recipe_file'], '');
   });
 
+  test('the screen\'s OCR and translator recipe files go and point here too, apart from the comics\' one', () async {
+    final own = Directory(p.join(dir.path, 'own'))..createSync();
+    final comicFile = File(p.join(own.path, 'comic.ctsrecipe.json'))..writeAsStringSync('{"id": "comic"}');
+    final ocrFile = File(p.join(own.path, 'screen_ocr.ctsrecipe.json'))..writeAsStringSync('{"id": "screen_ocr"}');
+    final s = mine()
+      ..plugins['web_chat'] = {'recipe_file': comicFile.path}
+      ..screenTool = ScreenToolSettings(
+        ocr: ScreenOcrSettings(
+          engine: 'web_chat_ocr',
+          values: {
+            'web_chat_ocr': {'recipe_file': ocrFile.path},
+          },
+        ),
+      );
+    final recipes = await readRecipes(Directory(p.join(dir.path, 'none')), s);
+    expect(recipes.keys, unorderedEquals(['comic.ctsrecipe.json', 'screen_ocr.ctsrecipe.json']));
+    final package = decodeTransfer(
+      await encodeTransfer(
+        settings: s,
+        parts: {TransferPart.comic, TransferPart.screen, TransferPart.recipes},
+        registry: registry,
+        recipes: recipes,
+      ),
+    );
+    expect(package.settings.screenTool.ocr!.values['web_chat_ocr']!['recipe_file'], 'screen_ocr.ctsrecipe.json');
+    final there = Directory(p.join(dir.path, 'there'));
+    final next = settingsWithTransfer(AppSettings(), package, package.parts, registry, there);
+    expect(next.plugins['web_chat']!['recipe_file'], p.join(there.path, 'comic.ctsrecipe.json'));
+    expect(
+      next.screenTool.ocr!.values['web_chat_ocr']!['recipe_file'],
+      p.join(there.path, 'screen_ocr.ctsrecipe.json'),
+    );
+  });
+
   test('"to give to someone else": no login, query or fragment in any address', () async {
     final s = mine()
       ..plugins['${AppSettings.ownServerStoragePrefix}home'] = {
-        'api_url': 'https://user:pass@home.example.org/v1?token=private#frag',
+        'api_url': 'https://user:pass@home.example.org/v1?token=private&n=184239#frag',
       };
     final text = await encodeTransfer(settings: s, parts: {TransferPart.servers}, registry: registry, share: true);
     expect(text, contains('https://home.example.org/v1'));
     expect(text, isNot(contains('private')));
     expect(text, isNot(contains('pass@')));
     expect(text, isNot(contains('#frag')));
+    expect(text, isNot(contains('184239')), reason: 'a number is no less private');
     // Kept as it is otherwise.
     final own = await encodeTransfer(settings: s, parts: {TransferPart.servers}, registry: registry);
     expect(own, contains('token=private'));
-    // The recipes too; a number value stays (it chooses the site's mode).
-    const recipe = '{"start": "https://chat.example.com/c?udm=50&token=private#x", "steps": []}';
+    // The recipes too, read as JSON (an escaped address as well); only a
+    // parameter known to be public stays (Google's udm=50), a number does not.
+    const recipe =
+        '{"start": "https://www.google.com/search?udm=50&token=184239#x", '
+        '"other": "https:\\/\\/example.invalid\\/chat?token=synthetic-fixture", "steps": []}';
     final shared = decodeTransfer(
       await encodeTransfer(
         settings: s,
@@ -234,7 +272,22 @@ void main() {
         share: true,
       ),
     );
-    expect(shared.recipes['mine.ctsrecipe.json'], '{"start": "https://chat.example.com/c?udm=50", "steps": []}');
+    final cleaned = jsonDecode(shared.recipes['mine.ctsrecipe.json']!) as Map;
+    expect(cleaned['start'], 'https://www.google.com/search?udm=50');
+    expect(cleaned['other'], 'https://example.invalid/chat');
+    expect(shared.recipes['mine.ctsrecipe.json'], isNot(contains('184239')));
+    // A recipe that does not read cannot be made safe: told, not given.
+    await expectLater(
+      encodeTransfer(
+        settings: s,
+        parts: {TransferPart.recipes},
+        registry: registry,
+        recipes: const {'broken.ctsrecipe.json': '{"start": "https://x.invalid/?token=1"'},
+        share: true,
+      ),
+      throwsA(isA<TransferShareException>().having((e) => e.files, 'files', ['broken.ctsrecipe.json'])),
+    );
+    // For oneself: as it was.
     final kept = decodeTransfer(
       await encodeTransfer(
         settings: s,

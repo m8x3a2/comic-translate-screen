@@ -61,19 +61,25 @@ import 'text_import_dialog.dart';
 import 'text_panel.dart';
 import 'translation_review.dart';
 
+/// A copy of the file [path] saved where the user chooses (the system's
+/// picker); where it went, or null.
+Future<String?> saveCopyOf(String path) async {
+  final name = p.basename(path);
+  return saveUserFile(
+    name: name,
+    extension: p.extension(name).replaceFirst('.', ''),
+    label: name,
+    bytes: await File(path).readAsBytes(),
+  );
+}
+
 /// Opens [path] in Windows Explorer (selecting it when it is a file). On
 /// Android, which has no folder to open, a file is saved where the user
 /// chooses (the system's picker) instead.
 Future<void> showInExplorer(String path) async {
   if (Platform.isAndroid) {
     if (!FileSystemEntity.isFileSync(path)) return;
-    final name = p.basename(path);
-    await saveUserFile(
-      name: name,
-      extension: p.extension(name).replaceFirst('.', ''),
-      label: name,
-      bytes: await File(path).readAsBytes(),
-    );
+    await saveCopyOf(path);
     return;
   }
   if (!Platform.isWindows) return;

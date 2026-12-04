@@ -9,13 +9,15 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:ct_core/ct_core.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
-import 'package:ct_providers/ct_providers.dart' show WebChatSettings;
+import 'package:ct_providers/ct_providers.dart' show WebChatSettings, webChatOcrId;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../state/app_state.dart';
 import '../../state/batch.dart';
 import '../shell_full/batch_dialogs.dart' show DialogBatchUi;
 import '../../web_chat/extension_bridge.dart';
@@ -43,11 +45,15 @@ final webChatCheckProvider = Provider<Future<String?> Function(BatchUi ui, Strin
 );
 
 class WebChatPanel extends ConsumerWidget {
-  const WebChatPanel(this.info, this.values, {super.key});
+  const WebChatPanel(this.info, this.values, {this.write, super.key});
 
   /// The plugin (the reader or the translator) and its stored settings.
   final PluginInfo info;
   final Map<String, Object?> values;
+
+  /// Where a changed value goes (the screen keeps its own); null: the
+  /// program's settings of [info].
+  final void Function(AppSettings s, String key, Object? value)? write;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -59,6 +65,11 @@ class WebChatPanel extends ConsumerWidget {
     final recipeId = config.value<String>('recipe');
     final recipeFile = '${values['recipe_file'] ?? ''}'.trim();
     final host = ref.read(webChatHostProvider);
+    void setValue(String key, Object? value) => ref
+        .read(settingsProvider.notifier)
+        .change(
+          (s) => write != null ? write!(s, key, value) : s.plugins[info.id] = {...?s.plugins[info.id], key: value},
+        );
 
     Future<void> act(Future<void> Function() work, {String? done}) async {
       final messenger = ScaffoldMessenger.of(context);
@@ -89,6 +100,13 @@ class WebChatPanel extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 8),
+          _ActiveRecipe(
+            host: host,
+            reads: info.id == webChatOcrId,
+            recipeId: recipeId,
+            recipeFile: recipeFile,
+            use: (path) => setValue('recipe_file', path),
+          ),
           if (browser == WebBrowser.window) ...[
             _OpenWindowBox(
               host: host,
@@ -218,7 +236,8 @@ class WebChatPanel extends ConsumerWidget {
               label: Text(l.webChatAiPackageSave),
             ),
           ),
-          if (browser == WebBrowser.window) _RecordBox(host: host, profile: profile),
+          if (browser == WebBrowser.window)
+            _RecordBox(host: host, profile: profile, use: (path) => setValue('recipe_file', path)),
         ],
       ),
     );
@@ -229,10 +248,13 @@ class WebChatPanel extends ConsumerWidget {
 /// asks one question as always; the program keeps which fields and buttons
 /// were used (never the text) and makes a draft recipe of it.
 class _RecordBox extends StatefulWidget {
-  const _RecordBox({required this.host, required this.profile});
+  const _RecordBox({required this.host, required this.profile, required this.use});
 
   final WebChatHost host;
   final WebProfile profile;
+
+  /// The saved draft chosen as this plugin's own recipe file.
+  final void Function(String path) use;
 
   @override
   State<_RecordBox> createState() => _RecordBoxState();
@@ -249,11 +271,45 @@ class _RecordBoxState extends State<_RecordBox> {
   String _error = '';
   final _address = TextEditingController();
 
+  /// The profile whose page records (fixed at the start: a profile changed
+  /// meanwhile does not take the recording over).
+  WebProfile? _recording;
+
+  /// Each start, mark or stop: an answer to an older one is let go.
+  var _op = 0;
+
+  /// The page was asked to start and has not answered yet.
+  bool _starting = false;
+
+  /// The page of [_recording] stops recording (nothing waits for it).
+  void _stopThere() {
+    final profile = _recording;
+    if (profile == null) return;
+    unawaited(widget.host.record(profile, 'stop').then<void>((_) {}, onError: (Object _) {}));
+  }
+
+  @override
+  void didUpdateWidget(_RecordBox old) {
+    super.didUpdateWidget(old);
+    // Another profile chosen while recording: that page stops, this panel
+    // starts over.
+    if (old.profile != widget.profile && (_on || _starting)) {
+      _stopThere();
+      _op++;
+      _poll?.cancel();
+      _on = _starting = false;
+      _now = null;
+      _recording = null;
+    }
+  }
+
   @override
   void dispose() {
     _poll?.cancel();
-    // Left the settings while recording: the page stops recording too.
-    if (_on) unawaited(widget.host.record(widget.profile, 'stop').then<void>((_) {}, onError: (Object _) {}));
+    // Left the settings while recording (or while it starts): the page stops
+    // recording too.
+    if (_on || _starting) _stopThere();
+    _op++;
     _address.dispose();
     super.dispose();
   }
@@ -271,11 +327,23 @@ class _RecordBoxState extends State<_RecordBox> {
   }
 
   Future<void> _do(String op) async {
+    final op0 = ++_op;
+    final profile = op == 'start' ? widget.profile : _recording ?? widget.profile;
+    if (op == 'start') {
+      _recording = profile;
+      setState(() => _starting = true);
+    }
     try {
-      final r = await widget.host.record(widget.profile, op);
-      if (!mounted) return;
+      final r = await widget.host.record(profile, op);
+      if (op0 != _op || !mounted) {
+        // Left (or another profile chosen) before the page answered: a start
+        // that came late is stopped at once.
+        if (op == 'start') unawaited(widget.host.record(profile, 'stop').then<void>((_) {}, onError: (Object _) {}));
+        return;
+      }
       setState(() {
         _error = '';
+        _starting = false;
         switch (op) {
           case 'start':
             _on = true;
@@ -286,6 +354,7 @@ class _RecordBoxState extends State<_RecordBox> {
           case 'stop':
             _poll?.cancel();
             _on = false;
+            _recording = null;
             // Another site's page keeps no recording of this one: the last read.
             _done = r ?? _now;
             _now = null;
@@ -294,31 +363,50 @@ class _RecordBoxState extends State<_RecordBox> {
         }
       });
     } on Object catch (e) {
-      if (mounted) setState(() => _error = WebChatHost.safeText('$e'));
+      if (mounted && op0 == _op) {
+        setState(() {
+          _starting = false;
+          _error = WebChatHost.safeText('$e');
+        });
+      }
     }
   }
 
   Future<void> _read() async {
+    final profile = _recording;
+    if (profile == null) return;
+    final op0 = _op;
     try {
-      final r = await widget.host.record(widget.profile, 'read');
-      if (mounted && r != null) setState(() => _now = r);
+      final r = await widget.host.record(profile, 'read');
+      if (mounted && op0 == _op && r != null) setState(() => _now = r);
     } on Object {
       // A page loading: next time.
     }
   }
 
+  /// Where the draft was saved last (to choose it as the recipe).
+  String? _saved;
+
   Future<void> _save(Map<String, Object?> recipe) async {
     final messenger = ScaffoldMessenger.of(context);
     final l = context.l10n;
+    // A name of the user's (several recipes of one site: "DeepSeek —
+    // translation", "DeepSeek — with search"); its id follows it.
+    final name = await askRecipeName(context, '${recipe['name']}');
+    if (name == null || !mounted) return;
     try {
       final dir = widget.host.recipesDir;
       await dir.create(recursive: true);
-      final id = '${recipe['id']}';
+      final base = recipeIdOf(name, fallback: '${recipe['id']}');
+      var id = base;
       var file = File(p.join(dir.path, '$id$webRecipeExtension'));
       for (var n = 2; file.existsSync(); n++) {
-        file = File(p.join(dir.path, '${id}_$n$webRecipeExtension'));
+        id = '${base}_$n';
+        file = File(p.join(dir.path, '$id$webRecipeExtension'));
       }
-      await file.writeAsString(const JsonEncoder.withIndent('  ').convert(recipe));
+      final named = {...recipe, 'id': id, 'name': name};
+      await file.writeAsString(const JsonEncoder.withIndent('  ').convert(named));
+      if (mounted) setState(() => _saved = file.path);
       messenger.showSnackBar(SnackBar(content: Text(l.webChatRecordSaved(file.path)), showCloseIcon: true));
     } on Object catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(l.webChatFailed('$e')), showCloseIcon: true));
@@ -364,7 +452,7 @@ class _RecordBoxState extends State<_RecordBox> {
           children: [
             if (!_on)
               OutlinedButton.icon(
-                onPressed: () => _do('start'),
+                onPressed: _starting ? null : () => _do('start'),
                 icon: const Icon(Icons.fiber_manual_record, color: Colors.red),
                 label: Text(l.webChatRecord),
               )
@@ -431,6 +519,12 @@ class _RecordBoxState extends State<_RecordBox> {
                 icon: const Icon(Icons.save_outlined),
                 label: Text(l.webChatRecordSave),
               ),
+              if (_saved case final saved?)
+                FilledButton.tonalIcon(
+                  onPressed: () => widget.use(saved),
+                  icon: const Icon(Icons.check),
+                  label: Text(l.webChatRecipeUse),
+                ),
               TextButton.icon(
                 onPressed: () async {
                   final messenger = ScaffoldMessenger.of(context);
@@ -874,6 +968,161 @@ class _OpenWindowBoxState extends State<_OpenWindowBox> {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// The id a recipe named [name] gets: Latin letters, digits and `_`
+/// ([fallback] when the name has none).
+String recipeIdOf(String name, {required String fallback}) {
+  final id = name.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '_').replaceAll(RegExp(r'^_+|_+$'), '');
+  return id.isEmpty ? fallback : id;
+}
+
+/// Asks the name to save a recipe under ([initial] offered).
+Future<String?> askRecipeName(BuildContext context, String initial) {
+  final l = context.l10n;
+  final field = TextEditingController(text: initial);
+  return showDialog<String>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(l.webChatRecipeName),
+      content: TextField(
+        controller: field,
+        autofocus: true,
+        decoration: InputDecoration(helperText: l.webChatRecipeNameHelp, helperMaxLines: 3),
+        onSubmitted: (v) => Navigator.pop(c, v.trim().isEmpty ? null : v.trim()),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c), child: Text(l.cancel)),
+        FilledButton(
+          onPressed: () => Navigator.pop(c, field.text.trim().isEmpty ? null : field.text.trim()),
+          child: Text(l.webChatRecordSave),
+        ),
+      ],
+    ),
+  ).whenComplete(field.dispose);
+}
+
+/// Which recipe the next question uses (its name, the program's or a file),
+/// and "Choose a file…": a recipe file checked before it is chosen (a file
+/// that does not read leaves the choice as it was).
+class _ActiveRecipe extends StatefulWidget {
+  const _ActiveRecipe({
+    required this.host,
+    required this.reads,
+    required this.recipeId,
+    required this.recipeFile,
+    required this.use,
+  });
+
+  final WebChatHost host;
+
+  /// For reading (OCR): the site gets pictures, so the recipe must take them.
+  final bool reads;
+  final String recipeId;
+  final String recipeFile;
+  final void Function(String path) use;
+
+  @override
+  State<_ActiveRecipe> createState() => _ActiveRecipeState();
+}
+
+class _ActiveRecipeState extends State<_ActiveRecipe> {
+  late Future<WebRecipe> _recipe = _load();
+  String _message = '';
+  bool _error = false;
+
+  Future<WebRecipe> _load() =>
+      widget.host.recipeFor(WebChatAsk(recipeId: widget.recipeId, recipeFile: widget.recipeFile, prompt: ''));
+
+  @override
+  void didUpdateWidget(_ActiveRecipe old) {
+    super.didUpdateWidget(old);
+    if (old.recipeId != widget.recipeId || old.recipeFile != widget.recipeFile) _recipe = _load();
+  }
+
+  Future<void> _choose() async {
+    final l = context.l10n;
+    final file = await openFile(
+      acceptedTypeGroups: [
+        XTypeGroup(label: l.webChatRecipeFiles, extensions: const ['json']),
+      ],
+    );
+    if (file == null || !mounted) return;
+    try {
+      final recipe = WebRecipe.fromJson((jsonDecode(await File(file.path).readAsString()) as Map).cast());
+      widget.use(file.path);
+      setState(() {
+        _error = false;
+        _message = l.webChatRecipeLoaded(
+          recipe.name,
+          recipe.domains.join(', '),
+          recipe.images ? l.webChatRecipeImagesYes : l.webChatRecipeImagesNo,
+        );
+      });
+    } on Object catch (e) {
+      // The choice stays as it was.
+      setState(() {
+        _error = true;
+        _message = l.webChatRecipeRefused(p.basename(file.path), e is FormatException ? e.message : '$e');
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final small = theme.textTheme.bodySmall;
+    final where = widget.recipeFile.isEmpty ? l.webChatRecipeBuiltIn : p.basename(widget.recipeFile);
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FutureBuilder<WebRecipe>(
+            future: _recipe,
+            builder: (context, snap) {
+              if (snap.hasError) {
+                return Text(
+                  l.webChatRecipeBroken(where, WebChatHost.safeText('${snap.error}')),
+                  style: small?.copyWith(color: theme.colorScheme.error),
+                );
+              }
+              final r = snap.data;
+              if (r == null) return const SizedBox.shrink();
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    l.webChatRecipeActive(r.name, where, r.images ? l.webChatRecipeImagesYes : l.webChatRecipeImagesNo),
+                    style: small,
+                  ),
+                  // Reading sends pictures: a recipe of text alone cannot read.
+                  if (widget.reads && !r.images)
+                    Text(l.webChatRecipeTextOnlyForOcr, style: small?.copyWith(color: theme.colorScheme.error)),
+                ],
+              );
+            },
+          ),
+          Wrap(
+            spacing: 8,
+            children: [
+              if (Platform.isWindows || Platform.isLinux || Platform.isMacOS)
+                TextButton.icon(
+                  onPressed: _choose,
+                  icon: const Icon(Icons.file_open_outlined),
+                  label: Text(l.webChatRecipeChoose),
+                ),
+              if (widget.recipeFile.isNotEmpty)
+                TextButton(onPressed: () => widget.use(''), child: Text(l.webChatRecipeBuiltInUse)),
+            ],
+          ),
+          if (_message.isNotEmpty)
+            Text(_message, style: small?.copyWith(color: _error ? theme.colorScheme.error : Colors.green)),
+        ],
+      ),
     );
   }
 }

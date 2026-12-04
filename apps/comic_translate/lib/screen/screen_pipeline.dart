@@ -84,7 +84,11 @@ AppSettings screenSettings(AppSettings settings) {
   if (tool.checkLines case final c?) s.checkLines = c;
   s.plugins[ocr.engine] = {
     ...ocr.valuesOf(ocr.engine),
-    if (ocr.byModel) ...{'together': ocr.fromImage, 'only_translation': ocr.onlyTranslation, 'page_pictures': false},
+    if (ocr.canTogether) ...{
+      'together': ocr.fromImage,
+      'only_translation': ocr.onlyTranslation,
+      'page_pictures': false,
+    },
   };
   if (ocr.engine == ScreenOcrSettings.ownServerOcrId) s.ownServerOcrProfile = ocr.profile;
   final profile = tool.ownServerProfile;
@@ -152,7 +156,7 @@ ScreenToolSettings screenOwnFromEditor(PluginRegistry registry, AppSettings sett
   );
   final tool = settings.screenTool;
   final engine = ScreenOcrSettings.unfit.contains(s.ocr) ? 'default' : s.ocr;
-  final byModel = ScreenOcrSettings.modelReaders.contains(engine);
+  final byModel = ScreenOcrSettings.togetherReaders.contains(engine);
   final info = registry.contains(engine) ? registry.info(engine) : null;
   final config = info == null ? null : PluginConfig.resolve(info.settings, s.pluginValues(engine));
   bool flag(String key, bool fallback) => info?.field(key) == null ? fallback : config!.value<bool>(key);

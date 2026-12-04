@@ -18,6 +18,7 @@ import 'package:ct_core/ct_core.dart';
 import 'package:cryptography/cryptography.dart';
 import 'package:path/path.dart' as p;
 
+import '../web_chat/web_chat_host.dart' show WebChatHost;
 import 'settings_reset.dart';
 
 const transferExtension = '.ctssettings';
@@ -104,6 +105,50 @@ Future<SecretKey> _derive(String password, List<int> salt, int iterations) => Is
 const _recipePlugins = {'web_chat', 'web_chat_ocr'};
 const _recipeFileKey = 'recipe_file';
 
+/// Every own recipe file [s] names, with the part it belongs to: the chat
+/// site plugins of the comics, the screen's OCR and the screen's translator.
+List<(TransferPart, String)> recipeFilesOf(AppSettings s) => [
+  for (final id in _recipePlugins) ?_named(TransferPart.comic, s.plugins[id]),
+  for (final id in _recipePlugins) ?_named(TransferPart.screen, s.screenTool.ocr?.values[id]),
+  for (final id in _recipePlugins) ?_named(TransferPart.screen, s.screenTool.translatorValues[id]),
+];
+
+(TransferPart, String)? _named(TransferPart part, Map<String, Object?>? config) {
+  final file = config?[_recipeFileKey];
+  return file is String && file.trim().isNotEmpty ? (part, file) : null;
+}
+
+/// [s] with every own recipe file of [parts] named as [to] tells (a name
+/// stays when [to] gives it back): of the comics' plugins, the screen's OCR
+/// and the screen's translator.
+void mapRecipeFiles(AppSettings s, Set<TransferPart> parts, String Function(String file) to) {
+  String? mapped(Map<String, Object?>? config) {
+    final file = config?[_recipeFileKey];
+    return file is String && file.trim().isNotEmpty ? to(file) : null;
+  }
+
+  if (parts.contains(TransferPart.comic)) {
+    for (final id in _recipePlugins) {
+      final config = s.plugins[id];
+      final next = mapped(config);
+      if (config != null && next != null) config[_recipeFileKey] = next;
+    }
+  }
+  if (!parts.contains(TransferPart.screen)) return;
+  final tool = s.screenTool;
+  final ocr = tool.ocr;
+  Map<String, Map<String, Object?>> remap(Map<String, Map<String, Object?>> all) => {
+    for (final e in all.entries)
+      e.key: _recipePlugins.contains(e.key) && mapped(e.value) != null
+          ? {...e.value, _recipeFileKey: mapped(e.value)}
+          : e.value,
+  };
+  s.screenTool = tool.copyWith(
+    ocr: ocr?.copyWith(values: remap(ocr.values)),
+    translatorValues: remap(tool.translatorValues),
+  );
+}
+
 /// The fields of [parts] in [s] made as in [from] (the keys and recipes are
 /// not settings: they are written apart).
 void copyTransferParts(AppSettings s, AppSettings from, PluginRegistry registry, Set<TransferPart> parts) {
@@ -180,14 +225,9 @@ Future<String> encodeTransfer({
 }) async {
   final out = AppSettings();
   copyTransferParts(out, deepCopySettings(settings), registry, parts);
-  // An own recipe file goes by its name only (its folder is this device's).
-  for (final id in _recipePlugins) {
-    final config = out.plugins[id];
-    final file = config?[_recipeFileKey];
-    if (config != null && file is String && file.trim().isNotEmpty) {
-      config[_recipeFileKey] = parts.contains(TransferPart.recipes) ? p.basename(file) : '';
-    }
-  }
+  // An own recipe file goes by its name only (its folder is this device's):
+  // the comics' and the screen's alike.
+  mapRecipeFiles(out, parts, (file) => parts.contains(TransferPart.recipes) ? p.basename(file) : '');
   Map<String, Object?>? keys;
   if (parts.contains(TransferPart.keys)) {
     if (password.isEmpty) throw ArgumentError('the keys go only with a password');
@@ -216,38 +256,45 @@ Future<String> encodeTransfer({
     // user, fragment and query values other than numbers (a private
     // parameter of an own server stays home; udm=50 goes).
     'settings': share ? shareSafe(out.toJson()) : out.toJson(),
-    if (parts.contains(TransferPart.recipes))
-      'recipes': share ? {for (final e in recipes.entries) e.key: shareSafeText(e.value)} : recipes,
+    if (parts.contains(TransferPart.recipes)) 'recipes': share ? shareSafeRecipes(recipes) : recipes,
     'keys': ?keys,
   });
 }
 
-/// [json] with every web address in its texts made safe to give away
-/// ([shareSafeText]).
-Object? shareSafe(Object? json) => switch (json) {
-  final Map<Object?, Object?> m => {for (final e in m.entries) e.key: shareSafe(e.value)},
-  final List<Object?> l => [for (final v in l) shareSafe(v)],
-  final String t => shareSafeText(t),
-  _ => json,
-};
+/// [json] with every web address in its texts made safe to give away: no
+/// user, fragment or query, but the parameters known to be public
+/// ([WebChatHost.publicParameters], `udm=50` of Google). The same policy as
+/// the package for an AI.
+Object? shareSafe(Object? json) => WebChatHost.safeRecipe(json, keep: WebChatHost.publicParameters);
 
-/// [text] with every web address cut to scheme, host, port, path and the
-/// query's number values (`udm=50` chooses a site's mode; a token, a key or a
-/// question in the query does not stay); no user, no fragment. For a file
-/// given to someone else.
-String shareSafeText(String text) => text.replaceAllMapped(_urlPattern, (m) {
-  final url = Uri.tryParse(m[0]!);
-  if (url == null || !url.hasAuthority) return m[0]!;
-  final kept = [
-    for (final e in url.queryParametersAll.entries)
-      for (final v in e.value)
-        if (RegExp(r'^\d{1,6}$').hasMatch(v) && RegExp(r'^[\w-]{1,20}$').hasMatch(e.key)) '${e.key}=$v',
-  ];
-  final base = Uri(scheme: url.scheme, host: url.host, port: url.hasPort ? url.port : null, path: url.path).toString();
-  return kept.isEmpty ? base : '$base?${kept.join('&')}';
-});
+/// A recipe file that cannot be given away safely: it does not read as JSON,
+/// so its addresses cannot be told apart.
+class TransferShareException implements Exception {
+  const TransferShareException(this.files);
 
-final _urlPattern = RegExp(r'''https?://[^\s"'<>]+''');
+  final List<String> files;
+
+  @override
+  String toString() => 'not JSON, so not made safe to give away: ${files.join(', ')}';
+}
+
+/// The recipe files ([recipes], name → text) made safe to give away: each
+/// read as JSON, its addresses made safe ([shareSafe]) after decoding (an
+/// escaped `https:\/\/…` too), written again. A file that does not read
+/// throws [TransferShareException].
+Map<String, String> shareSafeRecipes(Map<String, String> recipes) {
+  final bad = <String>[];
+  final out = <String, String>{};
+  for (final e in recipes.entries) {
+    try {
+      out[e.key] = const JsonEncoder.withIndent('  ').convert(shareSafe(jsonDecode(e.value)));
+    } on FormatException {
+      bad.add(e.key);
+    }
+  }
+  if (bad.isNotEmpty) throw TransferShareException(bad);
+  return out;
+}
 
 /// What the file [text] carries (the keys still locked).
 TransferPackage decodeTransfer(String text) {
@@ -386,11 +433,8 @@ Future<Map<String, String>> readRecipes(Directory recipesDir, AppSettings settin
       if (f.path.endsWith(webRecipeExtension)) out[p.basename(f.path)] = await f.readAsString();
     }
   }
-  for (final id in _recipePlugins) {
-    final file = settings.plugins[id]?[_recipeFileKey];
-    if (file is String && file.trim().isNotEmpty && File(file).existsSync()) {
-      out[p.basename(file)] = await File(file).readAsString();
-    }
+  for (final (_, file) in recipeFilesOf(settings)) {
+    if (File(file).existsSync()) out[p.basename(file)] = await File(file).readAsString();
   }
   return out;
 }
@@ -408,18 +452,15 @@ AppSettings settingsWithTransfer(
   final next = deepCopySettings(current);
   final chosen = parts.intersection(package.parts);
   copyTransferParts(next, deepCopySettings(package.settings), registry, chosen);
-  // Only the comics carry the chat site plugins' settings (and their own
-  // recipe file): those that came are pointed here, no other is touched.
-  if (chosen.contains(TransferPart.comic)) {
-    for (final id in _recipePlugins) {
-      final config = next.plugins[id];
-      final name = config?[_recipeFileKey];
-      if (config == null || name is! String || name.isEmpty) continue;
-      config[_recipeFileKey] = chosen.contains(TransferPart.recipes) && package.recipes.containsKey(name)
-          ? p.join(recipesDir.path, name)
-          : '';
-    }
-  }
+  // The own recipe files of the parts that came (the comics' chat site
+  // plugins, the screen's OCR and translator) point here; no other part's is
+  // touched.
+  mapRecipeFiles(
+    next,
+    chosen,
+    (name) =>
+        chosen.contains(TransferPart.recipes) && package.recipes.containsKey(name) ? p.join(recipesDir.path, name) : '',
+  );
   return next;
 }
 
