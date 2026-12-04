@@ -172,6 +172,16 @@ void main() {
     }
   });
 
+  test('the template of the help (own site) is a valid recipe', () {
+    for (final lang in ['ru', 'en']) {
+      final help = File('../../apps/comic_translate/assets/help/webChat.$lang.md').readAsStringSync();
+      final json = RegExp(r'```json\n(.*?)\n```', dotAll: true).firstMatch(help)![1]!;
+      final r = WebRecipe.parse(json.replaceAll(RegExp(r'^   ', multiLine: true), ''));
+      expect((r.id, r.host), ('my_chat', 'chat.example.com'), reason: lang);
+      expect(r.recipients, ['https://chat.example.com'], reason: lang);
+    }
+  });
+
   test('the recipe that comes with the program is valid', () {
     final file = File('../../apps/comic_translate/assets/web_chat/recipes/google_ai_mode$webRecipeExtension');
     final r = WebRecipe.parse(file.readAsStringSync());

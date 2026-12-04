@@ -43,6 +43,39 @@ tells the next step. The diagnostics hold no sign-in data, no address queries, n
 While a translation runs in the window, "Open the browser window" only brings it to front: the page
 stays, you watch the message go and the answer come.
 
+## Your own site: your own recipe
+
+A recipe is a file by which the program finds the field, the button and the answer on a site. For
+your own site:
+
+1. Save the template as `my_chat.ctsrecipe.json` and fill in `id` (Latin letters), `name`, `start`
+   (the address of the chat page) and `domains` (the site itself):
+
+```json
+{
+  "format": "cts-web-recipe", "version": 1,
+  "id": "my_chat", "name": "My chat",
+  "start": "https://chat.example.com/",
+  "domains": ["chat.example.com"],
+  "steps": [
+    {"do": "waitFor", "for": ["auto:input"], "timeoutS": 40},
+    {"do": "type", "into": ["auto:input"]},
+    {"do": "send", "click": ["auto:send"], "press": "Enter"},
+    {"do": "wait", "busy": ["aria:Stop generating", "aria:Stop"], "stableMs": 3000, "minMs": 2000},
+    {"do": "read", "from": ["auto:answer"]}
+  ]
+}
+```
+
+2. "Own recipe file" in the chat site's settings: choose this file.
+3. "Open the browser window", then "Check: ask the site". "The site answered: …": done.
+4. It did not work: in the browser window press F12, right-click the field, the button or the
+   answer → "Inspect" and write a hint: `placeholder:the field's hint`, `aria:the button's name` or
+   `css:a selector`. Several, separated by commas, are tried in order.
+5. Or "Copy the package for an AI" right after the failure and ask any chat AI to fix the recipe:
+   the package tells everything about the format.
+6. To share a recipe: "Settings → Export and import" → "Chat site recipes".
+
 ## If the site changed
 
 "Open the browser window" (F12: developer tools), then "Copy the package for an AI" or "Save the
