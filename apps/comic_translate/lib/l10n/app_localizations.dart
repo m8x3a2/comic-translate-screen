@@ -12030,11 +12030,6 @@ abstract class AppLocalizations {
   /// **'Goes through to the app below'**
   String get screenPlateThrough;
 
-  /// No description provided for @screenPlateTouchHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'A one-time translation goes, a watching one hides until the text changes. \"Swipe up\": while a finger (or the mouse button) is held on a translation, the original shows; let go and it is back. \"Goes through\": touches and clicks reach the app under the translation (on Android translations are then a little see-through).'**
-  String get screenPlateTouchHelp;
 
   /// No description provided for @screenNotificationText.
   ///
@@ -13100,6 +13095,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{site}: cookies put in: {cookies}, storage entries: {storage}.'**
   String webChatsSignInDone(String site, String cookies, String storage);
+
+  /// No description provided for @screenPlateWholeScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Anywhere on the screen: held — the original of all, swipe up — all away'**
+  String get screenPlateWholeScreen;
+
+  /// No description provided for @screenPlateTouchHelp2.
+  ///
+  /// In en, this message translates to:
+  /// **'A one-time translation goes, a watched one hides until its text changes. "Swipe up": while a finger (or the mouse button) holds a translation, its original shows; let go, the translation is back. "Anywhere on the screen": the same for every translation at once, by a press or a swipe anywhere, over the game too (handy with a phone in one hand); while a translation is shown, the app under it gets no touches, the ball and its menu work as always. "Passes through": touches and clicks go to the app under the translation (on Android the translations are a little see-through then).'**
+  String get screenPlateTouchHelp2;
 }
 
 class _AppLocalizationsDelegate

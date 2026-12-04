@@ -1003,7 +1003,9 @@ class ScreenSession {
     bool current() => !_disposed && identical(_readings[id], reading) && settings.lookKey == appearance.lookKey;
     final rgba = await painter(blocks, image.width, image.height, appearance, image, area.scale);
     if (!current()) return;
-    final clickable = appearance.tapToClose;
+    // The whole screen takes the touches: the translations let them through
+    // to it.
+    final clickable = appearance.tapToClose && !appearance.wholeScreenTouch;
     // A window takes clicks or lets them through from its start.
     if (_interactive.containsKey(id) && _interactive[id] != clickable) {
       await native.removeOverlay(id);

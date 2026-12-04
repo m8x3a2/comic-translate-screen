@@ -59,6 +59,9 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
          */
         private val ON_TOP = setOf(3000000, 3000001, 3000002)
 
+        /** The whole screen's touches (catcherOverlayId, lib/screen/overlay_painter.dart). */
+        private const val CATCHER = 3000010
+
         /** A chooser nobody touches goes by itself (a way out, whatever happens). */
         private const val CHOOSER_IDLE_MS = 90_000L
     }
@@ -536,7 +539,9 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
 
     private fun applyVisibility(o: Overlay, raise: Boolean = true) {
         val over = hiddenIn
-        val want = visible && o.shown && (over == null || !Rect.intersects(over, o.rect))
+        // The whole screen's catcher (not seen) stays while the screen is
+        // pictured: taken away and put back it would raise the ball anew.
+        val want = visible && o.shown && (over == null || o.id == CATCHER || !Rect.intersects(over, o.rect))
         val attached = o.view.isAttachedToWindow || o.view.parent != null
         if (want && !attached) {
             wm.addView(o.view, o.params)

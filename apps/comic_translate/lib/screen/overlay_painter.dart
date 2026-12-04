@@ -19,6 +19,11 @@ import 'package:flutter/painting.dart';
 const chipOverlayBase = 2000000;
 const ballOverlayId = 3000000;
 
+/// The whole screen's touches while a translation is shown
+/// (`ScreenToolSettings.wholeScreenTouch`): below the ball, the menu and the
+/// bar; never hidden while the screen is pictured (it is not seen).
+const catcherOverlayId = 3000010;
+
 /// Overlay ids of the outline of frame N while it is read, of its notice
 /// ("no text found") and of its window of translations.
 const readingOverlayBase = 4000000;

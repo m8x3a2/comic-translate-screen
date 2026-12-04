@@ -94,6 +94,10 @@ class ScreenTool {
   // windows of translations (6000000 + frame, see overlay_painter.dart):
   // hidden with the others while the screen is pictured even when they take
   // clicks (a window moved over a watched frame was read with it).
+  // The whole screen's touches (catcherOverlayId of overlay_painter.dart):
+  // below the ball and the menu, never hidden while the screen is pictured.
+  static constexpr int kCatcherId = 3000010;
+
   static bool IsFrameTranslation(int id) {
     return (id > 0 && id < 1000000) || (id >= 6000000 && id < 7000000);
   }

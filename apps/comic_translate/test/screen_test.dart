@@ -1793,6 +1793,52 @@ void main() {
       });
     });
 
+    testWidgets('"anywhere on the screen": a press held anywhere hides every translation, a swipe up takes them all', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await start(
+          tool: const ScreenToolSettings(
+            watchMs: 200,
+            profile: ScreenProfile.own,
+            swipeToClose: true,
+            wholeScreenTouch: true,
+          ),
+        );
+        await c.choose(watch: false, multi: true);
+        screen.chooser.add(
+          const ChooserEvent('done', [ScreenRect(100, 100, 300, 200), ScreenRect(500, 500, 300, 200)]),
+        );
+        await waitFor(() => c.state.areas.length == 2 && c.state.areas.every((a) => screen.overlays.containsKey(a.id)));
+        await waitFor(() => screen.overlays.containsKey(catcherOverlayId));
+        // The catcher takes the presses; the translations let them through to it.
+        expect(screen.interactive, contains(catcherOverlayId));
+        for (final a in c.state.areas) {
+          expect(screen.interactive, isNot(contains(a.id)));
+        }
+        bool faint(int id) {
+          final p = screen.pictures[id]!;
+          return p.length > 3 && p[3] == 1 && p.every((b) => b <= 1);
+        }
+
+        final ids = [for (final a in c.state.areas) a.id];
+        // Held anywhere (over neither translation): both hidden, back when let go.
+        screen.widgets.add(const WidgetEvent(catcherOverlayId, 'down', 900, 50));
+        await waitFor(() => ids.every(faint));
+        screen.widgets.add(const WidgetEvent(catcherOverlayId, 'up', 900, 50));
+        await waitFor(() => !ids.any(faint));
+        expect(c.state.areas, hasLength(2));
+        // A swipe up anywhere: all of them go, the catcher too (the app gets its touches).
+        screen.widgets
+          ..add(const WidgetEvent(catcherOverlayId, 'down', 900, 900))
+          ..add(const WidgetEvent(catcherOverlayId, 'move', 902, 800))
+          ..add(const WidgetEvent(catcherOverlayId, 'up', 902, 700));
+        await waitFor(() => c.state.areas.isEmpty);
+        await waitFor(() => !screen.overlays.containsKey(catcherOverlayId));
+        await c.dispose();
+      });
+    });
+
     testWidgets('a phone turned: the ball is put by the new size, one-time translations go, a drag reads it anew', (
       tester,
     ) async {

@@ -6742,9 +6742,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get screenPlateThrough => 'Goes through to the app below';
 
   @override
-  String get screenPlateTouchHelp => 'A one-time translation goes, a watching one hides until the text changes. "Swipe up": while a finger (or the mouse button) is held on a translation, the original shows; let go and it is back. "Goes through": touches and clicks reach the app under the translation (on Android translations are then a little see-through).';
-
-  @override
   String get screenNotificationText => 'The Screen Translator is on. "Stop" turns it off.';
 
   @override
@@ -7350,4 +7347,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String webChatsSignInDone(String site, String cookies, String storage) {
     return '$site: cookies put in: $cookies, storage entries: $storage.';
   }
+
+  @override
+  String get screenPlateWholeScreen => 'Anywhere on the screen: held — the original of all, swipe up — all away';
+
+  @override
+  String get screenPlateTouchHelp2 => 'A one-time translation goes, a watched one hides until its text changes. "Swipe up": while a finger (or the mouse button) holds a translation, its original shows; let go, the translation is back. "Anywhere on the screen": the same for every translation at once, by a press or a swipe anywhere, over the game too (handy with a phone in one hand); while a translation is shown, the app under it gets no touches, the ball and its menu work as always. "Passes through": touches and clicks go to the app under the translation (on Android the translations are a little see-through then).';
 }

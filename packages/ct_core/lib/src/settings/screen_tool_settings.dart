@@ -317,6 +317,7 @@ class ScreenToolSettings {
     this.frameButtons = true,
     this.tapToClose = true,
     this.swipeToClose = false,
+    this.wholeScreenTouch = false,
     this.menuShrink = false,
     this.escToClose = true,
     this.highlight = true,
@@ -447,6 +448,14 @@ class ScreenToolSettings {
   /// a tap, and a press held hides it while held (the original under it).
   final bool swipeToClose;
 
+  /// The whole screen takes the touches while a translation is shown (the
+  /// owner's wish of 2026-12-04, a phone held in one hand): a press held
+  /// anywhere, the game too, hides every translation while held (the
+  /// original); a swipe up anywhere takes them all away (a watched frame's
+  /// hides until its text changes). The app under them gets no touches
+  /// meanwhile. The translations themselves let the touches through.
+  final bool wholeScreenTouch;
+
   /// The menu taller than the screen (a phone on its side): drawn smaller to
   /// fit (true), or as large as ever and scrolled with a finger or the wheel.
   final bool menuShrink;
@@ -551,6 +560,7 @@ class ScreenToolSettings {
     bool? frameButtons,
     bool? tapToClose,
     bool? swipeToClose,
+    bool? wholeScreenTouch,
     bool? menuShrink,
     bool? escToClose,
     bool? highlight,
@@ -592,6 +602,7 @@ class ScreenToolSettings {
     frameButtons: frameButtons ?? this.frameButtons,
     tapToClose: tapToClose ?? this.tapToClose,
     swipeToClose: swipeToClose ?? this.swipeToClose,
+    wholeScreenTouch: wholeScreenTouch ?? this.wholeScreenTouch,
     menuShrink: menuShrink ?? this.menuShrink,
     escToClose: escToClose ?? this.escToClose,
     highlight: highlight ?? this.highlight,
@@ -626,6 +637,7 @@ class ScreenToolSettings {
     windowOriginal,
     tapToClose,
     swipeToClose,
+    wholeScreenTouch,
   );
 
   Map<String, Object?> toJson() => {
@@ -655,6 +667,7 @@ class ScreenToolSettings {
     'frame_buttons': frameButtons,
     'tap_to_close': tapToClose,
     'swipe_to_close': swipeToClose,
+    'whole_screen_touch': wholeScreenTouch,
     'menu_shrink': menuShrink,
     'esc_to_close': escToClose,
     'highlight': highlight,
@@ -727,6 +740,7 @@ class ScreenToolSettings {
       frameButtons: flag('frame_buttons', d.frameButtons),
       tapToClose: flag('tap_to_close', d.tapToClose),
       swipeToClose: flag('swipe_to_close', d.swipeToClose),
+      wholeScreenTouch: flag('whole_screen_touch', d.wholeScreenTouch),
       menuShrink: flag('menu_shrink', d.menuShrink),
       escToClose: flag('esc_to_close', d.escToClose),
       highlight: flag('highlight', d.highlight),

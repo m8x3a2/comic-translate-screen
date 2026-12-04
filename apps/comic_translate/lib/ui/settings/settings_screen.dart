@@ -2076,10 +2076,23 @@ class _ScreenMain extends ConsumerWidget {
             if (t.display == ScreenDisplay.over)
               _Dropdown<String>(
                 label: l.screenPlateTouch,
-                value: !t.tapToClose ? 'through' : (t.swipeToClose ? 'swipe' : 'tap'),
-                options: {'tap': l.screenPlateTap, 'swipe': l.screenPlateSwipe, 'through': l.screenPlateThrough},
-                help: l.screenPlateTouchHelp,
-                onChanged: (v) => tool((t) => t.copyWith(tapToClose: v != 'through', swipeToClose: v == 'swipe')),
+                value: t.wholeScreenTouch
+                    ? 'screen'
+                    : (!t.tapToClose ? 'through' : (t.swipeToClose ? 'swipe' : 'tap')),
+                options: {
+                  'tap': l.screenPlateTap,
+                  'swipe': l.screenPlateSwipe,
+                  'screen': l.screenPlateWholeScreen,
+                  'through': l.screenPlateThrough,
+                },
+                help: l.screenPlateTouchHelp2,
+                onChanged: (v) => tool(
+                  (t) => t.copyWith(
+                    tapToClose: v != 'through',
+                    swipeToClose: v == 'swipe' || v == 'screen',
+                    wholeScreenTouch: v == 'screen',
+                  ),
+                ),
               ),
             _Dropdown<bool>(
               label: l.screenMenuFit,

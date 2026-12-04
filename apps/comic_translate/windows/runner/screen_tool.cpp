@@ -536,7 +536,7 @@ bool ScreenTool::ShowOverlay(int id, const RECT& rect, const std::vector<uint8_t
   // (a translation that takes clicks hides with the others).
   const bool stays = widget_ids_.count(hwnd) > 0 && !IsFrameTranslation(id);
   if ((overlays_visible_ || stays) && !hidden_[id]) {
-    if (OverPictured(rect)) {
+    if (OverPictured(rect) && id != kCatcherId) {
       // Over the part being pictured: shown once the picture is taken.
       ShowWindow(hwnd, SW_HIDE);
       hidden_in_ids_.insert(id);
@@ -578,7 +578,7 @@ void ScreenTool::SetOverlayVisible(int id, bool visible) {
     return;
   }
   RECT now{};
-  if (GetWindowRect(it->second, &now) && OverPictured(now)) {
+  if (id != kCatcherId && GetWindowRect(it->second, &now) && OverPictured(now)) {
     hidden_in_ids_.insert(id);
     return;
   }
@@ -700,6 +700,8 @@ std::vector<int> ScreenTool::HideOverlaysIn(const RECT& area) {
   hidden_in_ = area;
   std::vector<int> hid;
   for (auto& [id, hwnd] : overlays_) {
+    // The whole screen's catcher is not seen: it stays.
+    if (id == kCatcherId) continue;
     RECT r{};
     if (!IsWindow(hwnd) || !IsWindowVisible(hwnd) || !GetWindowRect(hwnd, &r) || !OverPictured(r)) continue;
     ShowWindow(hwnd, SW_HIDE);
@@ -1036,9 +1038,10 @@ void ScreenTool::KeepOnTop() {
     SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, flags);
   }
   if (drag_outline_) SetWindowPos(drag_outline_->outline, HWND_TOPMOST, 0, 0, 0, 0, flags);
-  // Keep the controls above the translations, including clickable plates.
+  // Keep the controls above the translations, including clickable plates
+  // (the whole screen's catcher stays below them).
   for (auto& [hwnd, id] : widget_ids_) {
-    if (IsFrameTranslation(id)) continue;
+    if (IsFrameTranslation(id) || id == kCatcherId) continue;
     if (IsWindow(hwnd) && IsWindowVisible(hwnd)) SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, flags);
   }
   if (chooser_.hwnd != nullptr) {

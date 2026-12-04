@@ -309,6 +309,12 @@ class ScreenController {
   var _chipSwiped = false;
 
   // Clicks on the translations ("a click takes it away").
+  /// The whole screen's catcher shown, on this screen (null: none).
+  ScreenRect? _catcher;
+  Offset? _catcherAt;
+  bool _catcherPeeking = false;
+  Timer? _catcherTimer;
+
   int? _plateDown;
   Offset? _plateAt;
   Timer? _platePeekTimer;
@@ -428,6 +434,7 @@ class ScreenController {
     _clickTimer?.cancel();
     _chipTimer?.cancel();
     _platePeekTimer?.cancel();
+    _catcherTimer?.cancel();
     for (final t in _noticeTimers.values) {
       t.cancel();
     }
@@ -474,6 +481,7 @@ class ScreenController {
         await _syncReading(s);
         await _syncNotices(s);
         await _syncWindows(s);
+        await _syncCatcher(s);
         await _syncEscape();
       } while (_syncAgain && !_disposed);
     } finally {
@@ -585,6 +593,8 @@ class ScreenController {
       _onMenu(e);
     } else if (e.id == barOverlayId) {
       _onBar(e);
+    } else if (e.id == catcherOverlayId) {
+      _onCatcher(e);
     } else if (e.id >= chipOverlayBase && e.id < ballOverlayId) {
       _onChip(e.id - chipOverlayBase, e);
     } else if (e.id >= windowOverlayBase && e.id < sourceOverlayBase) {
@@ -1784,6 +1794,86 @@ class ScreenController {
           unawaited(_toggleHidden(id));
         } else {
           unawaited(_session?.remove(id));
+        }
+    }
+  }
+
+  // ------------------------------------------------- the whole screen's touches
+
+  /// The catcher over the whole screen while a translation is shown and
+  /// [ScreenToolSettings.wholeScreenTouch] is on; gone otherwise (the app
+  /// gets its touches again).
+  Future<void> _syncCatcher(ScreenSessionState s) async {
+    final m = _screen;
+    final want = host.settings.wholeScreenTouch && m != null && s.areas.any((a) => a.status == AreaStatus.shown);
+    final rect = want ? m.bounds : null;
+    if (rect == _catcher) return;
+    if (_catcher != null) {
+      _catcher = null;
+      await native.removeOverlay(catcherOverlayId);
+    }
+    if (rect == null || rect.isEmpty || _disposed) return;
+    // Alpha 1 of 255: not seen, still a window that takes every press.
+    final faint = Uint8List(rect.w * rect.h * 4);
+    for (var i = 3; i < faint.length; i += 4) {
+      faint[i] = 1;
+    }
+    _catcher = rect;
+    await native.showOverlay(catcherOverlayId, rect, faint, interactive: true);
+    _session?.log?.info('screen_catcher', {'shown': true, 'rect': rect.toMap()});
+  }
+
+  /// Every frame with a translation shown.
+  List<ScreenArea> get _shownAreas => [
+    for (final a in _state.areas)
+      if (a.status == AreaStatus.shown && !_hiddenAreas.containsKey(a.id)) a,
+  ];
+
+  Future<void> _peekAll(bool on) async {
+    for (final a in on ? _shownAreas : [for (final a in _state.areas) if (a.status == AreaStatus.shown) a]) {
+      await _session?.peek(a.id, on);
+    }
+  }
+
+  /// A press anywhere ([ScreenToolSettings.wholeScreenTouch]): held, every
+  /// translation hides while held (the original); a swipe up takes them all
+  /// away (a watched frame's hides until its text changes).
+  void _onCatcher(WidgetEvent e) {
+    final at = Offset(e.x.toDouble(), e.y.toDouble());
+    final scale = _screen?.scale ?? 1;
+    switch (e.event) {
+      case 'down':
+        _catcherAt = at;
+        _catcherTimer?.cancel();
+        _catcherTimer = Timer(platePeekAfter, () {
+          if (_catcherAt == null || _catcherPeeking) return;
+          _catcherPeeking = true;
+          unawaited(_peekAll(true));
+        });
+      case 'move':
+        final from = _catcherAt;
+        if (from != null && (at - from).distance > 8 * scale) _catcherTimer?.cancel();
+      case 'up':
+        _catcherTimer?.cancel();
+        final from = _catcherAt;
+        _catcherAt = null;
+        if (_catcherPeeking) {
+          _catcherPeeking = false;
+          unawaited(_peekAll(false));
+          return;
+        }
+        if (from == null) return;
+        final moved = at - from;
+        // Up by a finger's width, more up than sideways.
+        if (moved.dy < -plateSwipeLength * scale && moved.dy.abs() > moved.dx.abs()) {
+          _session?.log?.info('screen_catcher_swipe', {'frames': _shownAreas.length});
+          for (final a in _shownAreas) {
+            if (a.watch) {
+              unawaited(_toggleHidden(a.id));
+            } else {
+              unawaited(_session?.remove(a.id));
+            }
+          }
         }
     }
   }
