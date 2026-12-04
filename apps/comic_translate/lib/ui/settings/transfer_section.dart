@@ -52,6 +52,9 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
   /// By exact origin (two ports of one host are two sites).
   final _signInHosts = <String>{};
 
+  /// The sites listed so far (a new one comes ticked).
+  final _seenSites = <String>{};
+
   /// The parts never in a file "to give to someone else".
   static const _private = {TransferPart.keys, TransferPart.signIns};
   final _password = TextEditingController();
@@ -121,7 +124,9 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
     // The sign-ins chosen, read by the program's browser (profile "Mine").
     final signIns = <String, String>{};
     if (parts.contains(TransferPart.signIns)) {
-      for (final recipe in await (_sites ??= signInSites(host))) {
+      // The sites as they are now (a recipe replaced meanwhile), the ticks
+      // kept only for addresses still there.
+      for (final recipe in await signInSites(host)) {
         if (!_signInHosts.contains(recipe.start.origin)) continue;
         _say(l.transferSignInReading(recipe.host));
         final session = await host.readSignIn(WebProfile.main, recipe);
@@ -282,11 +287,26 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
     _say(l.transferApplied(names.join(', ')));
   });
 
+  /// The part turned off: the list read anew when it is turned on again (a
+  /// recipe replaced meanwhile).
+  Widget? _forgetSites() {
+    _sites = null;
+    return null;
+  }
+
   /// The sites whose sign-in goes, ticked (all at first).
   Widget _signInSiteList(TextStyle? small) {
     final host = ref.read(webChatHostProvider);
     final sites = _sites ??= signInSites(host).then((all) {
-      if (mounted) setState(() => _signInHosts.addAll([for (final r in all) r.start.origin]));
+      final now = {for (final r in all) r.start.origin};
+      if (mounted) {
+        setState(() {
+          // Ticks only for the addresses still there; a new one ticked.
+          _signInHosts.retainWhere(now.contains);
+          _signInHosts.addAll(now.difference(_seenSites));
+          _seenSites.addAll(now);
+        });
+      }
       return all;
     });
     return Padding(
@@ -372,7 +392,7 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
             ),
             for (final part in TransferPart.values)
               _partTile(part, _export, enabled: !(_share && _private.contains(part))),
-            if (!_share && _export.contains(TransferPart.signIns)) _signInSiteList(small),
+            if (!_share && _export.contains(TransferPart.signIns)) _signInSiteList(small) else ?_forgetSites(),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: _share,

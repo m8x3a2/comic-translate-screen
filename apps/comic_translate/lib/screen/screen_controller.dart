@@ -1852,25 +1852,34 @@ class ScreenController {
       if (a.status == AreaStatus.shown && !_hiddenAreas.containsKey(a.id)) a,
   ];
 
-  /// Each hiding or showing of all ([_peekAll]); one begun since stops an
-  /// older one (a slow native call: the press already let go).
-  var _peekGen = 0;
+  /// What the presses want of all the translations (hidden: the original),
+  /// the frames hidden for it so far, and the one pass that brings them
+  /// there. One frame at a time, the latest wish read before each: an older
+  /// press let go never undoes a newer one (Codex, 2026-12-04: a late native
+  /// answer showed a frame during the next hold).
+  var _peekWant = false;
+  final _peeked = <int>{};
+  Future<void>? _peekPass;
 
-  Future<void> _peekAll(bool on) async {
-    final gen = ++_peekGen;
-    if (!on) {
-      for (final a in [for (final a in _state.areas) if (a.status == AreaStatus.shown) a]) {
-        await _session?.peek(a.id, false);
-      }
-      return;
-    }
-    for (final a in _shownAreas) {
-      if (gen != _peekGen) return;
-      await _session?.peek(a.id, true);
-      // Let go while this one was hidden: it comes back, no other hides.
-      if (gen != _peekGen) {
-        await _session?.peek(a.id, false);
-        return;
+  /// All the translations hidden ([on]) or shown again, as the latest press
+  /// wants; completes once they are so.
+  Future<void> _peekAll(bool on) {
+    _peekWant = on;
+    return _peekPass ??= _peekRun().whenComplete(() => _peekPass = null);
+  }
+
+  Future<void> _peekRun() async {
+    while (!_disposed) {
+      if (_peekWant) {
+        final next = _shownAreas.where((a) => !_peeked.contains(a.id)).firstOrNull;
+        if (next == null) return;
+        _peeked.add(next.id);
+        await _session?.peek(next.id, true);
+      } else {
+        if (_peeked.isEmpty) return;
+        final id = _peeked.first;
+        _peeked.remove(id);
+        await _session?.peek(id, false);
       }
     }
   }

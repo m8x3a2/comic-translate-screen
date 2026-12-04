@@ -1889,6 +1889,50 @@ void main() {
       });
     });
 
+    testWidgets('Codex: two holds in a row with a late answer: the older never shows a frame during the newer', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await start(
+          tool: const ScreenToolSettings(
+            watchMs: 200,
+            profile: ScreenProfile.own,
+            swipeToClose: true,
+            wholeScreenTouch: true,
+          ),
+        );
+        await c.choose(watch: false, multi: true);
+        screen.chooser.add(
+          const ChooserEvent('done', [ScreenRect(100, 100, 300, 200), ScreenRect(500, 500, 300, 200)]),
+        );
+        await waitFor(() => c.state.areas.length == 2 && c.state.areas.every((a) => screen.overlays.containsKey(a.id)));
+        await waitFor(() => screen.overlays.containsKey(catcherOverlayId));
+        final ids = [for (final a in c.state.areas) a.id];
+        bool faint(int id) {
+          final p = screen.pictures[id]!;
+          return p.length > 3 && p[3] == 1 && p.every((b) => b <= 1);
+        }
+
+        final slow = Completer<void>();
+        screen.faintGate = slow.future;
+        const wait = Duration(milliseconds: 100);
+        screen.widgets.add(const WidgetEvent(catcherOverlayId, 'down', 900, 50));
+        await Future<void>.delayed(platePeekAfter + wait);
+        screen.widgets.add(const WidgetEvent(catcherOverlayId, 'up', 900, 50));
+        await Future<void>.delayed(wait);
+        // A new hold while the first answer is still late.
+        screen.widgets.add(const WidgetEvent(catcherOverlayId, 'down', 900, 60));
+        await Future<void>.delayed(platePeekAfter + wait);
+        slow.complete();
+        await waitFor(() => ids.every(faint));
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        expect(ids.where(faint), unorderedEquals(ids), reason: 'the second hold still holds');
+        screen.widgets.add(const WidgetEvent(catcherOverlayId, 'up', 900, 60));
+        await waitFor(() => !ids.any(faint));
+        await c.dispose();
+      });
+    });
+
     testWidgets('Codex: no catcher once nothing is seen: a watched frame swiped away, "Original", a window display', (
       tester,
     ) async {

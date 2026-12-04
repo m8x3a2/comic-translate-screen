@@ -340,7 +340,9 @@ class _WebChatsSectionState extends ConsumerState<WebChatsSection> {
             ],
           ],
         ),
-        _SignInGroup(key: ValueKey(mine.length)),
+        // Built anew whenever a recipe's site changes (a replaced recipe with
+        // the same id too): its rows act on the recipes as they are now.
+        _SignInGroup(key: ValueKey([for (final r in mine) '${r.id}@${r.recipe.start}'].join('|'))),
         SettingsGroup(
           title: l.webChatsBuiltIn,
           children: [
