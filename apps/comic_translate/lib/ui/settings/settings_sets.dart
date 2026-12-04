@@ -3,6 +3,7 @@
 /// back), and the locks of the sections they leave alone.
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:ct_core/ct_core.dart';
@@ -10,7 +11,10 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app_info.dart';
+import '../../services/user_files.dart';
 import '../../state/app_state.dart';
+import '../../state/backup.dart';
 import '../../state/settings_reset.dart';
 import '../../state/settings_templates.dart';
 import '../common/labels.dart';
@@ -370,6 +374,164 @@ class _SettingsSetsGroupState extends ConsumerState<SettingsSetsGroup> {
             Expanded(child: Text(l.templatesPrivacy, style: theme.textTheme.bodySmall)),
           ],
         ),
+        const SizedBox(height: 16),
+        Text(l.backupTitle, style: theme.textTheme.titleSmall),
+        const SizedBox(height: 4),
+        Text(l.backupHelp, style: theme.textTheme.bodySmall),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton.icon(
+              onPressed: _backingUp ? null : _backupSave,
+              icon: const Icon(Icons.enhanced_encryption_outlined),
+              label: Text(l.backupSave),
+            ),
+            OutlinedButton.icon(
+              onPressed: _backingUp ? null : _backupLoad,
+              icon: const Icon(Icons.restore_page_outlined),
+              label: Text(l.backupLoad),
+            ),
+            if (_backingUp) const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+          ],
+        ),
+      ],
+    );
+  }
+
+  // Everything to a file and back (with the keys, under a password).
+
+  bool _backingUp = false;
+
+  Future<void> _backupSave() async {
+    final l = context.l10n;
+    final password = await showDialog<String>(context: context, builder: (_) => const _PasswordDialog(twice: true));
+    if (password == null || !mounted) return;
+    setState(() => _backingUp = true);
+    try {
+      final services = ref.read(servicesProvider);
+      final text = await encodeBackup(
+        settings: ref.read(settingsProvider),
+        secrets: await readAllSecrets(services.secrets),
+        password: password,
+        program: '${AppInfo.name} ${AppInfo.version}',
+      );
+      final now = DateTime.now();
+      String two(int v) => '$v'.padLeft(2, '0');
+      final where = await saveUserFile(
+        name: 'comic-translate-${now.year}${two(now.month)}${two(now.day)}$backupExtension',
+        extension: backupExtension.substring(1),
+        label: l.backupTitle,
+        bytes: utf8.encode(text),
+      );
+      if (where != null && mounted) _tell(l.backupSaved(where));
+    } on Object catch (e) {
+      if (mounted) _tell(l.backupFailed('$e'));
+    } finally {
+      if (mounted) setState(() => _backingUp = false);
+    }
+  }
+
+  Future<void> _backupLoad() async {
+    final l = context.l10n;
+    final bytes = await openUserFile(extension: backupExtension.substring(1), label: l.backupTitle);
+    if (bytes == null || !mounted) return;
+    final password = await showDialog<String>(context: context, builder: (_) => const _PasswordDialog(twice: false));
+    if (password == null || !mounted) return;
+    setState(() => _backingUp = true);
+    try {
+      final BackupContent content;
+      try {
+        content = await decodeBackup(utf8.decode(bytes, allowMalformed: true), password);
+      } on BackupPasswordException {
+        if (mounted) _tell(l.backupWrongPassword);
+        return;
+      } on BackupFormatException {
+        if (mounted) _tell(l.backupBadFile);
+        return;
+      }
+      if (!mounted || !await _ask(l.backupLoadAsk('${content.secrets.length}'), l.backupLoadYes) || !mounted) return;
+      final services = ref.read(servicesProvider);
+      await ref
+          .read(settingsProvider.notifier)
+          .replace(settingsFromBackup(content.settings, ref.read(settingsProvider)));
+      for (final e in content.secrets.entries) {
+        await services.secrets.write(e.key, e.value);
+      }
+      ref.read(credentialRevisionProvider.notifier).changed();
+      if (mounted) _tell(l.backupLoaded('${content.secrets.length}'));
+    } on Object catch (e) {
+      if (mounted) _tell(l.backupFailed('$e'));
+    } finally {
+      if (mounted) setState(() => _backingUp = false);
+    }
+  }
+}
+
+/// The password of a backup: asked [twice] when it is made.
+class _PasswordDialog extends StatefulWidget {
+  const _PasswordDialog({required this.twice});
+
+  final bool twice;
+
+  @override
+  State<_PasswordDialog> createState() => _PasswordDialogState();
+}
+
+class _PasswordDialogState extends State<_PasswordDialog> {
+  final _first = TextEditingController();
+  final _second = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _first.dispose();
+    _second.dispose();
+    super.dispose();
+  }
+
+  void _done() {
+    final l = context.l10n;
+    if (widget.twice && _first.text.length < 6) return setState(() => _error = l.backupPasswordShort);
+    if (widget.twice && _first.text != _second.text) return setState(() => _error = l.backupPasswordMismatch);
+    if (_first.text.isEmpty) return;
+    Navigator.pop(context, _first.text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return AlertDialog(
+      title: Text(l.backupPassword),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.twice) Text(l.backupPasswordHelp, style: Theme.of(context).textTheme.bodySmall),
+          TextField(
+            controller: _first,
+            obscureText: true,
+            autofocus: true,
+            decoration: InputDecoration(labelText: l.backupPassword),
+            onSubmitted: (_) => widget.twice ? null : _done(),
+          ),
+          if (widget.twice)
+            TextField(
+              controller: _second,
+              obscureText: true,
+              decoration: InputDecoration(labelText: l.backupPasswordAgain),
+              onSubmitted: (_) => _done(),
+            ),
+          if (_error case final e?) ...[
+            const SizedBox(height: 8),
+            Text(e, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
+        FilledButton(onPressed: _done, child: Text(MaterialLocalizations.of(context).okButtonLabel)),
       ],
     );
   }

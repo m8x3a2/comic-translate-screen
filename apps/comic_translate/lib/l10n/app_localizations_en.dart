@@ -6757,4 +6757,71 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get screenNotificationStop => 'Stop';
+
+  @override
+  String get webChatCheck => 'Check: ask the site';
+
+  @override
+  String get webChatCheckPrompt => 'This is a check of a connection. Answer with one word: ready';
+
+  @override
+  String webChatCheckAnswer(String answer) {
+    return 'The site answered: $answer';
+  }
+
+  @override
+  String get backupTitle => 'To another device or a new build';
+
+  @override
+  String get backupHelp => 'Everything in one file locked with a password: the settings, own servers, request templates and API keys. The models folder, the graphics card, recent projects and the phone\'s layout stay as they are on each device. Keep the file and the password safe: whoever has both has your keys.';
+
+  @override
+  String get backupSave => 'Save everything to a file (with keys)…';
+
+  @override
+  String get backupLoad => 'Load everything from a file…';
+
+  @override
+  String get backupPassword => 'The file\'s password';
+
+  @override
+  String get backupPasswordAgain => 'The password again';
+
+  @override
+  String get backupPasswordHelp => 'At least 6 characters. Without it the file cannot be opened: remember it.';
+
+  @override
+  String get backupPasswordShort => 'At least 6 characters.';
+
+  @override
+  String get backupPasswordMismatch => 'The passwords differ.';
+
+  @override
+  String backupSaved(String where) {
+    return 'Saved: $where';
+  }
+
+  @override
+  String backupLoadAsk(String count) {
+    return 'The settings, own servers and keys ($count) become those of the file. The models folder, the graphics card and the phone\'s layout stay. Go on?';
+  }
+
+  @override
+  String get backupLoadYes => 'Load';
+
+  @override
+  String backupLoaded(String count) {
+    return 'Loaded: settings and $count keys.';
+  }
+
+  @override
+  String get backupWrongPassword => 'The password does not open this file.';
+
+  @override
+  String get backupBadFile => 'This is not a file of everything of Comic Translate Screen (or it is damaged).';
+
+  @override
+  String backupFailed(String error) {
+    return 'It did not work: $error';
+  }
 }

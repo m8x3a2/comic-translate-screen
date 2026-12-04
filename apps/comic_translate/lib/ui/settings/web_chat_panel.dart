@@ -8,10 +8,13 @@ import 'dart:async';
 
 import 'package:ct_core/ct_core.dart';
 import 'package:flutter/material.dart';
+import 'package:ct_providers/ct_providers.dart' show WebChatSettings;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../state/batch.dart';
+import '../shell_full/batch_dialogs.dart' show DialogBatchUi;
 import '../../web_chat/extension_bridge.dart';
 import '../../web_chat/web_chat_host.dart';
 import '../../web_chat/web_chat_provider.dart';
@@ -19,6 +22,21 @@ import '../../web_chat/web_chat_runner.dart' show WebOpenState, WebOpenStatus;
 import '../common/help_dialog.dart';
 import '../common/labels.dart';
 import '../shell_full/main_screen.dart' show showInExplorer;
+
+/// "Check": the chat site asked one short question with the settings of
+/// plugin [pluginId] (the permission to send asked for this check only, as
+/// a run of its own); its answer, or null when the user did not allow it.
+final webChatCheckProvider = Provider<Future<String?> Function(BatchUi ui, String pluginId, WebChatAsk ask)>(
+  (ref) => (ui, pluginId, ask) async {
+    final network = NetworkRun(ref.read(onceApprovalsProvider));
+    try {
+      if (!await approvePluginNetwork(ref, ui, pluginId, sendsImage: false, run: network)) return null;
+      return await ref.read(webChatHostProvider).ask(ask, CancelToken());
+    } finally {
+      network.close();
+    }
+  },
+);
 
 class WebChatPanel extends ConsumerWidget {
   const WebChatPanel(this.info, this.values, {super.key});
@@ -68,7 +86,26 @@ class WebChatPanel extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           if (browser == WebBrowser.window) ...[
-            _OpenWindowBox(host: host, profile: profile, recipeId: recipeId, recipeFile: recipeFile),
+            _OpenWindowBox(
+              host: host,
+              profile: profile,
+              recipeId: recipeId,
+              recipeFile: recipeFile,
+              check: () => ref.read(webChatCheckProvider)(
+                DialogBatchUi(context),
+                info.id,
+                WebChatAsk(
+                  recipeId: recipeId,
+                  recipeFile: recipeFile,
+                  prompt: l.webChatCheckPrompt,
+                  browser: browser,
+                  profile: profile,
+                  timeout: WebChatSettings(config).timeout,
+                  host: WebChatSettings(config, pluginId: info.id).host,
+                  pluginId: info.id,
+                ),
+              ),
+            ),
             const SizedBox(height: 8),
           ],
           if (browser == WebBrowser.window)
@@ -381,7 +418,16 @@ class _SessionDialogState extends State<_SessionDialog> {
 /// (the site, loading, opened, sign in, failed) and, when it is stuck, load
 /// again, the usual browser and the diagnostics for an AI.
 class _OpenWindowBox extends StatefulWidget {
-  const _OpenWindowBox({required this.host, required this.profile, required this.recipeId, required this.recipeFile});
+  const _OpenWindowBox({
+    required this.host,
+    required this.profile,
+    required this.recipeId,
+    required this.recipeFile,
+    required this.check,
+  });
+
+  /// Asks the site one short question; its answer (null: not allowed).
+  final Future<String?> Function() check;
 
   final WebChatHost host;
   final WebProfile profile;
@@ -431,6 +477,27 @@ class _OpenWindowBoxState extends State<_OpenWindowBox> {
       await launchUrl(recipe.start, mode: LaunchMode.externalApplication);
     } on Object catch (e) {
       if (mounted) setState(() => _error = '$e');
+    }
+  }
+
+  bool _checking = false;
+  String? _answer;
+
+  Future<void> _check() async {
+    setState(() {
+      _checking = true;
+      _answer = null;
+      _error = '';
+    });
+    try {
+      final answer = await widget.check();
+      if (mounted && answer != null) setState(() => _answer = answer.trim());
+    } on TranslationException catch (e) {
+      if (mounted) setState(() => _error = WebChatHost.safeText(e.message));
+    } on Object catch (e) {
+      if (mounted) setState(() => _error = WebChatHost.safeText('$e'));
+    } finally {
+      if (mounted) setState(() => _checking = false);
     }
   }
 
@@ -486,9 +553,32 @@ class _OpenWindowBoxState extends State<_OpenWindowBox> {
               icon: const Icon(Icons.open_in_browser),
               label: Text(l.webChatOpenWindow),
             ),
+            OutlinedButton.icon(
+              onPressed: _opening || _checking ? null : _check,
+              icon: _checking
+                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.quiz_outlined),
+              label: Text(l.webChatCheck),
+            ),
             if (status != null) Text(l.webChatOpenSite(status.site), style: small),
           ],
         ),
+        if (_answer case final answer?) ...[
+          const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.check_circle_outline, size: 18, color: Colors.green),
+              const SizedBox(width: 8),
+              Expanded(
+                child: SelectableText(
+                  l.webChatCheckAnswer(answer.length > 300 ? '${answer.substring(0, 300)}…' : answer),
+                  style: small,
+                ),
+              ),
+            ],
+          ),
+        ],
         if (text.isNotEmpty) ...[
           const SizedBox(height: 6),
           Row(

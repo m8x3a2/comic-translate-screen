@@ -1724,6 +1724,61 @@ void main() {
       });
     });
 
+    testWidgets('a phone turned: the ball is put by the new size, one-time translations go, a drag reads it anew', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        const upright = MonitorInfo(ScreenRect(0, 0, 1080, 2400), ScreenRect(0, 100, 1080, 2200), 264);
+        const side = MonitorInfo(ScreenRect(0, 0, 2400, 1080), ScreenRect(0, 0, 2280, 1080), 264);
+        screen = _FakeScreen()..monitorInfo = side;
+        host = _FakeHost(screen)..tool = const ScreenToolSettings(watchMs: 200, profile: ScreenProfile.own, ballY: 0.9);
+        c = ScreenController(screen, host);
+        await c.start();
+        await settle();
+        await c.choose(watch: false);
+        screen.chooser.add(const ChooserEvent('done', [ScreenRect(100, 100, 300, 200)]));
+        await waitFor(() => c.state.areas.isNotEmpty);
+        // Turned upright: the ball low on the tall screen, the translation gone.
+        screen.monitorInfo = upright;
+        screen.hotKeys$.add(screenChangedKey);
+        await waitFor(() => c.state.areas.isEmpty && screen.overlays[ballOverlayId]!.y > 1200);
+        final ball = screen.overlays[ballOverlayId]!;
+        expect(ball.right, lessThanOrEqualTo(1080));
+        expect(ball.bottom, lessThanOrEqualTo(2300));
+        // Turned on its side and back without a word: a drag reads the screen as it is.
+        screen.monitorInfo = side;
+        screen.hotKeys$.add(screenChangedKey);
+        await settle();
+        screen.monitorInfo = upright;
+        screen.dragTo = const ScreenRect(20, 2000, 154, 154);
+        screen.widgets
+          ..add(const WidgetEvent(ballOverlayId, 'down', 20, 20))
+          ..add(const WidgetEvent(ballOverlayId, 'move', 120, 120));
+        await waitFor(() => host.tool.ballY > 0.8 && !host.tool.ballRight);
+        expect(screen.overlays[ballOverlayId]!.y, greaterThan(1800));
+        await c.dispose();
+      });
+    });
+
+    testWidgets('a short screen (a phone on its side): the whole menu is there, drawn smaller; taps still land', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await start();
+        screen.monitorInfo = const MonitorInfo(ScreenRect(0, 0, 2400, 1080), ScreenRect(0, 0, 2280, 1080), 264);
+        await c.openMenu();
+        final menu = screen.overlays[menuOverlayId]!;
+        expect(menu.y, greaterThanOrEqualTo(0));
+        expect(menu.bottom, lessThanOrEqualTo(1080));
+        expect(c.menuScale!, lessThan(2.75));
+        final settings = c.menuLayout.byId('settings')!.rect.center * c.menuScale!;
+        await click(menuOverlayId, settings.dx, settings.dy);
+        await waitFor(() => host.pages.isNotEmpty);
+        expect(host.pages, [ScreenSettingsPage.main]);
+        await c.dispose();
+      });
+    });
+
     testWidgets('several frames: the bar counts them, "Remember" reads them all and keeps a set', (tester) async {
       await tester.runAsync(() async {
         await start();

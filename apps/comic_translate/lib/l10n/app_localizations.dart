@@ -12067,6 +12067,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stop'**
   String get screenNotificationStop;
+
+  /// No description provided for @webChatCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check: ask the site'**
+  String get webChatCheck;
+
+  /// No description provided for @webChatCheckPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a check of a connection. Answer with one word: ready'**
+  String get webChatCheckPrompt;
+
+  /// No description provided for @webChatCheckAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'The site answered: {answer}'**
+  String webChatCheckAnswer(String answer);
+
+  /// No description provided for @backupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'To another device or a new build'**
+  String get backupTitle;
+
+  /// No description provided for @backupHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything in one file locked with a password: the settings, own servers, request templates and API keys. The models folder, the graphics card, recent projects and the phone\'s layout stay as they are on each device. Keep the file and the password safe: whoever has both has your keys.'**
+  String get backupHelp;
+
+  /// No description provided for @backupSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save everything to a file (with keys)…'**
+  String get backupSave;
+
+  /// No description provided for @backupLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Load everything from a file…'**
+  String get backupLoad;
+
+  /// No description provided for @backupPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'The file\'s password'**
+  String get backupPassword;
+
+  /// No description provided for @backupPasswordAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'The password again'**
+  String get backupPasswordAgain;
+
+  /// No description provided for @backupPasswordHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 6 characters. Without it the file cannot be opened: remember it.'**
+  String get backupPasswordHelp;
+
+  /// No description provided for @backupPasswordShort.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 6 characters.'**
+  String get backupPasswordShort;
+
+  /// No description provided for @backupPasswordMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The passwords differ.'**
+  String get backupPasswordMismatch;
+
+  /// No description provided for @backupSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved: {where}'**
+  String backupSaved(String where);
+
+  /// No description provided for @backupLoadAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'The settings, own servers and keys ({count}) become those of the file. The models folder, the graphics card and the phone\'s layout stay. Go on?'**
+  String backupLoadAsk(String count);
+
+  /// No description provided for @backupLoadYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Load'**
+  String get backupLoadYes;
+
+  /// No description provided for @backupLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Loaded: settings and {count} keys.'**
+  String backupLoaded(String count);
+
+  /// No description provided for @backupWrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'The password does not open this file.'**
+  String get backupWrongPassword;
+
+  /// No description provided for @backupBadFile.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a file of everything of Comic Translate Screen (or it is damaged).'**
+  String get backupBadFile;
+
+  /// No description provided for @backupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'It did not work: {error}'**
+  String backupFailed(String error);
 }
 
 class _AppLocalizationsDelegate

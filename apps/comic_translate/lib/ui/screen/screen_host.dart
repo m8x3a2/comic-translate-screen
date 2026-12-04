@@ -68,6 +68,10 @@ class _ScreenHostState extends ConsumerState<ScreenHostWidget> implements Screen
       _allowedOcr = settings.ocr;
       _allowedTranslator = settings.translator;
       unawaited(_controller.start(forceShowInShots: Platform.environment['CTS_SCREEN_SHOW_IN_SHOTS'] == '1'));
+      // Turned off from anywhere: the windows go at once, frame or not.
+      ref.listenManual(screenModeProvider, (_, on) {
+        if (!on) unawaited(_controller.dispose());
+      });
     });
     // Settings changed in the program window while the Screen Translator works.
     ref.listenManual(settingsProvider.select((s) => s.screenTool), (before, now) => unawaited(_changed(before, now)));
@@ -274,6 +278,9 @@ class _ScreenHostState extends ConsumerState<ScreenHostWidget> implements Screen
 
   @override
   void turnOff() {
+    // The windows go now: with the program in the background (Android) no
+    // frame is drawn, so this widget would only go when it comes back.
+    unawaited(_controller.dispose());
     if (mounted) ref.read(screenModeProvider.notifier).set(false);
   }
 

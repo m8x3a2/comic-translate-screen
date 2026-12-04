@@ -72,6 +72,27 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
     private var chooser: ChooserView? = null
     private var pendingActive: MethodChannel.Result? = null
 
+    /** The screen's size when last told to Dart: turned, it is told again. */
+    private var lastBounds: Rect? = null
+    private val displays = activity.getSystemService(Context.DISPLAY_SERVICE) as android.hardware.display.DisplayManager
+    private val displayListener = object : android.hardware.display.DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) {}
+        override fun onDisplayRemoved(displayId: Int) {}
+        override fun onDisplayChanged(displayId: Int) {
+            if (displayId != android.view.Display.DEFAULT_DISPLAY) return
+            val now = screenBounds()
+            val before = lastBounds
+            lastBounds = now
+            // hotKey 12: screenChangedKey (lib/screen/screen_controller.dart).
+            if (before != null && before != now) channel.invokeMethod("hotKey", 12)
+        }
+    }
+
+    init {
+        lastBounds = screenBounds()
+        displays.registerDisplayListener(displayListener, main)
+    }
+
     /** When our windows last changed (System.nanoTime): a picture must be newer. */
     @Volatile
     private var changedAt = 0L
@@ -175,6 +196,9 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
 
     private fun active(on: Boolean, result: MethodChannel.Result) {
         if (!on) {
+            // Off: none of our windows stays, whatever Dart managed to take away.
+            closeChooser()
+            for (id in overlays.keys.toList()) remove(id)
             ScreenCaptureService.onStopped = null
             activity.stopService(Intent(activity, ScreenCaptureService::class.java))
             result.success(null)
@@ -391,13 +415,27 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
 
     /** The ball, the menu and the bar above everything else of ours. */
     private fun raiseTop() {
+        raiseLater = false
         for (id in ON_TOP) {
             val t = overlays[id] ?: continue
-            // Not while a finger is on it: taking the window away would end the touch.
-            if (t.view.parent == null || t.fingerDown || t.dragResult != null) continue
+            if (t.view.parent == null) continue
+            // Not while a finger is on it: taking the window away would end
+            // the touch. Done when the finger is lifted ([touchEnded]).
+            if (t.fingerDown || t.dragResult != null) {
+                raiseLater = true
+                continue
+            }
             wm.removeViewImmediate(t.view)
             wm.addView(t.view, t.params)
         }
+    }
+
+    /** A raise put off while a finger was on the ball, the menu or the bar. */
+    private var raiseLater = false
+
+    /** A finger left one of our windows: a raise put off for it is done now. */
+    private fun touchEnded() {
+        if (raiseLater) main.post { if (raiseLater) raiseTop() }
     }
 
     private fun setOutsideWatch(o: Overlay, on: Boolean, apply: Boolean = true) {
@@ -463,6 +501,7 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     o.fingerDown = false
                     if (o.dragResult != null) endDrag(o) else emit(o.id, "up", x, y)
+                    touchEnded()
                 }
             }
             return true
@@ -532,6 +571,7 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
         val frame = o.dragFrame
         o.dragFrame = null
         r.success(rectMap(frame ?: o.rect))
+        touchEnded()
     }
 
     @SuppressLint("ViewConstructor")
@@ -721,6 +761,7 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
     }
 
     fun dispose() {
+        displays.unregisterDisplayListener(displayListener)
         closeChooser()
         for (id in overlays.keys.toList()) remove(id)
         worker.shutdown()

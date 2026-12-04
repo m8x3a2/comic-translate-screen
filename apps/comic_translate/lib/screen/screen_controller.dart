@@ -57,6 +57,10 @@ const escapeKey = 10;
 /// the system): the Screen Translator turns off.
 const captureStoppedKey = 11;
 
+/// Android: the screen turned (or changed its size): everything placed by
+/// the old size is placed again.
+const screenChangedKey = 12;
+
 /// The pages of the Screen Translator's settings the menu opens.
 enum ScreenSettingsPage { main, recognition, history }
 
@@ -245,6 +249,11 @@ class ScreenController {
 
   /// The menu's buttons now (tests).
   PanelLayout get menuLayout => _menu ??= _buildMenu();
+
+  /// The scale the menu was drawn at (smaller than the screen's when it
+  /// would not fit its height).
+  double? get menuScale => _menuScale;
+  double? _menuScale;
 
   // The chooser.
   var _choosing = false;
@@ -469,6 +478,10 @@ class ScreenController {
       host.turnOff();
       return;
     }
+    if (id == screenChangedKey) {
+      unawaited(screenChanged());
+      return;
+    }
     if (id == escapeKey) {
       // Esc while the menu is open (frames being chosen: the chooser's own),
       // else the one-time translations go.
@@ -610,10 +623,11 @@ class ScreenController {
   }
 
   Future<void> _dragBall() async {
-    final m = _monitor;
-    if (m == null) return;
+    if (_monitor == null) return;
     await closeMenu();
     final at = await native.dragOverlay(ballOverlayId);
+    // The screen as it is now (it may have turned since the ball was put).
+    final m = _monitor = await native.monitor(x: at.x + at.w ~/ 2, y: at.y + at.h ~/ 2);
     _ballDown = null;
     final right = at.x + at.w / 2 > m.work.x + m.work.w / 2;
     final span = math.max(1, m.work.h - at.h);
@@ -621,6 +635,22 @@ class ScreenController {
     await host.change((s) => s.copyWith(ballRight: right, ballY: y));
     _ballKey = null;
     await _paintBall();
+  }
+
+  /// The screen turned or changed its size: the menu and a frame being
+  /// chosen go, the ball is put by the new size, the one-time translations
+  /// (placed for the old one) go; watched frames stay.
+  Future<void> screenChanged() async {
+    if (_disposed) return;
+    await closeMenu();
+    if (_choosing) {
+      await native.closeChooser();
+      await _finish(const []);
+    }
+    _monitor = await native.monitor();
+    _ballKey = null;
+    await _paintBall();
+    await _session?.clearOnce();
   }
 
   // ---------------------------------------------------------------- the menu
@@ -667,19 +697,20 @@ class ScreenController {
         final m = _monitor;
         if (m == null || !_menuOpen || _disposed) return;
         final layout = _menu = _buildMenu();
-        final (w, h) = panelPixels(layout, m.scale);
+        // Drawn smaller when it would not fit the screen's height (a phone on
+        // its side): the whole menu is always there.
+        final room = m.work.h - (16 * m.scale).round();
+        var scale = m.scale;
+        final (_, full) = panelPixels(layout, scale);
+        if (full > room && room > 0) scale = m.scale * room / full;
+        _menuScale = scale;
+        final (w, h) = panelPixels(layout, scale);
         final ball = _ballRect();
         final gap = (6 * m.scale).round();
         final x = host.settings.ballRight ? ball.x - w - gap : ball.right + gap;
         final y = (ball.y + ball.h ~/ 2 - h ~/ 3).clamp(m.work.y, math.max<int>(m.work.y, m.work.bottom - h));
         _menuRect = ScreenRect(x.clamp(m.work.x, math.max<int>(m.work.x, m.work.right - w)), y.toInt(), w, h);
-        final rgba = await paintPanel(
-          layout,
-          m.scale,
-          hovered: _hovered,
-          pressed: _pressed,
-          idleHelp: _l.screenBallTips,
-        );
+        final rgba = await paintPanel(layout, scale, hovered: _hovered, pressed: _pressed, idleHelp: _l.screenBallTips);
         if (!_menuOpen || _disposed) return;
         await native.showOverlay(menuOverlayId, _menuRect!, rgba, interactive: true);
       } while (_menuDirty);
@@ -992,7 +1023,8 @@ class ScreenController {
     final m = _monitor;
     final layout = _menu;
     if (m == null) return;
-    final at = Offset(e.x / m.scale, e.y / m.scale);
+    final scale = _menuScale ?? m.scale;
+    final at = Offset(e.x / scale, e.y / scale);
     final item = layout?.hit(at);
     switch (e.event) {
       case 'hover':

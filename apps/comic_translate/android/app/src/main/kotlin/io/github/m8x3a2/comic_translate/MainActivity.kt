@@ -23,6 +23,9 @@ class MainActivity : FlutterActivity() {
     /** The Screen Translator's native half (channel comic_translate/screen). */
     private var screen: ScreenTool? = null
 
+    /** Files picked through the system's document picker. */
+    private val files by lazy { DocumentFiles(this) }
+
     /** Set once the app asked for a mode: until then the bars are Flutter's. */
     private var asked = false
 
@@ -32,6 +35,9 @@ class MainActivity : FlutterActivity() {
         val tool = ScreenTool(this, screenChannel)
         screen = tool
         screenChannel.setMethodCallHandler { call, result -> tool.handle(call, result) }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "comic_translate/files").setMethodCallHandler { call, result ->
+            files.handle(call, result)
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cts/system_bars").setMethodCallHandler { call, result ->
             when (call.method) {
                 "setFullScreen" -> {
@@ -50,6 +56,7 @@ class MainActivity : FlutterActivity() {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == ScreenTool.PROJECTION_REQUEST) screen?.onProjectionResult(resultCode, data)
+        files.onResult(requestCode, resultCode, data)
     }
 
     override fun onDestroy() {

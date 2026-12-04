@@ -7198,4 +7198,75 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get screenNotificationStop => 'Стоп';
+
+  @override
+  String get webChatCheck => 'Проверить: спросить сайт';
+
+  @override
+  String get webChatCheckPrompt =>
+      'Это проверка связи. Ответь одним словом: готово';
+
+  @override
+  String webChatCheckAnswer(String answer) {
+    return 'Сайт ответил: $answer';
+  }
+
+  @override
+  String get backupTitle => 'Перенос на другое устройство или в новую сборку';
+
+  @override
+  String get backupHelp =>
+      'Всё в одном файле под паролем: настройки, свои серверы, шаблоны запросов и ключи API. Папка моделей, видеокарта, недавние проекты и вид на телефоне остаются свои на каждом устройстве. Храните файл и пароль бережно: у кого есть оба, у того ваши ключи.';
+
+  @override
+  String get backupSave => 'Сохранить всё в файл (с ключами)…';
+
+  @override
+  String get backupLoad => 'Загрузить всё из файла…';
+
+  @override
+  String get backupPassword => 'Пароль файла';
+
+  @override
+  String get backupPasswordAgain => 'Пароль ещё раз';
+
+  @override
+  String get backupPasswordHelp =>
+      'Не меньше 6 знаков. Без пароля файл не открыть — запомните его.';
+
+  @override
+  String get backupPasswordShort => 'Не меньше 6 знаков.';
+
+  @override
+  String get backupPasswordMismatch => 'Пароли не совпадают.';
+
+  @override
+  String backupSaved(String where) {
+    return 'Сохранено: $where';
+  }
+
+  @override
+  String backupLoadAsk(String count) {
+    return 'Настройки, свои серверы и ключи ($count) станут как в файле. Папка моделей, видеокарта и вид на телефоне останутся. Продолжить?';
+  }
+
+  @override
+  String get backupLoadYes => 'Загрузить';
+
+  @override
+  String backupLoaded(String count) {
+    return 'Загружено: настройки и ключей — $count.';
+  }
+
+  @override
+  String get backupWrongPassword => 'Пароль не подходит к этому файлу.';
+
+  @override
+  String get backupBadFile =>
+      'Это не файл переноса Comic Translate Screen (или он повреждён).';
+
+  @override
+  String backupFailed(String error) {
+    return 'Не получилось: $error';
+  }
 }
