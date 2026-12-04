@@ -7574,18 +7574,27 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get uninstallKeepModelsHelp => 'Удаляется всё, кроме скачанных моделей: если поставить программу снова, качать их заново не придётся.';
 
-  @override
-  String get uninstallWindowsNote => 'Программа закроется, а её папка и данные удалятся через несколько секунд.';
 
-  @override
-  String get uninstallWindowsManual => 'Папку с программой удалите сами: она откроется в Проводнике. Сама программа удаляет только папку, распакованную из архива ComicTranslateScreen-…';
 
-  @override
-  String get uninstallAndroidNote => 'Программа удалит свои данные, затем откроется системное окно удаления.';
 
   @override
   String get uninstallAndroidKeep => 'В системном окне отметьте «Сохранить данные приложения», если оно это предлагает: в них останутся только модели.';
 
   @override
   String get uninstallConfirm => 'Удалить';
+
+  @override
+  String get uninstallWindowsSteps => 'Программа закроется, а через несколько секунд удалятся её файлы и данные. Папка данных удаляется целиком, только если это папка программы по умолчанию; из своей папки данных (CTS_DATA_DIR) удаляются только файлы программы. Удаляются ключи только этой папки данных: у копии программы с другой папкой они останутся.';
+
+  @override
+  String get uninstallWindowsByHand => 'В папке программы нет списка её файлов (cts-files.txt, он есть в архиве начиная с этой версии): папка откроется в Проводнике, удалите её сами.';
+
+  @override
+  String get uninstallAndroidPlain => 'Откроется системное окно удаления; пока вы не подтвердите удаление там, ничего не удаляется.';
+
+  @override
+  String get uninstallAndroidClearFirst => 'Сначала удалить всё, кроме моделей (ключи, настройки, историю, входы). Это нельзя отменить, даже если потом отменить удаление в системном окне.';
+
+  @override
+  String get uninstallClearAndDelete => 'Очистить и удалить';
 }

@@ -12732,23 +12732,8 @@ abstract class AppLocalizations {
   /// **'Everything but the downloaded models goes: installed again, the program finds them and downloads nothing.'**
   String get uninstallKeepModelsHelp;
 
-  /// No description provided for @uninstallWindowsNote.
-  ///
-  /// In en, this message translates to:
-  /// **'The program closes; its folder and its data are deleted a few seconds later.'**
-  String get uninstallWindowsNote;
 
-  /// No description provided for @uninstallWindowsManual.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete the program's folder yourself: it opens in Explorer. The program deletes it by itself only when it is the folder unpacked from the ComicTranslateScreen-… archive.'**
-  String get uninstallWindowsManual;
 
-  /// No description provided for @uninstallAndroidNote.
-  ///
-  /// In en, this message translates to:
-  /// **'The program deletes its data, then the system's uninstall dialog opens.'**
-  String get uninstallAndroidNote;
 
   /// No description provided for @uninstallAndroidKeep.
   ///
@@ -12761,6 +12746,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete'**
   String get uninstallConfirm;
+
+  /// No description provided for @uninstallWindowsSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'The program closes; a few seconds later its files and data are deleted. The data folder goes whole only when it is the program's default one; from a data folder of your own (CTS_DATA_DIR) only the program's files go. Only the keys of this data folder are deleted: a copy of the program with another data folder keeps its own.'**
+  String get uninstallWindowsSteps;
+
+  /// No description provided for @uninstallWindowsByHand.
+  ///
+  /// In en, this message translates to:
+  /// **'The program's folder has no list of its files (cts-files.txt, in the archive since this version): it opens in Explorer, delete it yourself.'**
+  String get uninstallWindowsByHand;
+
+  /// No description provided for @uninstallAndroidPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'The system's uninstall dialog opens; until you confirm there, nothing is deleted.'**
+  String get uninstallAndroidPlain;
+
+  /// No description provided for @uninstallAndroidClearFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'First delete everything but the models (keys, settings, history, sign-ins). This cannot be undone, even if you cancel in the system's dialog.'**
+  String get uninstallAndroidClearFirst;
+
+  /// No description provided for @uninstallClearAndDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear and delete'**
+  String get uninstallClearAndDelete;
 }
 
 class _AppLocalizationsDelegate

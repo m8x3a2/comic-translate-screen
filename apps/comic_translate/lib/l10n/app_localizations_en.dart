@@ -7131,17 +7131,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uninstallKeepModelsHelp => 'Everything but the downloaded models goes: installed again, the program finds them and downloads nothing.';
 
   @override
-  String get uninstallWindowsNote => 'The program closes; its folder and its data are deleted a few seconds later.';
-
-  @override
-  String get uninstallWindowsManual => 'Delete the program\'s folder yourself: it opens in Explorer. The program deletes it by itself only when it is the folder unpacked from the ComicTranslateScreen-… archive.';
-
-  @override
-  String get uninstallAndroidNote => 'The program deletes its data, then the system\'s uninstall dialog opens.';
-
-  @override
   String get uninstallAndroidKeep => 'In the system\'s dialog tick "Keep app data" when it offers it: only the models are left in it.';
 
   @override
   String get uninstallConfirm => 'Delete';
+
+  @override
+  String get uninstallWindowsSteps => 'The program closes; a few seconds later its files and data are deleted. The data folder goes whole only when it is the program\'s default one; from a data folder of your own (CTS_DATA_DIR) only the program\'s files go. Only the keys of this data folder are deleted: a copy of the program with another data folder keeps its own.';
+
+  @override
+  String get uninstallWindowsByHand => 'The program\'s folder has no list of its files (cts-files.txt, in the archive since this version): it opens in Explorer, delete it yourself.';
+
+  @override
+  String get uninstallAndroidPlain => 'The system\'s uninstall dialog opens; until you confirm there, nothing is deleted.';
+
+  @override
+  String get uninstallAndroidClearFirst => 'First delete everything but the models (keys, settings, history, sign-ins). This cannot be undone, even if you cancel in the system\'s dialog.';
+
+  @override
+  String get uninstallClearAndDelete => 'Clear and delete';
 }

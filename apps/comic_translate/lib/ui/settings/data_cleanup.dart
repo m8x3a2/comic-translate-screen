@@ -304,24 +304,21 @@ Future<void> showUninstall(BuildContext context, WidgetRef ref) async {
     );
     exit(0);
   }
-  for (final profile in WebProfile.values) {
-    try {
-      await host.resetProfile(profile);
-    } on Object {
-      // "Clean" shares "Mine"'s profile on an old WebView: wiped with it.
-    }
-  }
-  if (!keep) {
-    for (final spec in ModelCatalog.all) {
+  if (!Platform.isAndroid) return;
+  // With the models: nothing goes before the system's dialog (a cancel there
+  // loses nothing). Keeping them: everything else goes first, agreed to apart
+  // in the dialog.
+  if (keep) {
+    for (final profile in WebProfile.values) {
       try {
-        await services.models.delete(spec);
-      } on FileSystemException {
-        // Goes with the app.
+        await host.resetProfile(profile);
+      } on Object {
+        // "Clean" shares "Mine"'s profile on an old WebView: wiped with it.
       }
     }
+    await clearAllButModels(services.paths.root, services.secrets, modelsRoot: services.models.root.path);
   }
-  await clearAllButModels(services.paths.root, services.secrets);
-  if (Platform.isAndroid) await uninstallOnAndroid();
+  await uninstallOnAndroid();
 }
 
 class _UninstallDialog extends StatefulWidget {
@@ -333,6 +330,10 @@ class _UninstallDialog extends StatefulWidget {
 
 class _UninstallDialogState extends State<_UninstallDialog> {
   var _keep = false;
+
+  /// Android, keeping the models: the user agreed that everything else goes
+  /// before the system's dialog.
+  var _clearFirst = false;
 
   @override
   Widget build(BuildContext context) {
@@ -367,15 +368,21 @@ class _UninstallDialogState extends State<_UninstallDialog> {
                 ),
                 const SizedBox(height: 8),
                 if (Platform.isWindows) ...[
-                  Text(l.uninstallWindowsNote, style: small),
-                  if (!isOwnProgramFolder(exeDir)) ...[
+                  Text(l.uninstallWindowsSteps, style: small),
+                  if (packageEntries(exeDir) == null) ...[
                     const SizedBox(height: 4),
-                    Text(l.uninstallWindowsManual, style: small),
+                    Text(l.uninstallWindowsByHand, style: small),
                   ],
                 ],
-                if (Platform.isAndroid) ...[
-                  Text(l.uninstallAndroidNote, style: small),
-                  if (_keep) ...[const SizedBox(height: 4), Text(l.uninstallAndroidKeep, style: small)],
+                if (Platform.isAndroid && !_keep) Text(l.uninstallAndroidPlain, style: small),
+                if (Platform.isAndroid && _keep) ...[
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: _clearFirst,
+                    onChanged: (v) => setState(() => _clearFirst = v ?? false),
+                    title: Text(l.uninstallAndroidClearFirst, style: TextStyle(color: theme.colorScheme.error)),
+                  ),
+                  Text(l.uninstallAndroidKeep, style: small),
                 ],
               ],
             ),
@@ -389,8 +396,8 @@ class _UninstallDialogState extends State<_UninstallDialog> {
         ),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: theme.colorScheme.error),
-          onPressed: () => Navigator.pop(context, _keep),
-          child: Text(l.uninstallConfirm),
+          onPressed: Platform.isAndroid && _keep && !_clearFirst ? null : () => Navigator.pop(context, _keep),
+          child: Text(Platform.isAndroid && _keep ? l.uninstallClearAndDelete : l.uninstallConfirm),
         ),
       ],
     );

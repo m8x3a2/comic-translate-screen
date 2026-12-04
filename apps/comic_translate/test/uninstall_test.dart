@@ -1,95 +1,190 @@
-// "Delete the program…": the Windows script deletes only what is the
-// program's, keeps the models when asked, and never a folder of the user's.
+// "Delete the program…": only what is plainly the program's goes: the
+// default data folder whole, else the program's entries; the actual models
+// folder kept when asked; the program's folder by its package's list; links
+// never followed; the keys of one data folder only.
 
 import 'dart:io';
 
+import 'package:comic_translate/services/secure_secret_store.dart';
 import 'package:comic_translate/services/uninstall.dart';
 import 'package:ct_core/ct_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+/// A folder tree for [planDataDeletion]: folder → its entries.
+List<String> Function(String) _tree(Map<String, List<String>> folders) =>
+    (dir) => [for (final name in folders[dir] ?? const <String>[]) p.windows.join(dir, name)];
+
 void main() {
+  const env = {'LOCALAPPDATA': r'C:\Users\me\AppData\Local', 'USERPROFILE': r'C:\Users\me'};
   const data = r'C:\Users\me\AppData\Local\ComicTranslateScreen';
-  const program = r'D:\Apps\ComicTranslateScreen-0.1.8-windows-x64';
 
-  test('the program\'s own folder only: unpacked from the zip, with the program and its Flutter files', () {
-    bool has(Set<String> files) => isOwnProgramFolder(program, exists: files.contains);
-    final all = {p.windows.join(program, 'comic_translate.exe'), p.windows.join(program, 'data', 'flutter_assets')};
-    expect(has(all), isTrue);
-    expect(has({all.first}), isFalse, reason: 'no Flutter files');
-    expect(
-      isOwnProgramFolder(
-        r'C:\Users\me\Desktop',
-        exists: (path) => path.endsWith('comic_translate.exe') || path.endsWith('flutter_assets'),
-      ),
-      isFalse,
-      reason: 'the program put on the desktop: the desktop never goes',
-    );
-    expect(isOwnProgramFolder(r'C:\', exists: (_) => true), isFalse);
-    expect(isOwnDataFolder(data), isTrue);
-    expect(isOwnDataFolder(r'C:\Users\me\Documents'), isFalse);
+  group('the data folder', () {
+    test('whole only when it is the default one: a folder of the user\'s own with the same name is not', () {
+      expect(isDefaultDataFolder(data, environment: env, isLink: (_) => false, windows: true), isTrue);
+      expect(isDefaultDataFolder(data.toLowerCase(), environment: env, isLink: (_) => false, windows: true), isTrue);
+      // Codex: CTS_DATA_DIR pointing at a folder named like the program's.
+      expect(
+        isDefaultDataFolder(
+          r'D:\Mine\ComicTranslateScreen',
+          environment: {...env, 'CTS_DATA_DIR': r'D:\Mine\ComicTranslateScreen'},
+          isLink: (_) => false,
+        ),
+        isFalse,
+      );
+      expect(
+        isDefaultDataFolder(data, environment: env, isLink: (_) => true, windows: true),
+        isFalse,
+        reason: 'a link',
+      );
+    });
+
+    test('the default folder with nothing kept: one target, the folder', () {
+      final plan = planDataDeletion(
+        dataDir: data,
+        defaultFolder: true,
+        keepModels: false,
+        modelsRoot: '$data\\models',
+        list: _tree({}),
+      );
+      expect(plan, [data]);
+    });
+
+    test('a folder of the user\'s own: only the program\'s entries, never the user\'s files', () {
+      const own = r'D:\Mine\ComicTranslateScreen';
+      final plan = planDataDeletion(
+        dataDir: own,
+        defaultFolder: false,
+        keepModels: false,
+        modelsRoot: '$own\\models',
+        list: _tree({
+          own: ['settings.json', 'settings.json.bad-1', 'logs', 'models', 'web_chat', 'my_photos', 'thesis.docx'],
+        }),
+      );
+      expect(
+        plan.map(p.windows.basename),
+        unorderedEquals(['settings.json', 'settings.json.bad-1', 'logs', 'models', 'web_chat']),
+      );
+    });
+
+    test('keeping models nested in another folder (cache): that folder is gone through, the models stay', () {
+      // Codex: "Models folder" chosen inside cache.
+      final plan = planDataDeletion(
+        dataDir: data,
+        defaultFolder: true,
+        keepModels: true,
+        modelsRoot: '$data\\cache\\models',
+        list: _tree({
+          data: ['cache', 'logs', 'models', 'settings.json'],
+          '$data\\cache': ['models', 'sessions'],
+        }),
+      );
+      expect(plan, unorderedEquals(['$data\\cache\\sessions', '$data\\logs', '$data\\models', '$data\\settings.json']));
+      expect(plan, isNot(contains('$data\\cache')));
+      expect(plan, isNot(contains(data)));
+    });
+
+    test('keeping models in the usual place: everything else of the folder', () {
+      final plan = planDataDeletion(
+        dataDir: data,
+        defaultFolder: true,
+        keepModels: true,
+        modelsRoot: '$data\\models',
+        list: _tree({
+          data: ['cache', 'models', 'web_chat'],
+        }),
+      );
+      expect(plan, unorderedEquals(['$data\\cache', '$data\\web_chat']));
+    });
+
+    test('keeping models outside the data folder: the default folder goes whole', () {
+      final plan = planDataDeletion(
+        dataDir: data,
+        defaultFolder: true,
+        keepModels: true,
+        modelsRoot: r'F:\models',
+        list: _tree({}),
+      );
+      expect(plan, [data]);
+    });
   });
 
-  test('everything: the data folder and the program\'s folder, once the program has closed', () {
-    final s = windowsUninstallScript(pid: 4242, dataDir: data, keepModels: false, programDir: program);
-    expect(s, contains('tasklist /FI "PID eq 4242"'));
-    expect(s, contains('rmdir /s /q "$data"'));
-    expect(s, contains('rmdir /s /q "$program"'));
-    expect(s, contains('del "%~f0"'));
-    expect(s, isNot(contains('explorer.exe')));
-    expect(s.indexOf('goto wait'), lessThan(s.indexOf('rmdir')), reason: 'waits first');
-    expect(s, contains('\r\n'));
+  group('the program\'s folder', () {
+    const program = r'D:\Apps\ComicTranslateScreen-0.1.8-windows-x64';
+
+    test('only the entries its package lists; none without the list or with a path in it', () {
+      expect(
+        packageEntries(program, read: (_) => '\uFEFFcomic_translate.exe\r\ncts.exe\r\ndata\r\nflutter_windows.dll\r\n'),
+        ['comic_translate.exe', 'cts.exe', 'data', 'flutter_windows.dll', packageListName],
+      );
+      expect(packageEntries(program, read: (_) => null), isNull);
+      expect(packageEntries(program, read: (_) => throw const FileSystemException('none')), isNull);
+      expect(packageEntries(program, read: (_) => 'comic_translate.exe\n..\\Desktop\n'), isNull);
+      expect(packageEntries(program, read: (_) => 'comic_translate.exe\nC:\\Windows\n'), isNull);
+      expect(packageEntries(program, read: (_) => 'readme.txt\n'), isNull, reason: 'not the program\'s list');
+    });
+
+    test('the script: listed entries one by one, the folder only when empty, a stranger file stays', () {
+      final entries = packageEntries(program, read: (_) => 'comic_translate.exe\ndata\n')!;
+      final s = windowsUninstallScript(
+        pid: 4242,
+        targets: [data, for (final e in entries) p.windows.join(program, e)],
+        emptyDirs: [program],
+      );
+      expect(s, contains('tasklist /FI "PID eq 4242"'));
+      expect(s.indexOf('goto wait'), lessThan(s.indexOf('call :rm')), reason: 'waits first');
+      expect(s, contains('call :rm "$program\\comic_translate.exe"'));
+      expect(s, contains('call :rm "$program\\data"'));
+      expect(s, contains('rmdir "$program" 2>nul'));
+      expect(s, isNot(contains('rmdir /s /q "$program"')), reason: 'never the whole folder');
+      expect(s, contains('del "%~f0"'));
+      expect(s, contains('\r\n'));
+    });
   });
 
-  test('keeping the models: all of the data folder but "models"', () {
-    final s = windowsUninstallScript(pid: 1, dataDir: data, keepModels: true, programDir: program);
-    expect(s, isNot(contains('rmdir /s /q "$data"')));
-    expect(s, contains('if /i not "%%~nxD"=="models" rmdir /s /q "%%D"'));
-    expect(s, contains(r'for %%F in ("' '$data' r'\*") do del /f /q "%%F"'));
-  });
-
-  test('a data folder of the user\'s own (CTS_DATA_DIR): only the program\'s entries in it', () {
-    const own = r'E:\My stuff 100%';
-    final s = windowsUninstallScript(pid: 1, dataDir: own, keepModels: true, explorerDir: r'E:\tools');
-    expect(s, isNot(contains(r'rmdir /s /q "E:\My stuff 100%%"')));
-    expect(s, contains(r'rmdir /s /q "E:\My stuff 100%%\logs"'));
-    expect(s, contains(r'del /f /q "E:\My stuff 100%%\settings.json*"'));
-    expect(s, isNot(contains(r'100%%\models')), reason: 'models kept');
-    expect(s, contains(r'rmdir "E:\My stuff 100%%" 2>nul'), reason: 'the folder itself only when empty');
-    // The program's folder was not plainly its own: opened for the user.
+  test('links are removed themselves, never followed; "%" in a path survives "call"', () {
+    final s = windowsUninstallScript(pid: 1, targets: [r'E:\My 100% stuff\logs'], explorerDir: r'E:\tools');
+    expect(s, contains(r'call :rm "E:\My 100%%%% stuff\logs"'));
+    // The attribute "l" (a junction or a symbolic link): rmdir without /s.
+    expect(s, contains('if "%a:~8,1%"=="l" (rmdir "%~1" 2>nul || del /f /q "%~1" 2>nul & goto :done)'));
     expect(s, contains(r'start "" explorer.exe "E:\tools"'));
+    // The subroutine is never run by falling through.
+    expect(s.indexOf('del "%~f0"'), lessThan(s.indexOf(':rm\r\n')));
   });
 
-  test('models in a folder of the user\'s choice go with "with the models", only their own folders', () {
-    final s = windowsUninstallScript(
-      pid: 1,
-      dataDir: data,
-      keepModels: false,
-      modelDirs: [r'F:\models\rtdetr-v2-int8'],
-    );
-    expect(s, contains(r'rmdir /s /q "F:\models\rtdetr-v2-int8"'));
-    final kept = windowsUninstallScript(
-      pid: 1,
-      dataDir: data,
-      keepModels: true,
-      modelDirs: [r'F:\models\rtdetr-v2-int8'],
-    );
-    expect(kept, isNot(contains(r'F:\models')));
-  });
-
-  test('Android, keeping the models: everything else of the program goes, the keys too', () async {
+  test('Android, keeping the models: everything else of the program goes, the actual models folder stays', () async {
     final root = await Directory.systemTemp.createTemp('cts_uninstall');
     addTearDown(() => root.delete(recursive: true));
-    for (final f in ['settings.json', 'logs/app.jsonl', 'models/rtdetr-v2-int8/a.onnx', 'web_chat/recipes/x.json']) {
+    for (final f in [
+      'settings.json',
+      'logs/app.jsonl',
+      'cache/models/m/a.onnx',
+      'cache/sessions/x',
+      'web_chat/recipes/x.json',
+    ]) {
       File(p.join(root.path, f))
         ..createSync(recursive: true)
         ..writeAsStringSync('x');
     }
     final secrets = MemorySecretStore({'plugin.openrouter.api_key': 'k'});
-    await clearAllButModels(root, secrets);
+    await clearAllButModels(root, secrets, modelsRoot: p.join(root.path, 'cache', 'models'));
     expect(await secrets.keys(), isEmpty);
-    expect(root.listSync().map((e) => p.basename(e.path)), ['models']);
-    expect(File(p.join(root.path, 'models/rtdetr-v2-int8/a.onnx')).existsSync(), isTrue);
+    expect(root.listSync().map((e) => p.basename(e.path)), ['cache']);
+    expect(File(p.join(root.path, 'cache/models/m/a.onnx')).existsSync(), isTrue);
+    expect(Directory(p.join(root.path, 'cache/sessions')).existsSync(), isFalse);
+  });
+
+  test('keys: the default data folder under "cts.", any other under a prefix of its own', () {
+    expect(SecureSecretStore.prefixFor(SecureSecretStore.scopeOf(data, defaultFolder: true)), 'cts.');
+    final a = SecureSecretStore.prefixFor(SecureSecretStore.scopeOf(r'D:\test-copy', defaultFolder: false));
+    final b = SecureSecretStore.prefixFor(SecureSecretStore.scopeOf(r'D:\other', defaultFolder: false));
+    expect(a, startsWith('cts@'));
+    expect(a, isNot(b));
+    expect(a.startsWith('cts.'), isFalse, reason: 'the default folder never lists the keys of a copy');
+    expect(
+      SecureSecretStore.scopeOf(r'D:\Test-Copy', defaultFolder: false),
+      SecureSecretStore.scopeOf(r'd:\test-copy', defaultFolder: false),
+    );
   });
 
   test('every folder and file the program names in its data folder is one the script knows', () {

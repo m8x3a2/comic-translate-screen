@@ -4167,9 +4167,11 @@
   "uninstallWithModelsHelp": "Everything goes: the program, settings, keys, history, sign-ins on sites and the downloaded models.",
   "uninstallKeepModels": "Keep the models",
   "uninstallKeepModelsHelp": "Everything but the downloaded models goes: installed again, the program finds them and downloads nothing.",
-  "uninstallWindowsNote": "The program closes; its folder and its data are deleted a few seconds later.",
-  "uninstallWindowsManual": "Delete the program's folder yourself: it opens in Explorer. The program deletes it by itself only when it is the folder unpacked from the ComicTranslateScreen-… archive.",
-  "uninstallAndroidNote": "The program deletes its data, then the system's uninstall dialog opens.",
   "uninstallAndroidKeep": "In the system's dialog tick \"Keep app data\" when it offers it: only the models are left in it.",
-  "uninstallConfirm": "Delete"
+  "uninstallConfirm": "Delete",
+  "uninstallWindowsSteps": "The program closes; a few seconds later its files and data are deleted. The data folder goes whole only when it is the program's default one; from a data folder of your own (CTS_DATA_DIR) only the program's files go. Only the keys of this data folder are deleted: a copy of the program with another data folder keeps its own.",
+  "uninstallWindowsByHand": "The program's folder has no list of its files (cts-files.txt, in the archive since this version): it opens in Explorer, delete it yourself.",
+  "uninstallAndroidPlain": "The system's uninstall dialog opens; until you confirm there, nothing is deleted.",
+  "uninstallAndroidClearFirst": "First delete everything but the models (keys, settings, history, sign-ins). This cannot be undone, even if you cancel in the system's dialog.",
+  "uninstallClearAndDelete": "Clear and delete"
 }

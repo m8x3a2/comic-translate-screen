@@ -77,6 +77,11 @@ Set-Content -Encoding utf8 (Join-Path $samples "LICENSE.txt") @(
     "Pages of episodes 1 and 6, not modified."
 )
 
+# What belongs to the package, for "Delete the program…" (it deletes these
+# entries and the folder only when nothing else is left in it).
+$entries = @(Get-ChildItem -LiteralPath $stage -Force | ForEach-Object { $_.Name }) + "cts-files.txt"
+Set-Content -Encoding utf8 (Join-Path $stage "cts-files.txt") ($entries | Sort-Object -Unique)
+
 $zip = Join-Path $outDir "$name.zip"
 if (Test-Path $zip) { Remove-Item -Force $zip }
 Compress-Archive -Path $stage -DestinationPath $zip -CompressionLevel Optimal

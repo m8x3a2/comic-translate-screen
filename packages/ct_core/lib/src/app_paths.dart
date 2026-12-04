@@ -6,6 +6,10 @@ import 'package:path/path.dart' as p;
 class AppPaths {
   AppPaths(String root) : root = Directory(p.normalize(p.absolute(root)));
 
+  /// A Windows path as it is (tests on another system: not made absolute
+  /// against this one's working folder).
+  AppPaths._windows(String root) : root = Directory(Platform.isWindows ? p.normalize(p.absolute(root)) : root);
+
   static const dataDirEnv = 'CTS_DATA_DIR';
   static const windowsFolderName = 'ComicTranslateScreen';
 
@@ -49,17 +53,34 @@ class AppPaths {
   /// On Windows the default is `%LOCALAPPDATA%\ComicTranslateScreen`: local,
   /// not roaming, because models are hundreds of megabytes. Mobile platforms
   /// pass an override obtained from path_provider.
-  static AppPaths resolve({String? override, Map<String, String>? environment}) {
+  static AppPaths resolve({String? override, Map<String, String>? environment, bool? windows}) {
     final env = environment ?? Platform.environment;
     if (override != null && override.isNotEmpty) return AppPaths(override);
     final fromEnv = env[dataDirEnv];
     if (fromEnv != null && fromEnv.isNotEmpty) return AppPaths(fromEnv);
-    if (Platform.isWindows) {
-      final local = env['LOCALAPPDATA'] ?? p.join(env['USERPROFILE'] ?? '.', 'AppData', 'Local');
-      return AppPaths(p.join(local, windowsFolderName));
+    if (windows ?? Platform.isWindows) {
+      final local = env['LOCALAPPDATA'] ?? p.windows.join(env['USERPROFILE'] ?? '.', 'AppData', 'Local');
+      return AppPaths._windows(p.windows.join(local, windowsFolderName));
     }
     final home = env['HOME'] ?? '.';
     return AppPaths(p.join(home, '.comic_translate_screen'));
+  }
+
+  /// Whether [root] is the default data folder of [resolve] (not one given
+  /// by `CTS_DATA_DIR` or `--data-dir`) and not a link: the folder that is
+  /// the program's alone.
+  static bool isDefaultRoot(
+    String root, {
+    Map<String, String>? environment,
+    bool Function(String path)? isLink,
+    bool? windows,
+  }) {
+    final onWindows = windows ?? Platform.isWindows;
+    final env = {...(environment ?? Platform.environment)}..remove(dataDirEnv);
+    final standard = resolve(environment: env, windows: onWindows).root.path;
+    final ctx = onWindows ? p.windows : p.context;
+    final link = isLink ?? FileSystemEntity.isLinkSync;
+    return ctx.equals(ctx.normalize(root), ctx.normalize(standard)) && !link(root);
   }
 
   /// The user's home directory, masked in diagnostics.

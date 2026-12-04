@@ -140,7 +140,17 @@ class AppServices {
       paths: paths,
       redactor: redactor,
       appLog: log,
-      secrets: RedactingSecretStore(secretStore ?? SecureSecretStore(), redactor),
+      secrets: RedactingSecretStore(
+        secretStore ??
+            SecureSecretStore(
+              scope: SecureSecretStore.scopeOf(
+                paths.root.path,
+                // Android: the app's own folder, its own store.
+                defaultFolder: Platform.isAndroid || AppPaths.isDefaultRoot(paths.root.path),
+              ),
+            ),
+        redactor,
+      ),
       models: ModelManager(paths.models, log: log),
       settingsStore: SettingsStore(paths.settingsFile, log: log),
       registry: registry ?? builtInRegistry(),
