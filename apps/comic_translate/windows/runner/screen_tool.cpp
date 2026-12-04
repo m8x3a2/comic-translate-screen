@@ -348,6 +348,9 @@ void ScreenTool::HandleCall(
     const auto* v = std::get_if<bool>(call.arguments());
     SetOverlaysVisible(v == nullptr || *v);
     result->Success();
+  } else if (name == "overlaysHiddenIn") {
+    HideOverlaysIn(GetRect(a));
+    result->Success();
   } else if (name == "excludeFromCapture") {
     const auto* v = std::get_if<bool>(call.arguments());
     exclude_ = v == nullptr || *v;
@@ -454,6 +457,8 @@ void ScreenTool::SetActive(bool on) {
   // Turned off while the translations were hidden ("Original", a picture
   // being taken): the next start shows its translations.
   overlays_visible_ = true;
+  hidden_in_.reset();
+  hidden_in_ids_.clear();
 }
 
 void ScreenTool::ShowProgram(bool show) {
@@ -527,9 +532,15 @@ bool ScreenTool::ShowOverlay(int id, const RECT& rect, const std::vector<uint8_t
   // (a translation that takes clicks hides with the others).
   const bool stays = widget_ids_.count(hwnd) > 0 && !IsFrameTranslation(id);
   if ((overlays_visible_ || stays) && !hidden_[id]) {
-    SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0,
-                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
-    UnderChooser(id, hwnd);
+    if (OverPictured(rect)) {
+      // Over the part being pictured: shown once the picture is taken.
+      ShowWindow(hwnd, SW_HIDE);
+      hidden_in_ids_.insert(id);
+    } else {
+      SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0,
+                   SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+      UnderChooser(id, hwnd);
+    }
   }
   return excluded_[id];
 }
@@ -548,6 +559,7 @@ void ScreenTool::RemoveOverlay(int id) {
   overlays_.erase(it);
   excluded_.erase(id);
   hidden_.erase(id);
+  hidden_in_ids_.erase(id);
   if (id == outside_id_) WatchOutside(-1);
 }
 
@@ -559,6 +571,11 @@ void ScreenTool::SetOverlayVisible(int id, bool visible) {
   const bool show = visible && (overlays_visible_ || stays);
   if (!show) {
     ShowWindow(it->second, SW_HIDE);
+    return;
+  }
+  RECT now{};
+  if (GetWindowRect(it->second, &now) && OverPictured(now)) {
+    hidden_in_ids_.insert(id);
     return;
   }
   SetWindowPos(it->second, HWND_TOPMOST, 0, 0, 0, 0,
@@ -639,12 +656,26 @@ void ScreenTool::RemoveAllOverlays() {
   excluded_.clear();
   widget_ids_.clear();
   hidden_.clear();
+  hidden_in_ids_.clear();
+  hidden_in_.reset();
   tracking_.clear();
   WatchOutside(-1);
 }
 
 void ScreenTool::SetOverlaysVisible(bool visible) {
   overlays_visible_ = visible;
+  if (visible) {
+    // Those hidden over the part pictured (the ball and the menu too) back.
+    hidden_in_.reset();
+    for (const int id : hidden_in_ids_) {
+      auto it = overlays_.find(id);
+      if (it == overlays_.end() || !IsWindow(it->second) || hidden_[id]) continue;
+      SetWindowPos(it->second, HWND_TOPMOST, 0, 0, 0, 0,
+                   SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+      UnderChooser(id, it->second);
+    }
+    hidden_in_ids_.clear();
+  }
   for (auto& [id, hwnd] : overlays_) {
     // The ball, the menu and the buttons of the frames stay; hidden ones
     // stay hidden; translations go even when they take clicks.
@@ -654,6 +685,25 @@ void ScreenTool::SetOverlaysVisible(bool visible) {
   }
   // Hidden before the screen is pictured: wait until the screen shows it.
   if (!visible && !overlays_.empty()) DwmFlush();
+}
+
+bool ScreenTool::OverPictured(const RECT& rect) const {
+  RECT cut{};
+  return hidden_in_.has_value() && IntersectRect(&cut, &rect, &*hidden_in_) != 0;
+}
+
+void ScreenTool::HideOverlaysIn(const RECT& area) {
+  hidden_in_ = area;
+  bool any = false;
+  for (auto& [id, hwnd] : overlays_) {
+    RECT r{};
+    if (!IsWindow(hwnd) || !IsWindowVisible(hwnd) || !GetWindowRect(hwnd, &r) || !OverPictured(r)) continue;
+    ShowWindow(hwnd, SW_HIDE);
+    hidden_in_ids_.insert(id);
+    any = true;
+  }
+  // Hidden before the screen is pictured: wait until the screen shows it.
+  if (any) DwmFlush();
 }
 
 std::vector<int> ScreenTool::SetHotKeys(const std::vector<HotKey>& keys) {

@@ -321,9 +321,13 @@ class ChannelScreenNative implements ScreenNative {
 
   @override
   Future<bool> hideOverlaysIn(ScreenRect rect) async {
-    if (!Platform.isAndroid) return false;
-    await _channel.invokeMethod<void>('overlaysHiddenIn', rect.toMap());
-    return true;
+    if (!Platform.isAndroid && !Platform.isWindows) return false;
+    try {
+      await _channel.invokeMethod<void>('overlaysHiddenIn', rect.toMap());
+      return true;
+    } on MissingPluginException {
+      return false;
+    }
   }
 
   @override

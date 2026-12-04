@@ -13,6 +13,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -67,6 +68,12 @@ class ScreenTool {
   void WidgetEvent(HWND hwnd, const char* kind, int x, int y, int delta = 0);
   void RemoveAllOverlays();
   void SetOverlaysVisible(bool visible);
+
+  // Hides only our windows over [area] (the ball and the menu too), those
+  // shown there meanwhile included, until SetOverlaysVisible(true): the
+  // screen is pictured there while translations show in screen pictures.
+  void HideOverlaysIn(const RECT& area);
+  bool OverPictured(const RECT& rect) const;
 
   // A global key: the id reported to Dart, its modifiers (MOD_ALT, ...) and
   // virtual key.
@@ -127,6 +134,8 @@ class ScreenTool {
   std::map<int, bool> excluded_;
   std::map<HWND, int> widget_ids_;
   std::map<int, bool> hidden_;
+  std::optional<RECT> hidden_in_;
+  std::set<int> hidden_in_ids_;
   std::map<HWND, bool> tracking_;
   bool overlays_visible_ = true;
   std::vector<HotKey> hot_keys_;
