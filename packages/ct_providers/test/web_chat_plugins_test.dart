@@ -40,6 +40,18 @@ void main() {
   ];
   final page = RgbImage.filled(200, 60, 255, 255, 255);
 
+  test('the window hides while it works unless the user turned that off (a new window over the game, '
+      'after the last one was closed, 2026-12-05)', () {
+    for (final info in [webChatOcrInfo, webChatTranslatorInfo]) {
+      expect(WebChatSettings(config(info)).hideWindow, isTrue, reason: info.id);
+      expect(
+        WebChatSettings(config(info, {'hide_window': false})).hideWindow,
+        Platform.isAndroid,
+        reason: info.id,
+      );
+    }
+  });
+
   test('reading and translating in one message: the sheet goes as a picture, the answer fills the bubbles', () async {
     answers = ['Sure!\n[01-001] こんにちは --> Привет\n[01-002] さようなら --> Пока'];
     final b = blocks();

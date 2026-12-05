@@ -28,8 +28,9 @@ the labelled lines. When the chat answers the short message with no translations
 the program asks again with the whole instruction by itself. Other languages, own instructions or
 context: the whole instruction goes again.
 
-On Windows the browser window stays open by default: you see what goes on. "Hide the window while it works"
-hides it; it comes to the front by itself for a check or a sign-in. To see what the site shows
+On Windows the browser window is hidden by default while it works (moved past the edge of the screen,
+its page goes on working); it comes to the front by itself for a check or a sign-in. To watch what goes
+on, turn "Hide the window while it works" off. To see what the site shows
 now: "Open the browser window" (the page is not loaded again), or "Chat site window" in the Screen
 Translator's ball menu.
 

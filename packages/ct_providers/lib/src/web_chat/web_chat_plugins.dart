@@ -64,7 +64,10 @@ const webHideSetting = BoolSetting(
   key: 'hide_window',
   label: 'Hide the window while it works',
   help: 'It shows itself when the site asks for something (a check, a sign-in).',
-  defaultValue: false,
+  // On by default (2026-12-05): a window that shows itself over the game or
+  // the pages each time a new one is made (the user closed the last one)
+  // only gets in the way; it is drawn all the same (see win32_window.dart).
+  defaultValue: true,
 );
 
 const webTimeoutSetting = IntSetting(
