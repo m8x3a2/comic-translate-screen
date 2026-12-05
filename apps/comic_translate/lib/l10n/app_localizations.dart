@@ -13225,7 +13225,7 @@ abstract class AppLocalizations {
   /// No description provided for @webChatsAddressBad.
   ///
   /// In en, this message translates to:
-  /// **'the chat's address must start with https://'**
+  /// **'the chat's address: https:// on a named site (http:// only on this computer)'**
   String get webChatsAddressBad;
 
   /// No description provided for @webChatsSiteAddressTaken.

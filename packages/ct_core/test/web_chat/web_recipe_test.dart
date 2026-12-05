@@ -51,6 +51,25 @@ void main() {
     expect(WebRecipe.fromJson(_recipe()).domains, ['chat.example.com']);
   });
 
+  test('the address a recipe may start at: https:// on a named site, http:// only on this computer', () {
+    for (final ok in [
+      'https://chat.deepseek.com/',
+      'http://localhost:3000/chat',
+      'http://127.0.0.1/',
+      'https://localhost/',
+    ]) {
+      expect(webRecipeAddressOk(Uri.parse(ok)), isTrue, reason: ok);
+    }
+    for (final bad in [
+      'http://chat.example.com/',
+      'https://intranet/chat',
+      'ftp://chat.example.com/',
+      'chat.example.com',
+    ]) {
+      expect(webRecipeAddressOk(Uri.parse(bad)), isFalse, reason: bad);
+    }
+  });
+
   test('mistakes are told in words that point at the place', () {
     void bad(Map<String, Object?> change, Pattern message) => expect(
       () => WebRecipe.fromJson(_recipe(change)),

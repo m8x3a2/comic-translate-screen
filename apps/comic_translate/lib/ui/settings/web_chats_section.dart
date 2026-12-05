@@ -21,6 +21,7 @@ import '../../web_chat/recipe_library.dart';
 import '../../web_chat/sign_ins.dart';
 import '../../web_chat/web_chat_host.dart';
 import '../../web_chat/web_chat_provider.dart';
+import '../common/owned_fields.dart';
 import 'settings_screen.dart' show SettingsGroup;
 
 String _images(AppLocalizations l, bool yes) => yes ? l.webChatRecipeImagesYes : l.webChatRecipeImagesNo;
@@ -30,16 +31,23 @@ String recipeCheckText(AppLocalizations l, RecipeCheck check) => check.ok
     ? l.webChatsCheckOk(check.recipe!.name, check.recipe!.recipientLabel, _images(l, check.recipe!.images))
     : l.webChatsCheckBad(check.error!);
 
+/// Why a site cannot move to an address, as the user reads it.
+String siteMoveProblemText(AppLocalizations l, SiteMoveProblem why) => switch (why) {
+  SiteMoveProblem(holder: final holder?) => l.webChatsSiteAddressTaken(holder),
+  SiteMoveProblem(error: final error?) => l.webChatsCheckBad(error),
+  _ => l.webChatsAddressBad,
+};
+
 /// "Paste a recipe…": the JSON (or an AI's whole answer) checked as it is
 /// typed, a name, then saved into [library] (or replacing [replacing]).
 Future<LibraryRecipe?> pasteRecipe(BuildContext context, RecipeLibrary library, {LibraryRecipe? replacing}) async {
   final l = AppLocalizations.of(context);
-  final text = TextEditingController();
-  final name = TextEditingController(text: replacing?.name ?? '');
   final saved = await showDialog<LibraryRecipe>(
     context: context,
-    builder: (c) => StatefulBuilder(
-      builder: (c, setState) {
+    builder: (c) => OwnedFields(
+      initial: ['', replacing?.name ?? ''],
+      builder: (c, fields, setState) {
+        final [text, name] = fields;
         final check = text.text.trim().isEmpty ? null : RecipeCheck.of(text.text);
         final theme = Theme.of(c);
         return AlertDialog(
@@ -110,8 +118,6 @@ Future<LibraryRecipe?> pasteRecipe(BuildContext context, RecipeLibrary library, 
       },
     ),
   );
-  text.dispose();
-  name.dispose();
   if (saved != null && context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.webChatsSaved(saved.name))));
   }
@@ -142,33 +148,14 @@ Future<LibraryRecipe?> importRecipeFile(BuildContext context, RecipeLibrary libr
 /// The name of a checked recipe, with what it is above the field.
 Future<String?> _askName(BuildContext context, RecipeCheck check) {
   final l = AppLocalizations.of(context);
-  final field = TextEditingController(text: check.recipe!.name);
-  return showDialog<String>(
-    context: context,
-    builder: (c) => AlertDialog(
-      title: Text(l.webChatRecipeName),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(recipeCheckText(l, check), style: Theme.of(c).textTheme.bodySmall?.copyWith(color: Colors.green)),
-          const SizedBox(height: 8),
-          TextField(
-            controller: field,
-            autofocus: true,
-            decoration: InputDecoration(helperText: l.webChatRecipeNameHelp, helperMaxLines: 3),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(c), child: Text(l.cancel)),
-        FilledButton(
-          onPressed: () => Navigator.pop(c, field.text.trim().isEmpty ? null : field.text.trim()),
-          child: Text(l.webChatRecordSave),
-        ),
-      ],
-    ),
-  ).whenComplete(field.dispose);
+  return askText(
+    context,
+    title: l.webChatRecipeName,
+    initial: check.recipe!.name,
+    help: l.webChatRecipeNameHelp,
+    above: recipeCheckText(l, check),
+    aboveColour: Colors.green,
+  );
 }
 
 /// The recipe editor: its name, the address of the chat's page, "Accepts
@@ -233,7 +220,7 @@ class _RecipeEditorState extends State<_RecipeEditor> {
     // The address field is what is saved: one that is not https:// is an
     // error, never the JSON's old address kept in silence.
     final uri = Uri.tryParse(address.text.trim());
-    if (uri == null || uri.scheme != 'https' || !uri.hasAuthority) return (null, l.webChatsAddressBad);
+    if (uri == null || !webRecipeAddressOk(uri)) return (null, l.webChatsAddressBad);
     final before = Uri.tryParse('${json['start'] ?? ''}');
     json['start'] = uri.toString();
     if (before?.host != uri.host) json['domains'] = [siteDomainOf(uri)];
@@ -291,7 +278,9 @@ class _RecipeEditorState extends State<_RecipeEditor> {
               const SizedBox(height: 6),
               Text(
                 json != null ? recipeCheckText(l, RecipeCheck.of(jsonEncode(json))) : l.webChatsCheckBad('$why'),
-                style: theme.textTheme.bodySmall?.copyWith(color: json != null ? Colors.green : theme.colorScheme.error),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: json != null ? Colors.green : theme.colorScheme.error,
+                ),
               ),
             ],
           ),
@@ -321,14 +310,14 @@ class _RecipeEditorState extends State<_RecipeEditor> {
 /// "Add a site…": a name and the chat's address; a simple recipe saved.
 Future<LibraryRecipe?> addSite(BuildContext context, RecipeLibrary library) async {
   final l = AppLocalizations.of(context);
-  final name = TextEditingController();
-  final address = TextEditingController(text: 'https://');
   final saved = await showDialog<LibraryRecipe>(
     context: context,
-    builder: (c) => StatefulBuilder(
-      builder: (c, setState) {
+    builder: (c) => OwnedFields(
+      initial: const ['', 'https://'],
+      builder: (c, fields, setState) {
+        final [name, address] = fields;
         final uri = Uri.tryParse(address.text.trim());
-        final ok = name.text.trim().isNotEmpty && uri != null && uri.scheme == 'https' && uri.host.contains('.');
+        final ok = name.text.trim().isNotEmpty && uri != null && webRecipeAddressOk(uri);
         return AlertDialog(
           title: Text(l.webChatsAddSite),
           content: SizedBox(
@@ -369,8 +358,6 @@ Future<LibraryRecipe?> addSite(BuildContext context, RecipeLibrary library) asyn
       },
     ),
   );
-  name.dispose();
-  address.dispose();
   return saved;
 }
 
@@ -519,24 +506,8 @@ class _WebChatsSectionState extends ConsumerState<WebChatsSection> {
     );
   }
 
-  Future<String?> _rename(BuildContext context, String now) {
-    final l = AppLocalizations.of(context);
-    final field = TextEditingController(text: now);
-    return showDialog<String>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(l.webChatsRename),
-        content: TextField(controller: field, autofocus: true),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: Text(l.cancel)),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, field.text.trim().isEmpty ? null : field.text.trim()),
-            child: Text(l.webChatRecordSave),
-          ),
-        ],
-      ),
-    ).whenComplete(field.dispose);
-  }
+  Future<String?> _rename(BuildContext context, String now) =>
+      askText(context, title: AppLocalizations.of(context).webChatsRename, initial: now);
 }
 
 /// "Sign-in on the sites": the sign-in of each site pasted in (Cookie-Editor,
@@ -566,14 +537,14 @@ class _SignInGroupState extends ConsumerState<_SignInGroup> {
     if (!mounted) return;
     final l = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final field = TextEditingController();
     // A site whose sign-in keys are not known: its whole storage only when chosen.
     final unknownKeys = WebChatHost.signInKeys(recipe) == null;
     var allStorage = false;
     final text = await showDialog<String>(
       context: context,
-      builder: (c) => StatefulBuilder(
-        builder: (c, setState) => AlertDialog(
+      builder: (c) => OwnedFields(
+        initial: const [''],
+        builder: (c, fields, setState) => AlertDialog(
           title: Text('${l.webChatsSignInPaste} ${recipe.start.origin}'),
           content: SizedBox(
             width: 560,
@@ -584,7 +555,7 @@ class _SignInGroupState extends ConsumerState<_SignInGroup> {
                 Text(l.webChatsSignInPasteHelp, style: Theme.of(c).textTheme.bodySmall),
                 const SizedBox(height: 8),
                 TextField(
-                  controller: field,
+                  controller: fields.single,
                   autofocus: true,
                   minLines: 5,
                   maxLines: 12,
@@ -603,11 +574,11 @@ class _SignInGroupState extends ConsumerState<_SignInGroup> {
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c), child: Text(l.cancel)),
-            FilledButton(onPressed: () => Navigator.pop(c, field.text), child: Text(l.webChatRecordSave)),
+            FilledButton(onPressed: () => Navigator.pop(c, fields.single.text), child: Text(l.webChatRecordSave)),
           ],
         ),
       ),
-    ).whenComplete(field.dispose);
+    );
     if (text == null || text.trim().isEmpty) return;
     setState(() => _busy = recipe.start.origin);
     try {
@@ -763,29 +734,6 @@ class _SiteHeader extends StatelessWidget {
   final RecipeLibrary library;
   final VoidCallback onChanged;
 
-  Future<String?> _ask(BuildContext context, String title, String initial, {String help = ''}) {
-    final l = AppLocalizations.of(context);
-    final field = TextEditingController(text: initial);
-    return showDialog<String>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(title),
-        content: TextField(
-          controller: field,
-          autofocus: true,
-          decoration: InputDecoration(helperText: help.isEmpty ? null : help, helperMaxLines: 3),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: Text(l.cancel)),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, field.text.trim().isEmpty ? null : field.text.trim()),
-            child: Text(l.webChatRecordSave),
-          ),
-        ],
-      ),
-    ).whenComplete(field.dispose);
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -812,10 +760,10 @@ class _SiteHeader extends StatelessWidget {
                 case 'new':
                   await editRecipe(context, library, base: starterRecipe(site?.name ?? address.host, address));
                 case 'name':
-                  final name = await _ask(
+                  final name = await askText(
                     context,
-                    site == null ? l.webChatsSiteName : l.webChatsSiteRename,
-                    site?.name ?? address.host,
+                    title: site == null ? l.webChatsSiteName : l.webChatsSiteRename,
+                    initial: site?.name ?? address.host,
                   );
                   if (name == null) break;
                   if (site == null) {
@@ -824,20 +772,23 @@ class _SiteHeader extends StatelessWidget {
                     library.renameSite(site.id, name);
                   }
                 case 'move':
-                  final to = await _ask(context, l.webChatsSiteMove, address.toString(), help: l.webChatsSiteMoveHelp);
+                  // Checked as it is typed, before anything is written: the
+                  // address itself, another site's there (their recipes would
+                  // mix), each recipe of this one still a recipe there.
+                  final to = await askText(
+                    context,
+                    title: l.webChatsSiteMove,
+                    initial: address.toString(),
+                    help: l.webChatsSiteMoveHelp,
+                    keyboardType: TextInputType.url,
+                    problem: (text) {
+                      final uri = Uri.tryParse(text);
+                      final why = uri == null ? const SiteMoveProblem.address() : library.moveProblem(origin, uri);
+                      return why == null ? null : siteMoveProblemText(l, why);
+                    },
+                  );
                   final uri = to == null ? null : Uri.tryParse(to);
-                  if (uri == null || uri.scheme != 'https' || !uri.hasAuthority) break;
-                  // Checked before anything is written: a site moved onto
-                  // another's address would mix their recipes.
-                  final holder = library.holderOf(uri, origin: origin);
-                  if (holder != null) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(l.webChatsSiteAddressTaken(holder)), showCloseIcon: true),
-                      );
-                    }
-                    break;
-                  }
+                  if (uri == null || library.moveProblem(origin, uri) != null) break;
                   final named = site ?? library.addSite(address.host, address);
                   library.moveSite(named.id, uri);
                 case 'delete':

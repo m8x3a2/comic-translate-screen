@@ -31,6 +31,7 @@ import '../../web_chat/web_recording.dart';
 import '../../web_chat/web_chat_runner.dart' show WebOpenState, WebOpenStatus;
 import '../common/help_dialog.dart';
 import '../common/labels.dart';
+import '../common/owned_fields.dart';
 import '../shell_full/main_screen.dart' show showInExplorer;
 
 /// "Check": the chat site asked one short question with the settings of
@@ -1098,26 +1099,7 @@ String recipeIdOf(String name, {required String fallback}) {
 /// Asks the name to save a recipe under ([initial] offered).
 Future<String?> askRecipeName(BuildContext context, String initial) {
   final l = context.l10n;
-  final field = TextEditingController(text: initial);
-  return showDialog<String>(
-    context: context,
-    builder: (c) => AlertDialog(
-      title: Text(l.webChatRecipeName),
-      content: TextField(
-        controller: field,
-        autofocus: true,
-        decoration: InputDecoration(helperText: l.webChatRecipeNameHelp, helperMaxLines: 3),
-        onSubmitted: (v) => Navigator.pop(c, v.trim().isEmpty ? null : v.trim()),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(c), child: Text(l.cancel)),
-        FilledButton(
-          onPressed: () => Navigator.pop(c, field.text.trim().isEmpty ? null : field.text.trim()),
-          child: Text(l.webChatRecordSave),
-        ),
-      ],
-    ),
-  ).whenComplete(field.dispose);
+  return askText(context, title: l.webChatRecipeName, initial: initial, help: l.webChatRecipeNameHelp);
 }
 
 /// Which recipe the next question uses: one of the program's or of the

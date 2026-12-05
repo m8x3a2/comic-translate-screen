@@ -118,6 +118,16 @@ const _loopback = {'127.0.0.1', 'localhost'};
 /// Joins the addresses in the permission to send ([WebRecipe.recipientLabel]).
 const webRecipientSeparator = ', ';
 
+/// Whether [url] can be a recipe's start page, as [WebRecipe.fromJson]
+/// takes it: https:// on a named site (its name has a dot), or http:// or
+/// https:// on this computer.
+bool webRecipeAddressOk(Uri url) {
+  final host = url.host.toLowerCase();
+  final local = _loopback.contains(host);
+  if (url.scheme != 'https' && !(url.scheme == 'http' && local)) return false;
+  return local || RegExp(r'^[a-z0-9-]+(\.[a-z0-9-]+)+$').hasMatch(host);
+}
+
 /// The exact address of [url] as the permission names it: scheme, host and
 /// port when not the usual one (`https://www.google.com`,
 /// `http://127.0.0.1:8080`).

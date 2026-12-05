@@ -56,11 +56,25 @@ class ChatSite {
     final address = Uri.tryParse('${json['address'] ?? ''}');
     final id = '${json['id'] ?? ''}';
     final name = '${json['name'] ?? ''}'.trim();
-    if (address == null || address.scheme != 'https' || !address.hasAuthority || id.isEmpty || name.isEmpty) {
-      return null;
-    }
+    if (address == null || !webRecipeAddressOk(address) || id.isEmpty || name.isEmpty) return null;
     return ChatSite(id: id, name: name, address: address);
   }
+}
+
+/// Why a site cannot move to an address ([RecipeLibrary.moveProblem]).
+class SiteMoveProblem {
+  /// Not an address a recipe can start at ([webRecipeAddressOk]).
+  const SiteMoveProblem.address() : holder = null, error = null;
+
+  /// Another site ([holder]: its name), or recipes of no site (their host),
+  /// hold that origin: their recipes would mix.
+  const SiteMoveProblem.taken(String this.holder) : error = null;
+
+  /// A recipe of the site would no longer be one there ([error]: why).
+  const SiteMoveProblem.recipe(String this.error) : holder = null;
+
+  final String? holder;
+  final String? error;
 }
 
 /// The name of the library's file of sites, in the library's folder and in
@@ -256,20 +270,45 @@ class RecipeLibrary {
     _saveSites([for (final s in sites()) s.id == id ? ChatSite(id: s.id, name: name.trim(), address: s.address) : s]);
   }
 
-  /// [id] at [address]: its recipes move with it (their start page and
-  /// sites follow the new address). Nothing changes, and false comes back,
-  /// when another site or recipes of no site hold that origin ([holderOf]).
-  bool moveSite(String id, Uri address) {
-    final all = sites();
-    final site = all.where((s) => s.id == id).firstOrNull;
-    if (site == null || address.scheme != 'https' || !address.hasAuthority) return false;
-    if (holderOf(address, origin: site.origin) != null) return false;
+  /// The recipes of the site at [origin] as they would be at [address]
+  /// (their start page and sites follow it): file → text, or why not.
+  (Map<File, String>?, SiteMoveProblem?) _moved(String origin, Uri address) {
+    if (!webRecipeAddressOk(address)) return (null, const SiteMoveProblem.address());
+    final holder = holderOf(address, origin: origin);
+    if (holder != null) return (null, SiteMoveProblem.taken(holder));
+    final out = <File, String>{};
     for (final r in list()) {
-      if (r.recipe.start.origin != site.origin) continue;
+      if (r.recipe.start.origin != origin) continue;
       final json = (jsonDecode(r.file.readAsStringSync()) as Map).cast<String, Object?>();
       json['start'] = address.toString();
       json['domains'] = [siteDomainOf(address)];
-      r.file.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(json));
+      final text = const JsonEncoder.withIndent('  ').convert(json);
+      try {
+        WebRecipe.fromJson(json);
+      } on FormatException catch (e) {
+        return (null, SiteMoveProblem.recipe('${r.name}: ${e.message}'));
+      }
+      out[r.file] = text;
+    }
+    return (out, null);
+  }
+
+  /// Why the site at [origin] cannot move to [address], or null when it can:
+  /// checked before anything is written.
+  SiteMoveProblem? moveProblem(String origin, Uri address) => _moved(origin, address).$2;
+
+  /// [id] at [address]: its recipes move with it (their start page and
+  /// sites follow the new address). Every one is checked first: nothing
+  /// changes, and false comes back, when one would not be a recipe there or
+  /// the origin is held by others ([moveProblem]).
+  bool moveSite(String id, Uri address) {
+    final all = sites();
+    final site = all.where((s) => s.id == id).firstOrNull;
+    if (site == null) return false;
+    final (files, problem) = _moved(site.origin, address);
+    if (files == null || problem != null) return false;
+    for (final MapEntry(key: file, value: text) in files.entries) {
+      file.writeAsStringSync(text);
     }
     _saveSites([for (final s in all) s.id == id ? ChatSite(id: s.id, name: s.name, address: address) : s]);
     return true;

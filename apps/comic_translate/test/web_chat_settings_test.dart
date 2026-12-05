@@ -3,6 +3,7 @@
 // recipes folder; with "My Chrome or Edge" the extension's folder and its
 // code instead.
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:comic_translate/bootstrap.dart';
@@ -10,6 +11,7 @@ import 'package:comic_translate/l10n/app_localizations.dart';
 import 'package:comic_translate/state/app_state.dart';
 import 'package:comic_translate/ui/settings/settings_screen.dart';
 import 'package:comic_translate/web_chat/extension_bridge.dart';
+import 'package:comic_translate/web_chat/recipe_library.dart';
 import 'package:comic_translate/web_chat/web_chat_host.dart';
 import 'package:comic_translate/web_chat/web_chat_provider.dart';
 import 'package:ct_core/ct_core.dart';
@@ -18,6 +20,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 
 import 'support/fake_plugins.dart';
 
@@ -112,6 +115,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(l.webChatResetAsk), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Codex: "Change the address…" onto another site\'s: told with its name, Save off; closes cleanly', (
+    tester,
+  ) async {
+    final library = RecipeLibrary(Directory(p.join(dir.path, 'web_chat', 'library')));
+    final a = library.addSite('Первый', Uri.parse('https://a.example.org/'));
+    final b = library.addSite('Второй', Uri.parse('https://b.example.org/'));
+    library.add(jsonEncode(starterRecipe('Первый', a.address)), name: 'Первый');
+    library.add(jsonEncode(starterRecipe('Второй', b.address)), name: 'Второй');
+    await open(tester, fakeSettings(), SettingsSection.webChats);
+    // The menu of the first site (the header showing its address).
+    final header = find.ancestor(of: find.text('https://a.example.org/'), matching: find.byType(Row)).first;
+    await tester.tap(find.descendant(of: header, matching: find.byIcon(Icons.more_horiz)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l.webChatsSiteMove));
+    await tester.pumpAndSettle();
+    final field = find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField));
+    FilledButton save() =>
+        tester.widget<FilledButton>(find.descendant(of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
+    await tester.enterText(field, 'https://b.example.org/chat');
+    await tester.pump();
+    expect(find.text(l.webChatsSiteAddressTaken('Второй')), findsOneWidget);
+    expect(save().onPressed, isNull);
+    // A free address: saved, the dialog closes with no error.
+    await tester.enterText(field, 'https://c.example.org/chat');
+    await tester.pump();
+    expect(save().onPressed, isNotNull);
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(library.sites().map((s) => s.origin), unorderedEquals(['https://c.example.org', 'https://b.example.org']));
   });
 
   testWidgets('reading through a chat site in my own browser: the extension instead of the window', (tester) async {

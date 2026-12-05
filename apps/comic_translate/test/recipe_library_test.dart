@@ -264,6 +264,25 @@ void main() {
     expect(library.byId(loose.id)!.recipe.start, Uri.parse('https://c.example.org/'));
   });
 
+  test('Codex: a move that would leave a recipe unreadable writes nothing; a site on this computer moves', () {
+    final site = library.addSite('А', Uri.parse('https://a.example.org/chat'));
+    final r = library.add(jsonEncode(starterRecipe('А', site.address)), name: 'А');
+    final before = r.file.readAsStringSync();
+    // Not a named site: no recipe starts there.
+    expect(library.moveProblem(site.origin, Uri.parse('https://intranet/chat'))?.holder, isNull);
+    expect(library.moveSite(site.id, Uri.parse('https://intranet/chat')), isFalse);
+    // A name that covers a whole country: the recipe would not be read.
+    expect(library.moveProblem(site.origin, Uri.parse('https://co.uk/chat'))?.error, contains('covers many sites'));
+    expect(library.moveSite(site.id, Uri.parse('https://co.uk/chat')), isFalse);
+    expect(r.file.readAsStringSync(), before, reason: 'the file untouched');
+    expect(library.sites().single.address, site.address);
+    expect(library.byId(r.id), isNotNull);
+    // http:// on this computer is a recipe's address as the parser takes it.
+    expect(library.moveSite(site.id, Uri.parse('http://localhost:3000/chat')), isTrue);
+    expect(library.byId(r.id)!.recipe.start, Uri.parse('http://localhost:3000/chat'));
+    expect(library.sites().single.address, Uri.parse('http://localhost:3000/chat'), reason: 'kept when read back');
+  });
+
   test('Codex: an imported site named as one here, at another address, comes in under an id of its own', () {
     final here = library.addSite('Чат', Uri.parse('https://chat.one.example/'));
     library.mergeSites(

@@ -7418,7 +7418,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get webChatsAddressBad => 'the chat\'s address must start with https://';
+  String get webChatsAddressBad => 'the chat\'s address: https:// on a named site (http:// only on this computer)';
 
   @override
   String webChatsSiteAddressTaken(String name) {

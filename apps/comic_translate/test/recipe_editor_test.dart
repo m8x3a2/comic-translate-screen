@@ -68,6 +68,24 @@ void main() {
     expect(library.byId(entry.id)!.recipe.start, Uri.parse('https://chat.example.com/new'));
   });
 
+  testWidgets('Codex: a recipe of this computer (http://localhost) saves; a plain http:// address does not', (
+    tester,
+  ) async {
+    final entry = await open(tester, starterRecipe('Мой чат', Uri.parse('http://localhost:3000/chat')));
+    await tester.enterText(find.byType(TextField).first, 'Локальный чат');
+    await tester.pump();
+    expect(save(tester).onPressed, isNotNull);
+    await tester.enterText(find.byType(TextField).at(1), 'http://chat.example.com/');
+    await tester.pump();
+    expect(save(tester).onPressed, isNull);
+    await tester.enterText(find.byType(TextField).at(1), 'http://localhost:3000/chat');
+    await tester.pump();
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(library.byId(entry.id)!.name, 'Локальный чат');
+  });
+
   testWidgets('Codex: steps that are not a list with "Accepts pictures" on: told, no throw', (tester) async {
     await open(tester, {...starterRecipe('Мой чат', Uri.parse('https://chat.example.com/')), 'images': false});
     await tester.tap(find.byType(Checkbox));

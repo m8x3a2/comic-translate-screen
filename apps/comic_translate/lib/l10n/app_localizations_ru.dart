@@ -7864,7 +7864,7 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get webChatsAddressBad => 'адрес страницы чата должен начинаться с https://';
+  String get webChatsAddressBad => 'адрес страницы чата: https:// на сайте с именем (http:// — только на этом компьютере)';
 
   @override
   String webChatsSiteAddressTaken(String name) {
