@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../render/text_renderer.dart';
 import '../../state/app_state.dart';
 import '../../state/workspace.dart';
+import '../common/font_picker.dart';
 import '../common/fonts.dart';
 import '../common/labels.dart';
 
@@ -166,7 +167,7 @@ class RunBar extends ConsumerWidget {
               for (final f in fonts)
                 PopupMenuItem(
                   value: f == defaultFontFamily ? '' : f,
-                  child: Text(fontLabel(f), style: TextStyle(fontFamily: isFontFile(f) ? null : f)),
+                  child: FontName(f),
                 ),
             ],
           ),

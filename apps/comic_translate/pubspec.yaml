@@ -120,6 +120,8 @@ flutter:
   # The fonts' licences go with them (also next to exported PSD files).
   assets:
     - assets/fonts/
+    # Pictures of the fonts to download (lib/render/font_catalog.dart).
+    - assets/font_previews/
     - assets/samples/speed_test_page.jpg
     # Help pages, one per topic and language (lib/ui/common/help_dialog.dart).
     - assets/help/

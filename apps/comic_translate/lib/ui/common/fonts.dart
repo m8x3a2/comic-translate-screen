@@ -11,7 +11,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../../render/bundled_fonts.dart';
+import '../../render/font_catalog.dart';
 import '../../render/text_renderer.dart';
+import '../../services/font_download.dart';
 import '../../state/app_state.dart';
 
 /// Family → font file in the Windows font folder.
@@ -93,4 +95,65 @@ class AddedFonts extends Notifier<List<String>> {
     if (f.existsSync()) f.deleteSync();
     state = build();
   }
+
+  /// The file of [font] in the fonts folder once it is downloaded.
+  String? fileOf(CatalogFont font) {
+    final path = p.join(_dir.path, font.fileName);
+    return state.any((f) => p.equals(f, path)) ? path : null;
+  }
+
+  /// Downloads [font] (see [downloadCatalogFont]); its file.
+  Future<String> download(CatalogFont font, {void Function(int received)? onBytes, bool Function()? stop}) async {
+    final file = await downloadCatalogFont(font, _dir, onBytes: onBytes, stop: stop);
+    ref.read(servicesProvider).appLog.info('font_downloaded', {'font': font.family, 'bytes': font.size});
+    state = build();
+    return file.path;
+  }
+}
+
+/// The catalog fonts being downloaded: family → the part received (0..1).
+final fontDownloadsProvider = NotifierProvider<FontDownloads, Map<String, double>>(FontDownloads.new);
+
+class FontDownloads extends Notifier<Map<String, double>> {
+  @override
+  Map<String, double> build() => const {};
+
+  /// Downloads [font] unless it is being downloaded; its file (null: it
+  /// was already being downloaded). Throws [FontDownloadException].
+  Future<String?> start(CatalogFont font) async {
+    if (state.containsKey(font.family)) return null;
+    state = {...state, font.family: 0};
+    try {
+      return await ref
+          .read(addedFontsProvider.notifier)
+          .download(font, onBytes: (n) => state = {...state, font.family: n / font.size});
+    } finally {
+      state = {...state}..remove(font.family);
+    }
+  }
+}
+
+/// The family Flutter draws a font setting with (a file loaded once; the
+/// default font when it cannot be read).
+final fontFamilyOfProvider = FutureProvider.family<String, String>((ref, setting) async {
+  try {
+    return await resolveFontFamily(setting);
+  } on Object {
+    return defaultFontFamily;
+  }
+});
+
+/// What [setting] suits (a catalog font by its file, the program's and
+/// Windows fonts by name; else [FontKind.own]).
+FontKind fontKindOf(String setting) {
+  if (setting.isEmpty) return FontKind.speech;
+  final file = p.basename(setting);
+  if (isFontFile(setting)) return catalogFontOfFile(file)?.kind ?? FontKind.own;
+  return fontKinds[setting] ?? FontKind.own;
+}
+
+/// Megabytes, one digit after the point below 10 ("0.4", "4.6", "21").
+String megabytes(int bytes) {
+  final mb = bytes / (1024 * 1024);
+  return mb.toStringAsFixed(mb < 10 ? 1 : 0);
 }

@@ -13667,6 +13667,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save a copy…'**
   String get backupOfferSave;
+
+  /// No description provided for @fontSampleDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Hey! Did you see that?!'**
+  String get fontSampleDefault;
+
+  /// No description provided for @fontSampleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample text'**
+  String get fontSampleLabel;
+
+  /// No description provided for @fontAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All fonts…'**
+  String get fontAll;
+
+  /// No description provided for @fontGalleryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fonts'**
+  String get fontGalleryTitle;
+
+  /// No description provided for @fontPlaceAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get fontPlaceAll;
+
+  /// No description provided for @fontPlaceHere.
+  ///
+  /// In en, this message translates to:
+  /// **'In the program'**
+  String get fontPlaceHere;
+
+  /// No description provided for @fontPlaceCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'To download'**
+  String get fontPlaceCatalog;
+
+  /// No description provided for @fontKindSpeech.
+  ///
+  /// In en, this message translates to:
+  /// **'Speech'**
+  String get fontKindSpeech;
+
+  /// No description provided for @fontKindCaptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Captions'**
+  String get fontKindCaptions;
+
+  /// No description provided for @fontKindHandwriting.
+  ///
+  /// In en, this message translates to:
+  /// **'Handwriting'**
+  String get fontKindHandwriting;
+
+  /// No description provided for @fontKindShouts.
+  ///
+  /// In en, this message translates to:
+  /// **'Shouts and SFX'**
+  String get fontKindShouts;
+
+  /// No description provided for @fontKindTech.
+  ///
+  /// In en, this message translates to:
+  /// **'Tech'**
+  String get fontKindTech;
+
+  /// No description provided for @fontKindOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get fontKindOwn;
+
+  /// No description provided for @fontDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download ({size} MB)'**
+  String fontDownload(String size);
+
+  /// No description provided for @fontDownloadAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Download all ({size} MB)'**
+  String fontDownloadAll(String size);
+
+  /// No description provided for @fontDownloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{font} was not downloaded: {error}'**
+  String fontDownloadFailed(String font, String error);
+
+  /// No description provided for @fontCatalogNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Fonts to download are free (SIL Open Font License), from the Google Fonts collection on GitHub; each goes into the program's fonts folder.'**
+  String get fontCatalogNote;
+
+  /// No description provided for @fontNoneHere.
+  ///
+  /// In en, this message translates to:
+  /// **'No fonts here'**
+  String get fontNoneHere;
 }
 
 class _AppLocalizationsDelegate

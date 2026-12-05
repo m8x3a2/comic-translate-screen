@@ -13,6 +13,8 @@ import '../../state/app_state.dart';
 import '../../state/block_looks.dart';
 import '../../state/page_layout.dart';
 import '../../state/workspace.dart';
+import '../common/font_gallery.dart';
+import '../common/font_picker.dart';
 import '../common/fonts.dart';
 import '../common/labels.dart';
 import 'auto_look.dart';
@@ -201,13 +203,21 @@ class BlockStyleEditor extends ConsumerWidget {
                   isDense: true,
                   items: [
                     for (final f in fonts.isEmpty ? [defaultFontFamilyLabel] : fonts)
-                      DropdownMenuItem(
-                        value: f,
-                        child: Text(fontLabel(f), overflow: TextOverflow.ellipsis),
-                      ),
+                      DropdownMenuItem(value: f, child: FontName(f)),
                   ],
                   onChanged: (v) => set((s) => s.copyWith(fontFamily: v)),
                 ),
+              ),
+              IconButton(
+                key: const ValueKey('style/font_all'),
+                tooltip: l.fontAll,
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.grid_view_outlined, size: 20),
+                onPressed: () async {
+                  final chosen = await showFontGallery(context, selected: font == defaultFontFamilyLabel ? '' : font);
+                  if (chosen == null) return;
+                  set((s) => s.copyWith(fontFamily: chosen.isEmpty ? defaultFontFamilyLabel : chosen));
+                },
               ),
               IconButton(
                 tooltip: l.fontFile,

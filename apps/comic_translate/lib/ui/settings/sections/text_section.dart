@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../render/text_renderer.dart' show defaultFontFamily;
 import '../../../state/app_state.dart';
+import '../../common/font_gallery.dart';
+import '../../common/font_picker.dart';
 import '../../common/fonts.dart';
 import '../../common/labels.dart';
 import '../../shell_full/font_suggest.dart';
@@ -31,12 +33,30 @@ class TextSection extends ConsumerWidget {
       children: [
         SettingsGroup(
           children: [
-            SettingsDropdown(
-              label: l.font,
-              value: font,
-              options: {'': l.fontDefault, for (final f in choices) f: fontLabel(f)},
-              onChanged: (v) => set((r) => r.copyWith(fontFamily: v)),
+            // Each font's name in the font itself.
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: DropdownButtonFormField<String>(
+                key: ValueKey('font/dropdown/$font'),
+                initialValue: font,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: l.font),
+                items: [
+                  DropdownMenuItem(
+                    value: '',
+                    child: FontName('', label: l.fontDefault),
+                  ),
+                  for (final f in choices) DropdownMenuItem(value: f, child: FontName(f)),
+                ],
+                onChanged: (v) {
+                  if (v != null) set((r) => r.copyWith(fontFamily: v));
+                },
+              ),
             ),
+            const FontSampleField(dense: true),
+            const SizedBox(height: 8),
+            FontSampleView(render: r),
+            const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Wrap(
@@ -44,6 +64,15 @@ class TextSection extends ConsumerWidget {
                 runSpacing: 4,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
+                  FilledButton.tonalIcon(
+                    key: const ValueKey('font/all'),
+                    icon: const Icon(Icons.grid_view_outlined),
+                    label: Text(l.fontAll),
+                    onPressed: () async {
+                      final chosen = await showFontGallery(context, selected: font);
+                      if (chosen != null) set((r) => r.copyWith(fontFamily: chosen));
+                    },
+                  ),
                   OutlinedButton.icon(
                     icon: const Icon(Icons.font_download_outlined),
                     label: Text(l.fontAdd),

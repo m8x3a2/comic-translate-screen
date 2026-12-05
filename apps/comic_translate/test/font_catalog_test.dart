@@ -1,0 +1,331 @@
+// Fonts to download (the owner's wish of 2026-12-05): the catalog pinned to
+// one commit and checked file by file, the download whole or not at all,
+// the gallery with the samples and filters, the names in their own fonts.
+
+import 'dart:async';
+import 'dart:io';
+
+import 'package:comic_translate/bootstrap.dart';
+import 'package:comic_translate/l10n/app_localizations.dart';
+import 'package:comic_translate/render/bundled_fonts.dart';
+import 'package:comic_translate/render/font_catalog.dart';
+import 'package:comic_translate/services/font_download.dart';
+import 'package:comic_translate/state/app_state.dart';
+import 'package:comic_translate/ui/common/font_gallery.dart';
+import 'package:comic_translate/ui/common/fonts.dart';
+import 'package:comic_translate/ui/settings/settings_screen.dart';
+import 'package:crypto/crypto.dart';
+import 'package:ct_core/ct_core.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+
+import 'support/fake_plugins.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final l = lookupAppLocalizations(const Locale('ru'));
+
+  group('the catalog', () {
+    test('about forty fonts, each of every kind, none the program already has', () {
+      expect(fontCatalog.length, inInclusiveRange(35, 45));
+      final names = fontCatalog.map((f) => f.family).toList();
+      expect(names.toSet().length, names.length, reason: 'no family twice');
+      for (final b in bundledFonts) {
+        expect(names, isNot(contains(b.family)), reason: '${b.family} comes with the program');
+      }
+      for (final kind in FontKind.values.where((k) => k != FontKind.own)) {
+        expect(fontCatalog.where((f) => f.kind == kind), isNotEmpty, reason: kind.name);
+      }
+      expect(fontCatalog.fold(0, (s, f) => s + f.size), lessThan(25 * 1024 * 1024));
+    });
+
+    test('every file pinned: the commit, its size, its sha256, a font file of the OFL folder', () {
+      for (final f in fontCatalog) {
+        expect(f.sha256, matches(RegExp(r'^[0-9a-f]{64}$')), reason: f.family);
+        expect(f.size, greaterThan(10000), reason: f.family);
+        expect(f.path, matches(RegExp(r'^ofl/[a-z0-9]+/[^/]+\.ttf$')), reason: f.family);
+        final url = f.url.toString();
+        expect(url, startsWith('https://raw.githubusercontent.com/google/fonts/$fontCatalogCommit/ofl/'));
+        expect(url, isNot(contains('[')), reason: 'the brackets of variable fonts are encoded: $url');
+        expect(catalogFontOfFile(f.fileName), same(f));
+      }
+      expect(
+        fontCatalog.firstWhere((f) => f.family == 'Comfortaa').url.toString(),
+        endsWith('/ofl/comfortaa/Comfortaa%5Bwght%5D.ttf'),
+      );
+    });
+
+    test('each font has its picture', () {
+      for (final f in fontCatalog) {
+        expect(File(f.preview).existsSync(), isTrue, reason: f.preview);
+      }
+    });
+
+    test('what a font suits: catalog files, the program\'s and Windows fonts by name, other files are own', () {
+      expect(fontKindOf(p.join('fonts', 'Lobster.ttf')), FontKind.handwriting);
+      expect(fontKindOf('Impact'), FontKind.shouts);
+      expect(fontKindOf('Press Start 2P'), FontKind.tech);
+      expect(fontKindOf(p.join('fonts', 'Wild Words.ttf')), FontKind.own);
+      for (final b in bundledFonts) {
+        expect(fontKinds[b.family], isNotNull, reason: b.family);
+      }
+    });
+  });
+
+  group('the download', () {
+    late HttpServer server;
+    late Directory dir;
+    var body = <int>[];
+    var status = 200;
+
+    setUp(() async {
+      dir = Directory.systemTemp.createTempSync('cts_font_download_');
+      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      server.listen((r) async {
+        r.response.statusCode = status;
+        r.response.add(body);
+        await r.response.close();
+      });
+    });
+
+    tearDown(() async {
+      await server.close(force: true);
+      dir.deleteSync(recursive: true);
+    });
+
+    CatalogFont font(List<int> bytes) =>
+        CatalogFont('Test Font', FontKind.speech, 'ofl/test/Test.ttf', bytes.length, sha256.convert(bytes).toString());
+    Uri from() => Uri.parse('http://127.0.0.1:${server.port}/font');
+
+    // The test binding answers every request with HTTP 400: the real client here.
+    Future<T> real<T>(Future<T> Function() body) => HttpOverrides.runWithHttpOverrides(body, _RealHttp());
+
+    test('the right file: saved under the family name, nothing else left', () async {
+      body = List.generate(30000, (i) => i % 251);
+      final seen = <int>[];
+      final file = await real(() => downloadCatalogFont(font(body), dir, from: from(), onBytes: seen.add));
+      expect(p.basename(file.path), 'Test Font.ttf');
+      expect(file.readAsBytesSync(), body);
+      expect(seen.last, body.length);
+      expect(dir.listSync().map((e) => p.basename(e.path)), ['Test Font.ttf']);
+    });
+
+    test('another file (a changed repository, a proxy page): refused, nothing saved', () async {
+      final expected = font(List.filled(1000, 7));
+      body = List.filled(1000, 8);
+      await expectLater(
+        real(() => downloadCatalogFont(expected, dir, from: from())),
+        throwsA(isA<FontDownloadException>()),
+      );
+      body = List.filled(400, 7);
+      await expectLater(
+        real(() => downloadCatalogFont(expected, dir, from: from())),
+        throwsA(isA<FontDownloadException>()),
+      );
+      body = List.filled(5000, 7);
+      await expectLater(
+        real(() => downloadCatalogFont(expected, dir, from: from())),
+        throwsA(isA<FontDownloadException>()),
+      );
+      expect(dir.listSync(), isEmpty);
+    });
+
+    test('an error of the server or a cancel: nothing saved', () async {
+      body = List.filled(1000, 7);
+      status = 404;
+      await expectLater(
+        real(() => downloadCatalogFont(font(body), dir, from: from())),
+        throwsA(isA<FontDownloadException>()),
+      );
+      status = 200;
+      await expectLater(
+        real(() => downloadCatalogFont(font(body), dir, from: from(), stop: () => true)),
+        throwsA(isA<FontDownloadException>()),
+      );
+      expect(dir.listSync(), isEmpty);
+    });
+  });
+
+  group('on the screen', () {
+    late Directory dir;
+    late AppServices services;
+
+    setUp(() {
+      dir = Directory.systemTemp.createTempSync('cts_font_gallery_');
+      services = AppServices.create(
+        dataDirOverride: dir.path,
+        secretStore: MemorySecretStore(),
+        registry: fakeRegistry(),
+      );
+    });
+
+    tearDown(() async {
+      await services.dispose();
+      try {
+        dir.deleteSync(recursive: true);
+      } on FileSystemException {
+        // still open; the folder is in temp
+      }
+    });
+
+    Future<ProviderContainer> pump(WidgetTester tester, Widget home, {Size size = const Size(1200, 900)}) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final container = ProviderContainer(
+        overrides: [
+          servicesProvider.overrideWithValue(services),
+          initialSettingsProvider.overrideWithValue(fakeSettings()),
+          workerRegistryProvider.overrideWithValue(fakeRegistry),
+        ],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            locale: const Locale('ru'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            home: home,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pumpAndSettle();
+      return container;
+    }
+
+    testWidgets('the gallery: the program\'s fonts with the sample, the catalog\'s with a button; filters; a '
+        'tap chooses', (tester) async {
+      String? chosen = 'none';
+      await pump(
+        tester,
+        Builder(
+          builder: (context) => Center(
+            child: TextButton(
+              onPressed: () async => chosen = await showFontGallery(context, selected: ''),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      // The default font is marked chosen; a catalog font offers its download.
+      expect(find.text(l.fontSampleDefault), findsWidgets);
+      expect(find.byKey(const ValueKey('font/download/Lobster')), findsNothing, reason: 'not scrolled to yet');
+      await tester.tap(find.byKey(const ValueKey('font/place/catalog')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('font/card/Pangolin')), findsNothing);
+      expect(find.byKey(const ValueKey('font/download/Comfortaa')), findsOneWidget);
+      expect(find.byKey(const ValueKey('font/download_all')), findsOneWidget);
+      // Handwriting to download only.
+      await tester.tap(find.byKey(const ValueKey('font/kind/handwriting')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('font/card/Lobster')), findsOneWidget);
+      expect(find.byKey(const ValueKey('font/card/Comfortaa')), findsNothing);
+      // The program's own: a tap chooses.
+      await tester.tap(find.byKey(const ValueKey('font/place/here')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('font/download_all')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('font/card/Caveat')));
+      await tester.pumpAndSettle();
+      expect(chosen, 'Caveat');
+    });
+
+    testWidgets('own words in the sample; a downloaded catalog font is a font of the program', (tester) async {
+      // As a download leaves it: the font's file in the fonts folder.
+      services.paths.fonts.createSync(recursive: true);
+      final lobster = File(p.join(services.paths.fonts.path, 'Lobster.ttf'))
+        ..writeAsBytesSync(File(p.join('assets', 'fonts', 'Caveat-Regular.ttf')).readAsBytesSync());
+      String? chosen;
+      await pump(
+        tester,
+        Builder(
+          builder: (context) => Center(
+            child: TextButton(
+              onPressed: () async => chosen = await showFontGallery(context, selected: ''),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('font/sample_text')), 'БАБАХ!');
+      await tester.tap(find.byKey(const ValueKey('font/kind/handwriting')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('font/download/Lobster')), findsNothing);
+      expect(find.text('БАБАХ!'), findsWidgets);
+      await tester.tap(find.byKey(const ValueKey('font/card/Lobster')));
+      await tester.pumpAndSettle();
+      expect(chosen, lobster.path);
+    });
+
+    testWidgets('Settings → Text: the names in their own fonts, the sample as the text settings draw it, "All '
+        'fonts…" chooses', (tester) async {
+      final container = await pump(tester, const SettingsScreen(initial: SettingsSection.text));
+      expect(find.byKey(const ValueKey('font/sample')), findsOneWidget);
+      // Upper case of the text settings reaches the sample.
+      unawaited(
+        container.read(settingsProvider.notifier).change((s) => s.render = s.render.copyWith(textCase: TextCase.upper)),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('font/sample')),
+          matching: find.text(l.fontSampleDefault.toUpperCase()),
+        ),
+        findsWidgets,
+      );
+      // The list draws each name in its font.
+      await tester.tap(find.byKey(const ValueKey('font/dropdown/')));
+      await tester.pumpAndSettle();
+      final caveat = tester.widget<Text>(find.text('Caveat').last);
+      expect(caveat.style?.fontFamily, 'Caveat');
+      await tester.tap(find.text('Caveat').last);
+      await tester.pumpAndSettle();
+      expect(container.read(settingsProvider).render.fontFamily, 'Caveat');
+      // The gallery chooses too.
+      await tester.tap(find.byKey(const ValueKey('font/all')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('font/place/here')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('font/card/Neucha')));
+      await tester.pumpAndSettle();
+      expect(container.read(settingsProvider).render.fontFamily, 'Neucha');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the gallery on a narrow phone fits', (tester) async {
+      await pump(
+        tester,
+        Builder(
+          builder: (context) => Center(
+            child: TextButton(
+              onPressed: () => unawaited(showFontGallery(context, selected: '')),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+        size: const Size(320, 640),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('font/gallery_close')), findsOneWidget);
+      expect(tester.takeException(), isNull, reason: 'nothing overflows');
+    });
+  });
+}
+
+class _RealHttp extends HttpOverrides {}

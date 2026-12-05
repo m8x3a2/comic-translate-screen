@@ -8102,4 +8102,64 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get backupOfferSave => 'Сохранить копию…';
+
+  @override
+  String get fontSampleDefault => 'Эй! Ты это видел?!';
+
+  @override
+  String get fontSampleLabel => 'Текст для примера';
+
+  @override
+  String get fontAll => 'Все шрифты…';
+
+  @override
+  String get fontGalleryTitle => 'Шрифты';
+
+  @override
+  String get fontPlaceAll => 'Все';
+
+  @override
+  String get fontPlaceHere => 'Есть в программе';
+
+  @override
+  String get fontPlaceCatalog => 'Для скачивания';
+
+  @override
+  String get fontKindSpeech => 'Речь';
+
+  @override
+  String get fontKindCaptions => 'Подписи';
+
+  @override
+  String get fontKindHandwriting => 'Рукописные';
+
+  @override
+  String get fontKindShouts => 'Крики и звуки';
+
+  @override
+  String get fontKindTech => 'Техно';
+
+  @override
+  String get fontKindOwn => 'Свои';
+
+  @override
+  String fontDownload(String size) {
+    return 'Скачать ($size МБ)';
+  }
+
+  @override
+  String fontDownloadAll(String size) {
+    return 'Скачать все ($size МБ)';
+  }
+
+  @override
+  String fontDownloadFailed(String font, String error) {
+    return 'Шрифт $font не скачан: $error';
+  }
+
+  @override
+  String get fontCatalogNote => 'Шрифты для скачивания бесплатные (SIL Open Font License), из коллекции Google Fonts на GitHub; каждый ложится в папку шрифтов программы.';
+
+  @override
+  String get fontNoneHere => 'Здесь шрифтов нет';
 }

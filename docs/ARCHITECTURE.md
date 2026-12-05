@@ -101,6 +101,13 @@ A future upscaling stage (stage 2) is inserted before `inpaint`.
   only its text box. Fonts: 16 OFL families with Cyrillic come with the
   program (`bundled_fonts.dart`); "Suggest a font" ranks them (and added
   fonts) by weight, slant and width per letter against the page's lettering.
+  About 40 more OFL families with Cyrillic download by a button
+  (`render/font_catalog.dart`: google/fonts at one commit, each file checked
+  by size and sha256, `services/font_download.dart`) into the fonts folder,
+  where they are fonts like the added ones; a picture of each
+  (`assets/font_previews`) shows it before. The font lists draw each name in
+  its font, Settings → Text shows a sample with the user's words, and "All
+  fonts…" (`ui/common/font_gallery.dart`) has cards and filters by use.
 
 - The original runs the PP-OCR line detector only when no block has text
   lines, and reads a hand-drawn box among detected ones as one line. Here

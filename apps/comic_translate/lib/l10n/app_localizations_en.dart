@@ -7656,4 +7656,64 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupOfferSave => 'Save a copy…';
+
+  @override
+  String get fontSampleDefault => 'Hey! Did you see that?!';
+
+  @override
+  String get fontSampleLabel => 'Sample text';
+
+  @override
+  String get fontAll => 'All fonts…';
+
+  @override
+  String get fontGalleryTitle => 'Fonts';
+
+  @override
+  String get fontPlaceAll => 'All';
+
+  @override
+  String get fontPlaceHere => 'In the program';
+
+  @override
+  String get fontPlaceCatalog => 'To download';
+
+  @override
+  String get fontKindSpeech => 'Speech';
+
+  @override
+  String get fontKindCaptions => 'Captions';
+
+  @override
+  String get fontKindHandwriting => 'Handwriting';
+
+  @override
+  String get fontKindShouts => 'Shouts and SFX';
+
+  @override
+  String get fontKindTech => 'Tech';
+
+  @override
+  String get fontKindOwn => 'Added';
+
+  @override
+  String fontDownload(String size) {
+    return 'Download ($size MB)';
+  }
+
+  @override
+  String fontDownloadAll(String size) {
+    return 'Download all ($size MB)';
+  }
+
+  @override
+  String fontDownloadFailed(String font, String error) {
+    return '$font was not downloaded: $error';
+  }
+
+  @override
+  String get fontCatalogNote => 'Fonts to download are free (SIL Open Font License), from the Google Fonts collection on GitHub; each goes into the program\'s fonts folder.';
+
+  @override
+  String get fontNoneHere => 'No fonts here';
 }
