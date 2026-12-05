@@ -1624,8 +1624,11 @@ class ScreenController {
           PanelSpec('bar:back', '', icon: Icons.undo, help: l.screenEditBack, enabled: _back.isNotEmpty),
           PanelSpec('bar:forth', '', icon: Icons.redo, help: l.screenEditForth, enabled: _forth.isNotEmpty),
         ],
-        PanelSpec('bar:once', l.screenOnce, selected: !_chooseWatch, help: l.screenOnceHelp),
-        PanelSpec('bar:watch', l.screenWatch, selected: _chooseWatch, help: l.screenWatchHelp),
+        // A frame changed keeps its own way (once or watched).
+        if (_reshaping == null) ...[
+          PanelSpec('bar:once', l.screenOnce, selected: !_chooseWatch, help: l.screenOnceHelp),
+          PanelSpec('bar:watch', l.screenWatch, selected: _chooseWatch, help: l.screenWatchHelp),
+        ],
         PanelSpec(
           'bar:whole',
           l.screenWholeFrame,

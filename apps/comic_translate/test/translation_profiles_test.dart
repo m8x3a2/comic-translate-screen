@@ -9,6 +9,7 @@ import 'package:comic_translate/state/translation_profiles.dart';
 import 'package:ct_core/ct_core.dart';
 import 'package:ct_providers/ct_providers.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 
 void main() {
   const key = TranslationProfile(name: 'Мой ключ', translator: 'openrouter', ocr: 'default');
@@ -62,6 +63,49 @@ void main() {
     final next = settingsWithTransfer(here, package, {TransferPart.comic}, registry, Directory.systemTemp);
     expect(next.translationProfiles.map((p) => p.name), ['Мой ключ', 'DeepSeek']);
     expect(next.translationProfiles.last.sameAs(deepseek), isTrue);
+  });
+
+  test('a profile\'s recipe file: never this device\'s path in the file; pointing here after an import', () async {
+    final registry = builtInRegistry();
+    // This device's own path (its user's name in it).
+    final local = p.join('/home', 'someone', '.local', 'cts', 'web_chat', 'library', 'my_deepseek.ctsrecipe.json');
+    final there = AppSettings()
+      ..translationProfiles = [
+        deepseek.withValues(translator: {'library_recipe': 'my_deepseek', 'recipe_file': local}),
+      ];
+    for (final share in [false, true]) {
+      final text = await encodeTransfer(
+        settings: there,
+        parts: {TransferPart.comic, TransferPart.recipes},
+        registry: registry,
+        recipes: const {'my_deepseek.ctsrecipe.json': '{}'},
+        share: share,
+      );
+      expect(text, isNot(contains('someone')), reason: share ? 'to give away' : 'to myself');
+      expect(text, contains('"recipe_file": "my_deepseek.ctsrecipe.json"'));
+    }
+    // Without the recipes: no file, no library entry named.
+    final bare = decodeTransfer(await encodeTransfer(settings: there, parts: {TransferPart.comic}, registry: registry));
+    expect(bare.settings.translationProfiles.single.translatorValues, {'library_recipe': '', 'recipe_file': ''});
+    // Imported: the file is the one written here; this device's own profile keeps its file.
+    final package = decodeTransfer(
+      await encodeTransfer(
+        settings: there,
+        parts: {TransferPart.comic, TransferPart.recipes},
+        registry: registry,
+        recipes: const {'my_deepseek.ctsrecipe.json': '{}'},
+      ),
+    );
+    final mine = key.named('Свой').withValues(translator: {'recipe_file': '/here/mine.ctsrecipe.json'});
+    final here = AppSettings()..translationProfiles = [mine];
+    final dir = Directory('/data/recipes');
+    final next = settingsWithTransfer(here, package, {TransferPart.comic, TransferPart.recipes}, registry, dir);
+    final came = next.translationProfiles.firstWhere((p) => p.name == 'DeepSeek');
+    expect(came.translatorValues['recipe_file'], '${dir.path}${Platform.pathSeparator}my_deepseek.ctsrecipe.json');
+    expect(
+      next.translationProfiles.firstWhere((p) => p.name == 'Свой').translatorValues['recipe_file'],
+      '/here/mine.ctsrecipe.json',
+    );
   });
 }
 

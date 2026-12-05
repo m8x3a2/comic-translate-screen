@@ -594,5 +594,24 @@ bool adoptRecipeFiles(
       changed = true;
     }
   }
+  // The translation profiles' chat sites as well (a file gone is told by
+  // the choice in use, not again for a profile).
+  var profiles = false;
+  final adopted = [
+    for (final p in s.translationProfiles)
+      () {
+        final t = p.translator == webChatTranslatorId
+            ? adoptRecipeValues(p.translatorValues, library, copied: copied)
+            : null;
+        final o = p.ocr == webChatOcrId ? adoptRecipeValues(p.ocrValues, library, copied: copied) : null;
+        if (t == null && o == null) return p;
+        profiles = true;
+        return p.withValues(translator: t, ocr: o);
+      }(),
+  ];
+  if (profiles) {
+    s.translationProfiles = adopted;
+    changed = true;
+  }
   return changed;
 }

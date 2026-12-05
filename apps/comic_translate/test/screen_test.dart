@@ -2404,6 +2404,7 @@ void main() {
         expect(screen.chooserEdit, isTrue);
         expect(screen.chooserRects, [const ScreenRect(100, 100, 200, 80)], reason: 'the frame brought in');
         expect(c.barLayout!.byId('bar:remember'), isNull);
+        expect(c.barLayout!.byId('bar:watch'), isNull, reason: 'the frame keeps its own way');
         const bigger = ScreenRect(90, 90, 260, 120);
         screen.chooser.add(const ChooserEvent('rect', [bigger]));
         await settle();

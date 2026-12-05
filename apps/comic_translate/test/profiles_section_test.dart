@@ -40,6 +40,50 @@ void main() {
     }
   });
 
+  testWidgets('a narrow phone: long names and the buttons fit', (tester) async {
+    tester.view.physicalSize = const Size(360, 780) * 2.625;
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    final settings = fakeSettings()
+      ..translationProfiles = [
+        const TranslationProfile(
+          name: 'Мой ключ OpenRouter с очень длинным названием профиля',
+          translator: 'mock',
+          ocr: 'fake_ocr',
+        ),
+        const TranslationProfile(name: 'DeepSeek', translator: 'fake_fail', ocr: 'fake_ocr'),
+      ];
+    final container = ProviderContainer(
+      overrides: [
+        servicesProvider.overrideWithValue(services),
+        initialSettingsProvider.overrideWithValue(settings),
+        workerRegistryProvider.overrideWithValue(fakeRegistry),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('ru'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: const SettingsScreen(initial: SettingsSection.profiles, panel: true),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    await tester.pumpAndSettle();
+    expect(find.text('DeepSeek'), findsOneWidget);
+    expect(tester.takeException(), isNull, reason: 'nothing overflows');
+  });
+
   testWidgets('saved as a profile, another translator chosen, applied again; the sets are here', (tester) async {
     tester.view.physicalSize = const Size(1280, 1000);
     tester.view.devicePixelRatio = 1;

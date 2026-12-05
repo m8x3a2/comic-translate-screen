@@ -51,9 +51,16 @@ void main() {
 
   test('a connection gone is not chosen; no key is ever in a profile', () {
     final p = TranslationProfile.of(ownServer());
-    final s = AppSettings(ownServerNames: {'home': 'Home'}, ownServerProfile: 'home');
+    final s = AppSettings(ownServerNames: {'home': 'Home'}, ownServerProfile: 'home', ownServerOcrProfile: 'home');
     p.applyTo(s);
     expect(s.ownServerProfile, 'home', reason: '"work" is not on this device');
+    expect(s.ownServerOcrProfile, '', reason: 'the reader: the first connection');
+    expect(p.applyToScreen(const ScreenToolSettings(), s).ocr!.profile, '');
+    // A reader with an address of its own (no connection): put back as such.
+    final own = TranslationProfile.of(AppSettings(ocr: ScreenOcrSettings.ownServerOcrId));
+    expect(own.ocrOwnServer, isNull);
+    own.applyTo(s);
+    expect(s.ownServerOcrProfile, isNull);
     expect(p.toJson().toString(), isNot(contains('key')));
   });
 

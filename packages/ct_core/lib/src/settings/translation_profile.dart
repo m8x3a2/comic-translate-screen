@@ -75,6 +75,19 @@ class TranslationProfile {
   /// The same under another name.
   TranslationProfile named(String name) => TranslationProfile.fromJson({...toJson(), 'name': name})!;
 
+  /// The same with other settings of the translator or of the reader.
+  TranslationProfile withValues({Map<String, Object?>? translator, Map<String, Object?>? ocr}) => TranslationProfile(
+    name: name,
+    translator: this.translator,
+    ownServer: ownServer,
+    translatorValues: translator ?? translatorValues,
+    ocr: this.ocr,
+    ocrOwnServer: ocrOwnServer,
+    ocrValues: ocr ?? ocrValues,
+    fromImage: fromImage,
+    onlyTranslation: onlyTranslation,
+  );
+
   /// [s] translating and reading as this profile says (the editor's
   /// settings). A connection of "Own server" that is gone is not chosen.
   void applyTo(AppSettings s) {
@@ -92,8 +105,15 @@ class TranslationProfile {
         'only_translation': onlyTranslation,
       },
     };
-    if (ocr == ScreenOcrSettings.ownServerOcrId && ocrOwnServer != null) s.ownServerOcrProfile = ocrOwnServer;
+    // The reader's connection as it was (null: an address of its own); one
+    // that is gone: the first.
+    if (ocr == ScreenOcrSettings.ownServerOcrId) s.ownServerOcrProfile = _connection(ocrOwnServer, s);
   }
+
+  /// [id] when this device has that connection of "Own server" (null and ''
+  /// as they are), else the first one ('').
+  static String? _connection(String? id, AppSettings s) =>
+      id == null || id.isEmpty || s.ownServerNames.containsKey(id) ? id : '';
 
   /// [t] (the screen's own settings) translating and reading as this
   /// profile says; [s] tells which connections there are.
@@ -111,7 +131,7 @@ class TranslationProfile {
             },
       ocr: ScreenOcrSettings(
         engine: ocr,
-        profile: ocr == ScreenOcrSettings.ownServerOcrId ? ocrOwnServer : null,
+        profile: ocr == ScreenOcrSettings.ownServerOcrId ? _connection(ocrOwnServer, s) : null,
         values: {
           ...old.values,
           ocr: {...ocrValues},

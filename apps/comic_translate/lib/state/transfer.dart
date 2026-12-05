@@ -162,6 +162,24 @@ void mapRecipeFiles(AppSettings s, Set<TransferPart> parts, String Function(Stri
   );
 }
 
+/// [profiles] with each own recipe file named as [to] tells (as
+/// [mapRecipeFiles] does for the plugins): a file that does not come along
+/// names no library entry either. Only profiles that go out or come in:
+/// those that stay keep their files.
+List<TranslationProfile> mapProfileRecipeFiles(List<TranslationProfile> profiles, String Function(String file) to) {
+  Map<String, Object?>? mapped(String plugin, Map<String, Object?> values) {
+    final file = values[_recipeFileKey];
+    if (!_recipePlugins.contains(plugin) || file is! String || file.trim().isEmpty) return null;
+    final next = to(file);
+    return {...values, _recipeFileKey: next, if (next.isEmpty) _libraryRecipeKey: ''};
+  }
+
+  return [
+    for (final p in profiles)
+      p.withValues(translator: mapped(p.translator, p.translatorValues), ocr: mapped(p.ocr, p.ocrValues)),
+  ];
+}
+
 /// The fields of [parts] in [s] made as in [from] (the keys and recipes are
 /// not settings: they are written apart).
 void copyTransferParts(AppSettings s, AppSettings from, PluginRegistry registry, Set<TransferPart> parts) {
@@ -257,6 +275,12 @@ Future<String> encodeTransfer({
   // An own recipe file goes by its name only (its folder is this device's):
   // the comics' and the screen's alike.
   mapRecipeFiles(out, parts, (file) => parts.contains(TransferPart.recipes) ? p.basename(file) : '');
+  // The profiles' recipe files too: never this device's path (its user's
+  // name may be in it), the file's name only when the recipes go.
+  out.translationProfiles = mapProfileRecipeFiles(
+    out.translationProfiles,
+    (file) => parts.contains(TransferPart.recipes) ? p.basename(file) : '',
+  );
   Map<String, Object?>? keys;
   if (share && parts.contains(TransferPart.signIns)) throw ArgumentError('sign-ins never go to someone else');
   if (transferLocked(parts)) {
@@ -491,16 +515,17 @@ AppSettings settingsWithTransfer(
   // A copy that shares nothing with [current] (nested maps included).
   final next = deepCopySettings(current);
   final chosen = parts.intersection(package.parts);
-  copyTransferParts(next, deepCopySettings(package.settings), registry, chosen);
+  String here(String name) =>
+      chosen.contains(TransferPart.recipes) && package.recipes.containsKey(name) ? p.join(recipesDir.path, name) : '';
+  // The profiles that come point at the recipe files here before they join
+  // those of this device (which keep theirs).
+  final incoming = deepCopySettings(package.settings)
+    ..translationProfiles = mapProfileRecipeFiles(package.settings.translationProfiles, here);
+  copyTransferParts(next, incoming, registry, chosen);
   // The own recipe files of the parts that came (the comics' chat site
   // plugins, the screen's OCR and translator) point here; no other part's is
   // touched.
-  mapRecipeFiles(
-    next,
-    chosen,
-    (name) =>
-        chosen.contains(TransferPart.recipes) && package.recipes.containsKey(name) ? p.join(recipesDir.path, name) : '',
-  );
+  mapRecipeFiles(next, chosen, here);
   return next;
 }
 
