@@ -13619,6 +13619,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The gear opens every setting, with a search. There are "Profiles and templates", "Chat sites", "Export and import" to carry everything to another device, and the help. This guide is shown again from Settings → General.'**
   String get guideSettingsText;
+
+  /// No description provided for @backupOfferTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a copy first?'**
+  String get backupOfferTitle;
+
+  /// No description provided for @backupOfferUninstall.
+  ///
+  /// In en, this message translates to:
+  /// **'The program deletes its settings, keys, sign-ins on sites, recipes and history. They come back only from a copy.'**
+  String get backupOfferUninstall;
+
+  /// No description provided for @backupOfferClear.
+  ///
+  /// In en, this message translates to:
+  /// **'The data chosen is deleted and does not come back. The settings, recipes and profiles can be saved to a file first and brought back with "Import".'**
+  String get backupOfferClear;
+
+  /// No description provided for @backupOfferWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'The copy holds the settings of the comics and the screen, own servers, the interface, the recipes of chat sites and the profiles: a file of "Export and import". Sign-ins on sites are not in it.'**
+  String get backupOfferWhat;
+
+  /// No description provided for @backupOfferPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password for the keys (if you want them in the copy)'**
+  String get backupOfferPassword;
+
+  /// No description provided for @backupOfferPasswordHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Without a password the API keys are not in the copy. With one (6 characters or more) they go locked by it.'**
+  String get backupOfferPasswordHelp;
+
+  /// No description provided for @backupOfferWithout.
+  ///
+  /// In en, this message translates to:
+  /// **'Without a copy'**
+  String get backupOfferWithout;
+
+  /// No description provided for @backupOfferSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a copy…'**
+  String get backupOfferSave;
 }
 
 class _AppLocalizationsDelegate

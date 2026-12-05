@@ -7632,4 +7632,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guideSettingsText => 'The gear opens every setting, with a search. There are "Profiles and templates", "Chat sites", "Export and import" to carry everything to another device, and the help. This guide is shown again from Settings → General.';
+
+  @override
+  String get backupOfferTitle => 'Save a copy first?';
+
+  @override
+  String get backupOfferUninstall => 'The program deletes its settings, keys, sign-ins on sites, recipes and history. They come back only from a copy.';
+
+  @override
+  String get backupOfferClear => 'The data chosen is deleted and does not come back. The settings, recipes and profiles can be saved to a file first and brought back with "Import".';
+
+  @override
+  String get backupOfferWhat => 'The copy holds the settings of the comics and the screen, own servers, the interface, the recipes of chat sites and the profiles: a file of "Export and import". Sign-ins on sites are not in it.';
+
+  @override
+  String get backupOfferPassword => 'Password for the keys (if you want them in the copy)';
+
+  @override
+  String get backupOfferPasswordHelp => 'Without a password the API keys are not in the copy. With one (6 characters or more) they go locked by it.';
+
+  @override
+  String get backupOfferWithout => 'Without a copy';
+
+  @override
+  String get backupOfferSave => 'Save a copy…';
 }

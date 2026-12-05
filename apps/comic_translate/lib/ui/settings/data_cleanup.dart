@@ -18,10 +18,11 @@ import '../../state/app_state.dart';
 import '../../web_chat/web_chat_provider.dart';
 import '../../state/worker_pool.dart';
 import '../common/labels.dart';
+import 'backup_offer.dart';
 
 /// A part of the data: what it is, its size, and how it goes.
 class _Part {
-  _Part(this.title, this.bytes, this.delete, {this.danger = false});
+  _Part(this.title, this.bytes, this.delete, {this.danger = false, this.important = false});
 
   final String title;
   final int bytes;
@@ -29,6 +30,10 @@ class _Part {
 
   /// Keys: asked about apart, never chosen by "everything".
   final bool danger;
+
+  /// What a copy of the settings can keep (the keys, the recipes, the
+  /// templates, the sign-ins): a copy is offered before it goes.
+  final bool important;
 }
 
 Future<int> _size(FileSystemEntity e) async {
@@ -78,9 +83,9 @@ Future<void> showDataCleanup(BuildContext context, WidgetRef ref) async {
   final paths = services.paths;
   final parts = <_Part>[];
   // The models have a button of their own ("Clear the models…").
-  Future<void> addPath(String title, FileSystemEntity e) async {
+  Future<void> addPath(String title, FileSystemEntity e, {bool important = false}) async {
     final bytes = await _size(e);
-    if (bytes > 0) parts.add(_Part(title, bytes, () => _remove(e)));
+    if (bytes > 0) parts.add(_Part(title, bytes, () => _remove(e), important: important));
   }
 
   await addPath(l.cleanupLogs, paths.logs);
@@ -90,14 +95,14 @@ Future<void> showDataCleanup(BuildContext context, WidgetRef ref) async {
   await addPath(l.cleanupScreenHistory, paths.screenHistoryFile);
   await addPath(l.cleanupTranslatorHistory, paths.historyFile);
   await addPath(l.cleanupUsage, paths.usageFile);
-  await addPath(l.cleanupTemplates, paths.settingsTemplates);
+  await addPath(l.cleanupTemplates, paths.settingsTemplates, important: true);
   await addPath(l.cleanupFonts, paths.fonts);
   await addPath(l.cleanupIcon, paths.customIcon.parent);
   await addPath(l.cleanupChats, Directory(p.join(paths.root.path, 'chats')));
   await addPath(l.cleanupExchange, Directory(p.join(paths.root.path, 'exchange')));
   await addPath(l.cleanupAutosave, Directory(p.join(paths.root.path, 'autosave')));
   final host = ref.read(webChatHostProvider);
-  await addPath(l.cleanupWebFiles, host.recipesDir);
+  await addPath(l.cleanupWebFiles, host.recipesDir, important: true);
   await addPath(l.cleanupWebFiles, Directory(p.join(host.root.path, 'ai_packages')));
   // The sign-ins: the profiles' folders on Windows; Android keeps them in
   // the WebView's own storage (no size to tell).
@@ -111,21 +116,30 @@ Future<void> showDataCleanup(BuildContext context, WidgetRef ref) async {
           // "Clean" shares "Mine"'s profile on an old WebView: wiped with it.
         }
       }
-    }),
+    }, important: true),
   );
   final keys = await services.secrets.keys();
   if (keys.isNotEmpty) {
     parts.add(
-      _Part(l.cleanupKeys(keys.length), 0, () async {
-        for (final k in keys) {
-          await services.secrets.delete(k);
-        }
-      }, danger: true),
+      _Part(
+        l.cleanupKeys(keys.length),
+        0,
+        () async {
+          for (final k in keys) {
+            await services.secrets.delete(k);
+          }
+        },
+        danger: true,
+        important: true,
+      ),
     );
   }
   if (!context.mounted) return;
   final chosen = await showDialog<Set<int>>(context: context, builder: (c) => _CleanupDialog(parts));
   if (chosen == null || chosen.isEmpty || !context.mounted) return;
+  // Important data: the warning, and a copy of the settings offered first.
+  if (chosen.any((i) => parts[i].important) && !await offerBackup(context, ref, uninstall: false)) return;
+  if (!context.mounted) return;
   final total = chosen.fold<int>(0, (n, i) => n + parts[i].bytes);
   final sure = await showDialog<bool>(
     context: context,
@@ -289,6 +303,8 @@ Future<void> showModelsCleanup(BuildContext context, WidgetRef ref) async {
 Future<void> showUninstall(BuildContext context, WidgetRef ref) async {
   final keep = await showDialog<bool>(context: context, builder: (c) => const _UninstallDialog());
   if (keep == null || !context.mounted) return;
+  // Everything goes: the warning, and a copy of the settings offered first.
+  if (!await offerBackup(context, ref, uninstall: true) || !context.mounted) return;
   final services = ref.read(servicesProvider);
   services.appLog.info('uninstall', {'keep_models': keep});
   await ref.read(workerPoolProvider).unload();

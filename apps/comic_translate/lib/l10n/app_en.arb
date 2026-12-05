@@ -4343,5 +4343,13 @@
   "guideScreenTitle": "Screen Translator",
   "guideScreenText": "The 文A button turns on translating over other programs and games. A ball appears: a tap opens its menu, a double tap translates the whole screen, a press held shows the original. Draw an area, or \"Watch\" it to translate it again when it changes.",
   "guideSettingsTitle": "Settings and help",
-  "guideSettingsText": "The gear opens every setting, with a search. There are \"Profiles and templates\", \"Chat sites\", \"Export and import\" to carry everything to another device, and the help. This guide is shown again from Settings → General."
+  "guideSettingsText": "The gear opens every setting, with a search. There are \"Profiles and templates\", \"Chat sites\", \"Export and import\" to carry everything to another device, and the help. This guide is shown again from Settings → General.",
+  "backupOfferTitle": "Save a copy first?",
+  "backupOfferUninstall": "The program deletes its settings, keys, sign-ins on sites, recipes and history. They come back only from a copy.",
+  "backupOfferClear": "The data chosen is deleted and does not come back. The settings, recipes and profiles can be saved to a file first and brought back with \"Import\".",
+  "backupOfferWhat": "The copy holds the settings of the comics and the screen, own servers, the interface, the recipes of chat sites and the profiles: a file of \"Export and import\". Sign-ins on sites are not in it.",
+  "backupOfferPassword": "Password for the keys (if you want them in the copy)",
+  "backupOfferPasswordHelp": "Without a password the API keys are not in the copy. With one (6 characters or more) they go locked by it.",
+  "backupOfferWithout": "Without a copy",
+  "backupOfferSave": "Save a copy…"
 }

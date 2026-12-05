@@ -8078,4 +8078,28 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get guideSettingsText => 'Шестерёнка — все настройки, в них есть поиск. Там же «Профили и шаблоны», «Чат-сайты», «Экспорт и импорт» для переноса на другое устройство и справка. Этот гайд можно открыть снова в «Настройки → Общие».';
+
+  @override
+  String get backupOfferTitle => 'Сначала сохранить копию?';
+
+  @override
+  String get backupOfferUninstall => 'Программа удалит свои настройки, ключи, входы на сайты, рецепты и историю. Вернуть их можно будет только из копии.';
+
+  @override
+  String get backupOfferClear => 'Выбранные данные удалятся без возможности вернуть. Настройки, рецепты и профили можно сначала сохранить в файл и потом вернуть «Импортом».';
+
+  @override
+  String get backupOfferWhat => 'В копии — настройки комиксов и экрана, свои серверы, интерфейс, рецепты чат-сайтов и профили: файл «Экспорта и импорта». Входов на сайты в ней нет.';
+
+  @override
+  String get backupOfferPassword => 'Пароль для ключей (если нужны в копии)';
+
+  @override
+  String get backupOfferPasswordHelp => 'Без пароля ключи API в копию не попадут. С паролем (от 6 знаков) — попадут, закрытые им.';
+
+  @override
+  String get backupOfferWithout => 'Без копии';
+
+  @override
+  String get backupOfferSave => 'Сохранить копию…';
 }
