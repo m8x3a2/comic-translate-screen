@@ -13775,6 +13775,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No fonts here'**
   String get fontNoneHere;
+
+  /// No description provided for @workTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress'**
+  String get workTitle;
+
+  /// No description provided for @workEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has run yet: what Translate or a step does shows here, step by step.'**
+  String get workEmpty;
+
+  /// No description provided for @workRunStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start: pages to do — {pages}'**
+  String workRunStart(String pages);
+
+  /// No description provided for @workStepStart.
+  ///
+  /// In en, this message translates to:
+  /// **'{step}: pages — {pages}'**
+  String workStepStart(String step, String pages);
+
+  /// No description provided for @workPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {n} of {of}: {name}'**
+  String workPage(String n, String of, String name);
+
+  /// No description provided for @workRunEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Done: pages — {done}, skipped — {skipped}, in {time}'**
+  String workRunEnd(String done, String skipped, String time);
+
+  /// No description provided for @workRunStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped after {time}'**
+  String workRunStopped(String time);
+
+  /// No description provided for @workStepEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'The step is finished'**
+  String get workStepEnd;
+
+  /// No description provided for @workStepFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The step stopped (an error, or stopped by hand)'**
+  String get workStepFailed;
+
+  /// No description provided for @workDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading the model {model} ({size} MB)'**
+  String workDownload(String model, String size);
+
+  /// No description provided for @workDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'The model {model} is downloaded'**
+  String workDownloaded(String model);
+
+  /// No description provided for @workSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to {host}: bubbles — {blocks}'**
+  String workSent(String host, String blocks);
+
+  /// No description provided for @workSentPictures.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to {host}: bubbles — {blocks}, pictures — {pictures}'**
+  String workSentPictures(String host, String blocks, String pictures);
+
+  /// No description provided for @workReadSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading on {host}: bubbles — {blocks}'**
+  String workReadSent(String host, String blocks);
+
+  /// No description provided for @workAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'The answer came in {time}'**
+  String workAnswer(String time);
+
+  /// No description provided for @workRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'It did not work, trying again (attempt {attempt})'**
+  String workRetry(String attempt);
+
+  /// No description provided for @workResend.
+  ///
+  /// In en, this message translates to:
+  /// **'Asking again for the bubbles the answer left out'**
+  String get workResend;
+
+  /// No description provided for @workChatAttached.
+  ///
+  /// In en, this message translates to:
+  /// **'The picture is attached'**
+  String get workChatAttached;
+
+  /// No description provided for @workChatTyped.
+  ///
+  /// In en, this message translates to:
+  /// **'The message is typed'**
+  String get workChatTyped;
+
+  /// No description provided for @workChatSent.
+  ///
+  /// In en, this message translates to:
+  /// **'The message is sent'**
+  String get workChatSent;
+
+  /// No description provided for @workChatUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'The picture is uploading…'**
+  String get workChatUpload;
+
+  /// No description provided for @workChatWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the answer…'**
+  String get workChatWaiting;
+
+  /// No description provided for @workChatGrows.
+  ///
+  /// In en, this message translates to:
+  /// **'The answer is being written…'**
+  String get workChatGrows;
+
+  /// No description provided for @workChatMayGrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking that the answer is finished…'**
+  String get workChatMayGrow;
+
+  /// No description provided for @workChatWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting: {why}'**
+  String workChatWait(String why);
+
+  /// No description provided for @workChatAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'The chat forgot the rules: the whole instruction goes again'**
+  String get workChatAgain;
+
+  /// No description provided for @workChatShown.
+  ///
+  /// In en, this message translates to:
+  /// **'The site asks for something (a check, a sign-in): its window is shown'**
+  String get workChatShown;
+
+  /// No description provided for @workFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page}: {error}'**
+  String workFailed(String page, String error);
+
+  /// No description provided for @workScreenRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen read: bubbles — {blocks}, in {time}'**
+  String workScreenRead(String blocks, String time);
+
+  /// No description provided for @workScreenEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to translate was found on the screen'**
+  String get workScreenEmpty;
+
+  /// No description provided for @workScreenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How the last reading went'**
+  String get workScreenTitle;
+
+  /// No description provided for @workSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{s} s'**
+  String workSeconds(String s);
 }
 
 class _AppLocalizationsDelegate

@@ -33,6 +33,8 @@ import '../../state/steps.dart';
 import '../../state/translation_profiles.dart';
 import '../../state/window_mode.dart';
 import '../../state/workspace.dart';
+import '../../state/work_log.dart';
+import '../common/work_log_view.dart';
 import '../common/help_dialog.dart';
 import '../common/key_bindings.dart';
 import '../common/last_crash_dialog.dart';
@@ -1703,8 +1705,24 @@ class _StatusBar extends ConsumerWidget {
     final batch = ref.watch(batchProvider);
     final ws = ref.watch(workspaceProvider);
     final project = ref.watch(projectProvider);
+    final work = ref.watch(workLogProvider);
     final theme = Theme.of(context);
     final style = theme.textTheme.bodySmall;
+    // "Progress": the last run step by step.
+    final progress = work.lines.isEmpty
+        ? const SizedBox.shrink()
+        : Tooltip(
+            message: l.workTitle,
+            child: InkWell(
+              key: const ValueKey('work/open'),
+              borderRadius: BorderRadius.circular(6),
+              onTap: () => showWorkLog(context),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                child: Icon(Icons.receipt_long_outlined, size: 16, color: theme.colorScheme.primary),
+              ),
+            ),
+          );
     final Widget saved;
     if (ws.pages.isEmpty) {
       saved = const SizedBox.shrink();
@@ -1750,6 +1768,7 @@ class _StatusBar extends ConsumerWidget {
           : stageLabel(l, batch.stage);
       final page = batch.pageName == null ? '' : '${l.progressPage('${batch.done + 1}', '${batch.total}')} · ';
       final left = batch.remaining;
+      final now = workNow(l, work);
       final value = batch.stage == 'download'
           ? batch.download
           : batch.pageName == null
@@ -1759,7 +1778,7 @@ class _StatusBar extends ConsumerWidget {
         children: [
           Expanded(
             child: Text(
-              '$page$stage${left == null ? '' : ' · ${l.remaining(formatDuration(left))}'}',
+              '$page$stage${now == null ? '' : ' · $now'}${left == null ? '' : ' · ${l.remaining(formatDuration(left))}'}',
               style: style,
               overflow: TextOverflow.ellipsis,
             ),
@@ -1768,6 +1787,7 @@ class _StatusBar extends ConsumerWidget {
             width: isPhoneLayout(context) ? 80 : 240,
             child: LinearProgressIndicator(value: value),
           ),
+          progress,
           Flexible(child: saved),
         ],
       );
@@ -1777,6 +1797,7 @@ class _StatusBar extends ConsumerWidget {
           Expanded(
             child: Text(ws.pages.isEmpty ? '' : l.pagesSummary('${ws.pages.length}', '${ws.doneCount}'), style: style),
           ),
+          progress,
           Flexible(child: saved),
         ],
       );

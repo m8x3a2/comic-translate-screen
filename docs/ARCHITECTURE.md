@@ -108,6 +108,13 @@ A future upscaling stage (stage 2) is inserted before `inpaint`.
   (`assets/font_previews`) shows it before. The font lists draw each name in
   its font, Settings → Text shows a sample with the user's words, and "All
   fonts…" (`ui/common/font_gallery.dart`) has cards and filters by use.
+- "Progress" (the status bar's journal button; `state/work_log.dart`,
+  `ui/common/work_log_view.dart`): the last run of Translate or a step in
+  plain words, live — pages and stages from the run's state, requests,
+  answers, a chat site's typing and waiting, downloads and failures from the
+  program's log (`services/live_log.dart` keeps its last events in memory,
+  the workers' too). The Screen Translator's last reading the same way, in
+  Settings → Screen → history.
 
 - The original runs the PP-OCR line detector only when no block has text
   lines, and reads a hand-drawn box among detected ones as one line. Here

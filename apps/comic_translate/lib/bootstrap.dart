@@ -7,6 +7,7 @@ import 'package:ct_providers/ct_providers.dart';
 
 import 'app_info.dart';
 import 'pipeline/word_list.dart';
+import 'services/live_log.dart';
 import 'services/secure_secret_store.dart';
 import 'state/gpu_check.dart' show shortGpuReason;
 
@@ -23,6 +24,7 @@ class AppServices {
     required this.registry,
     required this.usage,
     required this.history,
+    required this.live,
   });
 
   final AppPaths paths;
@@ -46,6 +48,9 @@ class AppServices {
 
   /// The last requests to translators over the network, for the user to look through.
   final TranslatorHistory history;
+
+  /// The last events of [appLog] in memory (the "Progress" panel).
+  final LiveLog live;
   final JsonlFileSink _appLogSink;
 
   /// Resolves the configuration of plugin [id]: stored values from
@@ -134,7 +139,8 @@ class AppServices {
     final paths = AppPaths.resolve(override: dataDirOverride);
     final redactor = Redactor(homeDir: AppPaths.homeDir());
     final sink = JsonlFileSink(paths.appLog, redactor);
-    final log = EventLog([sink, for (final build in extraSinks) build(redactor)]);
+    final live = LiveLog();
+    final log = EventLog([sink, live, for (final build in extraSinks) build(redactor)]);
     return AppServices._(
       sink,
       paths: paths,
@@ -156,6 +162,7 @@ class AppServices {
       registry: registry ?? builtInRegistry(),
       usage: UsageLog(paths.usageFile),
       history: TranslatorHistory(paths.historyFile, redactor: redactor),
+      live: live,
     );
   }
 
@@ -268,5 +275,6 @@ class AppServices {
   Future<void> dispose() async {
     await registry.disposeInstances();
     await _appLogSink.close();
+    await live.close();
   }
 }

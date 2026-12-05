@@ -8162,4 +8162,132 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get fontNoneHere => 'Здесь шрифтов нет';
+
+  @override
+  String get workTitle => 'Ход работы';
+
+  @override
+  String get workEmpty => 'Пока ничего не запускалось: здесь по шагам видно, что делают «Перевести» и отдельные шаги.';
+
+  @override
+  String workRunStart(String pages) {
+    return 'Начало: страниц — $pages';
+  }
+
+  @override
+  String workStepStart(String step, String pages) {
+    return '$step: страниц — $pages';
+  }
+
+  @override
+  String workPage(String n, String of, String name) {
+    return 'Страница $n из $of: $name';
+  }
+
+  @override
+  String workRunEnd(String done, String skipped, String time) {
+    return 'Готово: страниц — $done, пропущено — $skipped, за $time';
+  }
+
+  @override
+  String workRunStopped(String time) {
+    return 'Остановлено через $time';
+  }
+
+  @override
+  String get workStepEnd => 'Шаг закончен';
+
+  @override
+  String get workStepFailed => 'Шаг прервался (ошибка или остановлен вручную)';
+
+  @override
+  String workDownload(String model, String size) {
+    return 'Скачиваю модель $model ($size МБ)';
+  }
+
+  @override
+  String workDownloaded(String model) {
+    return 'Модель $model скачана';
+  }
+
+  @override
+  String workSent(String host, String blocks) {
+    return 'Отправлено на $host: пузырей — $blocks';
+  }
+
+  @override
+  String workSentPictures(String host, String blocks, String pictures) {
+    return 'Отправлено на $host: пузырей — $blocks, картинок — $pictures';
+  }
+
+  @override
+  String workReadSent(String host, String blocks) {
+    return 'Распознаю на $host: пузырей — $blocks';
+  }
+
+  @override
+  String workAnswer(String time) {
+    return 'Ответ пришёл за $time';
+  }
+
+  @override
+  String workRetry(String attempt) {
+    return 'Не вышло, пробую ещё раз (попытка $attempt)';
+  }
+
+  @override
+  String get workResend => 'Переспрашиваю пузыри, пропущенные в ответе';
+
+  @override
+  String get workChatAttached => 'Картинка прикреплена';
+
+  @override
+  String get workChatTyped => 'Сообщение набрано';
+
+  @override
+  String get workChatSent => 'Сообщение отправлено';
+
+  @override
+  String get workChatUpload => 'Картинка загружается…';
+
+  @override
+  String get workChatWaiting => 'Жду ответ…';
+
+  @override
+  String get workChatGrows => 'Ответ пишется…';
+
+  @override
+  String get workChatMayGrow => 'Проверяю, дописан ли ответ…';
+
+  @override
+  String workChatWait(String why) {
+    return 'Жду: $why';
+  }
+
+  @override
+  String get workChatAgain => 'Чат забыл правила — отправляю инструкцию целиком';
+
+  @override
+  String get workChatShown => 'Сайт что-то просит (проверку, вход) — его окно показано';
+
+  @override
+  String workFailed(String page, String error) {
+    return 'Страница $page: $error';
+  }
+
+  @override
+  String workScreenRead(String blocks, String time) {
+    return 'Экран прочитан: пузырей — $blocks, за $time';
+  }
+
+  @override
+  String get workScreenEmpty => 'На экране не нашлось, что переводить';
+
+  @override
+  String get workScreenTitle => 'Ход последнего чтения';
+
+  @override
+  String workSeconds(String s) {
+    return '$s с';
+  }
 }

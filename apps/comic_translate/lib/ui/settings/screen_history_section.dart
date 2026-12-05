@@ -13,6 +13,8 @@ import 'package:path/path.dart' as p;
 
 import '../../l10n/app_localizations.dart';
 import '../../screen/screen_history.dart';
+import '../../state/work_log.dart';
+import '../common/work_log_view.dart';
 import '../../screen/screen_mode.dart' show screenDetailsText, screenPipelineProvider;
 import '../common/plugin_strings.dart' show pluginName;
 import '../../state/app_state.dart';
@@ -127,6 +129,21 @@ class _ScreenHistorySectionState extends ConsumerState<ScreenHistorySection> {
               ),
             ),
           ),
+        // How the last reading went, step by step (requests, a chat site's answer).
+        Consumer(
+          builder: (context, ref, _) {
+            final lines = ref.watch(screenReadingLogProvider).value ?? const [];
+            if (lines.isEmpty) return const SizedBox.shrink();
+            return ExpansionTile(
+              key: const ValueKey('work/screen'),
+              tilePadding: EdgeInsets.zero,
+              leading: const Icon(Icons.receipt_long_outlined),
+              title: Text(l.workScreenTitle),
+              childrenPadding: const EdgeInsets.only(bottom: 8),
+              children: [WorkLines(lines: lines, follow: false, shrinkWrap: true)],
+            );
+          },
+        ),
         // What the Screen Translator saw when it could show nothing.
         Builder(
           builder: (context) {

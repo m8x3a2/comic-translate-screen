@@ -7716,4 +7716,132 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fontNoneHere => 'No fonts here';
+
+  @override
+  String get workTitle => 'Progress';
+
+  @override
+  String get workEmpty => 'Nothing has run yet: what Translate or a step does shows here, step by step.';
+
+  @override
+  String workRunStart(String pages) {
+    return 'Start: pages to do — $pages';
+  }
+
+  @override
+  String workStepStart(String step, String pages) {
+    return '$step: pages — $pages';
+  }
+
+  @override
+  String workPage(String n, String of, String name) {
+    return 'Page $n of $of: $name';
+  }
+
+  @override
+  String workRunEnd(String done, String skipped, String time) {
+    return 'Done: pages — $done, skipped — $skipped, in $time';
+  }
+
+  @override
+  String workRunStopped(String time) {
+    return 'Stopped after $time';
+  }
+
+  @override
+  String get workStepEnd => 'The step is finished';
+
+  @override
+  String get workStepFailed => 'The step stopped (an error, or stopped by hand)';
+
+  @override
+  String workDownload(String model, String size) {
+    return 'Downloading the model $model ($size MB)';
+  }
+
+  @override
+  String workDownloaded(String model) {
+    return 'The model $model is downloaded';
+  }
+
+  @override
+  String workSent(String host, String blocks) {
+    return 'Sent to $host: bubbles — $blocks';
+  }
+
+  @override
+  String workSentPictures(String host, String blocks, String pictures) {
+    return 'Sent to $host: bubbles — $blocks, pictures — $pictures';
+  }
+
+  @override
+  String workReadSent(String host, String blocks) {
+    return 'Reading on $host: bubbles — $blocks';
+  }
+
+  @override
+  String workAnswer(String time) {
+    return 'The answer came in $time';
+  }
+
+  @override
+  String workRetry(String attempt) {
+    return 'It did not work, trying again (attempt $attempt)';
+  }
+
+  @override
+  String get workResend => 'Asking again for the bubbles the answer left out';
+
+  @override
+  String get workChatAttached => 'The picture is attached';
+
+  @override
+  String get workChatTyped => 'The message is typed';
+
+  @override
+  String get workChatSent => 'The message is sent';
+
+  @override
+  String get workChatUpload => 'The picture is uploading…';
+
+  @override
+  String get workChatWaiting => 'Waiting for the answer…';
+
+  @override
+  String get workChatGrows => 'The answer is being written…';
+
+  @override
+  String get workChatMayGrow => 'Checking that the answer is finished…';
+
+  @override
+  String workChatWait(String why) {
+    return 'Waiting: $why';
+  }
+
+  @override
+  String get workChatAgain => 'The chat forgot the rules: the whole instruction goes again';
+
+  @override
+  String get workChatShown => 'The site asks for something (a check, a sign-in): its window is shown';
+
+  @override
+  String workFailed(String page, String error) {
+    return 'Page $page: $error';
+  }
+
+  @override
+  String workScreenRead(String blocks, String time) {
+    return 'Screen read: bubbles — $blocks, in $time';
+  }
+
+  @override
+  String get workScreenEmpty => 'Nothing to translate was found on the screen';
+
+  @override
+  String get workScreenTitle => 'How the last reading went';
+
+  @override
+  String workSeconds(String s) {
+    return '$s s';
+  }
 }
