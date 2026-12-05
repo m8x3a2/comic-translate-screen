@@ -13505,6 +13505,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'the recipe "{name}" takes no pictures: choose one that does, or a local OCR'**
   String screenOcrRecipeNoPictures(String name);
+
+  /// No description provided for @guideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mini guide'**
+  String get guideTitle;
+
+  /// No description provided for @guideSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get guideSkip;
+
+  /// No description provided for @guideNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Don't show again'**
+  String get guideNever;
+
+  /// No description provided for @guideBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get guideBack;
+
+  /// No description provided for @guideNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get guideNext;
+
+  /// No description provided for @guideDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get guideDone;
+
+  /// No description provided for @guideShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the mini guide'**
+  String get guideShow;
+
+  /// No description provided for @guideWelcomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome!'**
+  String get guideWelcomeTitle;
+
+  /// No description provided for @guideWelcomeText.
+  ///
+  /// In en, this message translates to:
+  /// **'Comic Translate Screen translates comics and manga a chapter at a time, and its Screen Translator translates games, sites and videos right over the screen. A few steps, and you know where things are.'**
+  String get guideWelcomeText;
+
+  /// No description provided for @guideOpenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the pages'**
+  String get guideOpenTitle;
+
+  /// No description provided for @guideOpenText.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder button at the top left: files, a folder or a saved project. The pages come into the list.'**
+  String get guideOpenText;
+
+  /// No description provided for @guideTranslatorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Languages and translator'**
+  String get guideTranslatorTitle;
+
+  /// No description provided for @guideTranslatorText.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the languages of the original and of the translation at the top. Beside them, what translates: your key, a chat site (DeepSeek, Google) or the offline translator; press it to set it up. The bookmarks icon switches your saved profiles.'**
+  String get guideTranslatorText;
+
+  /// No description provided for @guideTranslateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate'**
+  String get guideTranslateTitle;
+
+  /// No description provided for @guideTranslateText.
+  ///
+  /// In en, this message translates to:
+  /// **'"Translate": the whole chapter or the pages chosen. Correct the text in the text panel, and save the pages done with "Export".'**
+  String get guideTranslateText;
+
+  /// No description provided for @guideScreenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen Translator'**
+  String get guideScreenTitle;
+
+  /// No description provided for @guideScreenText.
+  ///
+  /// In en, this message translates to:
+  /// **'The 文A button turns on translating over other programs and games. A ball appears: a tap opens its menu, a double tap translates the whole screen, a press held shows the original. Draw an area, or "Watch" it to translate it again when it changes.'**
+  String get guideScreenText;
+
+  /// No description provided for @guideSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings and help'**
+  String get guideSettingsTitle;
+
+  /// No description provided for @guideSettingsText.
+  ///
+  /// In en, this message translates to:
+  /// **'The gear opens every setting, with a search. There are "Profiles and templates", "Chat sites", "Export and import" to carry everything to another device, and the help. This guide is shown again from Settings → General.'**
+  String get guideSettingsText;
 }
 
 class _AppLocalizationsDelegate

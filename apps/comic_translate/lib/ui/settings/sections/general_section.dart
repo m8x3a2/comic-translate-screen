@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../state/app_state.dart';
 import '../../common/info_hint.dart';
 import '../../common/labels.dart';
+import '../../common/onboarding_guide.dart';
 import '../../shell_full/main_screen.dart' show saveCopyOf, showInExplorer;
 import '../app_icon_section.dart';
 import '../data_cleanup.dart';
@@ -57,6 +58,14 @@ class GeneralSection extends ConsumerWidget {
               value: s.theme,
               options: {'system': l.themeSystem, 'light': l.themeLight, 'dark': l.themeDark},
               onChanged: (v) => changeSettings(ref, (s) => s.theme = v),
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => showOnboardingGuide(context, ref),
+                icon: const Icon(Icons.school_outlined),
+                label: Text(l.guideShow),
+              ),
             ),
             SettingsDropdown(
               label: l.settingsView,

@@ -99,6 +99,7 @@ class AppSettings {
     this.phoneUi = 'phone',
     this.uiScale = 1.0,
     this.immersive = false,
+    this.guideSeen = true,
     this.appIcon = 'green',
     this.allowAccessibility = false,
     this.recentSources = const [],
@@ -372,6 +373,11 @@ class AppSettings {
   /// from the edge shows them for a moment.
   bool immersive;
 
+  /// The mini guide at the first start was seen (or "Don't show again"
+  /// ticked). A new install starts without it ([SettingsStore.load] of no
+  /// file); settings of before the guide count as seen.
+  bool guideSeen;
+
   /// The icon of the window and taskbar: [appIcons] — `green` (the program's
   /// own, the translator), `blue`/`navy` (the spare cats) or `custom` (the user's picture,
   /// [AppPaths.customIcon]).
@@ -620,6 +626,7 @@ class AppSettings {
       if (phoneUi != 'phone') 'phone_ui': phoneUi,
       if (uiScale != 1.0) 'ui_scale': uiScale,
       if (immersive) 'immersive': true,
+      if (!guideSeen) 'guide_seen': false,
       if (appIcon != 'green') 'app_icon': appIcon,
       if (allowAccessibility) 'accessibility': true,
       if (recentSources.isNotEmpty) 'recent_sources': [...recentSources],
@@ -765,6 +772,7 @@ class AppSettings {
         _ => 1.0,
       },
       immersive: ui['immersive'] == true,
+      guideSeen: ui['guide_seen'] != false,
       appIcon: appIcons.contains(ui['app_icon']) ? ui['app_icon'] as String : 'green',
       allowAccessibility: ui['accessibility'] == true,
       recentSources: [...?(ui['recent_sources'] as List?)?.whereType<String>()],

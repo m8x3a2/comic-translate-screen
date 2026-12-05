@@ -18,7 +18,10 @@ class SettingsStore {
   /// Missing file → defaults. Unreadable file → it is kept as
   /// `settings.json.bad-<timestamp>` for inspection and defaults are used.
   Future<AppSettings> load() async {
-    if (!file.existsSync()) return AppSettings()..settleScreenSettings();
+    // A new install: the mini guide is shown at its first start.
+    if (!file.existsSync()) {
+      return AppSettings(guideSeen: false)..settleScreenSettings();
+    }
     try {
       final json = jsonDecode(await file.readAsString());
       if (json is! Map) throw const FormatException('settings root is not an object');

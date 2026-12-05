@@ -38,6 +38,7 @@ import '../common/key_bindings.dart';
 import '../common/last_crash_dialog.dart';
 import '../common/labels.dart';
 import '../common/language_menu.dart';
+import '../common/onboarding_guide.dart';
 import '../common/panels.dart';
 import '../common/phone_layout.dart';
 import '../common/plugin_strings.dart';
@@ -292,6 +293,11 @@ class _MainScreenState extends ConsumerState<MainScreen> {
       await showLastCrash(context, ref);
       if (!mounted) return;
       await _offerRecovery();
+      // A new install: the mini guide, unless started to do something
+      // (files to open, the Screen Translator).
+      if (inputs.isEmpty && !ref.read(screenOnStartProvider) && mounted) {
+        await maybeShowOnboardingGuide(context, ref);
+      }
       if (inputs.isEmpty || !mounted) return;
       await _open(inputs);
       if (mounted && ref.read(translateOnStartProvider)) await _translate();

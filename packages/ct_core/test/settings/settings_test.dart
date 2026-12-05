@@ -11,6 +11,23 @@ void main() {
   setUp(() => tmp = Directory.systemTemp.createTempSync('ct_settings_'));
   tearDown(() => tmp.deleteSync(recursive: true));
 
+  test('the mini guide: shown to a new install, not to settings of before it; seen is kept', () async {
+    final store = SettingsStore(File(p.join(tmp.path, 'settings.json')));
+    final first = await store.load();
+    expect(first.guideSeen, isFalse, reason: 'no settings file: a new install');
+    await store.save(first);
+    expect((await store.load()).guideSeen, isFalse, reason: 'not seen yet: shown again');
+    await store.save(first..guideSeen = true);
+    expect((await store.load()).guideSeen, isTrue);
+    // Settings saved before the guide existed: as seen.
+    expect(
+      AppSettings.fromJson({
+        'ui': {'theme': 'dark'},
+      }).guideSeen,
+      isTrue,
+    );
+  });
+
   test('named server profiles round-trip separately from the original connection', () async {
     final store = SettingsStore(File(p.join(tmp.path, 'settings.json')));
     final s = AppSettings(

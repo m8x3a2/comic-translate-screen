@@ -8021,4 +8021,61 @@ class AppLocalizationsRu extends AppLocalizations {
   String screenOcrRecipeNoPictures(String name) {
     return 'рецепт «$name» не принимает картинки: выберите рецепт с картинками или локальный OCR';
   }
+
+  @override
+  String get guideTitle => 'Мини-гайд';
+
+  @override
+  String get guideSkip => 'Пропустить';
+
+  @override
+  String get guideNever => 'Больше не показывать';
+
+  @override
+  String get guideBack => 'Назад';
+
+  @override
+  String get guideNext => 'Далее';
+
+  @override
+  String get guideDone => 'Готово';
+
+  @override
+  String get guideShow => 'Показать мини-гайд';
+
+  @override
+  String get guideWelcomeTitle => 'Добро пожаловать!';
+
+  @override
+  String get guideWelcomeText => 'Comic Translate Screen переводит комиксы и мангу целыми главами, а экранный переводчик — игры, сайты и видео прямо поверх экрана. Несколько шагов — и вы знаете, где что.';
+
+  @override
+  String get guideOpenTitle => 'Откройте страницы';
+
+  @override
+  String get guideOpenText => 'Кнопка с папкой слева вверху: файлы, папка или сохранённый проект. Страницы появятся в списке.';
+
+  @override
+  String get guideTranslatorTitle => 'Языки и переводчик';
+
+  @override
+  String get guideTranslatorText => 'Вверху выберите язык оригинала и перевода. Рядом — чем переводить: свой ключ, чат-сайт (DeepSeek, Google) или офлайн-переводчик; нажмите на него, чтобы настроить. Значок закладок переключает сохранённые профили.';
+
+  @override
+  String get guideTranslateTitle => 'Переведите';
+
+  @override
+  String get guideTranslateText => '«Перевести» — вся глава или выбранные страницы. Текст можно поправить в панели текста, а готовые страницы сохранить кнопкой «Экспорт».';
+
+  @override
+  String get guideScreenTitle => 'Экранный переводчик';
+
+  @override
+  String get guideScreenText => 'Кнопка 文A включает перевод поверх других программ и игр. Появится шарик: касание — меню, двойное касание — весь экран, удержание — оригинал. Обведите область или включите «Следить» — она переведётся снова, когда изменится.';
+
+  @override
+  String get guideSettingsTitle => 'Настройки и помощь';
+
+  @override
+  String get guideSettingsText => 'Шестерёнка — все настройки, в них есть поиск. Там же «Профили и шаблоны», «Чат-сайты», «Экспорт и импорт» для переноса на другое устройство и справка. Этот гайд можно открыть снова в «Настройки → Общие».';
 }

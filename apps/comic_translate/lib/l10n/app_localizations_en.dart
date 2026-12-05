@@ -7575,4 +7575,61 @@ class AppLocalizationsEn extends AppLocalizations {
   String screenOcrRecipeNoPictures(String name) {
     return 'the recipe "$name" takes no pictures: choose one that does, or a local OCR';
   }
+
+  @override
+  String get guideTitle => 'Mini guide';
+
+  @override
+  String get guideSkip => 'Skip';
+
+  @override
+  String get guideNever => 'Don\'t show again';
+
+  @override
+  String get guideBack => 'Back';
+
+  @override
+  String get guideNext => 'Next';
+
+  @override
+  String get guideDone => 'Done';
+
+  @override
+  String get guideShow => 'Show the mini guide';
+
+  @override
+  String get guideWelcomeTitle => 'Welcome!';
+
+  @override
+  String get guideWelcomeText => 'Comic Translate Screen translates comics and manga a chapter at a time, and its Screen Translator translates games, sites and videos right over the screen. A few steps, and you know where things are.';
+
+  @override
+  String get guideOpenTitle => 'Open the pages';
+
+  @override
+  String get guideOpenText => 'The folder button at the top left: files, a folder or a saved project. The pages come into the list.';
+
+  @override
+  String get guideTranslatorTitle => 'Languages and translator';
+
+  @override
+  String get guideTranslatorText => 'Choose the languages of the original and of the translation at the top. Beside them, what translates: your key, a chat site (DeepSeek, Google) or the offline translator; press it to set it up. The bookmarks icon switches your saved profiles.';
+
+  @override
+  String get guideTranslateTitle => 'Translate';
+
+  @override
+  String get guideTranslateText => '"Translate": the whole chapter or the pages chosen. Correct the text in the text panel, and save the pages done with "Export".';
+
+  @override
+  String get guideScreenTitle => 'Screen Translator';
+
+  @override
+  String get guideScreenText => 'The 文A button turns on translating over other programs and games. A ball appears: a tap opens its menu, a double tap translates the whole screen, a press held shows the original. Draw an area, or "Watch" it to translate it again when it changes.';
+
+  @override
+  String get guideSettingsTitle => 'Settings and help';
+
+  @override
+  String get guideSettingsText => 'The gear opens every setting, with a search. There are "Profiles and templates", "Chat sites", "Export and import" to carry everything to another device, and the help. This guide is shown again from Settings → General.';
 }
