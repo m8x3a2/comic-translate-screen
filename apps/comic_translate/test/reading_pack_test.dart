@@ -185,13 +185,16 @@ void main() {
     );
   });
 
-  test('"Translate all", read apart, the translator takes two pages: read together, translated in packs', () async {
+  test('"Translate all", read apart, the translator takes two pages: the chapter read first, then translated in '
+      'packs', () async {
     await start(pages: 3, together: false, perRequest: 2);
     await container.read(batchProvider.notifier).run(_Ui());
-    // One reading of 2 pages + one translation, then the last page the same.
-    expect(asked, hasLength(4));
-    expect(labelsOf(asked[0]), ['[01-001]', '[02-001]']);
-    expect(asked[1], allOf(contains('"01-001": "HELLO"'), contains('"02-001": "HELLO"')));
+    // Two passes (Codex's review of c85a87e): one reading of the 3 pages
+    // (by bubbles), then translations of 2 pages and of the last one.
+    expect(asked, hasLength(3));
+    expect(labelsOf(asked[0]), ['[01-001]', '[02-001]', '[03-001]']);
+    expect(asked[1], allOf(contains('"01-001": "HELLO"'), contains('"02-001": "HELLO"'), isNot(contains('03-001'))));
+    expect(asked[2], allOf(contains('"03-001": "HELLO"'), isNot(contains('01-001'))));
     expect([for (final page in pages()) page.blocks.single.translation], everyElement('Перевод'));
   });
 

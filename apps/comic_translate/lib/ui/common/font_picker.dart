@@ -96,16 +96,21 @@ class FontSampleView extends ConsumerWidget {
       ),
       child: Stack(
         children: [
+          // The same width as the fill: aligned right or centred, the
+          // outline stays on its letters (Codex's review of c85a87e).
           if (r.outline && r.outlineWidth > 0)
-            Text(
-              text,
-              textAlign: align,
-              style: style.copyWith(
-                foreground: Paint()
-                  ..style = PaintingStyle.stroke
-                  ..strokeWidth = r.outlineWidth * 2
-                  ..strokeJoin = StrokeJoin.round
-                  ..color = Color(r.outlineColor),
+            SizedBox(
+              width: double.infinity,
+              child: Text(
+                text,
+                textAlign: align,
+                style: style.copyWith(
+                  foreground: Paint()
+                    ..style = PaintingStyle.stroke
+                    ..strokeWidth = r.outlineWidth * 2
+                    ..strokeJoin = StrokeJoin.round
+                    ..color = Color(r.outlineColor),
+                ),
               ),
             ),
           SizedBox(

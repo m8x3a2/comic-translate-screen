@@ -7844,4 +7844,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String workSeconds(String s) {
     return '$s s';
   }
+
+  @override
+  String workScreenFailed(String error) {
+    return 'The reading failed: $error';
+  }
 }

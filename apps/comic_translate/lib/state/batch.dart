@@ -3,6 +3,8 @@
 /// `batch_processor.py` and `batch_report.py`).
 library;
 
+import 'dart:math' as math;
+
 import 'package:ct_core/ct_core.dart';
 import 'package:ct_providers/ct_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -458,7 +460,7 @@ class BatchNotifier extends Notifier<BatchState> {
           reading: reading,
           finish: finish,
           failed: failed,
-          read: (ms) => stageMs['02_ocr'] = (stageMs['02_ocr'] ?? 0) + ms,
+          readMs: (ms) => stageMs['02_ocr'] = (stageMs['02_ocr'] ?? 0) + ms,
           translated: (ms) => stageMs['03_translate'] = (stageMs['03_translate'] ?? 0) + ms,
         );
       } else {
@@ -588,7 +590,7 @@ class BatchNotifier extends Notifier<BatchState> {
     ({bool together, int maxBlocks})? reading,
     required Future<bool> Function(int i, PageEntry page, {List<TextBlock>? found, bool read, bool translate}) finish,
     required bool Function(int i, PageEntry page, Object e, StackTrace st, int ms) failed,
-    required void Function(int ms) read,
+    required void Function(int ms) readMs,
     required void Function(int ms) translated,
   }) async {
     final workspace = ref.read(workspaceProvider.notifier);
@@ -600,44 +602,49 @@ class BatchNotifier extends Notifier<BatchState> {
     final eachPage = reading != null && !together && size < 2;
     // Pages in one request at most: the translator's, unless the reading
     // gathers them by bubbles.
-    final pageLimit = reading != null && (together || size < 2) ? 1 << 30 : size;
+    final pageLimit = reading != null ? 1 << 30 : size;
     // Pages of one request: one chapter, the same languages.
     String key(PageEntry page) => '${chapterOf(page)}|${page.sourceOf(settings)}|${page.targetOf(settings)}';
 
-    /// The waiting pages in one request; false when the run stops.
-    Future<bool> send() async {
-      if (waiting.isEmpty) return true;
-      final pack = List.of(waiting);
-      waiting.clear();
-      waitingBlocks = 0;
-      final pages = ref.read(workspaceProvider).pages;
-      int number(PageEntry page) => pages.indexWhere((p) => p.id == page.id) + 1;
-      final names = [for (final (_, page, _) in pack) page.name].join(', ');
+    // Translated in requests of several pages: the whole chapter is found
+    // and read first, then translated [size] pages at a time (Codex's review
+    // of c85a87e: the owner asked for the two passes; a chat that reads and
+    // translates gets the messages of a pass together).
+    final twoPasses = !together && !eachPage;
+    // Read, waiting for the translation (two passes): page, its blocks.
+    final read = <(int, PageEntry, List<TextBlock>)>[];
+    int number(PageEntry page) => ref.read(workspaceProvider).pages.indexWhere((p) => p.id == page.id) + 1;
+
+    /// Marks the pages of [pack] waiting again (stopped); false.
+    bool stopped(List<(int, PageEntry, List<TextBlock>)> pack) {
+      for (final (_, page, _) in pack) {
+        workspace.updatePage(
+          page.id,
+          (p) => p.copyWith(status: p.isDone ? PageStatus.done : PageStatus.pending, stage: null),
+        );
+      }
+      return false;
+    }
+
+    /// Every page of [pack] failed by [e], even when the first one already
+    /// stops the run: those after it were left busy. False when the run stops.
+    bool failedAll(List<(int, PageEntry, List<TextBlock>)> pack, Object e, StackTrace st, int ms) {
+      var stop = false;
+      for (final (i, page, _) in pack) {
+        if (failed(i, page, e, st, ms ~/ pack.length)) stop = true;
+      }
+      return !stop;
+    }
+
+    /// Translates the pages of [pack] with text in one request (when
+    /// [translate]), then cleans and draws all of them; false when the run
+    /// stops.
+    Future<bool> translateAndFinish(List<(int, PageEntry, List<TextBlock>)> pack, {required bool translate}) async {
       final found = [for (final (_, _, blocks) in pack) blocks];
-      final sw = Stopwatch()..start();
-      try {
-        if (reading != null) {
-          _update((b) => b.copyWith(pageName: names, stage: '02_ocr'));
-          log.info('batch_read_pack', {'pages': pack.length, 'blocks': found.fold<int>(0, (n, b) => n + b.length)});
-          final jobs = <PackJob>[];
-          for (final (_, page, blocks) in pack) {
-            final seams = await webtoonSeams(ref.read(workspaceProvider), page);
-            jobs.add(
-              PackJob(page.name, page.path, number(page), [for (final b in blocks) b.copy()], below: seams.below),
-            );
-          }
-          final done = await worker.readPack(
-            jobs,
-            sourceLanguage: pack.first.$2.sourceOf(settings),
-            targetLanguage: pack.first.$2.targetOf(settings),
-            translate: together,
-            cancel: cancel,
-          );
-          found.setAll(0, done);
-          read(sw.elapsedMilliseconds);
-          sw.reset();
-        }
-        if (!together && !eachPage) {
+      if (translate) {
+        final sw = Stopwatch()..start();
+        final names = [for (final (_, page, _) in pack) page.name].join(', ');
+        try {
           final withText = [
             for (final (n, blocks) in found.indexed)
               if (blocks.any((b) => hasTranslatableContent(b.text))) n,
@@ -661,36 +668,87 @@ class BatchNotifier extends Notifier<BatchState> {
             }
             translated(sw.elapsedMilliseconds);
           }
+        } on CancelledException {
+          return stopped(pack);
+        } catch (e, st) {
+          return failedAll(pack, e, st, sw.elapsedMilliseconds);
         }
-      } on CancelledException {
-        for (final (_, page, _) in pack) {
-          workspace.updatePage(
-            page.id,
-            (p) => p.copyWith(status: p.isDone ? PageStatus.done : PageStatus.pending, stage: null),
-          );
-        }
-        return false;
-      } catch (e, st) {
-        // Every page of the request failed, even when the first one already
-        // stops the run: those after it were left busy.
-        var stop = false;
-        for (final (i, page, _) in pack) {
-          if (failed(i, page, e, st, sw.elapsedMilliseconds ~/ pack.length)) stop = true;
-        }
-        return !stop;
       }
       for (final ((i, page, _), blocks) in [for (var n = 0; n < pack.length; n++) (pack[n], found[n])]) {
         if (cancel.isCancelled) return false;
-        final translate = eachPage && blocks.any((b) => hasTranslatableContent(b.text));
-        if (!await finish(i, page, found: blocks, read: false, translate: translate)) return false;
+        final each = eachPage && blocks.any((b) => hasTranslatableContent(b.text));
+        if (!await finish(i, page, found: blocks, read: false, translate: each)) return false;
       }
       return true;
+    }
+
+    /// The pages read for the chapter translated [size] at a time (two
+    /// passes); false when the run stops.
+    Future<bool> translateRead() async {
+      final all = List.of(read);
+      read.clear();
+      for (var at = 0; at < all.length; at += size) {
+        if (cancel.isCancelled) return stopped(all.sublist(at));
+        final pack = all.sublist(at, math.min(at + size, all.length));
+        if (!await translateAndFinish(pack, translate: true)) {
+          if (at + size < all.length) stopped(all.sublist(at + size));
+          return false;
+        }
+      }
+      return true;
+    }
+
+    /// The waiting pages read in one request (when [reading]); then, but in
+    /// two passes, translated and finished. False when the run stops.
+    Future<bool> send() async {
+      if (waiting.isEmpty) return true;
+      final pack = List.of(waiting);
+      waiting.clear();
+      waitingBlocks = 0;
+      if (reading != null) {
+        final names = [for (final (_, page, _) in pack) page.name].join(', ');
+        final found = [for (final (_, _, blocks) in pack) blocks];
+        final sw = Stopwatch()..start();
+        try {
+          _update((b) => b.copyWith(pageName: names, stage: '02_ocr'));
+          log.info('batch_read_pack', {'pages': pack.length, 'blocks': found.fold<int>(0, (n, b) => n + b.length)});
+          final jobs = <PackJob>[];
+          for (final (_, page, blocks) in pack) {
+            final seams = await webtoonSeams(ref.read(workspaceProvider), page);
+            jobs.add(
+              PackJob(page.name, page.path, number(page), [for (final b in blocks) b.copy()], below: seams.below),
+            );
+          }
+          final done = await worker.readPack(
+            jobs,
+            sourceLanguage: pack.first.$2.sourceOf(settings),
+            targetLanguage: pack.first.$2.targetOf(settings),
+            translate: together,
+            cancel: cancel,
+          );
+          for (var n = 0; n < pack.length; n++) {
+            pack[n] = (pack[n].$1, pack[n].$2, done[n]);
+          }
+          readMs(sw.elapsedMilliseconds);
+        } on CancelledException {
+          return stopped(pack);
+        } catch (e, st) {
+          return failedAll(pack, e, st, sw.elapsedMilliseconds);
+        }
+      }
+      if (twoPasses) {
+        read.addAll(pack);
+        return true;
+      }
+      return translateAndFinish(pack, translate: false);
     }
 
     try {
       for (final (i, page) in todo.indexed) {
         if (cancel.isCancelled) return;
         if (waiting.isNotEmpty && key(waiting.first.$2) != key(page) && !await send()) return;
+        // A new chapter: the one read before is translated first.
+        if (read.isNotEmpty && key(read.first.$2) != key(page) && !await translateRead()) return;
         // Found (and read) now; read or translated with the pages after it.
         final found = await _findText(
           worker,
@@ -721,10 +779,10 @@ class BatchNotifier extends Notifier<BatchState> {
         final full = waiting.length >= pageLimit || (reading != null && waitingBlocks >= reading.maxBlocks);
         if (full && !await send()) return;
       }
-      if (!cancel.isCancelled) await send();
+      if (!cancel.isCancelled && await send() && !cancel.isCancelled) await translateRead();
     } finally {
       // Stopped: the pages found for the next request wait no more.
-      for (final (_, page, _) in waiting) {
+      for (final (_, page, _) in [...waiting, ...read]) {
         workspace.updatePage(
           page.id,
           (p) => p.copyWith(status: p.isDone ? PageStatus.done : PageStatus.pending, stage: null),

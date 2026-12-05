@@ -8290,4 +8290,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String workSeconds(String s) {
     return '$s с';
   }
+
+  @override
+  String workScreenFailed(String error) {
+    return 'Чтение не удалось: $error';
+  }
 }

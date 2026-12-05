@@ -66,8 +66,11 @@ void main() {
   final keys = <String?>[];
   // Null: the answer stopped at the length limit before any text.
   late String? Function(int n) answer;
+  // Called as each request comes (what the pages were then).
+  void Function()? onAsked;
 
   setUp(() async {
+    onAsked = null;
     asked.clear();
     keys.clear();
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -76,6 +79,7 @@ void main() {
       final body = jsonDecode(await utf8.decoder.bind(req).join()) as Map;
       final user = (body['messages'] as List).last as Map;
       asked.add(((user['content'] as List).first as Map)['text'] as String);
+      onAsked?.call();
       final content = answer(asked.length);
       req.response
         ..headers.contentType = ContentType.json
@@ -156,6 +160,19 @@ void main() {
     expect(report.done, 3);
     expect(report.untranslated, isEmpty);
     expect(report.stageMs.containsKey('03_translate'), isTrue, reason: 'the time of the requests is counted');
+  });
+
+  test('two passes: every page of the chapter is read before the first request (Codex, c85a87e)', () async {
+    answer = (n) => n == 1 ? '{"01-001": "Привет", "02-001": "Пока"}' : '{"03-001": "Ну"}';
+    await start(pages: 3);
+    final readWhenAsked = <List<bool>>[];
+    onAsked = () => readWhenAsked.add([for (final page in pages()) page.blocks.any((b) => b.text.isNotEmpty)]);
+    await container.read(batchProvider.notifier).run(_Ui());
+    expect(readWhenAsked, [
+      [true, true, true],
+      [true, true, true],
+    ]);
+    expect([for (final page in pages()) page.blocks.single.translation], ['Привет', 'Пока', 'Ну']);
   });
 
   test('a bubble left out: asked once more; still none: done, its lettering kept, in the report', () async {

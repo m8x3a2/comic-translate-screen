@@ -13967,6 +13967,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{s} s'**
   String workSeconds(String s);
+
+  /// No description provided for @workScreenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The reading failed: {error}'**
+  String workScreenFailed(String error);
 }
 
 class _AppLocalizationsDelegate

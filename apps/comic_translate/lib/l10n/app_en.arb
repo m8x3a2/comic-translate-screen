@@ -4420,5 +4420,7 @@
   "workScreenEmpty": "Nothing to translate was found on the screen",
   "workScreenTitle": "How the last reading went",
   "workSeconds": "{s} s",
-  "@workSeconds": {"placeholders": {"s": {"type": "String"}}}
+  "@workSeconds": {"placeholders": {"s": {"type": "String"}}},
+  "workScreenFailed": "The reading failed: {error}",
+  "@workScreenFailed": {"placeholders": {"error": {"type": "String"}}}
 }

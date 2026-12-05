@@ -85,6 +85,8 @@ String? workLineText(AppLocalizations l, WorkLine w) {
       return l.workScreenRead(v('blocks'), _seconds(l, d['ms']));
     case 'screen_area_empty':
       return l.workScreenEmpty;
+    case 'screen_read_failed':
+      return l.workScreenFailed(v('error'));
   }
   return null;
 }

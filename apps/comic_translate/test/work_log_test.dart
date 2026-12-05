@@ -96,6 +96,23 @@ void main() {
     expect(lastScreenReading(_reading().sublist(0, 5)), isEmpty);
   });
 
+  test('a failed reading is the last one, with its reason; its events are not the next one\'s (Codex, c85a87e)', () {
+    final events = [
+      ..._reading(),
+      _e('web_chat_request', {'host': 'https://chat.deepseek.com', 'blocks': 4, 'pictures': 1}, 'ocr'),
+      _e('web_chat_wait', {'why': 'no answer yet'}),
+      _e('screen_read_failed', {'error': 'DeepSeek gave no whole answer in 180 s'}),
+    ];
+    expect(texts(lastScreenReading(events)), [
+      'Распознаю на chat.deepseek.com: пузырей — 4',
+      'Жду ответ…',
+      'Чтение не удалось: DeepSeek gave no whole answer in 180 s',
+    ]);
+    expect(texts(lastScreenReading([...events, _e('screen_area_empty')])), [
+      'На экране не нашлось, что переводить',
+    ], reason: 'the next reading starts clean');
+  });
+
   test('requests of a translator: pictures, the answer, a retry; a window shown by the user is not news', () {
     final lines = [
       for (final e in [

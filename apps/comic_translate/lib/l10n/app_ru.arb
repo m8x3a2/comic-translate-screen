@@ -2307,5 +2307,6 @@
   "workScreenRead": "Экран прочитан: пузырей — {blocks}, за {time}",
   "workScreenEmpty": "На экране не нашлось, что переводить",
   "workScreenTitle": "Ход последнего чтения",
-  "workSeconds": "{s} с"
+  "workSeconds": "{s} с",
+  "workScreenFailed": "Чтение не удалось: {error}"
 }

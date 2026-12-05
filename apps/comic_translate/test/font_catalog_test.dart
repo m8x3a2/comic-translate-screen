@@ -12,11 +12,13 @@ import 'package:comic_translate/render/font_catalog.dart';
 import 'package:comic_translate/services/font_download.dart';
 import 'package:comic_translate/state/app_state.dart';
 import 'package:comic_translate/ui/common/font_gallery.dart';
+import 'package:comic_translate/ui/common/font_picker.dart';
 import 'package:comic_translate/ui/common/fonts.dart';
 import 'package:comic_translate/ui/settings/settings_screen.dart';
 import 'package:crypto/crypto.dart';
 import 'package:ct_core/ct_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -305,6 +307,26 @@ void main() {
       await tester.pumpAndSettle();
       expect(container.read(settingsProvider).render.fontFamily, 'Neucha');
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the sample\'s outline stays on its letters, aligned right too (Codex, c85a87e)', (tester) async {
+      await pump(
+        tester,
+        const Scaffold(
+          body: SizedBox(
+            width: 600,
+            child: FontSampleView(
+              render: RenderSettings(outline: true, outlineWidth: 2, alignment: TextAlignment.right),
+            ),
+          ),
+        ),
+      );
+      final texts = find.descendant(of: find.byKey(const ValueKey('font/sample')), matching: find.byType(Text));
+      expect(texts, findsNWidgets(2), reason: 'outline and fill');
+      final outline = tester.renderObject<RenderParagraph>(texts.first);
+      final fill = tester.renderObject<RenderParagraph>(texts.last);
+      expect(outline.size, fill.size);
+      expect(outline.localToGlobal(Offset.zero), fill.localToGlobal(Offset.zero));
     });
 
     testWidgets('the gallery on a narrow phone fits', (tester) async {

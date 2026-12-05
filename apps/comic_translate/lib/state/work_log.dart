@@ -83,8 +83,8 @@ List<WorkLine> withLine(List<WorkLine> lines, WorkLine line, {int keep = 400}) {
 }
 
 /// The lines of the Screen Translator's last reading in [events] (empty:
-/// none yet): its requests and answers up to `screen_area_read` or
-/// `screen_area_empty`; what the editor's runs did is not its.
+/// none yet): its requests and answers up to `screen_area_read`,
+/// `screen_area_empty` or `screen_read_failed`; what the editor's runs did is not its.
 List<WorkLine> lastScreenReading(List<LogEvent> events) {
   var current = <WorkLine>[];
   var last = <WorkLine>[];
@@ -97,6 +97,11 @@ List<WorkLine> lastScreenReading(List<LogEvent> events) {
         inRun = false;
       case 'screen_area_read' || 'screen_area_empty':
         last = withLine(current, WorkLine(e.ts, e.event, {'blocks': e.data['blocks'], 'ms': e.data['ms']}));
+        current = [];
+      // A failed reading is the last one too, with its reason (Codex's
+      // review of c85a87e: the success before it stayed shown).
+      case 'screen_read_failed':
+        last = withLine(current, WorkLine(e.ts, e.event, {'error': e.data['error']}));
         current = [];
       default:
         if (inRun) continue;
