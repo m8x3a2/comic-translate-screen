@@ -99,10 +99,12 @@ Future<Uint8List> paintBall(int size, {required Color fill, required Color ring,
   return _rgba(recorder.endRecording(), size, size);
 }
 
-/// The cells of the buttons over a frame, left to right.
-enum ChipCell { move, eye, again, close }
+/// The cells of the buttons over a frame, left to right: move it, change it
+/// (the chooser: moved, stretched by a corner), hide its translation, read
+/// it again, remove it.
+enum ChipCell { move, reshape, eye, again, close }
 
-/// The cells of the buttons of a frame (all four; one cell is [chipCellWidth]
+/// The cells of the buttons of a frame (all of them; one cell is [chipCellWidth]
 /// logical pixels wide).
 const chipCells = ChipCell.values;
 const chipCellWidth = 26.0;
@@ -135,6 +137,7 @@ Future<Uint8List> paintChip(int width, int height, {required bool hidden}) async
   for (final (i, c) in chipCells.indexed) {
     final (IconData glyph, Color colour) = switch (c) {
       ChipCell.move => (Icons.open_with, const Color(0xFFFFFFFF)),
+      ChipCell.reshape => (Icons.open_in_full, const Color(0xFFFFFFFF)),
       ChipCell.eye =>
         hidden
             ? (Icons.visibility_off_outlined, const Color(0xFFFFB74D))

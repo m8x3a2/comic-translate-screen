@@ -3786,8 +3786,8 @@
   "screenEscToCloseHelp": "Only while there are some on the screen; watched frames stay, and the rest of the time Esc belongs to the game.",
   "screenHighlight": "Outline the frame being read",
   "screenHighlightHelp": "A yellow frame shows what goes to reading — and, with a translator or a model over the network, what is sent (the whole screen too).",
-  "screenFrameButtons": "Buttons over each frame (✥ / eye / ⟳ / ×)",
-  "screenFrameButtonsHelp": "A bar over the frame: ✥ moves the frame, the eye hides or shows its translation (hold: the original), ⟳ reads it again, × removes it. Off: no bar, only the plate of the translation stays. The outline of the frame being read is a switch of its own below.",
+  "screenFrameButtons": "Buttons over each frame (✥ / ⤢ / eye / ⟳ / ×)",
+  "screenFrameButtonsHelp": "A bar over the frame: ✥ moves the frame, ⤢ changes it (moved, stretched by a corner, then read again), the eye hides or shows its translation (hold: the original), ⟳ reads it again, × removes it. Off: no bar, only the plate of the translation stays. The outline of the frame being read is a switch of its own below.",
   "screenGroupFrames": "Frames and watching",
   "screenWatchMode": "Watched frames are read again",
   "screenWatchAuto": "by themselves",
@@ -4287,5 +4287,9 @@
   "screenWholeAreaLandscape": "On its side: an area is set",
   "screenWholeAreaResetShort": "Reset",
   "screenWholeNoBars": "Without the status bar and the bottom bar",
-  "screenWholeNoBarsHelp": "With no area of yours, \"the whole screen\" on a phone leaves out the status bar (clock, battery, icons), the bottom bar and the cutout. Some phones tell their size inexactly: then turn it off."
+  "screenWholeNoBarsHelp": "With no area of yours, \"the whole screen\" on a phone leaves out the status bar (clock, battery, icons), the bottom bar and the cutout. Some phones tell their size inexactly: then turn it off.",
+  "screenEditHint": "A frame drawn: drag inside to move it, a corner to stretch it, × to take it away.",
+  "screenEditHintTouch": "A frame drawn: drag inside to move it, a corner to stretch it, × to take it away.",
+  "screenEditBack": "A step back",
+  "screenEditForth": "A step forward again"
 }

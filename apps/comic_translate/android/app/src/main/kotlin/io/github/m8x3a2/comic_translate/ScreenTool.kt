@@ -11,6 +11,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.PixelFormat
+import android.graphics.PointF
 import android.graphics.Rect
 import android.graphics.RectF
 import android.media.projection.MediaProjectionManager
@@ -28,6 +29,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.nio.ByteBuffer
 import java.util.concurrent.Executors
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -186,6 +188,19 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
                 }
                 "escape" -> result.success(null)
                 "openChooser" -> result.success(openChooser(call))
+                "setChooserRects" -> {
+                    // A step back or forth, or a frame to change brought in.
+                    val list = (call.argument<List<*>>("rects") ?: emptyList<Any>()).mapNotNull { m ->
+                        val map = m as? Map<*, *> ?: return@mapNotNull null
+                        val x = (map["x"] as? Number)?.toInt() ?: return@mapNotNull null
+                        val y = (map["y"] as? Number)?.toInt() ?: return@mapNotNull null
+                        val w = (map["w"] as? Number)?.toInt() ?: return@mapNotNull null
+                        val h = (map["h"] as? Number)?.toInt() ?: return@mapNotNull null
+                        Rect(x, y, x + w, y + h)
+                    }
+                    chooser?.setRects(list)
+                    result.success(null)
+                }
                 "closeChooser" -> {
                     closeChooser()
                     result.success(null)
@@ -743,8 +758,9 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
         val multi = call.argument<Boolean>("multi") == true
         val hint = call.argument<String>("hint") ?: ""
         val bar = (call.argument<Number>("bar"))?.toInt() ?: -1
+        val edit = multi && call.argument<Boolean>("edit") == true
         val b = screenBounds()
-        val view = ChooserView(activity, multi, hint)
+        val view = ChooserView(activity, multi, hint, edit)
         val p = baseParams(b, true)
         p.width = WindowManager.LayoutParams.MATCH_PARENT
         p.height = WindowManager.LayoutParams.MATCH_PARENT
@@ -790,12 +806,35 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
     /**
      * The whole screen, dimmed: a finger draws a frame. One frame: lifted, it
      * is chosen (a tap without drawing cancels). Several: each one drawn is
-     * told, the bar (Dart's) ends or cancels.
+     * told, the bar (Dart's) ends or cancels. [edit] (several only): a frame
+     * drawn is moved by a finger led inside it, stretched by a corner, taken
+     * away by its ×; each change is told as "rect".
      */
     @SuppressLint("ViewConstructor")
-    private inner class ChooserView(context: Context, val multi: Boolean, val hint: String) : View(context) {
+    private inner class ChooserView(
+        context: Context,
+        val multi: Boolean,
+        val hint: String,
+        val edit: Boolean = false,
+    ) : View(context) {
         private val rects = ArrayList<Rect>()
         val idle = Runnable { cancelChooser(rects) }
+
+        /** The frames replaced (screen pixels): not told back. */
+        fun setRects(list: List<Rect>) {
+            rects.clear()
+            rects.addAll(list)
+            held = -1
+            invalidate()
+        }
+
+        // Editing: the frame a press holds, the corner it stretches (-1:
+        // moved), where the press began and the frame then.
+        private var held = -1
+        private var corner = -1
+        private var grab = PointF()
+        private var before = Rect()
+        private var removing = false
 
         /** Touched: the idle way out starts again. */
         fun touched() {
@@ -830,6 +869,87 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
             setShadowLayer(4f * density, 0f, 0f, Color.BLACK)
         }
 
+        /** How near a corner a finger stretches the frame. */
+        private val reach = 24f * density
+        private val closeSize = 28f * density
+        private val knob = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+        private val closeFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(230, 32, 32, 32) }
+        private val closeMark = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            style = Paint.Style.STROKE
+            strokeWidth = 2.5f * density
+            strokeCap = Paint.Cap.ROUND
+        }
+
+        /** The × of frame [f] (view pixels): inside its top right, clear of the corner. */
+        private fun closeBox(f: RectF): RectF {
+            val right = f.right - reach * 0.75f
+            val top = f.top + 4f * density
+            return RectF(right - closeSize, top, right, top + closeSize)
+        }
+
+        /** The corners of [f]: top left, top right, bottom right, bottom left. */
+        private fun corners(f: RectF) = listOf(
+            PointF(f.left, f.top), PointF(f.right, f.top), PointF(f.right, f.bottom), PointF(f.left, f.bottom),
+        )
+
+        private fun local(r: Rect, loc: IntArray) =
+            RectF(r).apply { offset(-loc[0].toFloat(), -loc[1].toFloat()) }
+
+        /**
+         * What a press at [x], [y] (view pixels) takes, the frame on top
+         * first: a corner (stretched), its × (taken away) or its inside
+         * (moved); false: a new frame is drawn.
+         */
+        private fun press(x: Float, y: Float, loc: IntArray): Boolean {
+            for (i in rects.indices.reversed()) {
+                val f = local(rects[i], loc)
+                val near = corners(f).indexOfFirst { hypot(it.x - x, it.y - y) <= reach }
+                if (near >= 0) {
+                    held = i
+                    corner = near
+                } else if (closeBox(f).contains(x, y)) {
+                    rects.removeAt(i)
+                    removing = true
+                    invalidate()
+                    chooserEvent("rect", rects)
+                    return true
+                } else if (f.contains(x, y)) {
+                    held = i
+                    corner = -1
+                } else {
+                    continue
+                }
+                grab = PointF(x, y)
+                before = Rect(rects[i])
+                return true
+            }
+            return false
+        }
+
+        /** The frame held, as the finger at [x], [y] makes it (screen pixels). */
+        private fun dragged(x: Float, y: Float, loc: IntArray): Rect {
+            val dx = (x - grab.x).roundToInt()
+            val dy = (y - grab.y).roundToInt()
+            val left = loc[0]
+            val top = loc[1]
+            val right = loc[0] + width
+            val bottom = loc[1] + height
+            val b = before
+            if (corner < 0) {
+                // Moved whole, kept on the screen.
+                val nx = (b.left + dx).coerceIn(left, max(left, right - b.width()))
+                val ny = (b.top + dy).coerceIn(top, max(top, bottom - b.height()))
+                return Rect(nx, ny, nx + b.width(), ny + b.height())
+            }
+            // Stretched: the corner held follows, the opposite one stays.
+            val px = ((if (corner == 0 || corner == 3) b.left else b.right) + dx).coerceIn(left, right)
+            val py = ((if (corner == 0 || corner == 1) b.top else b.bottom) + dy).coerceIn(top, bottom)
+            val ox = if (corner == 0 || corner == 3) b.right else b.left
+            val oy = if (corner == 0 || corner == 1) b.bottom else b.top
+            return Rect(min(px, ox), min(py, oy), max(px, ox), max(py, oy))
+        }
+
         override fun onDraw(canvas: Canvas) {
             canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), dim)
             val loc = IntArray(2)
@@ -839,6 +959,18 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
                 f.offset(-loc[0].toFloat(), -loc[1].toFloat())
                 canvas.drawRect(f, fill)
                 canvas.drawRect(f, stroke)
+                if (edit) {
+                    // The corners to stretch by and the × to take it away.
+                    for (c in corners(f)) {
+                        canvas.drawCircle(c.x, c.y, 7f * density, knob)
+                        canvas.drawCircle(c.x, c.y, 7f * density, stroke)
+                    }
+                    val x = closeBox(f)
+                    canvas.drawOval(x, closeFill)
+                    val inset = closeSize * 0.32f
+                    canvas.drawLine(x.left + inset, x.top + inset, x.right - inset, x.bottom - inset, closeMark)
+                    canvas.drawLine(x.right - inset, x.top + inset, x.left + inset, x.bottom - inset, closeMark)
+                }
             }
             current?.let {
                 canvas.drawRect(it, fill)
@@ -861,6 +993,40 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
         @SuppressLint("ClickableViewAccessibility")
         override fun onTouchEvent(e: MotionEvent): Boolean {
             touched()
+            val loc = IntArray(2)
+            getLocationOnScreen(loc)
+            if (edit && e.actionMasked == MotionEvent.ACTION_DOWN) {
+                held = -1
+                removing = false
+                if (press(e.x, e.y, loc)) return true
+            }
+            if (edit && (held >= 0 || removing)) {
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_MOVE -> if (held >= 0) {
+                        rects[held] = dragged(e.x, e.y, loc)
+                        invalidate()
+                    }
+                    MotionEvent.ACTION_UP -> {
+                        if (held >= 0) {
+                            val r = dragged(e.x, e.y, loc)
+                            // Too small once stretched: as it was.
+                            val ok = r.width() >= 12 * density && r.height() >= 8 * density
+                            rects[held] = if (ok) r else before
+                            held = -1
+                            invalidate()
+                            if (rects.isNotEmpty() && (ok && r != before)) chooserEvent("rect", rects)
+                        }
+                        removing = false
+                    }
+                    MotionEvent.ACTION_CANCEL -> {
+                        if (held >= 0) rects[held] = before
+                        held = -1
+                        removing = false
+                        invalidate()
+                    }
+                }
+                return true
+            }
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     start = Pair(e.x, e.y)
@@ -882,8 +1048,6 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
                         if (!multi) cancelChooser(rects)
                         return true
                     }
-                    val loc = IntArray(2)
-                    getLocationOnScreen(loc)
                     val r = Rect(
                         c!!.left.roundToInt() + loc[0], c.top.roundToInt() + loc[1],
                         c.right.roundToInt() + loc[0], c.bottom.roundToInt() + loc[1],

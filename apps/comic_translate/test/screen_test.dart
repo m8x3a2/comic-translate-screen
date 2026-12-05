@@ -202,11 +202,22 @@ class _FakeScreen implements ScreenNative {
   Future<void> setEscape(bool on) async => escape = on;
 
   @override
-  Future<ScreenRect> openChooser({required bool multi, String hint = '', int? bar}) async {
+  Future<ScreenRect> openChooser({required bool multi, String hint = '', int? bar, bool edit = false}) async {
     calls.add('chooser multi=$multi');
     chooserOpen = true;
+    chooserEdit = edit;
+    chooserRects = [];
     return const ScreenRect(0, 0, 1920, 1080);
   }
+
+  /// Whether the chooser opened lets its frames be changed.
+  var chooserEdit = false;
+
+  /// The frames the chooser was last given ([setChooserRects]).
+  var chooserRects = <ScreenRect>[];
+
+  @override
+  Future<void> setChooserRects(List<ScreenRect> rects) async => chooserRects = [...rects];
 
   @override
   Future<void> closeChooser() async => chooserOpen = false;
@@ -1764,11 +1775,11 @@ void main() {
           ]);
         };
         // ⟳: read again.
-        await click(chip, chipCellWidth * 2.5, 10);
+        await click(chip, chipCellWidth * 3.5, 10);
         await waitFor(() => reads == 1 && c.state.areas.single.status == AreaStatus.shown);
         expect(reads, 1);
         // The eye: the translation hidden.
-        await click(chip, chipCellWidth * 1.5, 10);
+        await click(chip, chipCellWidth * 2.5, 10);
         await waitFor(() => screen.shown[area.id] == false);
         expect(screen.shown[area.id], isFalse);
         // ✥: keep the source region visible while dragging. Read the new position after release.
@@ -1786,7 +1797,7 @@ void main() {
         expect(c.state.areas.single.rect, const ScreenRect(130, 120, 200, 80));
         expect(reads, 2);
         // ×: removed.
-        await click(chip, chipCellWidth * 3.5, 10);
+        await click(chip, chipCellWidth * 4.5, 10);
         await waitFor(() => c.state.areas.isEmpty);
         expect(c.state.areas, isEmpty);
         await c.dispose();
@@ -2285,6 +2296,88 @@ void main() {
         expect(screen.overlays, isNot(contains(barOverlayId)));
         expect([for (final x in c.state.areas) x.rect], unorderedEquals([a, b]));
         expect(host.tool.sets.single.frames, hasLength(2));
+        await c.dispose();
+      });
+    });
+
+    testWidgets('"Advanced": frames drawn can be changed in the chooser, ← and → step through the changes', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await start();
+        Future<void> bar(String id) async {
+          final r = c.barLayout!.byId(id)!.rect;
+          await click(barOverlayId, r.center.dx, r.center.dy);
+        }
+
+        await c.choose(watch: false, multi: true);
+        expect(screen.chooserEdit, isTrue, reason: 'the buttons over the frames are on: "Advanced"');
+        expect(c.barLayout!.byId('bar:back')!.enabled, isFalse);
+        const a = ScreenRect(10, 10, 100, 40), b = ScreenRect(300, 300, 120, 50), moved = ScreenRect(20, 20, 100, 40);
+        screen.chooser
+          ..add(const ChooserEvent('rect', [a]))
+          ..add(const ChooserEvent('rect', [a, b]))
+          // Moved inside the chooser (told as a change, like a frame drawn).
+          ..add(const ChooserEvent('rect', [moved, b]));
+        await settle();
+        expect(c.barLayout!.byId('bar:back')!.enabled, isTrue);
+        await bar('bar:back');
+        expect(screen.chooserRects, [a, b]);
+        await bar('bar:back');
+        expect(screen.chooserRects, [a]);
+        expect(c.barLayout!.byId('bar:forth')!.enabled, isTrue);
+        await bar('bar:forth');
+        expect(screen.chooserRects, [a, b]);
+        // A new change after a step back: nothing to step forward to.
+        screen.chooser.add(const ChooserEvent('rect', [b]));
+        await settle();
+        expect(c.barLayout!.byId('bar:forth')!.enabled, isFalse);
+        await bar('bar:go');
+        expect([for (final x in c.state.areas) x.rect], [b]);
+        await c.dispose();
+      });
+    });
+
+    testWidgets('"Simple": the chooser draws frames only, no steps on the bar', (tester) async {
+      await tester.runAsync(() async {
+        await start(tool: const ScreenToolSettings(watchMs: 200, profile: ScreenProfile.own, frameButtons: false));
+        await c.choose(watch: false, multi: true);
+        expect(screen.chooserEdit, isFalse);
+        expect(c.barLayout!.byId('bar:back'), isNull);
+        await c.dispose();
+      });
+    });
+
+    testWidgets('a frame\'s ⤡: the chooser brings it in to change; what is drawn replaces it and is read', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await start();
+        await c.choose(watch: false);
+        screen.chooser.add(const ChooserEvent('done', [ScreenRect(100, 100, 200, 80)]));
+        await waitFor(() {
+          final area = c.state.areas.singleOrNull;
+          return area != null && screen.interactive.contains(chipOverlayBase + area.id);
+        });
+        final id = c.state.areas.single.id;
+        await click(chipOverlayBase + id, chipCellWidth * 1.5, 10);
+        await waitFor(() => c.choosing);
+        expect(screen.chooserEdit, isTrue);
+        expect(screen.chooserRects, [const ScreenRect(100, 100, 200, 80)], reason: 'the frame brought in');
+        expect(c.barLayout!.byId('bar:remember'), isNull);
+        const bigger = ScreenRect(90, 90, 260, 120);
+        screen.chooser.add(const ChooserEvent('rect', [bigger]));
+        await settle();
+        final go = c.barLayout!.byId('bar:go')!.rect;
+        await click(barOverlayId, go.center.dx, go.center.dy);
+        await waitFor(() => c.state.areas.single.rect == bigger && c.state.areas.single.status == AreaStatus.shown);
+        expect(c.state.areas.single.id, id, reason: 'the same frame, changed');
+        // Cancelled: the frame stays as it was.
+        await click(chipOverlayBase + id, chipCellWidth * 1.5, 10);
+        await waitFor(() => c.choosing);
+        final cancel = c.barLayout!.byId('bar:cancel')!.rect;
+        await click(barOverlayId, cancel.center.dx, cancel.center.dy);
+        expect(c.state.areas.single.rect, bigger);
         await c.dispose();
       });
     });

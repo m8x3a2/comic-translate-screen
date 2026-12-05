@@ -79,7 +79,7 @@ keys are shared. The language of the text is one setting of the screen, in Scree
 ## Over the text or in a window
 
 - **Over the text** — the plate of the translation covers the original. For the plate alone, switch
-  off "Buttons over each frame (✥ / eye / ⟳ / ×)" and "Outline the frame being read".
+  off "Buttons over each frame (✥ / ⤢ / eye / ⟳ / ×)" and "Outline the frame being read".
 - **In a window** — draw a frame in one place, the translation shows in a window elsewhere. The window
   moves by its top bar, stretches by its corner and remembers its place. ✥ on the frame's buttons moves
   the source frame; "Watch" reads that one.
@@ -94,6 +94,11 @@ In the ball menu, under "Over the text / In a window", choose "Simple" to hide f
 highlighting. "Advanced" turns both on immediately, including
 for frames already open. You can also change either setting on its own. Long translations wrap
 and shrink as needed to fit the plate or window.
+
+**Changing frames** (in "Advanced"). While several frames are chosen, a frame drawn can be moved
+(drag inside it), stretched by a corner and taken away by its ×; ← and → on the bar step back and
+forth. A frame already translated is changed with ⤢ on its buttons: it opens the same way and is read
+again after "Translate". In "Simple" frames are only drawn, as before.
 
 ## Why there is no translation
 

@@ -120,8 +120,10 @@ class ScreenTool {
   // The area chooser over the monitor under the mouse. [multi]: several
   // frames, each told to Dart ("rect"), Enter ends; else one frame ends it.
   // [bar]: the overlay that stays above it (the bar of several frames).
+  // [edit] (several only): a frame drawn is moved by a press inside it,
+  // stretched by a corner, taken away by its x; each change told as "rect".
   // Returns the monitor's bounds.
-  std::optional<RECT> OpenChooser(bool multi, const std::wstring& hint, int bar);
+  std::optional<RECT> OpenChooser(bool multi, const std::wstring& hint, int bar, bool edit);
   void CloseChooser();
   void ChooserEvent(const char* kind);
   void PaintChooser(HDC dc, const RECT& clip);
@@ -189,8 +191,32 @@ class ScreenTool {
     POINT from{};
     POINT to{};
     POINT pointer{-1, -1};
+    // Editing ([edit]): the frame a press holds (-1: none), the corner it
+    // stretches (0 top left, 1 top right, 2 bottom right, 3 bottom left;
+    // -1: moved whole), where the press began and the frame then.
+    bool edit = false;
+    int held = -1;
+    int corner = -1;
+    POINT grab{};
+    RECT before{};
   };
   Chooser chooser_;
+
+  // What is under a point of the chooser (its client pixels): the frame on
+  // top first, a corner of it, its x, or its inside.
+  struct ChooserHit {
+    int index = -1;
+    int corner = -1;
+    bool close = false;
+  };
+  ChooserHit HitChooser(POINT p) const;
+  // The x of frame [r]: inside its top right, clear of the corner.
+  RECT ChooserCloseBox(const RECT& r) const;
+  // The frame held as the pointer at [p] makes it (kept on the monitor).
+  RECT ChooserDragged(POINT p) const;
+  // A press at [p] on a frame (editing): held to move or stretch, or taken
+  // away by its x. False: a new frame is drawn.
+  bool ChooserPress(POINT p);
 };
 
 #endif  // RUNNER_SCREEN_TOOL_H_

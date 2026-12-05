@@ -389,7 +389,8 @@ void ScreenTool::HandleCall(
   } else if (name == "openChooser") {
     const auto* hint = Get(a, "hint");
     const auto* text = hint ? std::get_if<std::string>(hint) : nullptr;
-    auto bounds = OpenChooser(GetBool(a, "multi"), text ? Wide(*text) : std::wstring(), GetInt(a, "bar", -1));
+    auto bounds = OpenChooser(GetBool(a, "multi"), text ? Wide(*text) : std::wstring(), GetInt(a, "bar", -1),
+                              GetBool(a, "edit"));
     if (!bounds) {
       result->Error("chooser_failed", "The area chooser could not open.");
       return;
@@ -397,6 +398,26 @@ void ScreenTool::HandleCall(
     result->Success(EncodableValue(RectMap(*bounds)));
   } else if (name == "closeChooser") {
     CloseChooser();
+    result->Success();
+  } else if (name == "setChooserRects") {
+    // A step back or forth, or a frame to change brought in (screen pixels;
+    // not told back).
+    if (chooser_.hwnd != nullptr) {
+      chooser_.rects.clear();
+      chooser_.held = -1;
+      const auto* list = Get(a, "rects");
+      const auto* items = list != nullptr ? std::get_if<EncodableList>(list) : nullptr;
+      if (items != nullptr) {
+        for (const EncodableValue& item : *items) {
+          const auto* m = std::get_if<EncodableMap>(&item);
+          if (m == nullptr) continue;
+          RECT r = GetRect(*m);
+          OffsetRect(&r, -chooser_.bounds.left, -chooser_.bounds.top);
+          chooser_.rects.push_back(r);
+        }
+      }
+      ChooserInvalidate();
+    }
     result->Success();
   } else {
     result->NotImplemented();
@@ -787,7 +808,7 @@ void ScreenTool::UpdateKeys() {
   keys_registered_ = true;
 }
 
-std::optional<RECT> ScreenTool::OpenChooser(bool multi, const std::wstring& hint, int bar) {
+std::optional<RECT> ScreenTool::OpenChooser(bool multi, const std::wstring& hint, int bar, bool edit) {
   CloseChooser();
   RegisterClasses();
   POINT cursor{};
@@ -802,6 +823,8 @@ std::optional<RECT> ScreenTool::OpenChooser(bool multi, const std::wstring& hint
   c.h = c.bounds.bottom - c.bounds.top;
   c.scale = DpiOf(monitor) / 96.0;
   c.multi = multi;
+  c.edit = multi && edit;
+  c.held = -1;
   c.hint = hint;
   c.bar = bar;
   c.rects.clear();
@@ -872,6 +895,7 @@ void ScreenTool::CloseChooser() {
   FreeBuffer(&c.dim_dc, &c.dim);
   FreeBuffer(&c.back_dc, &c.back);
   c.drawing = false;
+  c.held = -1;
   c.bar = -1;
   if (was) {
     UpdateKeys();
@@ -919,6 +943,30 @@ void ScreenTool::PaintChooser(HDC dc, const RECT& clip) {
     const RECT& r = all[i];
     BitBlt(b, r.left, r.top, r.right - r.left, r.bottom - r.top, c.shot_dc, r.left, r.top, SRCCOPY);
     Rectangle(b, r.left, r.top, r.right, r.bottom);
+    if (c.edit && i < c.rects.size()) {
+      // The corners to stretch it by and the x to take it away.
+      const int knob = std::max(3, static_cast<int>(4 * c.scale + 0.5));
+      HBRUSH white = CreateSolidBrush(RGB(255, 255, 255));
+      HGDIOBJ prev_brush = SelectObject(b, white);
+      const POINT corners[4] = {{r.left, r.top}, {r.right, r.top}, {r.right, r.bottom}, {r.left, r.bottom}};
+      for (const POINT& k : corners) Ellipse(b, k.x - knob, k.y - knob, k.x + knob + 1, k.y + knob + 1);
+      const RECT x = ChooserCloseBox(r);
+      HBRUSH dark = CreateSolidBrush(RGB(0x20, 0x20, 0x20));
+      SelectObject(b, dark);
+      Ellipse(b, x.left, x.top, x.right, x.bottom);
+      HPEN mark = CreatePen(PS_SOLID, std::max(2, static_cast<int>(2 * c.scale + 0.5)), RGB(255, 255, 255));
+      HGDIOBJ prev_pen = SelectObject(b, mark);
+      const int in = (x.right - x.left) * 3 / 10;
+      MoveToEx(b, x.left + in, x.top + in, nullptr);
+      LineTo(b, x.right - in, x.bottom - in);
+      MoveToEx(b, x.right - in, x.top + in, nullptr);
+      LineTo(b, x.left + in, x.bottom - in);
+      SelectObject(b, prev_pen);
+      SelectObject(b, prev_brush);
+      DeleteObject(mark);
+      DeleteObject(dark);
+      DeleteObject(white);
+    }
     if (i < c.rects.size()) {
       // The frame's number in its corner.
       const std::wstring n = std::to_wstring(i + 1);
@@ -986,16 +1034,44 @@ LRESULT CALLBACK ScreenTool::ChooserProc(HWND hwnd, UINT message, WPARAM wparam,
       EndPaint(hwnd, &ps);
       return 0;
     }
-    case WM_LBUTTONDOWN:
+    case WM_LBUTTONDOWN: {
       SetCapture(hwnd);
+      const POINT p{GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)};
+      c.held = -1;
+      // Editing: a press on a frame moves, stretches or takes it away.
+      if (c.multi && c.edit && self->ChooserPress(p)) {
+        self->ChooserInvalidate();
+        return 0;
+      }
       c.drawing = true;
-      c.from = c.to = POINT{GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)};
+      c.from = c.to = p;
       self->ChooserInvalidate();
       return 0;
+    }
+    case WM_SETCURSOR:
+      // Editing: the pointer tells what a press there does.
+      if (LOWORD(lparam) == HTCLIENT && c.edit && !c.drawing) {
+        POINT p{};
+        GetCursorPos(&p);
+        ScreenToClient(hwnd, &p);
+        ChooserHit hit = self->HitChooser(p);
+        if (c.held >= 0) hit = ChooserHit{c.held, c.corner, false};
+        if (hit.index >= 0) {
+          LPCWSTR shape = hit.close        ? IDC_HAND
+                          : hit.corner < 0 ? IDC_SIZEALL
+                          : hit.corner % 2 == 0 ? IDC_SIZENWSE
+                                                : IDC_SIZENESW;
+          SetCursor(LoadCursor(nullptr, shape));
+          return TRUE;
+        }
+      }
+      break;
     case WM_MOUSEMOVE: {
       const POINT p{GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)};
       c.pointer = p;
-      if (c.drawing) {
+      if (c.held >= 0 && c.held < static_cast<int>(c.rects.size())) {
+        c.rects[c.held] = self->ChooserDragged(p);
+      } else if (c.drawing) {
         c.to = POINT{std::clamp(p.x, 0L, static_cast<LONG>(c.w)), std::clamp(p.y, 0L, static_cast<LONG>(c.h))};
       }
       self->ChooserInvalidate();
@@ -1003,6 +1079,18 @@ LRESULT CALLBACK ScreenTool::ChooserProc(HWND hwnd, UINT message, WPARAM wparam,
     }
     case WM_LBUTTONUP: {
       ReleaseCapture();
+      if (c.held >= 0 && c.held < static_cast<int>(c.rects.size())) {
+        const RECT r = self->ChooserDragged(POINT{GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)});
+        // Too small once stretched: as it was.
+        const bool ok = r.right - r.left >= 12 && r.bottom - r.top >= 8;
+        const bool changed = !EqualRect(&r, &c.before);
+        c.rects[c.held] = ok ? r : c.before;
+        c.held = -1;
+        self->ChooserInvalidate();
+        if (ok && changed) self->ChooserEvent("rect");
+        return 0;
+      }
+      c.held = -1;
       if (!c.drawing) return 0;
       c.drawing = false;
       const RECT r = Normalized(c.from, c.to);
@@ -1028,6 +1116,68 @@ LRESULT CALLBACK ScreenTool::ChooserProc(HWND hwnd, UINT message, WPARAM wparam,
       return 0;
   }
   return DefWindowProcW(hwnd, message, wparam, lparam);
+}
+
+ScreenTool::ChooserHit ScreenTool::HitChooser(POINT p) const {
+  const Chooser& c = chooser_;
+  const LONG reach = static_cast<LONG>(10 * c.scale + 0.5);
+  for (int i = static_cast<int>(c.rects.size()) - 1; i >= 0; --i) {
+    const RECT& r = c.rects[i];
+    const POINT corners[4] = {{r.left, r.top}, {r.right, r.top}, {r.right, r.bottom}, {r.left, r.bottom}};
+    for (int k = 0; k < 4; ++k) {
+      const LONG dx = p.x - corners[k].x, dy = p.y - corners[k].y;
+      if (dx * dx + dy * dy <= reach * reach) return ChooserHit{i, k, false};
+    }
+    const RECT x = ChooserCloseBox(r);
+    if (PtInRect(&x, p)) return ChooserHit{i, -1, true};
+    if (PtInRect(&r, p)) return ChooserHit{i, -1, false};
+  }
+  return ChooserHit{};
+}
+
+RECT ScreenTool::ChooserCloseBox(const RECT& r) const {
+  const double scale = chooser_.scale;
+  const LONG reach = static_cast<LONG>(10 * scale + 0.5);
+  const LONG size = static_cast<LONG>(18 * scale + 0.5);
+  const LONG right = r.right - reach * 3 / 4;
+  const LONG top = r.top + static_cast<LONG>(3 * scale + 0.5);
+  return RECT{right - size, top, right, top + size};
+}
+
+RECT ScreenTool::ChooserDragged(POINT p) const {
+  const Chooser& c = chooser_;
+  const LONG dx = p.x - c.grab.x, dy = p.y - c.grab.y;
+  const RECT& b = c.before;
+  const LONG w = static_cast<LONG>(c.w), h = static_cast<LONG>(c.h);
+  if (c.corner < 0) {
+    // Moved whole, kept on the monitor.
+    const LONG bw = b.right - b.left, bh = b.bottom - b.top;
+    const LONG x = std::clamp<LONG>(b.left + dx, 0, std::max<LONG>(0, w - bw));
+    const LONG y = std::clamp<LONG>(b.top + dy, 0, std::max<LONG>(0, h - bh));
+    return RECT{x, y, x + bw, y + bh};
+  }
+  // Stretched: the corner held follows, the opposite one stays.
+  const bool left = c.corner == 0 || c.corner == 3;
+  const bool top = c.corner == 0 || c.corner == 1;
+  const LONG px = std::clamp<LONG>((left ? b.left : b.right) + dx, 0, w);
+  const LONG py = std::clamp<LONG>((top ? b.top : b.bottom) + dy, 0, h);
+  return Normalized(POINT{px, py}, POINT{left ? b.right : b.left, top ? b.bottom : b.top});
+}
+
+bool ScreenTool::ChooserPress(POINT p) {
+  Chooser& c = chooser_;
+  const ChooserHit hit = HitChooser(p);
+  if (hit.index < 0) return false;
+  if (hit.close) {
+    c.rects.erase(c.rects.begin() + hit.index);
+    ChooserEvent("rect");
+    return true;
+  }
+  c.held = hit.index;
+  c.corner = hit.corner;
+  c.grab = p;
+  c.before = c.rects[hit.index];
+  return true;
 }
 
 void ScreenTool::KeepOnTop() {

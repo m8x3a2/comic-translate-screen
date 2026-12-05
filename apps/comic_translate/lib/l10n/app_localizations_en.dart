@@ -6012,10 +6012,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get screenHighlightHelp => 'A yellow frame shows what goes to reading — and, with a translator or a model over the network, what is sent (the whole screen too).';
 
   @override
-  String get screenFrameButtons => 'Buttons over each frame (✥ / eye / ⟳ / ×)';
+  String get screenFrameButtons => 'Buttons over each frame (✥ / ⤢ / eye / ⟳ / ×)';
 
   @override
-  String get screenFrameButtonsHelp => 'A bar over the frame: ✥ moves the frame, the eye hides or shows its translation (hold: the original), ⟳ reads it again, × removes it. Off: no bar, only the plate of the translation stays. The outline of the frame being read is a switch of its own below.';
+  String get screenFrameButtonsHelp => 'A bar over the frame: ✥ moves the frame, ⤢ changes it (moved, stretched by a corner, then read again), the eye hides or shows its translation (hold: the original), ⟳ reads it again, × removes it. Off: no bar, only the plate of the translation stays. The outline of the frame being read is a switch of its own below.';
 
   @override
   String get screenGroupFrames => 'Frames and watching';
@@ -7471,4 +7471,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get screenWholeNoBarsHelp => 'With no area of yours, "the whole screen" on a phone leaves out the status bar (clock, battery, icons), the bottom bar and the cutout. Some phones tell their size inexactly: then turn it off.';
+
+  @override
+  String get screenEditHint => 'A frame drawn: drag inside to move it, a corner to stretch it, × to take it away.';
+
+  @override
+  String get screenEditHintTouch => 'A frame drawn: drag inside to move it, a corner to stretch it, × to take it away.';
+
+  @override
+  String get screenEditBack => 'A step back';
+
+  @override
+  String get screenEditForth => 'A step forward again';
 }

@@ -161,9 +161,16 @@ abstract interface class ScreenNative {
 
   /// The monitor under the mouse frozen; frames are drawn on it ([multi]:
   /// several, Enter ends) with [hint] shown. [bar]: the overlay kept above
-  /// it. Returns the monitor's bounds; what happens comes as [chooserEvents].
-  Future<ScreenRect> openChooser({required bool multi, String hint = '', int? bar});
+  /// it. [edit] (several only): a frame drawn can be moved (pressed inside),
+  /// stretched by a corner and taken away by its ×, each change told as
+  /// `rect`. Returns the monitor's bounds; what happens comes as
+  /// [chooserEvents].
+  Future<ScreenRect> openChooser({required bool multi, String hint = '', int? bar, bool edit = false});
   Future<void> closeChooser();
+
+  /// The frames of the open chooser replaced by [rects] (screen pixels):
+  /// a step back or forth, or a frame to change brought in.
+  Future<void> setChooserRects(List<ScreenRect> rects);
   Stream<ChooserEvent> get chooserEvents;
 
   /// Mouse events of the interactive overlays.
@@ -303,16 +310,23 @@ class ChannelScreenNative implements ScreenNative {
   Future<void> setEscape(bool on) => _channel.invokeMethod<void>('escape', on);
 
   @override
-  Future<ScreenRect> openChooser({required bool multi, String hint = '', int? bar}) async => ScreenRect.fromMap(
-    (await _channel.invokeMapMethod<Object?, Object?>('openChooser', {
-      'multi': multi,
-      'hint': hint,
-      'bar': bar ?? -1,
-    }))!,
-  );
+  Future<ScreenRect> openChooser({required bool multi, String hint = '', int? bar, bool edit = false}) async =>
+      ScreenRect.fromMap(
+        (await _channel.invokeMapMethod<Object?, Object?>('openChooser', {
+          'multi': multi,
+          'hint': hint,
+          'bar': bar ?? -1,
+          'edit': edit,
+        }))!,
+      );
 
   @override
   Future<void> closeChooser() => _channel.invokeMethod<void>('closeChooser');
+
+  @override
+  Future<void> setChooserRects(List<ScreenRect> rects) => _channel.invokeMethod<void>('setChooserRects', {
+    'rects': [for (final r in rects) r.toMap()],
+  });
 
   @override
   Future<void> removeOverlay(int id) => _channel.invokeMethod<void>('removeOverlay', {'id': id});

@@ -10749,13 +10749,13 @@ abstract class AppLocalizations {
   /// No description provided for @screenFrameButtons.
   ///
   /// In en, this message translates to:
-  /// **'Buttons over each frame (✥ / eye / ⟳ / ×)'**
+  /// **'Buttons over each frame (✥ / ⤢ / eye / ⟳ / ×)'**
   String get screenFrameButtons;
 
   /// No description provided for @screenFrameButtonsHelp.
   ///
   /// In en, this message translates to:
-  /// **'A bar over the frame: ✥ moves the frame, the eye hides or shows its translation (hold: the original), ⟳ reads it again, × removes it. Off: no bar, only the plate of the translation stays. The outline of the frame being read is a switch of its own below.'**
+  /// **'A bar over the frame: ✥ moves the frame, ⤢ changes it (moved, stretched by a corner, then read again), the eye hides or shows its translation (hold: the original), ⟳ reads it again, × removes it. Off: no bar, only the plate of the translation stays. The outline of the frame being read is a switch of its own below.'**
   String get screenFrameButtonsHelp;
 
   /// No description provided for @screenGroupFrames.
@@ -13325,6 +13325,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'With no area of yours, "the whole screen" on a phone leaves out the status bar (clock, battery, icons), the bottom bar and the cutout. Some phones tell their size inexactly: then turn it off.'**
   String get screenWholeNoBarsHelp;
+
+  /// No description provided for @screenEditHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A frame drawn: drag inside to move it, a corner to stretch it, × to take it away.'**
+  String get screenEditHint;
+
+  /// No description provided for @screenEditHintTouch.
+  ///
+  /// In en, this message translates to:
+  /// **'A frame drawn: drag inside to move it, a corner to stretch it, × to take it away.'**
+  String get screenEditHintTouch;
+
+  /// No description provided for @screenEditBack.
+  ///
+  /// In en, this message translates to:
+  /// **'A step back'**
+  String get screenEditBack;
+
+  /// No description provided for @screenEditForth.
+  ///
+  /// In en, this message translates to:
+  /// **'A step forward again'**
+  String get screenEditForth;
 }
 
 class _AppLocalizationsDelegate

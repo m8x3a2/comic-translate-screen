@@ -290,6 +290,17 @@ class ScreenController {
   /// The chooser draws the area "the whole screen" stands for (kept, not
   /// read).
   var _choosingWhole = false;
+
+  /// The frames drawn can be changed in the chooser (several, "Advanced"):
+  /// moved, stretched, taken away; ← and → on the bar step through what
+  /// they were ([_back]) and back ([_forth]).
+  var _chooseEdit = false;
+  final _back = <List<ScreenRect>>[];
+  final _forth = <List<ScreenRect>>[];
+
+  /// The frame being changed in the chooser (⤡ on its buttons): what is
+  /// drawn replaces it.
+  int? _reshaping;
   var _drawn = <ScreenRect>[];
   var _barAtBottom = false;
   MonitorInfo? _chooserMonitor;
@@ -1441,19 +1452,27 @@ class ScreenController {
 
   /// Freezes the monitor under the mouse and lets the user draw a frame on it
   /// ([multi]: several, translated together).
-  Future<void> choose({required bool watch, bool multi = false, bool wholeArea = false}) async {
+  Future<void> choose({required bool watch, bool multi = false, bool wholeArea = false, int? reshape}) async {
     if (_choosing || _session == null || _disposed) return;
+    final old = reshape == null ? null : _area(reshape);
+    if (reshape != null && old == null) return;
     await closeMenu();
     await _hideOutlines();
     _choosing = true;
-    _chooseWatch = watch;
-    _multi = multi && !wholeArea;
+    _chooseWatch = old?.watch ?? watch;
+    _multi = (multi || old != null) && !wholeArea;
     _choosingWhole = wholeArea;
-    _drawn = [];
+    _reshaping = old?.id;
+    // "Advanced" (the buttons over the frames): what is drawn can be changed.
+    _chooseEdit = _multi && (old != null || host.settings.frameButtons);
+    _drawn = [?old?.rect];
+    _back.clear();
+    _forth.clear();
     try {
       // The bar over the chooser for one frame too: what to do, and "Cancel"
       // (a way out by mouse or finger, not only Esc).
-      final bounds = await native.openChooser(multi: _multi, bar: barOverlayId);
+      final bounds = await native.openChooser(multi: _multi, bar: barOverlayId, edit: _chooseEdit);
+      if (old != null) await native.setChooserRects([old.rect]);
       _chooserMonitor = await native.monitor(x: bounds.x + bounds.w ~/ 2, y: bounds.y + bounds.h ~/ 2);
       await _paintBar();
     } catch (e) {
@@ -1467,6 +1486,11 @@ class ScreenController {
     if (!_choosing) return;
     switch (e.event) {
       case 'rect':
+        // A change (drawn, moved, stretched, taken away): a step to go back to.
+        if (!_sameRects(e.rects, _drawn)) {
+          _back.add(_drawn);
+          _forth.clear();
+        }
         _drawn = e.rects;
         unawaited(_paintBar());
       case 'done':
@@ -1486,6 +1510,26 @@ class ScreenController {
     // frame; Android's too, but never left over the screen).
     await native.closeChooser();
     await native.removeOverlay(barOverlayId);
+    final reshaping = _reshaping;
+    _reshaping = null;
+    _back.clear();
+    _forth.clear();
+    if (reshaping != null) {
+      // The frame changed takes the first drawn; more drawn are frames of
+      // their own. None (cancelled, or all taken away): it stays as it was.
+      final kept = [
+        for (final r in rects)
+          if (r.w >= 12 && r.h >= 8) r,
+      ];
+      _drawn = [];
+      if (kept.isEmpty || _area(reshaping) == null) return;
+      await _session?.moveArea(reshaping, kept.first);
+      final more = [
+        for (final r in kept.skip(1)) ScreenFrame(r.x, r.y, r.w, r.h, watch: _chooseWatch, whole: host.settings.whole),
+      ];
+      if (more.isNotEmpty) await _session?.addFrames(more, together: host.settings.oneRequest);
+      return;
+    }
     if (_choosingWhole) {
       _choosingWhole = false;
       final m = _chooserMonitor;
@@ -1535,10 +1579,19 @@ class ScreenController {
     }
     final b = PanelBuilder(width)
       ..text(
-        '${touchScreen ? l.screenMultiHintTouch : l.screenMultiHint}  ${l.screenFramesCount(_drawn.length)}',
-        lines: 3,
+        [
+          if (_reshaping == null) touchScreen ? l.screenMultiHintTouch : l.screenMultiHint,
+          if (_chooseEdit) touchScreen ? l.screenEditHintTouch : l.screenEditHint,
+          l.screenFramesCount(_drawn.length),
+        ].join('  '),
+        lines: 4,
       )
       ..chips([
+        // A step back and forth through the changes ("Advanced").
+        if (_chooseEdit) ...[
+          PanelSpec('bar:back', '', icon: Icons.undo, help: l.screenEditBack, enabled: _back.isNotEmpty),
+          PanelSpec('bar:forth', '', icon: Icons.redo, help: l.screenEditForth, enabled: _forth.isNotEmpty),
+        ],
         PanelSpec('bar:once', l.screenOnce, selected: !_chooseWatch, help: l.screenOnceHelp),
         PanelSpec('bar:watch', l.screenWatch, selected: _chooseWatch, help: l.screenWatchHelp),
         PanelSpec(
@@ -1566,13 +1619,14 @@ class ScreenController {
           enabled: ocr.byModel && host.settings.profile == ScreenProfile.own,
         ),
         PanelSpec('bar:go', l.screenTranslateNow, icon: Icons.check, enabled: _drawn.isNotEmpty),
-        PanelSpec(
-          'bar:remember',
-          l.screenRemember,
-          icon: Icons.bookmark_add_outlined,
-          enabled: _drawn.isNotEmpty,
-          help: l.screenRememberFramesHelp,
-        ),
+        if (_reshaping == null)
+          PanelSpec(
+            'bar:remember',
+            l.screenRemember,
+            icon: Icons.bookmark_add_outlined,
+            enabled: _drawn.isNotEmpty,
+            help: l.screenRememberFramesHelp,
+          ),
         PanelSpec('bar:cancel', _l.cancel, icon: Icons.close),
         PanelSpec(
           'bar:move',
@@ -1647,9 +1701,19 @@ class ScreenController {
         return;
       case 'bar:move':
         _barAtBottom = !_barAtBottom;
+      case 'bar:back' || 'bar:forth':
+        final from = id == 'bar:back' ? _back : _forth;
+        final to = id == 'bar:back' ? _forth : _back;
+        if (from.isEmpty) return;
+        to.add(_drawn);
+        _drawn = from.removeLast();
+        await native.setChooserRects(_drawn);
     }
     await _paintBar();
   }
+
+  static bool _sameRects(List<ScreenRect> a, List<ScreenRect> b) =>
+      a.length == b.length && [for (var i = 0; i < a.length; i++) a[i] == b[i]].every((x) => x);
 
   // ------------------------------------------------- the buttons of the frames
 
@@ -1723,6 +1787,11 @@ class ScreenController {
           unawaited(_moveFrame(id));
           return;
         }
+        if (_chipCell == ChipCell.reshape) {
+          _chipDown = null;
+          unawaited(choose(watch: false, reshape: id));
+          return;
+        }
         _chipTimer = Timer(const Duration(milliseconds: 350), () {
           if (_chipDown != id || _chipSwiped) return;
           _chipPeek = true;
@@ -1753,7 +1822,7 @@ class ScreenController {
             unawaited(_session?.readNow(id));
           case ChipCell.close:
             unawaited(_session?.remove(id));
-          case ChipCell.move || null:
+          case ChipCell.move || ChipCell.reshape || null:
             break;
         }
     }
