@@ -4272,5 +4272,8 @@
   "@webChatsSiteDeleteAsk": {"placeholders": {"name": {"type": "String"}, "n": {"type": "String"}}},
   "webChatsAddressBad": "the chat's address: https:// on a named site (http:// only on this computer)",
   "webChatsSiteAddressTaken": "This address is already the site \"{name}\"'s: the two sites' recipes would mix. Choose another address, or move or delete that site first.",
-  "@webChatsSiteAddressTaken": {"placeholders": {"name": {"type": "String"}}}
+  "@webChatsSiteAddressTaken": {"placeholders": {"name": {"type": "String"}}},
+  "screenPartPlate": "Plate",
+  "screenPartDisplay": "Display and touches",
+  "screenPartFrames": "Frames"
 }

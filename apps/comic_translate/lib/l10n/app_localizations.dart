@@ -13233,6 +13233,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This address is already the site "{name}"'s: the two sites' recipes would mix. Choose another address, or move or delete that site first.'**
   String webChatsSiteAddressTaken(String name);
+
+  /// No description provided for @screenPartPlate.
+  ///
+  /// In en, this message translates to:
+  /// **'Plate'**
+  String get screenPartPlate;
+
+  /// No description provided for @screenPartDisplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Display and touches'**
+  String get screenPartDisplay;
+
+  /// No description provided for @screenPartFrames.
+  ///
+  /// In en, this message translates to:
+  /// **'Frames'**
+  String get screenPartFrames;
 }
 
 class _AppLocalizationsDelegate

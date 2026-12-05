@@ -74,39 +74,53 @@ void main() {
 
   ScreenToolSettings tool() => container.read(settingsProvider).screenTool;
 
-  testWidgets('simple and advanced change the two frame options and keep other settings visible', (tester) async {
+  testWidgets('simple and advanced change the two frame options; the settings sit in their own tabs', (tester) async {
     final s = fakeSettings()..screenTool = const ScreenToolSettings(plateOpacity: 0.6, alignLeft: true);
     await open(tester, s, SettingsSection.screen);
+    // The main tab: the way to see it and the translation, not the plate.
     expect(find.text(l.screenViewHelp), findsOneWidget);
-    expect(find.text(l.screenFrameButtons), findsOneWidget);
-    expect(find.text(l.screenDisplayOverSteps), findsOneWidget);
-    expect(find.text(l.screenOpacity('60')), findsOneWidget);
-    expect(find.text(l.screenMinFont(tool().minFont)), findsOneWidget);
-    expect(find.text(l.screenWindowOriginal), findsOneWidget);
+    expect(find.text(l.screenOpacity('60')), findsNothing);
+    expect(find.text(l.screenFrameButtons), findsNothing);
     final simple = find.text(l.screenViewSimple);
     await tester.ensureVisible(simple);
     await tester.tap(simple);
     await tester.pumpAndSettle();
     expect(tool().frameButtons, isFalse);
     expect(tool().highlight, isFalse);
-    expect(find.text(l.screenWindowOriginal), findsOneWidget);
     await tester.tap(find.text(l.screenViewFull));
     await tester.pumpAndSettle();
     expect(tool().frameButtons && tool().highlight, isTrue);
+    // The plate: how it looks.
+    await tester.tap(find.text(l.screenPartPlate).first);
+    await tester.pumpAndSettle();
     expect(find.text(l.screenOpacity('60')), findsOneWidget);
+    expect(find.text(l.screenMinFont(tool().minFont)), findsOneWidget);
+    expect(find.text(l.screenFrameButtons), findsNothing);
+    // The display and touches: where the translation is and what a press does.
+    await tester.tap(find.text(l.screenPartDisplay).first);
+    await tester.pumpAndSettle();
+    expect(find.text(l.screenDisplayOverSteps), findsOneWidget);
     expect(find.text(l.screenWindowOriginal), findsOneWidget);
     await tester.ensureVisible(find.text(l.screenFrameButtons));
     await tester.tap(find.text(l.screenFrameButtons));
     await tester.pumpAndSettle();
-    expect(find.text(l.screenViewCustom), findsOneWidget);
     expect(tool().frameButtons, isFalse);
     expect(tool().highlight, isTrue);
+    // The frames: whole or by lines, watching.
+    await tester.tap(find.text(l.screenPartFrames).first);
+    await tester.pumpAndSettle();
+    expect(find.text(l.screenWholeFrame), findsOneWidget);
+    expect(find.text(l.screenWatchMode), findsOneWidget);
+    // Back on the main tab: "own choice" told; the rest kept.
+    await tester.tap(find.text(l.screenPartMain).first);
+    await tester.pumpAndSettle();
+    expect(find.text(l.screenViewCustom), findsOneWidget);
     expect(tool().plateOpacity, 0.6);
     expect(tool().alignLeft, isTrue);
   });
 
   testWidgets('the square palette saves a plate colour, and HEX validates and saves a text colour', (tester) async {
-    await open(tester, fakeSettings(), SettingsSection.screen);
+    await open(tester, fakeSettings(), SettingsSection.screenPlate);
     final buttons = find.text(l.screenChooseColour);
     expect(buttons, findsNWidgets(2));
 
@@ -150,13 +164,15 @@ void main() {
     tester,
   ) async {
     final s = fakeSettings()..screenTool = const ScreenToolSettings(sourceLanguage: 'Japanese');
-    await open(tester, s, SettingsSection.screen);
+    await open(tester, s, SettingsSection.screenDisplay);
     await tester.ensureVisible(find.text(l.screenDisplayWindow));
     await tester.pumpAndSettle();
     await tester.tap(find.text(l.screenDisplayWindow));
     await tester.pumpAndSettle();
     expect(tool().display, ScreenDisplay.window);
     expect(find.text(l.screenDisplayWindowSteps), findsOneWidget);
+    await tester.tap(find.text(l.screenPartMain).first);
+    await tester.pumpAndSettle();
     expect(find.text(l.screenSourceSame('English')), findsNothing);
     expect(tool().sourceLanguage, 'Japanese');
   });

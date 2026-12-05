@@ -7424,4 +7424,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String webChatsSiteAddressTaken(String name) {
     return 'This address is already the site "$name"\'s: the two sites\' recipes would mix. Choose another address, or move or delete that site first.';
   }
+
+  @override
+  String get screenPartPlate => 'Plate';
+
+  @override
+  String get screenPartDisplay => 'Display and touches';
+
+  @override
+  String get screenPartFrames => 'Frames';
 }

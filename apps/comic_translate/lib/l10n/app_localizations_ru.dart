@@ -7870,4 +7870,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String webChatsSiteAddressTaken(String name) {
     return 'Этот адрес уже у сайта «$name»: рецепты двух сайтов смешались бы. Укажите другой адрес или сначала перенесите либо удалите тот сайт.';
   }
+
+  @override
+  String get screenPartPlate => 'Плашка';
+
+  @override
+  String get screenPartDisplay => 'Показ и касания';
+
+  @override
+  String get screenPartFrames => 'Рамки';
 }
