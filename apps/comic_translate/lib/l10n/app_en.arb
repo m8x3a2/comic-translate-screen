@@ -4269,5 +4269,8 @@
   "webChatsSiteMoveHelp": "The site's recipes move to the new address.",
   "webChatsSiteDelete": "Delete the site",
   "webChatsSiteDeleteAsk": "Delete the site \"{name}\" and its recipes ({n})? Where one is chosen, choose another.",
-  "@webChatsSiteDeleteAsk": {"placeholders": {"name": {"type": "String"}, "n": {"type": "String"}}}
+  "@webChatsSiteDeleteAsk": {"placeholders": {"name": {"type": "String"}, "n": {"type": "String"}}},
+  "webChatsAddressBad": "the chat's address must start with https://",
+  "webChatsSiteAddressTaken": "This address is already the site \"{name}\"'s: the two sites' recipes would mix. Choose another address, or move or delete that site first.",
+  "@webChatsSiteAddressTaken": {"placeholders": {"name": {"type": "String"}}}
 }

@@ -7862,4 +7862,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String webChatsSiteDeleteAsk(String name, String n) {
     return 'Удалить сайт «$name» и его рецепты ($n)? Там, где они выбраны, нужно будет выбрать другие.';
   }
+
+  @override
+  String get webChatsAddressBad => 'адрес страницы чата должен начинаться с https://';
+
+  @override
+  String webChatsSiteAddressTaken(String name) {
+    return 'Этот адрес уже у сайта «$name»: рецепты двух сайтов смешались бы. Укажите другой адрес или сначала перенесите либо удалите тот сайт.';
+  }
 }

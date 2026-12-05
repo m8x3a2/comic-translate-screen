@@ -13221,6 +13221,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete the site "{name}" and its recipes ({n})? Where one is chosen, choose another.'**
   String webChatsSiteDeleteAsk(String name, String n);
+
+  /// No description provided for @webChatsAddressBad.
+  ///
+  /// In en, this message translates to:
+  /// **'the chat's address must start with https://'**
+  String get webChatsAddressBad;
+
+  /// No description provided for @webChatsSiteAddressTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'This address is already the site "{name}"'s: the two sites' recipes would mix. Choose another address, or move or delete that site first.'**
+  String webChatsSiteAddressTaken(String name);
 }
 
 class _AppLocalizationsDelegate

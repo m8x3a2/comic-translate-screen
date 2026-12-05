@@ -242,6 +242,52 @@ void main() {
     expect(library.sites().map((s) => s.name), ['Другой']);
   });
 
+  test('Codex: a site is not moved onto another\'s address: nothing written, each keeps its recipes', () {
+    final a = library.addSite('А', Uri.parse('https://a.example.org/'));
+    final b = library.addSite('Б', Uri.parse('https://b.example.org/chat'));
+    final ra = library.add(jsonEncode(starterRecipe('А', a.address)), name: 'А');
+    final rb = library.add(jsonEncode(starterRecipe('Б', b.address)), name: 'Б');
+    expect(library.holderOf(Uri.parse('https://b.example.org/other'), origin: a.origin), 'Б');
+    expect(library.moveSite(a.id, Uri.parse('https://b.example.org/other')), isFalse);
+    expect(library.byId(ra.id)!.recipe.start, a.address, reason: 'its recipe untouched');
+    expect({for (final s in library.sites()) s.name: s.address}, {'А': a.address, 'Б': b.address});
+    // Deleting the first takes only its own recipe.
+    library.deleteSite(a.id, recipes: true);
+    expect(library.list().map((r) => r.id), [rb.id]);
+    // Recipes of no site hold their address too; their own address is free.
+    library.delete(rb.id);
+    final loose = library.add(jsonEncode(starterRecipe('В', Uri.parse('https://c.example.org/'))), name: 'В');
+    expect(library.holderOf(Uri.parse('https://c.example.org/x'), origin: b.origin), 'c.example.org');
+    expect(library.moveSite(b.id, Uri.parse('https://c.example.org/x')), isFalse);
+    expect(library.holderOf(Uri.parse('https://b.example.org/new'), origin: b.origin), isNull);
+    expect(library.moveSite(b.id, Uri.parse('https://d.example.org/')), isTrue);
+    expect(library.byId(loose.id)!.recipe.start, Uri.parse('https://c.example.org/'));
+  });
+
+  test('Codex: an imported site named as one here, at another address, comes in under an id of its own', () {
+    final here = library.addSite('Чат', Uri.parse('https://chat.one.example/'));
+    library.mergeSites(
+      jsonEncode([
+        {'id': here.id, 'name': 'Чат', 'address': 'https://chat.two.example/'},
+        {'id': here.id, 'name': 'Чат', 'address': 'https://chat.three.example/'},
+        {'id': 'z', 'name': 'Тот же адрес', 'address': 'https://chat.one.example/x'},
+      ]),
+    );
+    final sites = library.sites();
+    expect(
+      sites.map((s) => s.origin),
+      unorderedEquals(['https://chat.one.example', 'https://chat.two.example', 'https://chat.three.example']),
+    );
+    expect(sites.map((s) => s.id).toSet(), hasLength(3), reason: 'every id its own');
+    expect(sites.firstWhere((s) => s.origin == 'https://chat.one.example').name, 'Чат', reason: 'the one here kept');
+  });
+
+  test('Codex: steps that are not a list with "Accepts pictures" on: no throw, the check tells', () {
+    final json = {...starterRecipe('Мой чат', Uri.parse('https://chat.example.com/')), 'steps': 'mistyped'};
+    expect(setRecipeImages(json, true), isFalse);
+    expect(RecipeCheck.of(jsonEncode(json)).ok, isFalse);
+  });
+
   test('"Accepts pictures": images on, an attach step put before the typing once; off, images off', () {
     final json = starterRecipe('Мой чат', Uri.parse('https://chat.example.com/'));
     expect(setRecipeImages(json, true), isTrue);

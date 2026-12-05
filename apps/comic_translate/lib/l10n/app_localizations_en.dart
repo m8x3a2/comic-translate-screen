@@ -7416,4 +7416,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String webChatsSiteDeleteAsk(String name, String n) {
     return 'Delete the site "$name" and its recipes ($n)? Where one is chosen, choose another.';
   }
+
+  @override
+  String get webChatsAddressBad => 'the chat\'s address must start with https://';
+
+  @override
+  String webChatsSiteAddressTaken(String name) {
+    return 'This address is already the site "$name"\'s: the two sites\' recipes would mix. Choose another address, or move or delete that site first.';
+  }
 }

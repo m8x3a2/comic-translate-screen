@@ -720,6 +720,51 @@ void main() {
       });
     });
 
+    test('Codex: a drawing begun before a press and done while it is held does not show the translation', () {
+      fakeAsync((async) {
+        Completer<void>? gate;
+        final held = ScreenSession(
+          native: screen,
+          reader: _reader(() => text, reads),
+          painter: (b, w, h, s, area, scale) async {
+            final g = gate;
+            if (g != null) await g.future;
+            return _paint(b, w, h, s, area, scale);
+          },
+          settings: const ScreenToolSettings(watchMs: 200),
+          onChange: (_) {},
+        );
+        addTearDown(held.dispose);
+        unawaited(held.addArea(const ScreenRect(0, 0, 200, 100), watch: true));
+        async.flushMicrotasks();
+        final id = held.state.areas.single.id;
+        bool faint() {
+          final p = screen.pictures[id]!;
+          return p.length > 3 && p[3] == 1 && p.every((b) => b <= 1);
+        }
+
+        expect(faint(), isFalse);
+        // A new reading starts being drawn, and the drawing waits.
+        gate = Completer<void>();
+        screen.picture = _page(bar: 30);
+        text = 'Where is the key?';
+        async.elapse(const Duration(seconds: 2));
+        expect(held.state.areas.single.translation, 'Привет: Where is the key?');
+        // A press holds it hidden, then the drawing ends.
+        unawaited(held.peek(id, true));
+        async.flushMicrotasks();
+        expect(faint(), isTrue);
+        gate.complete();
+        gate = null;
+        async.flushMicrotasks();
+        expect(faint(), isTrue, reason: 'still held: the late drawing is not shown');
+        // Let go: the newest translation shows.
+        unawaited(held.peek(id, false));
+        async.flushMicrotasks();
+        expect(faint(), isFalse);
+      });
+    });
+
     test('a reading that differs by a letter keeps the translation', () {
       fakeAsync((async) {
         unawaited(session.addArea(const ScreenRect(0, 0, 200, 100), watch: true));

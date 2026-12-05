@@ -111,8 +111,9 @@ takes the editor's recipe; with its own settings choose any from the same list.
 Recipes are grouped by sites. A site has a name and the chat's address; its menu (⋯) holds "New
 recipe…", "Rename the site", "Change the address…" (the site's recipes move with it) and "Delete the
 site". A recipe has "Edit…" (an editor: name, address, an "Accepts pictures" box, the steps' JSON for
-those who know it; ticking the box adds the step that attaches the picture), "Rename", "Replace the
-recipe…" and "Delete"; where it is chosen is shown.
+those who know it; ticking the box adds the step that attaches the picture, unticking it leaves the step
+in the JSON: a text request has no picture, so the step is skipped), "Rename", "Replace the recipe…" and
+"Delete"; where it is chosen is shown.
 
 The full way for a site of your own: open its address above "Record what I do", record readying the
 chat and one usual question, "Stop", "Copy the package for an AI with the recording", paste it into

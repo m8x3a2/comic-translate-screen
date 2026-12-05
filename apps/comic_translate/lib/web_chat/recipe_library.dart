@@ -187,13 +187,16 @@ class RecipeLibrary {
 
   File get _sitesFile => File(p.join(dir.path, librarySitesName));
 
-  /// The sites the user named, by name.
+  /// The sites the user named, by name: one per origin and per id (the
+  /// first of each, should the file hold more).
   List<ChatSite> sites() {
     try {
       final json = jsonDecode(_sitesFile.readAsStringSync());
-      final out = [
-        for (final e in json is List ? json : const []) ?ChatSite.fromJson(e),
-      ];
+      final out = <ChatSite>[];
+      for (final e in json is List ? json : const []) {
+        final s = ChatSite.fromJson(e);
+        if (s != null && !out.any((x) => x.origin == s.origin || x.id == s.id)) out.add(s);
+      }
       out.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
       return out;
     } on Object {
@@ -224,13 +227,28 @@ class RecipeLibrary {
       _saveSites([for (final s in all) s.id == same.id ? renamed : s]);
       return renamed;
     }
-    var id = _slug(name);
-    for (var n = 2; all.any((s) => s.id == id); n++) {
-      id = '${_slug(name)}_$n';
-    }
-    final site = ChatSite(id: id, name: name.trim(), address: address);
+    final site = ChatSite(id: _freeId(name, all), name: name.trim(), address: address);
     _saveSites([...all, site]);
     return site;
+  }
+
+  /// An id for a site called [name] that none of [taken] has.
+  static String _freeId(String name, List<ChatSite> taken) {
+    var id = _slug(name);
+    for (var n = 2; taken.any((s) => s.id == id); n++) {
+      id = '${_slug(name)}_$n';
+    }
+    return id;
+  }
+
+  /// Who holds [address]'s origin besides the site at [origin]: the name of
+  /// another site, or the host of recipes of no site there; null when free.
+  /// A site moved there would mix its recipes with theirs.
+  String? holderOf(Uri address, {required String origin}) {
+    if (address.origin == origin) return null;
+    final site = sites().where((s) => s.origin == address.origin).firstOrNull;
+    if (site != null) return site.name;
+    return list().any((r) => r.recipe.start.origin == address.origin) ? address.host : null;
   }
 
   void renameSite(String id, String name) {
@@ -239,11 +257,13 @@ class RecipeLibrary {
   }
 
   /// [id] at [address]: its recipes move with it (their start page and
-  /// sites follow the new address).
-  void moveSite(String id, Uri address) {
+  /// sites follow the new address). Nothing changes, and false comes back,
+  /// when another site or recipes of no site hold that origin ([holderOf]).
+  bool moveSite(String id, Uri address) {
     final all = sites();
     final site = all.where((s) => s.id == id).firstOrNull;
-    if (site == null || address.scheme != 'https' || !address.hasAuthority) return;
+    if (site == null || address.scheme != 'https' || !address.hasAuthority) return false;
+    if (holderOf(address, origin: site.origin) != null) return false;
     for (final r in list()) {
       if (r.recipe.start.origin != site.origin) continue;
       final json = (jsonDecode(r.file.readAsStringSync()) as Map).cast<String, Object?>();
@@ -252,6 +272,7 @@ class RecipeLibrary {
       r.file.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(json));
     }
     _saveSites([for (final s in all) s.id == id ? ChatSite(id: s.id, name: s.name, address: address) : s]);
+    return true;
   }
 
   /// [id] gone, with its recipes when [recipes].
@@ -264,20 +285,29 @@ class RecipeLibrary {
         if (r.recipe.start.origin == site.origin) r.file.deleteSync();
       }
     }
-    _saveSites([for (final s in all) if (s.id != id) s]);
+    _saveSites([
+      for (final s in all)
+        if (s.id != id) s,
+    ]);
   }
 
   /// The sites of another library ([text]: its [librarySitesName]): those of
-  /// an origin this one has none of come in.
+  /// an origin this one has none of come in, matched by origin only (an id
+  /// is made from a name, and two devices may name two sites alike): one
+  /// whose id is taken here, or earlier in [text], gets an id of its own.
   void mergeSites(String text) {
     try {
       final json = jsonDecode(text);
-      final all = sites();
-      final more = [
-        for (final e in json is List ? json : const [])
-          if (ChatSite.fromJson(e) case final s? when !all.any((x) => x.origin == s.origin || x.id == s.id)) s,
-      ];
-      if (more.isNotEmpty) _saveSites([...all, ...more]);
+      final all = [...sites()];
+      var added = false;
+      for (final e in json is List ? json : const []) {
+        final s = ChatSite.fromJson(e);
+        if (s == null || all.any((x) => x.origin == s.origin)) continue;
+        final id = all.any((x) => x.id == s.id) ? _freeId(s.name, all) : s.id;
+        all.add(ChatSite(id: id, name: s.name, address: s.address));
+        added = true;
+      }
+      if (added) _saveSites(all);
     } on FormatException {
       // Not a list of sites: nothing.
     }
@@ -350,7 +380,10 @@ const defaultAttachStep = <String, Object?>{
 bool setRecipeImages(Map<String, Object?> json, bool on) {
   json['images'] = on;
   if (!on) return false;
-  final steps = [...(json['steps'] as List? ?? const [])];
+  // Steps that are not a list are left for the check to tell.
+  final given = json['steps'];
+  if (given is! List?) return false;
+  final steps = [...?given];
   if (steps.any((s) => s is Map && s['do'] == 'attach')) return false;
   final type = steps.indexWhere((s) => s is Map && s['do'] == 'type');
   steps.insert(type < 0 ? 0 : type, {...defaultAttachStep});

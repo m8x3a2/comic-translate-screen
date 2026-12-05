@@ -183,13 +183,46 @@ Future<LibraryRecipe?> editRecipe(
 }) async {
   final l = AppLocalizations.of(context);
   final start = entry != null ? (jsonDecode(entry.file.readAsStringSync()) as Map).cast<String, Object?>() : {...?base};
-  final name = TextEditingController(text: '${start['name'] ?? ''}');
-  final address = TextEditingController(text: '${start['start'] ?? 'https://'}');
-  var images = start['images'] == true;
-  final text = TextEditingController(text: const JsonEncoder.withIndent('  ').convert(start));
+  final saved = await showDialog<LibraryRecipe>(
+    context: context,
+    builder: (c) => _RecipeEditor(library: library, entry: entry, start: start),
+  );
+  if (saved != null && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.webChatsSaved(saved.name))));
+  }
+  return saved;
+}
+
+/// The dialog of [editRecipe]. Its fields live as long as the dialog (they
+/// are still drawn while it closes, so they go only with it).
+class _RecipeEditor extends StatefulWidget {
+  const _RecipeEditor({required this.library, required this.entry, required this.start});
+
+  final RecipeLibrary library;
+  final LibraryRecipe? entry;
+  final Map<String, Object?> start;
+
+  @override
+  State<_RecipeEditor> createState() => _RecipeEditorState();
+}
+
+class _RecipeEditorState extends State<_RecipeEditor> {
+  late final name = TextEditingController(text: '${widget.start['name'] ?? ''}');
+  late final address = TextEditingController(text: '${widget.start['start'] ?? 'https://'}');
+  late final text = TextEditingController(text: const JsonEncoder.withIndent('  ').convert(widget.start));
+  late var images = widget.start['images'] == true;
   var added = false;
-  // The recipe as the fields make it, or why not.
-  (Map<String, Object?>?, String?) build() {
+
+  @override
+  void dispose() {
+    name.dispose();
+    address.dispose();
+    text.dispose();
+    super.dispose();
+  }
+
+  /// The recipe as the fields make it, or why not.
+  (Map<String, Object?>?, String?) build_(AppLocalizations l) {
     final Map<String, Object?> json;
     try {
       json = (jsonDecode(text.text) as Map).cast<String, Object?>();
@@ -197,101 +230,92 @@ Future<LibraryRecipe?> editRecipe(
       return (null, 'JSON');
     }
     if (name.text.trim().isNotEmpty) json['name'] = name.text.trim();
+    // The address field is what is saved: one that is not https:// is an
+    // error, never the JSON's old address kept in silence.
     final uri = Uri.tryParse(address.text.trim());
-    if (uri != null && uri.scheme == 'https' && uri.hasAuthority) {
-      final before = Uri.tryParse('${json['start'] ?? ''}');
-      json['start'] = uri.toString();
-      if (before?.host != uri.host) json['domains'] = [siteDomainOf(uri)];
-    }
+    if (uri == null || uri.scheme != 'https' || !uri.hasAuthority) return (null, l.webChatsAddressBad);
+    final before = Uri.tryParse('${json['start'] ?? ''}');
+    json['start'] = uri.toString();
+    if (before?.host != uri.host) json['domains'] = [siteDomainOf(uri)];
     added = setRecipeImages(json, images);
     final check = RecipeCheck.of(jsonEncode(json));
     return check.ok ? (json, null) : (null, check.error);
   }
 
-  final saved = await showDialog<LibraryRecipe>(
-    context: context,
-    builder: (c) => StatefulBuilder(
-      builder: (c, setState) {
-        final theme = Theme.of(c);
-        final (json, why) = build();
-        return AlertDialog(
-          title: Text(entry == null ? l.webChatsNewRecipe : l.webChatsEditRecipe),
-          content: SizedBox(
-            width: 600,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextField(
-                    controller: name,
-                    decoration: InputDecoration(labelText: l.webChatRecipeName),
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  TextField(
-                    controller: address,
-                    keyboardType: TextInputType.url,
-                    decoration: InputDecoration(labelText: l.webChatsRecipeAddress),
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: images,
-                    onChanged: (v) => setState(() => images = v ?? false),
-                    title: Text(l.webChatsImagesBox),
-                    subtitle: Text(l.webChatsImagesBoxHelp),
-                  ),
-                  if (images && added)
-                    Text(l.webChatsImagesAdded, style: theme.textTheme.bodySmall?.copyWith(color: Colors.orange)),
-                  const SizedBox(height: 8),
-                  Text(l.webChatsRecipeJson, style: theme.textTheme.bodySmall),
-                  TextField(
-                    controller: text,
-                    minLines: 6,
-                    maxLines: 16,
-                    style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-                    decoration: const InputDecoration(border: OutlineInputBorder()),
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    json != null ? recipeCheckText(l, RecipeCheck.of(jsonEncode(json))) : l.webChatsCheckBad('$why'),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: json != null ? Colors.green : theme.colorScheme.error,
-                    ),
-                  ),
-                ],
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final entry = widget.entry;
+    final library = widget.library;
+    final (json, why) = build_(l);
+    return AlertDialog(
+      title: Text(entry == null ? l.webChatsNewRecipe : l.webChatsEditRecipe),
+      content: SizedBox(
+        width: 600,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: name,
+                decoration: InputDecoration(labelText: l.webChatRecipeName),
+                onChanged: (_) => setState(() {}),
               ),
-            ),
+              TextField(
+                controller: address,
+                keyboardType: TextInputType.url,
+                decoration: InputDecoration(labelText: l.webChatsRecipeAddress),
+                onChanged: (_) => setState(() {}),
+              ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: images,
+                onChanged: (v) => setState(() => images = v ?? false),
+                title: Text(l.webChatsImagesBox),
+                subtitle: Text(l.webChatsImagesBoxHelp),
+              ),
+              if (images && added)
+                Text(l.webChatsImagesAdded, style: theme.textTheme.bodySmall?.copyWith(color: Colors.orange)),
+              const SizedBox(height: 8),
+              Text(l.webChatsRecipeJson, style: theme.textTheme.bodySmall),
+              TextField(
+                controller: text,
+                minLines: 6,
+                maxLines: 16,
+                style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                decoration: const InputDecoration(border: OutlineInputBorder()),
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                json != null ? recipeCheckText(l, RecipeCheck.of(jsonEncode(json))) : l.webChatsCheckBad('$why'),
+                style: theme.textTheme.bodySmall?.copyWith(color: json != null ? Colors.green : theme.colorScheme.error),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(c), child: Text(l.cancel)),
-            FilledButton(
-              onPressed: json == null
-                  ? null
-                  : () {
-                      final out = jsonEncode(json);
-                      if (entry != null) {
-                        library.replace(entry.id, out, name: name.text);
-                        Navigator.pop(c, library.byId(entry.id));
-                      } else {
-                        Navigator.pop(c, library.add(out, name: name.text));
-                      }
-                    },
-              child: Text(l.webChatRecordSave),
-            ),
-          ],
-        );
-      },
-    ),
-  );
-  name.dispose();
-  address.dispose();
-  text.dispose();
-  if (saved != null && context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.webChatsSaved(saved.name))));
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
+        FilledButton(
+          onPressed: json == null
+              ? null
+              : () {
+                  final out = jsonEncode(json);
+                  if (entry != null) {
+                    library.replace(entry.id, out, name: name.text);
+                    Navigator.pop(context, library.byId(entry.id));
+                  } else {
+                    Navigator.pop(context, library.add(out, name: name.text));
+                  }
+                },
+          child: Text(l.webChatRecordSave),
+        ),
+      ],
+    );
   }
-  return saved;
 }
 
 /// "Add a site…": a name and the chat's address; a simple recipe saved.
@@ -803,6 +827,17 @@ class _SiteHeader extends StatelessWidget {
                   final to = await _ask(context, l.webChatsSiteMove, address.toString(), help: l.webChatsSiteMoveHelp);
                   final uri = to == null ? null : Uri.tryParse(to);
                   if (uri == null || uri.scheme != 'https' || !uri.hasAuthority) break;
+                  // Checked before anything is written: a site moved onto
+                  // another's address would mix their recipes.
+                  final holder = library.holderOf(uri, origin: origin);
+                  if (holder != null) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(l.webChatsSiteAddressTaken(holder)), showCloseIcon: true),
+                      );
+                    }
+                    break;
+                  }
                   final named = site ?? library.addSite(address.host, address);
                   library.moveSite(named.id, uri);
                 case 'delete':

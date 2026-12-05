@@ -1003,7 +1003,13 @@ class ScreenSession {
     // until let go.
     if (_held.contains(id)) return _showFaint(id, area);
     final (blocks, image) = reading;
-    bool current() => !_disposed && identical(_readings[id], reading) && settings.lookKey == appearance.lookKey;
+    // Held since (a press while it was being drawn): the faint picture stays,
+    // and the letting go draws it anew.
+    bool current() =>
+        !_disposed &&
+        identical(_readings[id], reading) &&
+        settings.lookKey == appearance.lookKey &&
+        !_held.contains(id);
     final rgba = await painter(blocks, image.width, image.height, appearance, image, area.scale);
     if (!current()) return;
     // "Anywhere on the screen" too: the translations take the press (the
