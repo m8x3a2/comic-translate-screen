@@ -107,6 +107,24 @@ void main() {
       '/here/mine.ctsrecipe.json',
     );
   });
+
+  test('Codex: a recipe file only a saved profile names goes with the recipes', () async {
+    final tmp = Directory.systemTemp.createTempSync('cts_profile_recipe');
+    addTearDown(() => tmp.deleteSync(recursive: true));
+    final outside = File(p.join(tmp.path, 'outside', 'my_chat.ctsrecipe.json'))..createSync(recursive: true);
+    outside.writeAsStringSync(File('test/fixtures/deepseek-webview-text-and-images.ctsrecipe.json').readAsStringSync());
+    final s = AppSettings()
+      ..translationProfiles = [
+        deepseek.withValues(translator: {'recipe_file': outside.path}),
+      ];
+    final recipes = await readRecipes(
+      Directory(p.join(tmp.path, 'recipes')),
+      s,
+      library: Directory(p.join(tmp.path, 'library')),
+    );
+    expect(recipes.keys, ['my_chat.ctsrecipe.json']);
+    expect(recipeFilesOf(s), [(TransferPart.comic, outside.path)]);
+  });
 }
 
 extension on TranslationProfile {

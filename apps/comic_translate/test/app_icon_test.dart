@@ -5,10 +5,12 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:comic_translate/bootstrap.dart';
+import 'package:comic_translate/l10n/app_localizations.dart';
 import 'package:comic_translate/state/app_icon.dart';
 import 'package:comic_translate/state/app_state.dart';
 import 'package:comic_translate/state/window_mode.dart' show windowChannel;
 import 'package:comic_translate/ui/app.dart';
+import 'package:comic_translate/ui/settings/app_icon_section.dart';
 import 'package:ct_core/ct_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -151,6 +153,36 @@ void main() {
     expect(iconCalls.last, 'green');
     expect(find.text('Убрать свою картинку'), findsNothing);
     expect(find.text('Своя картинка убрана, снова стоит зелёная иконка.'), findsOneWidget);
+  });
+
+  testWidgets('Codex: narrow settings (275 px): "Update shortcuts" and its hint fit', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          servicesProvider.overrideWithValue(services),
+          initialSettingsProvider.overrideWithValue(fakeSettings()),
+          workerRegistryProvider.overrideWithValue(fakeRegistry),
+          settingsProvider.overrideWith(_MemorySettings.new),
+        ],
+        child: const MaterialApp(
+          locale: Locale('ru'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(width: 275, child: AppIconChoice()),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Обновить ярлыки'), findsOneWidget);
+    expect(tester.takeException(), isNull, reason: 'nothing overflows');
   });
 
   testWidgets('the window gets the icon at start and when another one is chosen', (tester) async {

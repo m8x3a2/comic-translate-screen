@@ -182,10 +182,13 @@ class _AppIconChoiceState extends ConsumerState<AppIconChoice> {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                OutlinedButton.icon(
-                  onPressed: _busy ? null : _updateShortcuts,
-                  icon: const Icon(Icons.shortcut),
-                  label: Text(l.updateShortcuts),
+                // Narrow settings: the label wraps, the hint stays beside it.
+                Flexible(
+                  child: OutlinedButton.icon(
+                    onPressed: _busy ? null : _updateShortcuts,
+                    icon: const Icon(Icons.shortcut),
+                    label: Text(l.updateShortcuts),
+                  ),
                 ),
                 const SizedBox(width: 4),
                 InfoHint(l.updateShortcutsInfo),

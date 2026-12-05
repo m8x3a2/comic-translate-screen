@@ -119,6 +119,12 @@ List<(TransferPart, String)> recipeFilesOf(AppSettings s) => [
   for (final id in _recipePlugins) ?_named(TransferPart.comic, s.plugins[id]),
   for (final id in _recipePlugins) ?_named(TransferPart.screen, s.screenTool.ocr?.values[id]),
   for (final id in _recipePlugins) ?_named(TransferPart.screen, s.screenTool.translatorValues[id]),
+  // The saved translation profiles' (they go with the comics' part): a file
+  // only a profile names goes too, or the profile would come without it.
+  for (final p in s.translationProfiles) ...[
+    if (_recipePlugins.contains(p.translator)) ?_named(TransferPart.comic, p.translatorValues),
+    if (_recipePlugins.contains(p.ocr)) ?_named(TransferPart.comic, p.ocrValues),
+  ],
 ];
 
 (TransferPart, String)? _named(TransferPart part, Map<String, Object?>? config) {
