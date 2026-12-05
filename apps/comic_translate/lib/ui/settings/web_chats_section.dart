@@ -18,6 +18,7 @@ import '../../l10n/app_localizations.dart';
 import '../../services/user_files.dart';
 import '../../state/app_state.dart';
 import '../../web_chat/recipe_library.dart';
+import '../../web_chat/recipe_repos.dart';
 import '../../web_chat/sign_ins.dart';
 import '../../web_chat/web_chat_host.dart';
 import '../../web_chat/web_chat_provider.dart';
@@ -425,8 +426,74 @@ class _WebChatsSectionState extends ConsumerState<WebChatsSection> {
               icon: const Icon(Icons.add_link),
               label: Text(l.webChatsAddSite),
             ),
+            OutlinedButton.icon(
+              key: const ValueKey('repo/add'),
+              onPressed: () => act(() async {
+                final url = await askText(
+                  context,
+                  title: l.webChatsRepoAdd,
+                  help: l.webChatsRepoAsk,
+                  keyboardType: TextInputType.url,
+                  problem: (t) {
+                    try {
+                      repoAddress(t);
+                      return null;
+                    } on RepoException catch (e) {
+                      return e.message;
+                    }
+                  },
+                );
+                if (url != null && url.trim().isNotEmpty && context.mounted) await _takeRepo(context, url);
+                return null;
+              }),
+              icon: const Icon(Icons.cloud_download_outlined),
+              label: Text(l.webChatsRepoAdd),
+            ),
           ],
         ),
+        if (ref.read(recipeReposProvider).list() case final repos when repos.isNotEmpty)
+          SettingsGroup(
+            title: l.webChatsRepos,
+            children: [
+              Text(l.webChatsRepoHelp, style: theme.textTheme.bodySmall),
+              for (final repo in repos)
+                ListTile(
+                  key: ValueKey('repo/${repo.url}'),
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.cloud_outlined),
+                  title: Text(repo.name),
+                  subtitle: Text(
+                    '${repo.url}\n${l.webChatsRepoInfo('${repo.installed.length}', repo.updated == null ? '—' : MaterialLocalizations.of(context).formatShortDate(repo.updated!.toLocal()))}',
+                  ),
+                  trailing: PopupMenuButton<String>(
+                    onSelected: (v) => act(() async {
+                      if (v == 'update') await _takeRepo(context, repo.url);
+                      if (v == 'remove') ref.read(recipeReposProvider).remove(repo.url);
+                      return null;
+                    }),
+                    itemBuilder: (_) => [
+                      PopupMenuItem(value: 'update', child: Text(l.webChatsRepoUpdate)),
+                      PopupMenuItem(value: 'remove', child: Text(l.webChatsRepoRemove)),
+                    ],
+                  ),
+                ),
+              if (repos.length > 1)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () => act(() async {
+                      for (final repo in repos) {
+                        if (!context.mounted) break;
+                        await _takeRepo(context, repo.url);
+                      }
+                      return null;
+                    }),
+                    icon: const Icon(Icons.sync),
+                    label: Text(l.webChatsRepoUpdateAll),
+                  ),
+                ),
+            ],
+          ),
         SettingsGroup(
           title: l.webChatsMine,
           children: [
@@ -504,6 +571,24 @@ class _WebChatsSectionState extends ConsumerState<WebChatsSection> {
         ),
       ],
     );
+  }
+
+  /// Takes the link [url] (anew or updated) and tells what it did.
+  Future<void> _takeRepo(BuildContext context, String url) async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    String text;
+    try {
+      final r = await ref.read(recipeReposProvider).take(url);
+      text = [
+        l.webChatsRepoDone(r.name, '${r.added.length}', '${r.updated.length}'),
+        if (r.kept.isNotEmpty) l.webChatsRepoKept(r.kept.join(', ')),
+        if (r.failed.isNotEmpty) l.webChatsRepoFailed('${r.failed.length}', r.failed.values.first),
+      ].join('; ');
+    } on RepoException catch (e) {
+      text = l.webChatsRepoError(e.message);
+    }
+    messenger?.showSnackBar(SnackBar(content: Text(text), showCloseIcon: true, duration: const Duration(seconds: 8)));
   }
 
   Future<String?> _rename(BuildContext context, String now) =>

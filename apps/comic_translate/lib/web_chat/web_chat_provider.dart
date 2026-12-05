@@ -13,6 +13,7 @@ import '../l10n/app_localizations.dart';
 import '../state/app_state.dart';
 import '../state/batch.dart' show networkApproved;
 import 'android_browser.dart' show AndroidBrowserLabels;
+import 'recipe_repos.dart';
 import 'web_chat_host.dart';
 import 'web_chat_runner.dart';
 
@@ -63,3 +64,6 @@ final webChatHostProvider = Provider<WebChatHost>((ref) {
   ref.onDispose(host.dispose);
   return host;
 });
+
+/// The links of recipes of the library (Settings → Chat sites).
+final recipeReposProvider = Provider<RecipeRepos>((ref) => RecipeRepos(ref.read(webChatHostProvider).library));

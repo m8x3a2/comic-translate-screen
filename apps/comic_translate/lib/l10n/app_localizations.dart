@@ -14003,6 +14003,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete the font {font}? Its file goes from the program's fonts folder; pages already drawn with it stay as they are.'**
   String fontDeleteAsk(String font);
+
+  /// No description provided for @webChatsRepoAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipes by a link…'**
+  String get webChatsRepoAdd;
+
+  /// No description provided for @webChatsRepoAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'The address of a list of recipes (cts-recipes.json), of a recipe file, or a GitHub page of a repository with recipes'**
+  String get webChatsRepoAsk;
+
+  /// No description provided for @webChatsRepos.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipes by links'**
+  String get webChatsRepos;
+
+  /// No description provided for @webChatsRepoInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipes: {count}; updated {when}'**
+  String webChatsRepoInfo(String count, String when);
+
+  /// No description provided for @webChatsRepoUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get webChatsRepoUpdate;
+
+  /// No description provided for @webChatsRepoUpdateAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Update all'**
+  String get webChatsRepoUpdateAll;
+
+  /// No description provided for @webChatsRepoRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget the link (the recipes stay)'**
+  String get webChatsRepoRemove;
+
+  /// No description provided for @webChatsRepoDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: added {added}, updated {updated}'**
+  String webChatsRepoDone(String name, String added, String updated);
+
+  /// No description provided for @webChatsRepoKept.
+  ///
+  /// In en, this message translates to:
+  /// **'changed by you, kept: {names}'**
+  String webChatsRepoKept(String names);
+
+  /// No description provided for @webChatsRepoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'not taken: {count} (the first: {why})'**
+  String webChatsRepoFailed(String count, String why);
+
+  /// No description provided for @webChatsRepoError.
+  ///
+  /// In en, this message translates to:
+  /// **'The link was not taken: {why}'**
+  String webChatsRepoError(String why);
+
+  /// No description provided for @webChatsRepoHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A recipe from a link sends only where you allow: the program asks for each site before the first sending. Recipes you changed here are not overwritten by an update.'**
+  String get webChatsRepoHelp;
 }
 
 class _AppLocalizationsDelegate

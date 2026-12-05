@@ -4428,5 +4428,22 @@
   "fontUnstar": "Remove from favourites",
   "fontDelete": "Delete the font",
   "fontDeleteAsk": "Delete the font {font}? Its file goes from the program's fonts folder; pages already drawn with it stay as they are.",
-  "@fontDeleteAsk": {"placeholders": {"font": {"type": "String"}}}
+  "@fontDeleteAsk": {"placeholders": {"font": {"type": "String"}}},
+  "webChatsRepoAdd": "Recipes by a link…",
+  "webChatsRepoAsk": "The address of a list of recipes (cts-recipes.json), of a recipe file, or a GitHub page of a repository with recipes",
+  "webChatsRepos": "Recipes by links",
+  "webChatsRepoInfo": "Recipes: {count}; updated {when}",
+  "@webChatsRepoInfo": {"placeholders": {"count": {"type": "String"}, "when": {"type": "String"}}},
+  "webChatsRepoUpdate": "Update",
+  "webChatsRepoUpdateAll": "Update all",
+  "webChatsRepoRemove": "Forget the link (the recipes stay)",
+  "webChatsRepoDone": "{name}: added {added}, updated {updated}",
+  "@webChatsRepoDone": {"placeholders": {"name": {"type": "String"}, "added": {"type": "String"}, "updated": {"type": "String"}}},
+  "webChatsRepoKept": "changed by you, kept: {names}",
+  "@webChatsRepoKept": {"placeholders": {"names": {"type": "String"}}},
+  "webChatsRepoFailed": "not taken: {count} (the first: {why})",
+  "@webChatsRepoFailed": {"placeholders": {"count": {"type": "String"}, "why": {"type": "String"}}},
+  "webChatsRepoError": "The link was not taken: {why}",
+  "@webChatsRepoError": {"placeholders": {"why": {"type": "String"}}},
+  "webChatsRepoHelp": "A recipe from a link sends only where you allow: the program asks for each site before the first sending. Recipes you changed here are not overwritten by an update."
 }

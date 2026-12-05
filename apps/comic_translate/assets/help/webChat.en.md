@@ -136,6 +136,23 @@ a chat with an AI and say what the recipe must do; paste its answer with "Paste 
 then "Check: ask the site" (and "Check with a picture" for a recipe that takes pictures: a text check
 does not check pictures).
 
+## Recipes by a link
+
+"Recipes by a link…" (Settings → Chat sites) installs recipes from one address: a list of recipes, a
+recipe file or a GitHub page of a repository. "Update" takes what changed there. A recipe you changed
+here is not touched by an update (the program says so), one you deleted is not brought back. "Forget the
+link" keeps the recipes in the library. A recipe sends only where you allow: the program asks for each
+site before the first sending.
+
+To share your recipes, put a `cts-recipes.json` beside them:
+
+```json
+{"name": "My chats", "recipes": ["deepseek.ctsrecipe.json", "other.ctsrecipe.json"]}
+```
+
+The addresses of the list are relative to it (or whole, https). For a repository on GitHub its page is
+enough: the program reads the `cts-recipes.json` at its root.
+
 ## Your own site: your own recipe
 
 A recipe is a file by which the program finds the field, the button and the answer on a site. For

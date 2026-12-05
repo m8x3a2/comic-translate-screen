@@ -7866,4 +7866,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String fontDeleteAsk(String font) {
     return 'Delete the font $font? Its file goes from the program\'s fonts folder; pages already drawn with it stay as they are.';
   }
+
+  @override
+  String get webChatsRepoAdd => 'Recipes by a link…';
+
+  @override
+  String get webChatsRepoAsk => 'The address of a list of recipes (cts-recipes.json), of a recipe file, or a GitHub page of a repository with recipes';
+
+  @override
+  String get webChatsRepos => 'Recipes by links';
+
+  @override
+  String webChatsRepoInfo(String count, String when) {
+    return 'Recipes: $count; updated $when';
+  }
+
+  @override
+  String get webChatsRepoUpdate => 'Update';
+
+  @override
+  String get webChatsRepoUpdateAll => 'Update all';
+
+  @override
+  String get webChatsRepoRemove => 'Forget the link (the recipes stay)';
+
+  @override
+  String webChatsRepoDone(String name, String added, String updated) {
+    return '$name: added $added, updated $updated';
+  }
+
+  @override
+  String webChatsRepoKept(String names) {
+    return 'changed by you, kept: $names';
+  }
+
+  @override
+  String webChatsRepoFailed(String count, String why) {
+    return 'not taken: $count (the first: $why)';
+  }
+
+  @override
+  String webChatsRepoError(String why) {
+    return 'The link was not taken: $why';
+  }
+
+  @override
+  String get webChatsRepoHelp => 'A recipe from a link sends only where you allow: the program asks for each site before the first sending. Recipes you changed here are not overwritten by an update.';
 }

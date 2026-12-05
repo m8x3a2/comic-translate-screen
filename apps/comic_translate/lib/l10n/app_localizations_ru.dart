@@ -8312,4 +8312,50 @@ class AppLocalizationsRu extends AppLocalizations {
   String fontDeleteAsk(String font) {
     return 'Удалить шрифт $font? Его файл удалится из папки шрифтов программы; уже нарисованные им страницы не изменятся.';
   }
+
+  @override
+  String get webChatsRepoAdd => 'Рецепты по ссылке…';
+
+  @override
+  String get webChatsRepoAsk => 'Адрес списка рецептов (cts-recipes.json), файла рецепта или страница репозитория GitHub с рецептами';
+
+  @override
+  String get webChatsRepos => 'Рецепты по ссылкам';
+
+  @override
+  String webChatsRepoInfo(String count, String when) {
+    return 'Рецептов: $count; обновлено $when';
+  }
+
+  @override
+  String get webChatsRepoUpdate => 'Обновить';
+
+  @override
+  String get webChatsRepoUpdateAll => 'Обновить все';
+
+  @override
+  String get webChatsRepoRemove => 'Забыть ссылку (рецепты останутся)';
+
+  @override
+  String webChatsRepoDone(String name, String added, String updated) {
+    return '$name: добавлено $added, обновлено $updated';
+  }
+
+  @override
+  String webChatsRepoKept(String names) {
+    return 'изменены вами, оставлены: $names';
+  }
+
+  @override
+  String webChatsRepoFailed(String count, String why) {
+    return 'не взято: $count (первая причина: $why)';
+  }
+
+  @override
+  String webChatsRepoError(String why) {
+    return 'Ссылка не взята: $why';
+  }
+
+  @override
+  String get webChatsRepoHelp => 'Рецепт по ссылке отправляет только туда, куда вы разрешите: программа спросит про каждый сайт перед первой отправкой. Рецепты, которые вы изменили здесь, обновление не перезаписывает.';
 }

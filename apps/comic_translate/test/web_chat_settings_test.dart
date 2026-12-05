@@ -12,6 +12,7 @@ import 'package:comic_translate/state/app_state.dart';
 import 'package:comic_translate/ui/settings/settings_screen.dart';
 import 'package:comic_translate/web_chat/extension_bridge.dart';
 import 'package:comic_translate/web_chat/recipe_library.dart';
+import 'package:comic_translate/web_chat/recipe_repos.dart';
 import 'package:comic_translate/web_chat/web_chat_host.dart';
 import 'package:comic_translate/web_chat/web_chat_provider.dart';
 import 'package:ct_core/ct_core.dart';
@@ -63,7 +64,7 @@ void main() {
     }
   });
 
-  Future<void> open(WidgetTester tester, AppSettings settings, SettingsSection section) async {
+  Future<void> open(WidgetTester tester, AppSettings settings, SettingsSection section, {RecipeRepos? repos}) async {
     tester.view.physicalSize = const Size(1280, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -73,6 +74,7 @@ void main() {
         initialSettingsProvider.overrideWithValue(settings),
         workerRegistryProvider.overrideWithValue(_registry),
         webChatHostProvider.overrideWithValue(_QuietHost(dir)),
+        if (repos != null) recipeReposProvider.overrideWithValue(repos),
       ],
     );
     addTearDown(container.dispose);
@@ -148,6 +150,44 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(AlertDialog), findsNothing);
     expect(library.sites().map((s) => s.origin), unorderedEquals(['https://c.example.org', 'https://b.example.org']));
+  });
+
+  testWidgets('recipes by a link: the address checked, the recipes in, the link listed (owner, 2026-12-05)', (
+    tester,
+  ) async {
+    final library = RecipeLibrary(Directory(p.join(dir.path, 'web_chat', 'library')));
+    final site = library.addSite('Сайт', Uri.parse('https://a.example.org/'));
+    final recipe = jsonEncode(starterRecipe('Рецепт по ссылке', site.address));
+    final files = {
+      'https://example.com/cts-recipes.json': jsonEncode({
+        'name': 'Набор',
+        'recipes': ['one.ctsrecipe.json'],
+      }),
+      'https://example.com/one.ctsrecipe.json': recipe,
+    };
+    await open(
+      tester,
+      fakeSettings(),
+      SettingsSection.webChats,
+      repos: RecipeRepos(library, fetch: (uri) async => files['$uri'] ?? (throw const RepoException('HTTP 404'))),
+    );
+    await tester.tap(find.byKey(const ValueKey('repo/add')));
+    await tester.pumpAndSettle();
+    final field = find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField));
+    FilledButton save() =>
+        tester.widget<FilledButton>(find.descendant(of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
+    await tester.enterText(field, 'http://example.com/cts-recipes.json');
+    await tester.pump();
+    expect(save().onPressed, isNull, reason: 'https only');
+    await tester.enterText(field, 'https://example.com/cts-recipes.json');
+    await tester.pump();
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    expect(find.text(l.webChatsRepoDone('Набор', '1', '0')), findsOneWidget);
+    expect(find.text('Рецепт по ссылке'), findsOneWidget);
+    expect(find.byKey(const ValueKey('repo/https://example.com/cts-recipes.json')), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('reading through a chat site in my own browser: the extension instead of the window', (tester) async {
