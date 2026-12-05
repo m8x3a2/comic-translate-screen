@@ -13629,7 +13629,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupOfferUninstall.
   ///
   /// In en, this message translates to:
-  /// **'The program deletes its settings, keys, sign-ins on sites, recipes and history. They come back only from a copy.'**
+  /// **'The program deletes its settings, keys, site sign-ins, recipes and history. This action cannot be undone.'**
   String get backupOfferUninstall;
 
   /// No description provided for @backupOfferClear.
@@ -13641,7 +13641,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupOfferWhat.
   ///
   /// In en, this message translates to:
-  /// **'The copy holds the settings of the comics and the screen, own servers, the interface, the recipes of chat sites and the profiles: a file of "Export and import". Sign-ins on sites are not in it.'**
+  /// **'The copy contains comic and screen settings, custom servers, interface settings, chat-site recipes and translation profiles. It excludes site sign-ins, history and saved settings templates.'**
   String get backupOfferWhat;
 
   /// No description provided for @backupOfferPassword.

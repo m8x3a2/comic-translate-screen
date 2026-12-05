@@ -83,6 +83,18 @@ void main() {
 
   Future<String?> never(String name, List<int> bytes) async => fail('nothing saved');
 
+  Future<void> tapSaveAndWait(WidgetTester tester, bool Function() saved) async {
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const ValueKey('backup/save')));
+      final elapsed = Stopwatch()..start();
+      while (!saved() && elapsed.elapsed < const Duration(seconds: 30)) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+    });
+    await tester.pumpAndSettle();
+    expect(saved(), isTrue, reason: 'the save callback was called');
+  }
+
   testWidgets('"Without a copy" goes on, "Cancel" does not', (tester) async {
     var answer = await open(tester, never);
     await tester.tap(find.byKey(const ValueKey('backup/without')));
@@ -109,13 +121,8 @@ void main() {
     expect(saved, isEmpty);
     // Without a password: no keys.
     await tester.enterText(find.byKey(const ValueKey('backup/password')), '');
-    await tester.runAsync(() async {
-      await tester.tap(find.byKey(const ValueKey('backup/save')));
-      for (var i = 0; i < 100 && saved.isEmpty; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-      }
-    });
-    await tester.pumpAndSettle();
+    await tapSaveAndWait(tester, () => saved.isNotEmpty);
+    expect(answer.isCompleted, isTrue);
     expect(await answer.future, isTrue, reason: 'saved: on to the deleting');
     final package = decodeTransfer(saved.single);
     expect(package.parts, backupParts);
@@ -127,13 +134,8 @@ void main() {
       return '/copies/$name';
     });
     await tester.enterText(find.byKey(const ValueKey('backup/password')), 'secret-6');
-    await tester.runAsync(() async {
-      await tester.tap(find.byKey(const ValueKey('backup/save')));
-      for (var i = 0; i < 200 && saved.isEmpty; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-      }
-    });
-    await tester.pumpAndSettle();
+    await tapSaveAndWait(tester, () => saved.isNotEmpty);
+    expect(again.isCompleted, isTrue);
     expect(await again.future, isTrue);
     expect(decodeTransfer(saved.single).parts, {...backupParts, TransferPart.keys});
     expect(saved.single, isNot(contains('fictional-key')), reason: 'locked, not in the clear');
@@ -146,18 +148,30 @@ void main() {
       asked++;
       return null;
     });
-    await tester.runAsync(() async {
-      await tester.tap(find.byKey(const ValueKey('backup/save')));
-      for (var i = 0; i < 100 && asked == 0; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-      }
-    });
-    await tester.pumpAndSettle();
+    await tapSaveAndWait(tester, () => asked != 0);
     expect(asked, 1);
     expect(find.text(l.backupOfferTitle), findsOneWidget, reason: 'still asking');
     expect(answer.isCompleted, isFalse);
     await tester.tap(find.text('Отмена'));
     await tester.pumpAndSettle();
     expect(await answer.future, isFalse);
+  });
+
+  testWidgets('a write failure stays in the offer and the save can be retried', (tester) async {
+    const error = FileSystemException('simulated write failure');
+    var count = 0;
+    final answer = await open(tester, (name, bytes) async {
+      count++;
+      if (count == 1) throw error;
+      return '/copies/$name';
+    });
+
+    await tapSaveAndWait(tester, () => count == 1);
+    expect(find.text(l.backupFailed('$error')), findsOneWidget);
+    expect(answer.isCompleted, isFalse);
+
+    await tapSaveAndWait(tester, () => count == 2);
+    expect(answer.isCompleted, isTrue);
+    expect(await answer.future, isTrue);
   });
 }

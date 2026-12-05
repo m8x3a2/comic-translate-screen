@@ -132,6 +132,7 @@ class _BackupOfferState extends State<_BackupOffer> {
                   helperText: l.backupOfferPasswordHelp,
                   helperMaxLines: 3,
                   errorText: _error,
+                  errorMaxLines: 3,
                 ),
                 onChanged: (_) => setState(() => _error = null),
               ),
@@ -160,7 +161,17 @@ class _BackupOfferState extends State<_BackupOffer> {
                     return;
                   }
                   setState(() => _busy = true);
-                  final saved = await widget.save(text);
+                  bool saved;
+                  try {
+                    saved = await widget.save(text);
+                  } on Object catch (error) {
+                    if (!mounted) return;
+                    setState(() {
+                      _busy = false;
+                      _error = l.backupFailed('$error');
+                    });
+                    return;
+                  }
                   if (!context.mounted) return;
                   setState(() => _busy = false);
                   // Saved: on to the deleting; given up: the choice again.
