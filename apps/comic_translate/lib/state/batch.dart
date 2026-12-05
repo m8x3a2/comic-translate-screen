@@ -674,10 +674,13 @@ class BatchNotifier extends Notifier<BatchState> {
           return failedAll(pack, e, st, sw.elapsedMilliseconds);
         }
       }
-      for (final ((i, page, _), blocks) in [for (var n = 0; n < pack.length; n++) (pack[n], found[n])]) {
-        if (cancel.isCancelled) return false;
-        final each = eachPage && blocks.any((b) => hasTranslatableContent(b.text));
-        if (!await finish(i, page, found: blocks, read: false, translate: each)) return false;
+      for (var n = 0; n < pack.length; n++) {
+        // Stopped: the pages of the pack not finished yet wait again (those
+        // done or skipped keep their state; Codex's review of 786500f).
+        if (cancel.isCancelled) return stopped(pack.sublist(n));
+        final (i, page, _) = pack[n];
+        final each = eachPage && found[n].any((b) => hasTranslatableContent(b.text));
+        if (!await finish(i, page, found: found[n], read: false, translate: each)) return stopped(pack.sublist(n + 1));
       }
       return true;
     }

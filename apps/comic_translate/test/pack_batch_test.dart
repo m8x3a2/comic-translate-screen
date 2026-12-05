@@ -237,6 +237,25 @@ void main() {
     await stopWhileWaiting('03_translate');
   });
 
+  test('stopped while a page of a request is drawn: the next page of it is not left busy (Codex, 786500f)', () async {
+    answer = (n) => n == 1 ? '{"01-001": "Привет", "02-001": "Пока"}' : '{"03-001": "Ну"}';
+    await start(pages: 3);
+    final batch = container.read(batchProvider.notifier);
+    var stopped = false;
+    container.listen(workspaceProvider, (_, ws) {
+      if (!stopped && ws.pages.first.stage == '06_render') {
+        stopped = true;
+        batch.stop();
+      }
+    });
+    await batch.run(_Ui());
+    expect(stopped, isTrue);
+    expect(asked, hasLength(1));
+    expect([for (final page in pages().skip(1)) page.status], everyElement(PageStatus.pending));
+    expect([for (final page in pages()) page.status], isNot(contains(PageStatus.running)));
+    expect([for (final page in pages()) page.stage], everyElement(isNull));
+  });
+
   test('stopped while pages wait for the exchange with a chat: none is left busy', () async {
     answer = (n) => '{}';
     await start(pages: 3, slow: true, translator: chatTranslatorId);
