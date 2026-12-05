@@ -572,6 +572,41 @@ the computer (once, or always for that server) and offers to download the
 models the chosen plugins need for the source language (plugins list them in
 `PluginInfo.modelsForLanguage`), showing size and source.
 
+## Where the code of the settings and the Screen Translator lives
+
+Both were one file each of thousands of lines (split on 2026-12-05, the owner's wish: a
+change touches one part, and a part is read and reviewed on its own).
+
+- **Settings** (`apps/comic_translate/lib/ui/settings/`):
+  - `settings_screen.dart` — the shell only: the list of sections, the two sides
+    (comics and screen), the search, the reset buttons. It re-exports the two below.
+  - `settings_section.dart` — `SettingsSection`, which side shows each (`screenSections`,
+    `bothSides`), `settingsGoTo`.
+  - `settings_controls.dart` — what every section is made of: `SettingsGroup`,
+    `settingsSwitch`, `SettingsDropdown`, `settingsNumber`, `settingsSlider`, `PluginPicker`,
+    `SettingsJump` and `changeSettings` (the one way a change is saved).
+  - `sections/*.dart` — a library per section (General, Translator, Exchange, Recognition,
+    Cleaning, Text, Upscaling, Export, About); `sections/screen/*.dart` — the Screen
+    Translator's tabs (`ScreenSection` picks the widget of each `ScreenSettingsTab`).
+  - The sections that stood apart before keep their files (`web_chats_section.dart`,
+    `profiles_section.dart`, `transfer_section.dart`, `keys_section.dart`, …).
+  - A new section: a library in `sections/`, a value of `SettingsSection` with its title
+    and icon in the shell, and its line in `_sectionBody`.
+- **Screen Translator** (`apps/comic_translate/lib/screen/`):
+  - `screen_controller.dart` — `ScreenController`: its fields (one state for all its parts),
+    starting and stopping, the settings changing, the hot keys and where a press goes
+    (`onWidget`). It re-exports the libraries below, so one import is enough.
+  - `controller/*.dart` — its parts, each an extension of the class in a part file: the
+    ball, the menu (`menu.dart` the window, `menu_layout.dart` what it holds,
+    `menu_actions.dart` what its buttons do), the chooser, the buttons over the frames,
+    the touches "anywhere on the screen", the outlines, notices and windows, the frame
+    sets, "the whole screen". A part keeps no state of its own (an extension has no
+    fields): a new field goes into the class.
+  - `screen_layout.dart` (overlay ids, sizes, timings, `wholeScreenArea`),
+    `screen_host_api.dart` (`ScreenHost`, what the controller asks of the program),
+    `ocr_label.dart` (the menu's line of what reads the screen), `screen_reasons.dart`
+    (why nothing is shown, in words).
+
 ## Why `cts.exe` is a second runner executable
 
 The CLI must be able to do everything the GUI does, including text rendering, so
