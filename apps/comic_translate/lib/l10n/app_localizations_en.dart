@@ -7433,4 +7433,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get screenPartFrames => 'Frames';
+
+  @override
+  String get screenWholeAreaHint => 'Draw what "Translate the whole screen" takes instead of the whole screen (a game\'s window without the browser\'s bar, say); on a phone, for the way it is held now. "Cancel" keeps it as it was.';
+
+
+
+  @override
+  String get screenWholeAreaSet => 'Set the area "the whole screen" stands for: draw what to take instead';
+
+  @override
+  String get screenWholeAreaReset => 'Reset: the whole screen again';
+
+  @override
+  String get screenWholeAreaTitle => 'The area of "the whole screen"';
+
+  @override
+  String get screenWholeAreaHelp => '"Translate the whole screen" can take an area of yours instead: a game\'s window without the browser\'s bar, or without the phone\'s icons. It is drawn with ✎ beside it in the ball\'s menu; on a phone, apart for upright and on its side.';
+
+  @override
+  String get screenWholeAreaNone => 'Not set: the whole screen is taken.';
+
+  @override
+  String get screenWholeAreaKept => 'An area is set';
+
+  @override
+  String get screenWholeAreaPortrait => 'Upright: an area is set';
+
+  @override
+  String get screenWholeAreaLandscape => 'On its side: an area is set';
+
+  @override
+  String get screenWholeAreaResetShort => 'Reset';
+
+  @override
+  String get screenWholeNoBars => 'Without the status bar and the bottom bar';
+
+  @override
+  String get screenWholeNoBarsHelp => 'With no area of yours, "the whole screen" on a phone leaves out the status bar (clock, battery, icons), the bottom bar and the cutout. Some phones tell their size inexactly: then turn it off.';
 }

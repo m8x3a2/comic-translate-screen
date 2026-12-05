@@ -11,6 +11,17 @@ The menu has "Whole screen", "Area", "Several frames", "Watch", "Again", "Clear 
 OCR line tells what reads the screen ("OCR: PP-OCR", "From picture: Own server · model"). The full
 names of the model and the connection are in its hint; a click opens Screen → Recognition.
 
+The screen's settings are in tabs: "Main" (on, the mode, the translation), "Plate" (its look),
+"Display and touches" (where translations appear and what a touch does), "Frames", "Reading",
+"Keys and the ball", "Frame sets", "History".
+
+**Your own area for "the whole screen".** The "Whole screen" tile in the ball's menu has ✎ in its
+corner: draw what to take as the whole screen (a game's window without the browser's bar, or without
+the phone's icons), and "Whole screen" takes only that area. A phone keeps one area upright and one
+on its side. × beside it resets it; it is also seen and reset in Screen → Frames → The area of "the
+whole screen". There, on Android, "Without the status bar and the bottom bar" (off): with no area of
+yours, "the whole screen" leaves out the clock, the battery and the icons.
+
 ## On Android
 
 It is turned on with the same button (the translate icon at the top). The first time, Android asks
@@ -28,8 +39,10 @@ translations hide for a moment (a phone cannot keep them out of the picture only
 
 What a touch on a translation does — the screen setting "A touch on a translation": "A tap takes it
 away"; "A swipe up takes it away, a press held shows the original" (while the finger is held the
-translation is hidden and the original shows; let go and it is back); "Goes through to the app
-below" (translations are then a little see-through: that is how Android lets touches through).
+translation is hidden and the original shows; let go and it is back); "Anywhere on the screen: held
+— the original of all, swipe up — all away" (handy with the phone in one hand; the game gets no
+touches meanwhile); "Goes through to the app below" (translations are then a little see-through:
+that is how Android lets touches through).
 Holding the ball shows the original under all translations at once.
 
 ## From the picture or OCR + translation
@@ -71,7 +84,7 @@ keys are shared. The language of the text is one setting of the screen, in Scree
   moves by its top bar, stretches by its corner and remembers its place. ✥ on the frame's buttons moves
   the source frame; "Watch" reads that one.
 
-Both are switched in the ball's menu and in Screen → Main → Where translations appear.
+Both are switched in the ball's menu and in Screen → Display and touches → Where translations appear.
 
 ## Simple and Advanced modes
 

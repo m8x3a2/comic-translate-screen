@@ -213,6 +213,29 @@ class PanelBuilder {
     if (specs.isNotEmpty) _y += height + gap;
   }
 
+  /// Small icon buttons in the top right corner of tile [id] laid out
+  /// before (its own icon is in the middle, its label at the bottom): a
+  /// second action of the same thing that takes no room of its own.
+  void cornerIcons(String id, List<PanelSpec> specs, {double size = 22}) {
+    final tile = _items.where((i) => i.id == id && i.kind == PanelKind.tile).firstOrNull;
+    if (tile == null) return;
+    var right = tile.rect.right - 3;
+    for (final s in specs) {
+      _items.add(
+        PanelItem(
+          Rect.fromLTWH(right - size, tile.rect.top + 3, size, size),
+          PanelKind.icon,
+          id: s.id,
+          icon: s.icon,
+          help: s.help,
+          enabled: s.enabled,
+          selected: s.selected,
+        ),
+      );
+      right -= size + 2;
+    }
+  }
+
   /// Small buttons, wrapped to the width.
   void chips(List<PanelSpec> specs, {double height = 28}) {
     var x = pad;

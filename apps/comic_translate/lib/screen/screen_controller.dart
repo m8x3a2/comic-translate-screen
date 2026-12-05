@@ -286,6 +286,10 @@ class ScreenController {
   var _choosing = false;
   var _chooseWatch = false;
   var _multi = false;
+
+  /// The chooser draws the area "the whole screen" stands for (kept, not
+  /// read).
+  var _choosingWhole = false;
   var _drawn = <ScreenRect>[];
   var _barAtBottom = false;
   MonitorInfo? _chooserMonitor;
@@ -905,6 +909,14 @@ class ScreenController {
       ),
       PanelSpec('clear', l.screenClear, icon: Icons.clear_all, help: l.screenClearHelp, enabled: s.areas.isNotEmpty),
     ]);
+    // What "the whole screen" stands for here, in the corner of its tile:
+    // ✎ draws an area of the user's, × (when there is one) gives it up.
+    final screen = _monitor?.bounds;
+    final ownArea = screen == null ? tool.wholeAreas.isNotEmpty : tool.wholeAreaFor(screen.w, screen.h) != null;
+    b.cornerIcons('whole', [
+      PanelSpec('wholeArea', '', icon: Icons.edit_outlined, help: l.screenWholeAreaSet, selected: ownArea),
+      if (ownArea) PanelSpec('wholeAreaReset', '', icon: Icons.close, help: l.screenWholeAreaReset),
+    ]);
     b.link(
       PanelSpec(
         'ocr',
@@ -1285,6 +1297,12 @@ class ScreenController {
       case 'whole':
         await closeMenu();
         await translateWholeScreen();
+      case 'wholeArea':
+        await choose(watch: false, wholeArea: true);
+      case 'wholeAreaReset':
+        final m = _monitor ?? await native.monitor(x: _ballRect().x, y: _ballRect().y);
+        await host.change((t) => t.withWholeArea(m.bounds.w, m.bounds.h, null));
+        await _paintMenu();
       case 'once':
         await choose(watch: false);
       case 'multi':
@@ -1423,18 +1441,19 @@ class ScreenController {
 
   /// Freezes the monitor under the mouse and lets the user draw a frame on it
   /// ([multi]: several, translated together).
-  Future<void> choose({required bool watch, bool multi = false}) async {
+  Future<void> choose({required bool watch, bool multi = false, bool wholeArea = false}) async {
     if (_choosing || _session == null || _disposed) return;
     await closeMenu();
     await _hideOutlines();
     _choosing = true;
     _chooseWatch = watch;
-    _multi = multi;
+    _multi = multi && !wholeArea;
+    _choosingWhole = wholeArea;
     _drawn = [];
     try {
       // The bar over the chooser for one frame too: what to do, and "Cancel"
       // (a way out by mouse or finger, not only Esc).
-      final bounds = await native.openChooser(multi: multi, bar: barOverlayId);
+      final bounds = await native.openChooser(multi: _multi, bar: barOverlayId);
       _chooserMonitor = await native.monitor(x: bounds.x + bounds.w ~/ 2, y: bounds.y + bounds.h ~/ 2);
       await _paintBar();
     } catch (e) {
@@ -1467,6 +1486,14 @@ class ScreenController {
     // frame; Android's too, but never left over the screen).
     await native.closeChooser();
     await native.removeOverlay(barOverlayId);
+    if (_choosingWhole) {
+      _choosingWhole = false;
+      final m = _chooserMonitor;
+      final r = rects.firstOrNull;
+      if (m != null && r != null && r.w >= 12 && r.h >= 8) await _keepWholeArea(m, r);
+      _drawn = [];
+      return;
+    }
     final whole = host.settings.whole;
     final frames = [
       for (final r in rects)
@@ -1489,7 +1516,9 @@ class ScreenController {
     if (!_multi) {
       final one = PanelBuilder(width)
         ..text(
-          '${_chooseWatch ? l.screenWatch : l.screenOnce}: ${touchScreen ? l.screenChooseHintTouch : l.screenChooseHint}',
+          _choosingWhole
+              ? l.screenWholeAreaHint
+              : '${_chooseWatch ? l.screenWatch : l.screenOnce}: ${touchScreen ? l.screenChooseHintTouch : l.screenChooseHint}',
           lines: 3,
         )
         ..chips([
@@ -1823,7 +1852,8 @@ class ScreenController {
     // A translation seen: shown, not hidden by its eye or a swipe, not under
     // "Original", over its text (in a window of its own there is no such way).
     // A press going on keeps the catcher until it ends.
-    final seen = !s.originalShown && s.areas.any((a) => a.status == AreaStatus.shown && !_hiddenAreas.containsKey(a.id));
+    final seen =
+        !s.originalShown && s.areas.any((a) => a.status == AreaStatus.shown && !_hiddenAreas.containsKey(a.id));
     final want =
         host.settings.wholeScreenTouch &&
         host.settings.display == ScreenDisplay.over &&
@@ -2286,8 +2316,44 @@ class ScreenController {
     final ball = _ballRect();
     final m = await native.monitor(x: ball.x, y: ball.y);
     _monitor = m;
-    await _session?.addArea(m.bounds, watch: false, whole: host.settings.whole);
+    final area = wholeScreenArea(m, host.settings, touch: touchScreen);
+    _session?.log?.info('screen_whole', {
+      'own': host.settings.wholeAreaFor(m.bounds.w, m.bounds.h) != null,
+      'no_bars': host.settings.wholeNoBars,
+      'w': area.w,
+      'h': area.h,
+    });
+    await _session?.addArea(area, watch: false, whole: host.settings.whole);
   }
+
+  /// Area [r] drawn on monitor [m] kept as what "the whole screen" stands
+  /// for there (upright or on its side).
+  Future<void> _keepWholeArea(MonitorInfo m, ScreenRect r) async {
+    final b = m.bounds;
+    final x = ((r.x - b.x) / b.w).clamp(0.0, 1.0);
+    final y = ((r.y - b.y) / b.h).clamp(0.0, 1.0);
+    final share = ScreenShare(x, y, (r.w / b.w).clamp(0.0, 1.0 - x), (r.h / b.h).clamp(0.0, 1.0 - y));
+    await host.change((t) => t.withWholeArea(b.w, b.h, share));
+    await _paintBall();
+  }
+}
+
+/// What "Translate the whole screen" takes on monitor [m]: the user's area
+/// for a screen of its shape (upright or on its side) when one is kept and
+/// still fits, else the screen without the system bars when [t] says so on
+/// a phone ([touch]), else the whole screen.
+ScreenRect wholeScreenArea(MonitorInfo m, ScreenToolSettings t, {required bool touch}) {
+  final b = m.bounds;
+  final share = t.wholeAreaFor(b.w, b.h);
+  if (share != null) {
+    final x = b.x + (share.x * b.w).round();
+    final y = b.y + (share.y * b.h).round();
+    final w = math.min((share.w * b.w).round(), b.x + b.w - x);
+    final h = math.min((share.h * b.h).round(), b.y + b.h - y);
+    if (w >= 12 && h >= 8) return ScreenRect(x, y, w, h);
+  }
+  if (touch && t.wholeNoBars && !m.work.isEmpty) return m.work;
+  return b;
 }
 
 /// Why nothing is shown over a frame, in words (over the frame).

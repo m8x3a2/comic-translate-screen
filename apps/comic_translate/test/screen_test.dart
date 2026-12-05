@@ -524,6 +524,27 @@ void main() {
     expect(inPlaceColours(dark, const BBox(10, 10, 50, 30)).$2.computeLuminance(), greaterThan(0.8));
   });
 
+  test('the whole screen: the user\'s area for its shape, else without the bars on a phone when asked, else all', () {
+    const m = MonitorInfo(ScreenRect(0, 0, 1080, 2400), ScreenRect(0, 80, 1080, 2200), 264);
+    const t = ScreenToolSettings();
+    expect(wholeScreenArea(m, t, touch: true), m.bounds);
+    expect(wholeScreenArea(m, t.copyWith(wholeNoBars: true), touch: true), m.work);
+    expect(wholeScreenArea(m, t.copyWith(wholeNoBars: true), touch: false), m.bounds, reason: 'a phone\'s only');
+    final upright = t.withWholeArea(1080, 2400, const ScreenShare(0, 0.1, 1, 0.5));
+    expect(wholeScreenArea(m, upright, touch: true), const ScreenRect(0, 240, 1080, 1200));
+    // On its side: another area (none here).
+    const side = MonitorInfo(ScreenRect(0, 0, 2400, 1080), ScreenRect(80, 0, 2200, 1080), 264);
+    expect(wholeScreenArea(side, upright, touch: true), side.bounds);
+    // Too small once the screen is smaller: the whole screen.
+    final tiny = t.withWholeArea(1080, 2400, const ScreenShare(0.5, 0.5, 0.001, 0.001));
+    expect(wholeScreenArea(m, tiny, touch: true), m.bounds);
+    // Kept through the settings file.
+    final back = ScreenToolSettings.fromJson(upright.copyWith(wholeNoBars: true).toJson());
+    expect(back.wholeAreaFor(1080, 2400), const ScreenShare(0, 0.1, 1, 0.5));
+    expect(back.wholeNoBars, isTrue);
+    expect(ScreenShare.fromJson([0.5, 0.5, 0.7, 0.2]), isNull, reason: 'past the edge');
+  });
+
   test('the style of the settings: colours with their opacity', () {
     final style = PlateStyle.of(
       const ScreenToolSettings(plateColour: 0xFF102030, textColour: 0xFFFFEB3B, plateOpacity: 0.5),
@@ -1680,6 +1701,35 @@ void main() {
         gate.complete();
         await waitFor(() => !screen.overlays.containsKey(readingOverlayBase + id));
         expect(screen.overlays, isNot(contains(readingOverlayBase + id)));
+        await c.dispose();
+      });
+    });
+
+    testWidgets('the whole screen stands for an area of the user\'s: drawn with ✎ in the menu, read, reset', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await start();
+        await c.openMenu();
+        await tap('wholeArea');
+        await waitFor(() => c.choosing);
+        expect(screen.calls, contains('chooser multi=false'), reason: 'one area');
+        screen.chooser.add(const ChooserEvent('done', [ScreenRect(0, 60, 1920, 960)]));
+        await waitFor(() => !c.choosing);
+        expect(c.state.areas, isEmpty, reason: 'kept, not read');
+        final share = host.tool.wholeAreaFor(1920, 1080)!;
+        expect(share.x, 0);
+        expect(share.y, closeTo(60 / 1080, 1e-9));
+        expect(share.h, closeTo(960 / 1080, 1e-9));
+        expect(host.tool.wholeAreaFor(1080, 1920), isNull, reason: 'upright apart');
+        // "The whole screen" now reads that area.
+        await c.translateWholeScreen();
+        await settle();
+        expect(c.state.areas.single.rect, const ScreenRect(0, 60, 1920, 960));
+        // Reset in the menu: the whole screen again.
+        await c.openMenu();
+        await tap('wholeAreaReset');
+        expect(host.tool.wholeAreas, isEmpty);
         await c.dispose();
       });
     });

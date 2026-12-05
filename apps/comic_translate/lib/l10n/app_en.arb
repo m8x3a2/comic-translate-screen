@@ -4275,5 +4275,17 @@
   "@webChatsSiteAddressTaken": {"placeholders": {"name": {"type": "String"}}},
   "screenPartPlate": "Plate",
   "screenPartDisplay": "Display and touches",
-  "screenPartFrames": "Frames"
+  "screenPartFrames": "Frames",
+  "screenWholeAreaHint": "Draw what \"Translate the whole screen\" takes instead of the whole screen (a game's window without the browser's bar, say); on a phone, for the way it is held now. \"Cancel\" keeps it as it was.",
+  "screenWholeAreaSet": "Set the area \"the whole screen\" stands for: draw what to take instead",
+  "screenWholeAreaReset": "Reset: the whole screen again",
+  "screenWholeAreaTitle": "The area of \"the whole screen\"",
+  "screenWholeAreaHelp": "\"Translate the whole screen\" can take an area of yours instead: a game's window without the browser's bar, or without the phone's icons. It is drawn with ✎ beside it in the ball's menu; on a phone, apart for upright and on its side.",
+  "screenWholeAreaNone": "Not set: the whole screen is taken.",
+  "screenWholeAreaKept": "An area is set",
+  "screenWholeAreaPortrait": "Upright: an area is set",
+  "screenWholeAreaLandscape": "On its side: an area is set",
+  "screenWholeAreaResetShort": "Reset",
+  "screenWholeNoBars": "Without the status bar and the bottom bar",
+  "screenWholeNoBarsHelp": "With no area of yours, \"the whole screen\" on a phone leaves out the status bar (clock, battery, icons), the bottom bar and the cutout. Some phones tell their size inexactly: then turn it off."
 }

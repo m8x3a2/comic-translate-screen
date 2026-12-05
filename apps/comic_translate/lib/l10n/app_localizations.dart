@@ -13251,6 +13251,80 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Frames'**
   String get screenPartFrames;
+
+  /// No description provided for @screenWholeAreaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw what "Translate the whole screen" takes instead of the whole screen (a game's window without the browser's bar, say); on a phone, for the way it is held now. "Cancel" keeps it as it was.'**
+  String get screenWholeAreaHint;
+
+
+
+  /// No description provided for @screenWholeAreaSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the area "the whole screen" stands for: draw what to take instead'**
+  String get screenWholeAreaSet;
+
+  /// No description provided for @screenWholeAreaReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset: the whole screen again'**
+  String get screenWholeAreaReset;
+
+  /// No description provided for @screenWholeAreaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The area of "the whole screen"'**
+  String get screenWholeAreaTitle;
+
+  /// No description provided for @screenWholeAreaHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'"Translate the whole screen" can take an area of yours instead: a game's window without the browser's bar, or without the phone's icons. It is drawn with ✎ beside it in the ball's menu; on a phone, apart for upright and on its side.'**
+  String get screenWholeAreaHelp;
+
+  /// No description provided for @screenWholeAreaNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set: the whole screen is taken.'**
+  String get screenWholeAreaNone;
+
+  /// No description provided for @screenWholeAreaKept.
+  ///
+  /// In en, this message translates to:
+  /// **'An area is set'**
+  String get screenWholeAreaKept;
+
+  /// No description provided for @screenWholeAreaPortrait.
+  ///
+  /// In en, this message translates to:
+  /// **'Upright: an area is set'**
+  String get screenWholeAreaPortrait;
+
+  /// No description provided for @screenWholeAreaLandscape.
+  ///
+  /// In en, this message translates to:
+  /// **'On its side: an area is set'**
+  String get screenWholeAreaLandscape;
+
+  /// No description provided for @screenWholeAreaResetShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get screenWholeAreaResetShort;
+
+  /// No description provided for @screenWholeNoBars.
+  ///
+  /// In en, this message translates to:
+  /// **'Without the status bar and the bottom bar'**
+  String get screenWholeNoBars;
+
+  /// No description provided for @screenWholeNoBarsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'With no area of yours, "the whole screen" on a phone leaves out the status bar (clock, battery, icons), the bottom bar and the cutout. Some phones tell their size inexactly: then turn it off.'**
+  String get screenWholeNoBarsHelp;
 }
 
 class _AppLocalizationsDelegate

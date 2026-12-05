@@ -127,6 +127,34 @@ class ScreenFrame {
   }
 }
 
+/// A part of the screen as shares of its width and height (0 to 1), so it
+/// still fits when the resolution changes: the area "the whole screen"
+/// stands for ([ScreenToolSettings.wholeAreas]).
+class ScreenShare {
+  const ScreenShare(this.x, this.y, this.w, this.h);
+
+  final double x;
+  final double y;
+  final double w;
+  final double h;
+
+  List<double> toJson() => [x, y, w, h];
+
+  static ScreenShare? fromJson(Object? json) {
+    if (json is! List || json.length != 4 || json.any((v) => v is! num)) return null;
+    final [x, y, w, h] = [for (final v in json) (v as num).toDouble()];
+    if (x < 0 || y < 0 || w <= 0 || h <= 0 || x + w > 1.0001 || y + h > 1.0001) return null;
+    return ScreenShare(x, y, w, h);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is ScreenShare && other.x == x && other.y == y && other.w == w && other.h == h;
+
+  @override
+  int get hashCode => Object.hash(x, y, w, h);
+}
+
 /// How the Screen Translator reads (2026-11-27): its own recognition engine,
 /// model, connection and way of translating, apart from the comics' (the
 /// owner had to look for them under "Comics"). The connections of "Own
@@ -318,6 +346,8 @@ class ScreenToolSettings {
     this.tapToClose = true,
     this.swipeToClose = false,
     this.wholeScreenTouch = false,
+    this.wholeAreas = const {},
+    this.wholeNoBars = false,
     this.menuShrink = false,
     this.escToClose = true,
     this.highlight = true,
@@ -456,6 +486,33 @@ class ScreenToolSettings {
   /// meanwhile. The translations themselves let the touches through.
   final bool wholeScreenTouch;
 
+  /// What "Translate the whole screen" takes (the owner's idea of
+  /// 2026-12-05: not the browser's bar, not the phone's battery and clock):
+  /// an area of the user's per [wholeAreaKey], else the whole screen.
+  final Map<String, ScreenShare> wholeAreas;
+
+  /// Without an area of the user's, "the whole screen" leaves out the
+  /// system bars and the cutout (Android; off at first: some phones report
+  /// them oddly).
+  final bool wholeNoBars;
+
+  /// The key of [wholeAreas] for a screen [w] by [h]: a phone keeps one area
+  /// upright and one on its side; a computer's screen is always the latter.
+  static String wholeAreaKey(int w, int h) => w >= h ? 'landscape' : 'portrait';
+
+  /// The user's area of "the whole screen" for a screen [w] by [h], if any.
+  ScreenShare? wholeAreaFor(int w, int h) => wholeAreas[wholeAreaKey(w, h)];
+
+  /// The same with the area for a screen [w] by [h] set to [area] (null: none).
+  ScreenToolSettings withWholeArea(int w, int h, ScreenShare? area) {
+    final key = wholeAreaKey(w, h);
+    return copyWith(
+      wholeAreas: {...wholeAreas}
+        ..remove(key)
+        ..addAll({key: ?area}),
+    );
+  }
+
   /// The menu taller than the screen (a phone on its side): drawn smaller to
   /// fit (true), or as large as ever and scrolled with a finger or the wheel.
   final bool menuShrink;
@@ -561,6 +618,8 @@ class ScreenToolSettings {
     bool? tapToClose,
     bool? swipeToClose,
     bool? wholeScreenTouch,
+    Map<String, ScreenShare>? wholeAreas,
+    bool? wholeNoBars,
     bool? menuShrink,
     bool? escToClose,
     bool? highlight,
@@ -603,6 +662,8 @@ class ScreenToolSettings {
     tapToClose: tapToClose ?? this.tapToClose,
     swipeToClose: swipeToClose ?? this.swipeToClose,
     wholeScreenTouch: wholeScreenTouch ?? this.wholeScreenTouch,
+    wholeAreas: wholeAreas ?? this.wholeAreas,
+    wholeNoBars: wholeNoBars ?? this.wholeNoBars,
     menuShrink: menuShrink ?? this.menuShrink,
     escToClose: escToClose ?? this.escToClose,
     highlight: highlight ?? this.highlight,
@@ -668,6 +729,8 @@ class ScreenToolSettings {
     'tap_to_close': tapToClose,
     'swipe_to_close': swipeToClose,
     'whole_screen_touch': wholeScreenTouch,
+    if (wholeAreas.isNotEmpty) 'whole_areas': {for (final e in wholeAreas.entries) e.key: e.value.toJson()},
+    if (wholeNoBars) 'whole_no_bars': true,
     'menu_shrink': menuShrink,
     'esc_to_close': escToClose,
     'highlight': highlight,
@@ -741,6 +804,11 @@ class ScreenToolSettings {
       tapToClose: flag('tap_to_close', d.tapToClose),
       swipeToClose: flag('swipe_to_close', d.swipeToClose),
       wholeScreenTouch: flag('whole_screen_touch', d.wholeScreenTouch),
+      wholeAreas: {
+        for (final MapEntry(:key, :value) in ((json['whole_areas'] as Map?) ?? const {}).entries)
+          if (ScreenShare.fromJson(value) case final area?) '$key': area,
+      },
+      wholeNoBars: flag('whole_no_bars', d.wholeNoBars),
       menuShrink: flag('menu_shrink', d.menuShrink),
       escToClose: flag('esc_to_close', d.escToClose),
       highlight: flag('highlight', d.highlight),

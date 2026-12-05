@@ -7879,4 +7879,42 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get screenPartFrames => 'Рамки';
+
+  @override
+  String get screenWholeAreaHint => 'Обведите то, что «Перевести весь экран» будет брать вместо всего экрана (например, окно игры без строки браузера); на телефоне — для того положения, в котором он сейчас. «Отмена» — оставить как было.';
+
+
+
+  @override
+  String get screenWholeAreaSet => 'Задать область «весь экран»: обвести, что брать вместо всего экрана';
+
+  @override
+  String get screenWholeAreaReset => 'Сбросить: снова весь экран';
+
+  @override
+  String get screenWholeAreaTitle => 'Область «весь экран»';
+
+  @override
+  String get screenWholeAreaHelp => '«Перевести весь экран» может брать не весь экран, а вашу область: например, окно игры без строки браузера или без значков телефона. Задаётся кнопкой ✎ рядом в меню шарика; на телефоне — отдельно для вертикального и горизонтального положения.';
+
+  @override
+  String get screenWholeAreaNone => 'Не задана — берётся весь экран.';
+
+  @override
+  String get screenWholeAreaKept => 'Область задана';
+
+  @override
+  String get screenWholeAreaPortrait => 'Вертикально: область задана';
+
+  @override
+  String get screenWholeAreaLandscape => 'Горизонтально: область задана';
+
+  @override
+  String get screenWholeAreaResetShort => 'Сбросить';
+
+  @override
+  String get screenWholeNoBars => 'Без строки состояния и нижней панели';
+
+  @override
+  String get screenWholeNoBarsHelp => 'Если своя область не задана, «весь экран» на телефоне не берёт строку состояния (часы, проценты, значки), нижнюю панель и вырез. Некоторые телефоны сообщают их размер неточно — тогда выключите.';
 }

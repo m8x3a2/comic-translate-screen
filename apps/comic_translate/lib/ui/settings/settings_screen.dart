@@ -2311,6 +2311,38 @@ class _ScreenMain extends ConsumerWidget {
               ],
             ],
           ),
+        if (part == _ScreenPart.frames)
+          SettingsGroup(
+            title: l.screenWholeAreaTitle,
+            children: [
+              Text(l.screenWholeAreaHelp, style: theme.textTheme.bodySmall),
+              const SizedBox(height: 8),
+              if (t.wholeAreas.isEmpty) Text(l.screenWholeAreaNone),
+              for (final key in t.wholeAreas.keys)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(key == 'portrait' ? Icons.stay_current_portrait : Icons.crop_landscape),
+                  title: Text(
+                    !Platform.isAndroid
+                        ? l.screenWholeAreaKept
+                        : key == 'portrait'
+                        ? l.screenWholeAreaPortrait
+                        : l.screenWholeAreaLandscape,
+                  ),
+                  trailing: TextButton(
+                    onPressed: () => tool((t) => t.copyWith(wholeAreas: {...t.wholeAreas}..remove(key))),
+                    child: Text(l.screenWholeAreaResetShort),
+                  ),
+                ),
+              if (Platform.isAndroid)
+                _switch(
+                  l.screenWholeNoBars,
+                  t.wholeNoBars,
+                  (v) => tool((t) => t.copyWith(wholeNoBars: v)),
+                  help: l.screenWholeNoBarsHelp,
+                ),
+            ],
+          ),
       ],
     );
   }
