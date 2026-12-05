@@ -15,6 +15,12 @@ The screen's settings are in tabs: "Main" (on, the mode, the translation), "Plat
 "Display and touches" (where translations appear and what a touch does), "Frames", "Reading",
 "Keys and the ball", "Frame sets", "History".
 
+**Translation profiles.** In Settings → Profiles and templates a translator and a reader are saved
+under a name ("My key", "DeepSeek"). The saved profiles are a row in the ball's menu: one tap switches
+both the translator and the reader. With the screen's own settings a profile changes the screen
+alone; working as in the editor, the editor's settings (the same list is beside the translator in the
+editor). The keys are not in a profile and stay where they are.
+
 **Your own area for "the whole screen".** The "Whole screen" tile in the ball's menu has ✎ in its
 corner: draw what to take as the whole screen (a game's window without the browser's bar, or without
 the phone's icons), and "Whole screen" takes only that area. A phone keeps one area upright and one

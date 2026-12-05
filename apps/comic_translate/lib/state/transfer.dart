@@ -181,6 +181,13 @@ void copyTransferParts(AppSettings s, AppSettings from, PluginRegistry registry,
       copySettingsPart(s, from, registry, part);
     }
     s
+      // The translation profiles: a translator and a reader each, so with
+      // the comics' translating and reading; those here of other names stay.
+      ..translationProfiles = [
+        for (final p in s.translationProfiles)
+          if (!from.translationProfiles.any((x) => x.name == p.name)) p,
+        ...from.translationProfiles,
+      ]
       ..emptyFrames = from.emptyFrames
       ..rememberPages = from.rememberPages
       ..levelAuto = from.levelAuto

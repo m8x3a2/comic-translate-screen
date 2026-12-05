@@ -13349,6 +13349,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A step forward again'**
   String get screenEditForth;
+
+  /// No description provided for @settingsProfiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Profiles and templates'**
+  String get settingsProfiles;
+
+  /// No description provided for @profilesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation profiles'**
+  String get profilesTitle;
+
+  /// No description provided for @profilesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A translator and a reader saved under a name and switched in one go: say "My key" and "DeepSeek" for when the key stops working. Switched here, beside the translator in the editor and in the ball's menu. The keys stay where they are: a profile names the translator and the connection, never a key.'**
+  String get profilesHelp;
+
+  /// No description provided for @profilesForScreenOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'The screen has settings of its own: a profile is taken from and put in place for the screen here.'**
+  String get profilesForScreenOwn;
+
+  /// No description provided for @profilesForScreenEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'The screen works as in the editor: a profile here changes the editor's settings, and the screen follows.'**
+  String get profilesForScreenEditor;
+
+  /// No description provided for @profilesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No profiles yet. Set the translator and the reader as you want them and save them as a profile.'**
+  String get profilesNone;
+
+  /// No description provided for @profilesApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get profilesApply;
+
+  /// No description provided for @profilesUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the current ones into it'**
+  String get profilesUpdate;
+
+  /// No description provided for @profilesRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get profilesRename;
+
+  /// No description provided for @profilesDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get profilesDelete;
+
+  /// No description provided for @profilesUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get profilesUndo;
+
+  /// No description provided for @profilesSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the current ones as a profile…'**
+  String get profilesSave;
+
+  /// No description provided for @profilesName.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile name'**
+  String get profilesName;
+
+  /// No description provided for @profilesSaveFromEditor.
+  ///
+  /// In en, this message translates to:
+  /// **'The editor's translator and reader as they are now.'**
+  String get profilesSaveFromEditor;
+
+  /// No description provided for @profilesSaveFromScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'The screen's translator and reader as it works now.'**
+  String get profilesSaveFromScreen;
+
+  /// No description provided for @profilesNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'There is a profile of that name'**
+  String get profilesNameTaken;
+
+  /// No description provided for @profilesSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile "{name}" saved'**
+  String profilesSaved(String name);
+
+  /// No description provided for @profilesApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile "{name}" applied'**
+  String profilesApplied(String name);
+
+  /// No description provided for @profilesDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile "{name}" deleted'**
+  String profilesDeleted(String name);
+
+  /// No description provided for @profilesSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Translator: {translator} · Reading: {reader}'**
+  String profilesSummary(String translator, String reader);
+
+  /// No description provided for @profilesSummaryImage.
+  ///
+  /// In en, this message translates to:
+  /// **'From the picture: {reader}'**
+  String profilesSummaryImage(String reader);
+
+  /// No description provided for @profilesManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Profiles…'**
+  String get profilesManage;
+
+  /// No description provided for @profilesSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation profiles: switch the translator and the reader'**
+  String get profilesSwitch;
+
+  /// No description provided for @profilesSwitchNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation profile: {name}'**
+  String profilesSwitchNow(String name);
+
+  /// No description provided for @screenProfileUse.
+  ///
+  /// In en, this message translates to:
+  /// **'A translation profile: the translator and the reader in one go (for the screen's own settings, or the editor's it follows)'**
+  String get screenProfileUse;
 }
 
 class _AppLocalizationsDelegate

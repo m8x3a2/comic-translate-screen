@@ -220,6 +220,16 @@ abstract interface class ScreenHost {
 
   /// That window shown as it is: what the site shows now.
   Future<void> showWebChat();
+
+  /// The translation profiles saved (Settings → Profiles and templates).
+  List<TranslationProfile> get profiles;
+
+  /// The profile the screen translates and reads with now, if one is.
+  TranslationProfile? get activeProfile;
+
+  /// Profile [p] put in place for the screen: its own settings, or the
+  /// editor's when it works "as in the editor".
+  Future<void> useProfile(TranslationProfile p);
 }
 
 class ScreenController {
@@ -1081,6 +1091,22 @@ class ScreenController {
           help: tool.profile == ScreenProfile.editor ? l.screenTranslatorByEditor : l.screenTranslatorSwitch,
         ),
     ]);
+    // The translation profiles saved: one tap switches the translator and
+    // the reader (the owner's idea: a key stopped working, DeepSeek then).
+    final profiles = host.profiles;
+    if (profiles.isNotEmpty) {
+      final active = host.activeProfile;
+      b.chips([
+        for (final (i, p) in profiles.indexed)
+          PanelSpec(
+            'tprofile:$i',
+            p.name,
+            icon: Icons.bookmark_outline,
+            help: l.screenProfileUse,
+            selected: active?.name == p.name,
+          ),
+      ]);
+    }
     // The chat site's browser window, hidden while it works: to see it.
     if (host.webChatOpen) {
       b.chips([
@@ -1305,6 +1331,12 @@ class ScreenController {
       case 'webchat':
         await closeMenu();
         await host.showWebChat();
+      case final String profile when profile.startsWith('tprofile:'):
+        final i = int.tryParse(profile.substring('tprofile:'.length));
+        final list = host.profiles;
+        if (i == null || i < 0 || i >= list.length) return;
+        await host.useProfile(list[i]);
+        await _paintMenu();
       case 'whole':
         await closeMenu();
         await translateWholeScreen();

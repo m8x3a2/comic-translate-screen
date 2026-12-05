@@ -23,6 +23,7 @@ import '../../screen/screen_native.dart';
 import '../../screen/screen_pipeline.dart';
 import '../../screen/screen_session.dart';
 import '../../state/app_state.dart';
+import '../../state/translation_profiles.dart' as profiles_;
 import '../app.dart' show notifyUnexpectedError;
 import '../common/plugin_strings.dart';
 import '../shell_full/main_screen.dart' show showInExplorer;
@@ -314,6 +315,16 @@ class _ScreenHostState extends ConsumerState<ScreenHostWidget> implements Screen
       if (await host.showWindow(profile)) return;
     }
   }
+
+  @override
+  List<TranslationProfile> get profiles => ref.read(settingsProvider).translationProfiles;
+
+  @override
+  TranslationProfile? get activeProfile => profiles_.activeProfile(ref.read(settingsProvider), screen: true);
+
+  @override
+  Future<void> useProfile(TranslationProfile p) =>
+      ref.read(settingsProvider.notifier).change((s) => profiles_.applyProfile(s, p, screen: true));
 
   @override
   void keysRefused(List<ScreenKeyAction> actions) {

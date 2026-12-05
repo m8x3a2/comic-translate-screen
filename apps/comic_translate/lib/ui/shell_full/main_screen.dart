@@ -30,6 +30,7 @@ import '../../state/memory_need.dart' show applyAutoLevel;
 import '../../state/export.dart';
 import '../../state/project.dart';
 import '../../state/steps.dart';
+import '../../state/translation_profiles.dart';
 import '../../state/window_mode.dart';
 import '../../state/workspace.dart';
 import '../common/help_dialog.dart';
@@ -1378,6 +1379,7 @@ class _TopBar extends ConsumerWidget {
                     const Flexible(child: _LanguagePickers()),
                     const SizedBox(width: 8),
                     _TranslatorChip(onTap: () => onSettings(SettingsSection.translator), compact: true),
+                    _ProfileMenu(enabled: !running, onManage: () => onSettings(SettingsSection.profiles)),
                   ],
                 ),
               ],
@@ -1403,7 +1405,18 @@ class _TopBar extends ConsumerWidget {
                       Expanded(
                         child: Align(
                           alignment: Alignment.centerRight,
-                          child: _TranslatorChip(onTap: () => onSettings(SettingsSection.translator), compact: compact),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: _TranslatorChip(
+                                  onTap: () => onSettings(SettingsSection.translator),
+                                  compact: compact,
+                                ),
+                              ),
+                              _ProfileMenu(enabled: !running, onManage: () => onSettings(SettingsSection.profiles)),
+                            ],
+                          ),
                         ),
                       ),
                     ],
@@ -1590,6 +1603,42 @@ class _LanguagePickers extends ConsumerWidget {
 }
 
 /// The chosen translator and where it sends text.
+/// The translation profiles at hand beside the translator (the owner's
+/// idea: a key stopped working, DeepSeek then): one tap puts one in place
+/// for the editor (and the screen "as in the editor"). Not there while no
+/// profile is saved.
+class _ProfileMenu extends ConsumerWidget {
+  const _ProfileMenu({required this.enabled, required this.onManage});
+
+  final bool enabled;
+  final VoidCallback onManage;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final s = ref.watch(settingsProvider);
+    if (s.translationProfiles.isEmpty) return const SizedBox.shrink();
+    final active = activeProfile(s, screen: false);
+    return MenuAnchor(
+      menuChildren: [
+        for (final p in s.translationProfiles)
+          MenuItemButton(
+            leadingIcon: Icon(active?.name == p.name ? Icons.radio_button_checked : Icons.radio_button_unchecked),
+            onPressed: () => ref.read(settingsProvider.notifier).change((s) => applyProfile(s, p, screen: false)),
+            child: Text(p.name),
+          ),
+        const Divider(),
+        MenuItemButton(leadingIcon: const Icon(Icons.tune), onPressed: onManage, child: Text(l.profilesManage)),
+      ],
+      builder: (context, controller, _) => IconButton(
+        tooltip: active == null ? l.profilesSwitch : l.profilesSwitchNow(active.name),
+        onPressed: enabled ? () => controller.isOpen ? controller.close() : controller.open() : null,
+        icon: const Icon(Icons.bookmarks_outlined),
+      ),
+    );
+  }
+}
+
 class _TranslatorChip extends ConsumerWidget {
   const _TranslatorChip({required this.onTap, this.compact = false});
 

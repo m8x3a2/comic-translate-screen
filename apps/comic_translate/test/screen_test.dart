@@ -264,6 +264,23 @@ class _FakeHost implements ScreenHost {
   @override
   ScreenToolSettings get settings => tool;
 
+  /// The translation profiles, the one in use, and those put in place.
+  var profileList = <TranslationProfile>[];
+  TranslationProfile? active;
+  final used = <String>[];
+
+  @override
+  List<TranslationProfile> get profiles => profileList;
+
+  @override
+  TranslationProfile? get activeProfile => active;
+
+  @override
+  Future<void> useProfile(TranslationProfile p) async {
+    used.add(p.name);
+    active = p;
+  }
+
   @override
   Future<void> change(ScreenToolSettings Function(ScreenToolSettings s) change) async => tool = change(tool);
 
@@ -2334,6 +2351,28 @@ void main() {
         expect(c.barLayout!.byId('bar:forth')!.enabled, isFalse);
         await bar('bar:go');
         expect([for (final x in c.state.areas) x.rect], [b]);
+        await c.dispose();
+      });
+    });
+
+    testWidgets('translation profiles in the menu: none, no row; saved, a tap puts one in place', (tester) async {
+      await tester.runAsync(() async {
+        await start();
+        await c.openMenu();
+        expect(c.menuLayout.items.where((i) => i.id?.startsWith('tprofile:') ?? false), isEmpty);
+        await c.closeMenu();
+        const key = TranslationProfile(name: 'Мой ключ', translator: 'openrouter', ocr: 'default');
+        const deepseek = TranslationProfile(name: 'DeepSeek', translator: 'web_chat', ocr: 'web_chat_ocr');
+        host
+          ..profileList = [key, deepseek]
+          ..active = key;
+        await c.openMenu();
+        expect(c.menuLayout.byId('tprofile:0')!.label, 'Мой ключ');
+        expect(c.menuLayout.byId('tprofile:0')!.selected, isTrue);
+        expect(c.menuLayout.byId('tprofile:1')!.selected, isFalse);
+        await tap('tprofile:1');
+        expect(host.used, ['DeepSeek']);
+        expect(c.menuLayout.byId('tprofile:1')!.selected, isTrue, reason: 'drawn again with the one in use');
         await c.dispose();
       });
     });

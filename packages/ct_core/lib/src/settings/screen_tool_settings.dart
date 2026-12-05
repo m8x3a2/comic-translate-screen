@@ -806,7 +806,7 @@ class ScreenToolSettings {
       wholeScreenTouch: flag('whole_screen_touch', d.wholeScreenTouch),
       wholeAreas: {
         for (final MapEntry(:key, :value) in ((json['whole_areas'] as Map?) ?? const {}).entries)
-          if (ScreenShare.fromJson(value) case final area?) '$key': area,
+          '$key': ?ScreenShare.fromJson(value),
       },
       wholeNoBars: flag('whole_no_bars', d.wholeNoBars),
       menuShrink: flag('menu_shrink', d.menuShrink),

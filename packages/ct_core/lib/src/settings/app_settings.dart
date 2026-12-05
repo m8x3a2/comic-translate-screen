@@ -15,6 +15,7 @@ import '../usage/usage_log.dart' show UsageSink;
 import '../render/text_case.dart';
 import '../render/upscale.dart';
 import 'own_server_keys.dart';
+import 'translation_profile.dart';
 import 'request_template.dart';
 import 'secret_store.dart' show pluginSecretKey;
 
@@ -108,6 +109,7 @@ class AppSettings {
     this.autoBugReport = true,
     this.projectAutosave = true,
     List<String>? recentProjects,
+    List<TranslationProfile>? translationProfiles,
     Map<String, Map<String, Object?>>? plugins,
     Map<String, String>? ownServerNames,
     this.ownServerProfile = '',
@@ -123,6 +125,7 @@ class AppSettings {
        lockedParts = lockedParts ?? {},
        gpuCpuModels = gpuCpuModels ?? {},
        recentProjects = recentProjects ?? [],
+       translationProfiles = translationProfiles ?? [],
        plugins = plugins ?? {},
        ownServerNames = ownServerNames ?? {},
        requestTemplates = requestTemplates ?? {},
@@ -424,6 +427,11 @@ class AppSettings {
   /// Recently opened or saved projects, most recent first.
   List<String> recentProjects;
 
+  /// Translation profiles (Settings → Profiles and templates): a translator
+  /// and a reader under a name, switched in one go in the editor and on the
+  /// screen.
+  List<TranslationProfile> translationProfiles;
+
   static const maxRecentProjects = 12;
 
   /// Non-secret settings of each plugin: plugin id → key → value.
@@ -622,6 +630,7 @@ class AppSettings {
     'test_mode': testMode,
     'auto_bug_report': autoBugReport,
     'projects': {'autosave': projectAutosave, 'recent': recentProjects},
+    if (translationProfiles.isNotEmpty) 'translation_profiles': [for (final p in translationProfiles) p.toJson()],
     'plugins': plugins,
     if (modelPromptPresets.isNotEmpty)
       'model_prompt_presets': {
@@ -678,6 +687,7 @@ class AppSettings {
       'ui',
       'test_mode',
       'auto_bug_report',
+      'translation_profiles',
       'plugins', //
       'own_servers',
       'request_templates',
@@ -765,6 +775,9 @@ class AppSettings {
       autoBugReport: pick(json, 'auto_bug_report', defaults.autoBugReport),
       projectAutosave: pick(projects, 'autosave', defaults.projectAutosave),
       recentProjects: [...?(projects['recent'] as List?)?.whereType<String>()],
+      translationProfiles: [
+        for (final p in (json['translation_profiles'] as List?) ?? const []) ?TranslationProfile.fromJson(p),
+      ],
       plugins: {
         for (final e in group('plugins').entries)
           if (e.value is Map) e.key: (e.value as Map).cast<String, Object?>(),

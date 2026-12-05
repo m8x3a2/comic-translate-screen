@@ -165,7 +165,8 @@ void main() {
     expect(container.read(settingsProvider).lockedParts, {'cleaning'});
     expect(find.byIcon(Icons.lock), findsWidgets, reason: 'the list shows the lock');
 
-    await tester.tap(find.widgetWithText(ListTile, 'Общие'));
+    // The sets and templates live in "Profiles and templates" (2026-12-05).
+    await tester.tap(find.widgetWithText(ListTile, 'Профили и шаблоны'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const ValueKey('preset/weak')));
     await tester.tap(find.byKey(const ValueKey('preset/weak')));

@@ -7929,4 +7929,91 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get screenEditForth => 'Шаг вперёд';
+
+  @override
+  String get settingsProfiles => 'Профили и шаблоны';
+
+  @override
+  String get profilesTitle => 'Профили перевода';
+
+  @override
+  String get profilesHelp => 'Переводчик и распознавание, сохранённые под именем и переключаемые одним нажатием: например, «Мой ключ» и «DeepSeek» — на случай, если ключ отвалится. Переключаются здесь, рядом с переводчиком в редакторе и в меню шарика. Ключи остаются, где были: профиль называет переводчик и подключение, но не хранит ключ.';
+
+  @override
+  String get profilesForScreenOwn => 'У экрана свои настройки: здесь профиль берётся с экрана и применяется к экрану.';
+
+  @override
+  String get profilesForScreenEditor => 'Экран работает как в редакторе: профиль здесь меняет настройки редактора, и экран следует за ними.';
+
+  @override
+  String get profilesNone => 'Профилей пока нет. Настройте переводчик и распознавание как нужно и сохраните их как профиль.';
+
+  @override
+  String get profilesApply => 'Применить';
+
+  @override
+  String get profilesUpdate => 'Обновить текущими';
+
+  @override
+  String get profilesRename => 'Переименовать';
+
+  @override
+  String get profilesDelete => 'Удалить';
+
+  @override
+  String get profilesUndo => 'Вернуть';
+
+  @override
+  String get profilesSave => 'Сохранить текущие как профиль…';
+
+  @override
+  String get profilesName => 'Имя профиля';
+
+  @override
+  String get profilesSaveFromEditor => 'Переводчик и распознавание редактора, как они сейчас.';
+
+  @override
+  String get profilesSaveFromScreen => 'Переводчик и распознавание экрана, как он работает сейчас.';
+
+  @override
+  String get profilesNameTaken => 'Профиль с таким именем уже есть';
+
+  @override
+  String profilesSaved(String name) {
+    return 'Профиль «$name» сохранён';
+  }
+
+  @override
+  String profilesApplied(String name) {
+    return 'Профиль «$name» применён';
+  }
+
+  @override
+  String profilesDeleted(String name) {
+    return 'Профиль «$name» удалён';
+  }
+
+  @override
+  String profilesSummary(String translator, String reader) {
+    return 'Переводчик: $translator · Распознавание: $reader';
+  }
+
+  @override
+  String profilesSummaryImage(String reader) {
+    return 'С картинки: $reader';
+  }
+
+  @override
+  String get profilesManage => 'Профили…';
+
+  @override
+  String get profilesSwitch => 'Профили перевода: переключить переводчик и распознавание';
+
+  @override
+  String profilesSwitchNow(String name) {
+    return 'Профиль перевода: $name';
+  }
+
+  @override
+  String get screenProfileUse => 'Профиль перевода: переводчик и распознавание сразу (для своих настроек экрана или для редактора, за которым он следует)';
 }

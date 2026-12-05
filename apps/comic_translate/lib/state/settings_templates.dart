@@ -99,7 +99,9 @@ class SettingsTemplate {
       ..remove('model_prompt_presets')
       ..remove('approved_network_plugins')
       ..remove('projects')
-      ..remove('models');
+      ..remove('models')
+      // The translation profiles are a list of their own, not settings.
+      ..remove('translation_profiles');
     final tools = {...?(json['tools'] as Map?)?.cast<String, Object?>()}..remove('gpu_cpu_models');
     final ui = {...?(json['ui'] as Map?)?.cast<String, Object?>()}
       ..remove('text_panel_width')

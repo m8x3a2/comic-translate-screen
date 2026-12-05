@@ -50,6 +50,7 @@ import 'screen_history_section.dart';
 import 'screen_settings_parts.dart';
 import 'settings_place.dart';
 import 'settings_search.dart';
+import 'profiles_section.dart';
 import 'settings_sets.dart';
 import 'transfer_section.dart';
 import 'translator_test_chat.dart';
@@ -67,6 +68,7 @@ enum SettingsSection {
   keys,
   models,
   webChats,
+  profiles,
   transfer,
   about,
   screen,
@@ -82,6 +84,10 @@ enum SettingsSection {
 /// A section to go to from inside another ("Chat sites…" in the settings of
 /// a chat site): the open settings switch to it.
 final settingsGoTo = ValueNotifier<SettingsSection?>(null);
+
+/// The sections on both sides, comics' and screen's: one for both, shown
+/// where the user is ("Chat sites", "Profiles and templates").
+const bothSides = {SettingsSection.webChats, SettingsSection.profiles};
 
 /// The sections of the Screen Translator (the owner's wish of 2026-11-20:
 /// its settings apart from the comics', switched at the top).
@@ -169,7 +175,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   /// The Screen Translator's settings are shown (else the comics'). "Chat
   /// sites" is on both sides: it keeps the side it was opened from.
-  bool get _screenSide => _section == SettingsSection.webChats ? _sideOfWebChats : screenSections.contains(_section);
+  bool get _screenSide => bothSides.contains(_section) ? _sideOfWebChats : screenSections.contains(_section);
   var _sideOfWebChats = false;
 
   void _onGoTo() {
@@ -177,7 +183,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (to == null || !mounted) return;
     settingsGoTo.value = null;
     setState(() {
-      if (to == SettingsSection.webChats) _sideOfWebChats = _screenSide;
+      if (bothSides.contains(to)) _sideOfWebChats = _screenSide;
       _section = to;
       _results = false;
     });
@@ -232,6 +238,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     SettingsSection.keys => const KeysSection(),
     SettingsSection.models => const ModelsSection(),
     SettingsSection.webChats => const WebChatsSection(),
+    SettingsSection.profiles => ProfilesSection(screen: _screenSide),
     SettingsSection.transfer => const TransferSection(),
     SettingsSection.about => const _AboutSection(),
   };
@@ -449,6 +456,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     SettingsSection.keys => SettingsPart.keys,
     SettingsSection.models => SettingsPart.models,
     SettingsSection.webChats => null,
+    SettingsSection.profiles => null,
     SettingsSection.transfer => null,
     SettingsSection.about => null,
   };
@@ -477,6 +485,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       SettingsSection.keys: (Icons.keyboard_outlined, l.settingsKeys),
       SettingsSection.models: (Icons.memory, l.settingsModels),
       SettingsSection.webChats: (Icons.travel_explore, l.settingsWebChats),
+      SettingsSection.profiles: (Icons.bookmarks_outlined, l.settingsProfiles),
       SettingsSection.transfer: (Icons.import_export, l.settingsTransfer),
       SettingsSection.about: (Icons.info_outline, l.settingsAbout),
     };
@@ -558,7 +567,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         children: [
           _sideSwitch(context, compact: true),
           for (final e in titles.entries)
-            if (screenSections.contains(e.key) == _screenSide || e.key == SettingsSection.webChats)
+            if (screenSections.contains(e.key) == _screenSide || bothSides.contains(e.key))
               IconButton(
                 tooltip: e.value.$2,
                 isSelected: e.key == _section && !_searching,
@@ -566,7 +575,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   backgroundColor: e.key == _section && !_searching ? theme.colorScheme.secondaryContainer : null,
                 ),
                 onPressed: () => setState(() {
-                  if (e.key == SettingsSection.webChats) _sideOfWebChats = _screenSide;
+                  if (bothSides.contains(e.key)) _sideOfWebChats = _screenSide;
                   _section = e.key;
                   _results = false;
                 }),
@@ -690,7 +699,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     padding: const EdgeInsets.all(8),
                     children: [
                       for (final e in titles.entries)
-                        if (screenSections.contains(e.key) == _screenSide || e.key == SettingsSection.webChats)
+                        if (screenSections.contains(e.key) == _screenSide || bothSides.contains(e.key))
                           ListTile(
                             leading: Icon(e.value.$1),
                             title: Text(e.value.$2),
@@ -700,7 +709,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             selected: e.key == _section && !_searching,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                             onTap: () => setState(() {
-                              if (e.key == SettingsSection.webChats) _sideOfWebChats = _screenSide;
+                              if (bothSides.contains(e.key)) _sideOfWebChats = _screenSide;
                               _section = e.key;
                               _results = false;
                             }),
@@ -1062,7 +1071,6 @@ class _GeneralSection extends ConsumerWidget {
             const GpuSwitch(),
           ],
         ),
-        const SettingsSetsGroup(),
         if (Platform.isWindows) SettingsGroup(title: l.appIcon, children: const [AppIconChoice()]),
         SettingsGroup(
           title: l.cleanupTitle,

@@ -7483,4 +7483,91 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get screenEditForth => 'A step forward again';
+
+  @override
+  String get settingsProfiles => 'Profiles and templates';
+
+  @override
+  String get profilesTitle => 'Translation profiles';
+
+  @override
+  String get profilesHelp => 'A translator and a reader saved under a name and switched in one go: say "My key" and "DeepSeek" for when the key stops working. Switched here, beside the translator in the editor and in the ball\'s menu. The keys stay where they are: a profile names the translator and the connection, never a key.';
+
+  @override
+  String get profilesForScreenOwn => 'The screen has settings of its own: a profile is taken from and put in place for the screen here.';
+
+  @override
+  String get profilesForScreenEditor => 'The screen works as in the editor: a profile here changes the editor\'s settings, and the screen follows.';
+
+  @override
+  String get profilesNone => 'No profiles yet. Set the translator and the reader as you want them and save them as a profile.';
+
+  @override
+  String get profilesApply => 'Apply';
+
+  @override
+  String get profilesUpdate => 'Save the current ones into it';
+
+  @override
+  String get profilesRename => 'Rename';
+
+  @override
+  String get profilesDelete => 'Delete';
+
+  @override
+  String get profilesUndo => 'Undo';
+
+  @override
+  String get profilesSave => 'Save the current ones as a profile…';
+
+  @override
+  String get profilesName => 'Profile name';
+
+  @override
+  String get profilesSaveFromEditor => 'The editor\'s translator and reader as they are now.';
+
+  @override
+  String get profilesSaveFromScreen => 'The screen\'s translator and reader as it works now.';
+
+  @override
+  String get profilesNameTaken => 'There is a profile of that name';
+
+  @override
+  String profilesSaved(String name) {
+    return 'Profile "$name" saved';
+  }
+
+  @override
+  String profilesApplied(String name) {
+    return 'Profile "$name" applied';
+  }
+
+  @override
+  String profilesDeleted(String name) {
+    return 'Profile "$name" deleted';
+  }
+
+  @override
+  String profilesSummary(String translator, String reader) {
+    return 'Translator: $translator · Reading: $reader';
+  }
+
+  @override
+  String profilesSummaryImage(String reader) {
+    return 'From the picture: $reader';
+  }
+
+  @override
+  String get profilesManage => 'Profiles…';
+
+  @override
+  String get profilesSwitch => 'Translation profiles: switch the translator and the reader';
+
+  @override
+  String profilesSwitchNow(String name) {
+    return 'Translation profile: $name';
+  }
+
+  @override
+  String get screenProfileUse => 'A translation profile: the translator and the reader in one go (for the screen\'s own settings, or the editor\'s it follows)';
 }
