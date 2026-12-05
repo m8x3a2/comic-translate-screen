@@ -16,7 +16,7 @@ import '../../web_chat/recipe_library.dart' show libraryRecipeKey;
 import '../../web_chat/web_chat_provider.dart';
 import '../common/owned_fields.dart';
 import '../common/plugin_strings.dart';
-import 'settings_screen.dart' show SettingsGroup;
+import 'settings_controls.dart' show SettingsGroup;
 import 'settings_sets.dart';
 
 /// What profile [p] translates and reads with, in words.

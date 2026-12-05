@@ -17,7 +17,7 @@ import '../common/labels.dart';
 import '../shell_full/batch_dialogs.dart' show DialogBatchUi;
 import '../shell_full/main_screen.dart' show showInExplorer;
 import 'memory_panel.dart';
-import 'settings_screen.dart' show SettingsGroup;
+import 'settings_controls.dart' show SettingsGroup;
 
 /// Whether [spec] fits the search [query]: every word of it in the model's
 /// [title], [info], file name, id, purpose, sites or licence (case aside).

@@ -22,7 +22,7 @@ import '../../web_chat/sign_ins.dart';
 import '../../web_chat/web_chat_host.dart';
 import '../../web_chat/web_chat_provider.dart';
 import '../common/owned_fields.dart';
-import 'settings_screen.dart' show SettingsGroup;
+import 'settings_controls.dart' show SettingsGroup;
 
 String _images(AppLocalizations l, bool yes) => yes ? l.webChatRecipeImagesYes : l.webChatRecipeImagesNo;
 

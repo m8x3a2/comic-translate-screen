@@ -19,7 +19,7 @@ import '../../web_chat/sign_ins.dart';
 import '../../web_chat/web_chat_host.dart';
 import '../../web_chat/web_chat_provider.dart';
 import '../common/labels.dart';
-import 'settings_screen.dart' show SettingsGroup;
+import 'settings_controls.dart' show SettingsGroup;
 
 /// The name of [part] and what it carries.
 (String, String, IconData) transferPartLabel(BuildContext context, TransferPart part) {

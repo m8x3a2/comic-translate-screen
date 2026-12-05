@@ -9,7 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../state/app_state.dart';
 import '../common/key_bindings.dart';
 import '../common/labels.dart';
-import 'settings_screen.dart' show SettingsGroup;
+import 'settings_controls.dart' show SettingsGroup;
 
 class KeysSection extends ConsumerWidget {
   const KeysSection({super.key});

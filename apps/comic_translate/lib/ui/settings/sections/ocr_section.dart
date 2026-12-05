@@ -1,0 +1,237 @@
+/// Settings → Recognition (the comics').
+library;
+
+import 'package:ct_core/ct_core.dart';
+import 'package:ct_providers/ct_providers.dart' show llmPromptSetting, webChatOcrId;
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../l10n/app_localizations.dart';
+import '../../../state/app_state.dart';
+import '../../../state/memory_need.dart';
+import '../../common/content_kind_switch.dart';
+import '../../common/info_hint.dart';
+import '../../common/labels.dart';
+import '../../common/plugin_form.dart';
+import '../model_prompt.dart';
+import '../own_server_profiles.dart';
+import '../request_templates.dart';
+import '../settings_controls.dart';
+import '../usage_section.dart';
+import '../web_chat_panel.dart';
+
+/// "Now: Medium, needs ≈ 3.9 GB of 4.8 GB the networks may take here."
+String _levelAutoHelp(AppLocalizations l, PluginRegistry registry, AppSettings s) {
+  final budget = deviceMemoryBudgetMb();
+  final level = s.activeReadLevel;
+  final name = switch (level) {
+    ReadLevel.simple => l.readLevelSimple,
+    ReadLevel.medium => l.readLevelMedium,
+    ReadLevel.high => l.readLevelHigh,
+    ReadLevel.ultra => l.readLevelUltra,
+  };
+  final need = formatMb(levelMemoryMb(registry, s, level));
+  return budget == null ? l.levelAutoHelpUnknown(name, need) : l.levelAutoHelp(name, need, formatMb(budget));
+}
+
+class OcrSection extends ConsumerWidget {
+  const OcrSection({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final s = ref.watch(settingsProvider);
+    final services = ref.watch(servicesProvider);
+    Widget pluginWithForm(String label, PluginKind kind, String value, void Function(AppSettings s, String v) apply) {
+      final info = services.registry.contains(value) ? services.registry.info(value) : null;
+      final ownOcr = info?.id == 'openai_compatible_ocr';
+      final profile = s.ownServerOcrProfile;
+      final connection = services.registry.contains('openai_compatible')
+          ? services.registry.info('openai_compatible')
+          : null;
+      return SettingsGroup(
+        children: [
+          PluginPicker(
+            label: label,
+            kind: kind,
+            value: value,
+            onChanged: (v) => changeSettings(ref, (s) => apply(s, v)),
+          ),
+          if (ownOcr && connection != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  OwnServerProfiles(connection, forOcr: true),
+                  const SizedBox(height: 4),
+                  Text(l.ownServerOcrConnectionHelp, style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ),
+            ),
+          if (ownOcr &&
+              connection != null &&
+              profile != null &&
+              (profile.isEmpty || s.ownServerNames.containsKey(profile)))
+            SharedOcrConnection(connection, AppSettings.ownServerStorageId(profile)),
+          if (info != null && info.settings.isNotEmpty)
+            PluginSettingsForm(
+              info,
+              key: ValueKey((info.id, ownOcr ? profile : null)),
+              hiddenFields: {
+                RequestTemplate.httpSettingKey,
+                llmPromptSetting.key,
+                if (ownOcr && profile != null) ...{'api_url', 'api_key', 'chat_path', 'models_path'},
+              },
+            ),
+          if (info != null && info.id == webChatOcrId) WebChatPanel(info, s.pluginValues(info.id)),
+          if (info?.field(llmPromptSetting.key) != null)
+            ModelPromptButton(pluginId: info!.id, storageId: info.id, reader: true),
+          if (info != null && info.privacy.sendsData && info.field('model') != null)
+            PriceHint(info.id, '${s.pluginValues(info.id)['model'] ?? ''}'),
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingsGroup(
+          title: l.contentKind,
+          children: [
+            const Align(alignment: Alignment.centerLeft, child: ContentKindSwitch()),
+            const SizedBox(height: 4),
+            Text(l.contentKindInfo, style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ),
+        pluginWithForm(l.ocr, PluginKind.ocr, s.ocr, (s, v) => s.ocr = v),
+        if (s.contentKind == ContentKind.screens)
+          pluginWithForm(l.detectorScreens, PluginKind.detector, s.screenDetector, (s, v) => s.screenDetector = v)
+        else
+          pluginWithForm(l.detector, PluginKind.detector, s.detector, (s, v) => s.detector = v),
+        SettingsGroup(
+          children: [
+            if (leveledOcrIds.contains(s.ocr))
+              SettingsDropdown<ReadLevel>(
+                label: s.contentKind == ContentKind.screens ? l.readLevelScreens : l.readLevel,
+                value: s.activeReadLevel,
+                options: {
+                  ReadLevel.simple: l.readLevelSimple,
+                  ReadLevel.medium: l.readLevelMedium,
+                  for (final level in const [ReadLevel.high, ReadLevel.ultra])
+                    if (s.activeReadLevel == level || services.registry.contains(vlmReaderId))
+                      level: level == ReadLevel.high ? l.readLevelHigh : l.readLevelUltra,
+                },
+                onChanged: (v) => changeSettings(ref, (s) {
+                  s.levelAuto = false;
+                  s.contentKind == ContentKind.screens ? s.screenReadLevel = v : s.readLevel = v;
+                }),
+                info: l.readLevelInfo,
+              ),
+            if (leveledOcrIds.contains(s.ocr))
+              settingsSwitch(
+                l.levelAuto,
+                s.levelAuto,
+                (v) async {
+                  await ref.read(settingsProvider.notifier).change((s) => s.levelAuto = v);
+                  if (v) {
+                    await applyAutoLevel(
+                      ref.read(settingsProvider),
+                      ref.read(settingsProvider.notifier).change,
+                      services.registry,
+                    );
+                  }
+                },
+                help: _levelAutoHelp(l, services.registry, s),
+                info: l.levelAutoInfo,
+              ),
+            withInfo(
+              PluginPicker(
+                label: s.contentKind == ContentKind.screens ? l.textPrepScreens : l.textPrep,
+                kind: PluginKind.textPrep,
+                value: s.activeTextPrep,
+                onChanged: (v) => changeSettings(
+                  ref,
+                  (s) => s.contentKind == ContentKind.screens ? s.screenTextPrep = v : s.textPrep = v,
+                ),
+              ),
+              l.textPrepInfo,
+            ),
+            if (!const {textPrepOffId, plainX15Id, plainX2Id}.contains(s.activeTextPrep))
+              SettingsDropdown<int>(
+                label: l.textPrepSeconds,
+                value: s.textPrepSeconds,
+                options: {
+                  30: l.secondsShort('30'),
+                  60: l.textPrepSecondsDefault,
+                  120: l.minutesShort('2'),
+                  300: l.minutesShort('5'),
+                  600: l.minutesShort('10'),
+                  0: l.noTimeLimit,
+                },
+                onChanged: (v) => changeSettings(ref, (s) => s.textPrepSeconds = v),
+                info: l.textPrepSecondsInfo,
+              ),
+            settingsSwitch(
+              l.fixCyrillic,
+              s.fixCyrillicLookalikes,
+              (v) => changeSettings(ref, (s) => s.fixCyrillicLookalikes = v),
+              help: l.fixCyrillicHelp,
+            ),
+            settingsSwitch(
+              l.splitGluedWords,
+              s.splitGluedWords,
+              (v) => changeSettings(ref, (s) => s.splitGluedWords = v),
+              info: l.splitGluedWordsInfo,
+            ),
+            if (s.contentKind == ContentKind.comics)
+              settingsSwitch(
+                l.checkLines,
+                s.checkLines,
+                (v) => changeSettings(ref, (s) => s.checkLines = v),
+                info: l.checkLinesInfo,
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class SharedOcrConnection extends ConsumerWidget {
+  const SharedOcrConnection(this.info, this.storageId, {super.key});
+
+  final PluginInfo info;
+  final String storageId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final s = ref.watch(settingsProvider);
+    final template = s.requestTemplateFor(storageId);
+    final visible = {
+      'api_url',
+      'api_key',
+      if (template?.chatPath.isNotEmpty != true && template?.http[HttpOperation.chat] == null) 'chat_path',
+      if (template?.modelsPath.isNotEmpty != true && template?.http[HttpOperation.models] == null) 'models_path',
+    };
+    return ExpansionTile(
+      key: ValueKey(storageId),
+      tilePadding: EdgeInsets.zero,
+      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      title: Text(l.ownServerOcrSharedSettings),
+      subtitle: Text(l.ownServerOcrSharedSettingsHelp),
+      children: [
+        RequestTemplates(storageId: storageId, forOcr: true),
+        PluginSettingsForm(
+          info,
+          ownServerStorageId: storageId,
+          hiddenFields: {
+            for (final field in info.settings)
+              if (!visible.contains(field.key)) field.key,
+          },
+        ),
+      ],
+    );
+  }
+}
