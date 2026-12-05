@@ -29,6 +29,7 @@ const _swpNoActivate = 0x0010;
 const _smXVirtualScreen = 76;
 const _smYVirtualScreen = 77;
 const _smCxVirtualScreen = 78;
+const _smCyVirtualScreen = 79;
 
 typedef _ShowWindowC = Int32 Function(IntPtr hwnd, Int32 cmd);
 typedef _ShowWindowDart = int Function(int hwnd, int cmd);
@@ -77,6 +78,19 @@ void forgetParked(int hwnd) => _parkedFrom.remove(hwnd);
 /// Whether windows hide by [parkWindow] (else `SW_HIDE`, see the library's
 /// note).
 bool get parksWindows => (Platform.environment['CTS_WEBVIEW_HIDE'] ?? '').toLowerCase() != 'hide';
+
+/// A hidden window is made off every screen at once (the owner saw the
+/// chat's window for a second at the first start, before it was parked):
+/// `CTS_WEBVIEW_BORN=screen` makes it where Windows puts it, as before.
+bool get bornOffScreen => parksWindows && (Platform.environment['CTS_WEBVIEW_BORN'] ?? '').toLowerCase() != 'screen';
+
+/// A point left of every screen for a window [width] logical pixels wide to
+/// be made at (room for it at any scaling of the screen, up to 300 %).
+(int, int) offScreenPoint(int width) {
+  if (!Platform.isWindows) return (0, 0);
+  final metric = _u.lookupFunction<_MetricC, _MetricDart>('GetSystemMetrics');
+  return (metric(_smXVirtualScreen) - width * 3 - 400, metric(_smYVirtualScreen) + 40);
+}
 
 /// Whether [hwnd] is minimised (WebView2 does not draw it then).
 bool isMinimized(int hwnd) {
@@ -135,10 +149,23 @@ void unparkWindow(int hwnd) {
   // Its own style as it was (an app window stays one; a tool window too).
   final (x, y, style) = from;
   setLong(hwnd, _gwlExStyle, style);
-  // Its old place, or the screen's left edge when that is gone.
+  // Its old place; made off the screens (or that place is gone): in the
+  // middle of the screens.
   final minX = metric(_smXVirtualScreen);
   final maxX = minX + metric(_smCxVirtualScreen) - 100;
-  setPos(hwnd, 0, x.clamp(minX, maxX), y, 0, 0, _swpNoSize | _swpNoZOrder | _swpNoActivate);
+  final rect = calloc<Int32>(4);
+  try {
+    _u.lookupFunction<_GetRectC, _GetRectDart>('GetWindowRect')(hwnd, rect);
+    final width = rect[2] - rect[0];
+    final minY = metric(_smYVirtualScreen);
+    final maxY = minY + metric(_smCyVirtualScreen) - 100;
+    final away = x < minX || x > maxX || y < minY || y > maxY;
+    final left = away ? minX + (metric(_smCxVirtualScreen) - width) ~/ 2 : x;
+    final top = away ? minY + 40 : y;
+    setPos(hwnd, 0, left, top, 0, 0, _swpNoSize | _swpNoZOrder | _swpNoActivate);
+  } finally {
+    calloc.free(rect);
+  }
 }
 
 /// Chromium switches for every WebView2 this process starts from now on:

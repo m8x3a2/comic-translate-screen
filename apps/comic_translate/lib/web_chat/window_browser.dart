@@ -63,10 +63,15 @@ class WindowBrowser implements ChatBrowser {
     final folder = folderOf(profile);
     await folder.create(recursive: true);
     final sw = Stopwatch()..start();
+    // Hidden: made off every screen (nothing can flash before it is parked).
+    final away = hidden && bornOffScreen ? offScreenPoint(1100) : null;
     final view = await WebviewWindow.create(
       configuration: CreateConfiguration(
         windowWidth: 1100,
         windowHeight: 820,
+        windowPosX: away?.$1 ?? 0,
+        windowPosY: away?.$2 ?? 0,
+        useWindowPositionAndSize: away != null,
         title: title(profile),
         openHidden: hidden,
         windows: WindowsWebviewOptions(userDataFolder: folder.path, denyCameraAndMicrophone: true),
