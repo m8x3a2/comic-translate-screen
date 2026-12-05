@@ -132,6 +132,42 @@ void main() {
     expect(b.any((x) => x.untranslated), isFalse);
   });
 
+  test(
+    '"Continue in the open chat": the instruction once, then the lines; a chat that forgot it gets it again',
+    () async {
+      final t = WebChatTranslator(config(webChatTranslatorInfo, {'keep_page': true}));
+      TranslationRequest request(String text, {String target = 'Russian'}) => TranslationRequest(
+        blocks: [TextBlock(xyxy: const BBox(0, 0, 10, 10), text: text)],
+        sourceLanguage: 'English',
+        targetLanguage: target,
+      );
+      answers = ['[01-001] Один', '[01-001] Два', 'What lines?', '[01-001] Три', '[01-001] Uno'];
+      await t.translate(request('One'), context());
+      await t.translate(request('Two'), context());
+      expect(asks[0].prompt.length, greaterThan(asks[1].prompt.length * 2), reason: 'the second: the lines alone');
+      expect(asks[1].prompt, contains('exactly as before'));
+      expect(asks[1].prompt, contains('[01-001] Two'));
+      // A new chat (the instruction forgotten): the lines got nothing, the whole message goes once more.
+      final three = request('Three');
+      await t.translate(three, context());
+      expect(asks[2].prompt, contains('exactly as before'));
+      expect(asks[3].prompt, isNot(contains('exactly as before')));
+      expect(asks[3].prompt, contains('[01-001] Three'));
+      expect(three.blocks.single.translation, 'Три');
+      // Another language: another instruction, whole.
+      await t.translate(request('One', target: 'Spanish'), context());
+      expect(asks[4].prompt, isNot(contains('exactly as before')));
+      expect(asks[4].prompt, contains('Spanish'));
+      // Without "Continue in the open chat" every question is whole.
+      asks.clear();
+      answers = ['[01-001] Один', '[01-001] Два'];
+      final plain = WebChatTranslator(config(webChatTranslatorInfo));
+      await plain.translate(request('One'), context());
+      await plain.translate(request('Two'), context());
+      expect(asks.every((a) => !a.prompt.contains('exactly as before')), isTrue);
+    },
+  );
+
   test('several pages in one request keep their labels; an answer with nothing is an error', () async {
     final b = [
       TextBlock(xyxy: const BBox(0, 0, 10, 10), text: 'One'),
@@ -162,6 +198,7 @@ void main() {
       expect(r.id, id);
       expect(r.host, known.host, reason: id);
       expect(r.recipientLabel, known.recipients, reason: id);
+      expect(r.images, known.images, reason: '$id: told before a picture goes');
       expect(r.sendsOnlyTo(r.recipients), isNull, reason: id);
       expect(webRecipeSetting.options.keys, contains(id));
     }
@@ -183,10 +220,7 @@ void main() {
       webChatTranslatorInfo.endpointFor(config(webChatTranslatorInfo, {'recipe_file': own.path}))?.host,
       'https://chat.example.org',
     );
-    expect(
-      WebChatSettings(config(webChatTranslatorInfo, {'recipe_file': own.path})).host,
-      'https://chat.example.org',
-    );
+    expect(WebChatSettings(config(webChatTranslatorInfo, {'recipe_file': own.path})).host, 'https://chat.example.org');
     // Windows (WebView2) and Android (the system's WebView).
     expect(webChatTranslatorInfo.platforms, {PlatformId.windows, PlatformId.android});
     expect(webChatOcrInfo.platforms, {PlatformId.windows, PlatformId.android});

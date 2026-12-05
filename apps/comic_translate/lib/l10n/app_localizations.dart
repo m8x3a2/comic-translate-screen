@@ -13499,6 +13499,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A translation profile: the translator and the reader in one go (for the screen's own settings, or the editor's it follows)'**
   String get screenProfileUse;
+
+  /// No description provided for @screenOcrRecipeNoPictures.
+  ///
+  /// In en, this message translates to:
+  /// **'the recipe "{name}" takes no pictures: choose one that does, or a local OCR'**
+  String screenOcrRecipeNoPictures(String name);
 }
 
 class _AppLocalizationsDelegate

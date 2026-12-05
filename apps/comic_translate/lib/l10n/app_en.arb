@@ -4322,5 +4322,7 @@
   "profilesSwitch": "Translation profiles: switch the translator and the reader",
   "profilesSwitchNow": "Translation profile: {name}",
   "@profilesSwitchNow": {"placeholders": {"name": {"type": "String"}}},
-  "screenProfileUse": "A translation profile: the translator and the reader in one go (for the screen's own settings, or the editor's it follows)"
+  "screenProfileUse": "A translation profile: the translator and the reader in one go (for the screen's own settings, or the editor's it follows)",
+  "screenOcrRecipeNoPictures": "the recipe \"{name}\" takes no pictures: choose one that does, or a local OCR",
+  "@screenOcrRecipeNoPictures": {"placeholders": {"name": {"type": "String"}}}
 }

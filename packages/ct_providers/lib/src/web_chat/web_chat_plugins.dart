@@ -18,9 +18,14 @@ const webChatTranslatorId = 'web_chat';
 
 /// The recipes that come with the program: id → name, site and the exact
 /// addresses it sends on (as `WebRecipe.recipientLabel` gives them).
-const builtInWebRecipes = <String, ({String name, String host, String recipients})>{
-  'google_ai_mode': (name: 'Google: AI Mode', host: 'www.google.com', recipients: 'https://www.google.com'),
-  'deepseek': (name: 'DeepSeek', host: 'chat.deepseek.com', recipients: 'https://chat.deepseek.com'),
+const builtInWebRecipes = <String, ({String name, String host, String recipients, bool images})>{
+  'google_ai_mode': (
+    name: 'Google: AI Mode',
+    host: 'www.google.com',
+    recipients: 'https://www.google.com',
+    images: true,
+  ),
+  'deepseek': (name: 'DeepSeek', host: 'chat.deepseek.com', recipients: 'https://chat.deepseek.com', images: false),
 };
 
 const webRecipeSetting = ChoiceSetting(
@@ -396,6 +401,12 @@ class WebChatTranslator implements Translator {
   final WebChatSettings settings;
   final bool resendMissing;
 
+  /// "Continue in the open chat": the instruction the chat was given last
+  /// (the whole message but its lines). The next questions with the same
+  /// instruction send only the lines ([exchangeFollowUp]); another one
+  /// (languages, own instructions, context changed) goes whole again.
+  String? _told;
+
   @override
   PluginInfo get info => webChatTranslatorInfo;
 
@@ -431,26 +442,48 @@ class WebChatTranslator implements Translator {
       for (final image in request.pageImages.isNotEmpty ? request.pageImages : [?request.pageImage])
         _fit(image, webPagePicturePx),
     ];
-    final base = exchangePrompt(
-      ExchangePrompt.translate,
-      items,
-      sourceLanguage: request.sourceLanguage,
-      targetLanguage: request.targetLanguage,
-      extraContext: request.extraContext,
-      contextPictures: pictures.isNotEmpty,
-    );
-    final own = settings.instructions.trim();
+    String whole(List<ExchangeItem> items) {
+      final base = exchangePrompt(
+        ExchangePrompt.translate,
+        items,
+        sourceLanguage: request.sourceLanguage,
+        targetLanguage: request.targetLanguage,
+        extraContext: request.extraContext,
+        contextPictures: pictures.isNotEmpty,
+      );
+      final own = settings.instructions.trim();
+      return own.isEmpty ? base : '$base\n$own\n';
+    }
+
+    final instruction = settings.keepPage ? whole(const []) : null;
+    final short = instruction != null && instruction == _told;
     final reply = await _askSite(
       settings,
       info,
       context,
       stage: 'translate',
-      prompt: own.isEmpty ? base : '$base\n$own\n',
+      prompt: short
+          ? exchangeFollowUp(
+              items,
+              sourceLanguage: request.sourceLanguage,
+              targetLanguage: request.targetLanguage,
+              contextPictures: pictures.isNotEmpty,
+            )
+          : whole(items),
       images: pictures,
       blocks: items.length,
       again: again,
     );
     final replies = parseExchangeAnswer(reply, ExchangeMode.translate).replies;
+    final answered = items.any((it) => replies[it.label]?.translation != null);
+    if (short && !answered) {
+      // The lines alone got nothing (a new chat, the instruction forgotten):
+      // once more with the whole instruction.
+      context.log.child(stage: 'translate').info('web_chat_instruction_again', {'blocks': items.length});
+      _told = null;
+      return _ask(request, items, context, again: again);
+    }
+    if (instruction != null) _told = answered ? instruction : null;
     final left = untranslatedReplies(items, replies, targetLanguage: request.targetLanguage).toSet();
     for (final it in items) {
       final block = request.blocks[it.blockIndex];

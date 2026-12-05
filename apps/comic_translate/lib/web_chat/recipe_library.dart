@@ -16,7 +16,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:ct_core/ct_core.dart';
-import 'package:ct_providers/ct_providers.dart' show webChatOcrId, webChatTranslatorId, webRecipeFileSetting;
+import 'package:ct_providers/ct_providers.dart'
+    show builtInWebRecipes, webChatOcrId, webChatTranslatorId, webRecipeFileSetting, webRecipeSetting;
 import 'package:path/path.dart' as p;
 
 /// The setting that names the chosen library entry (beside the file's path).
@@ -428,6 +429,19 @@ bool setRecipeImages(Map<String, Object?> json, bool on) {
   steps.insert(type < 0 ? 0 : type, {...defaultAttachStep});
   json['steps'] = steps;
   return true;
+}
+
+/// The recipe a chat site plugin's [values] choose, as far as it is known
+/// at once: a library entry (by its id, else by its file), else one of the
+/// program's; null for a file outside the library (read only when asked).
+({String name, bool images})? chosenRecipe(RecipeLibrary library, Map<String, Object?> values) {
+  final entry =
+      library.byId('${values[libraryRecipeKey] ?? ''}'.trim()) ??
+      library.byPath('${values[webRecipeFileSetting.key] ?? ''}'.trim());
+  if (entry != null) return (name: entry.name, images: entry.images);
+  if ('${values[webRecipeFileSetting.key] ?? ''}'.trim().isNotEmpty) return null;
+  final builtIn = builtInWebRecipes['${values[webRecipeSetting.key] ?? webRecipeSetting.defaultValue}'];
+  return builtIn == null ? null : (name: builtIn.name, images: builtIn.images);
 }
 
 /// The simple recipe of a site added by its address: the agent finds the

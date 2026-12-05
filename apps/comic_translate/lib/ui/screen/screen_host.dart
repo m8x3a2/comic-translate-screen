@@ -27,6 +27,7 @@ import '../../state/translation_profiles.dart' as profiles_;
 import '../app.dart' show notifyUnexpectedError;
 import '../common/plugin_strings.dart';
 import '../shell_full/main_screen.dart' show showInExplorer;
+import '../../web_chat/recipe_library.dart' show chosenRecipe;
 import '../../web_chat/web_chat_provider.dart';
 
 /// Errors of reading that are not the program's fault (the network, the
@@ -199,6 +200,7 @@ class _ScreenHostState extends ConsumerState<ScreenHostWidget> implements Screen
         final field = info?.field(key);
         return info == null || field == null || !mounted ? value : optionLabel(context, info, field, value, value);
       },
+      recipe: (values) => chosenRecipe(ref.read(webChatHostProvider).library, values),
     );
   }
 

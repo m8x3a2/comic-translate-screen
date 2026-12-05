@@ -224,6 +224,7 @@ ScreenOcrLabel screenOcrLabel(
   AppLocalizations l,
   String Function(String id) name, {
   String Function(String id, String key, String value)? option,
+  ({String name, bool images})? Function(Map<String, Object?> values)? recipe,
 }) {
   final editor = settings.screenTool.profile == ScreenProfile.editor;
   final screen = screenSettings(settings);
@@ -247,6 +248,11 @@ ScreenOcrLabel screenOcrLabel(
     problem ??= l.screenOcrUnknown;
   } else if (byModel && model.isEmpty) {
     problem ??= l.screenOcrNoModel;
+  }
+  // A chat site reads from pictures: a recipe that takes none is told before
+  // a picture is taken, not after (the owner's wish).
+  if (engine == ScreenOcrSettings.webChatOcrId) {
+    if (recipe?.call(values) case (:final name, images: false)) problem ??= l.screenOcrRecipeNoPictures(name);
   }
   final info = known ? registry.info(engine) : null;
   final maxPictures = info?.field('max_pictures') == null
@@ -309,8 +315,9 @@ String screenErrorText(AppLocalizations l, Object e) {
     ScreenNotApproved(:final host, :final images) =>
       images ? l.screenNotApprovedImages(host) : l.screenNotApprovedText(host),
     ScreenConnectionMissing() => l.screenOcrMissingTitle,
-    TranslationException(:final message) when webRecipeNoPictures(message) != null =>
-      l.screenRecipeNoPictures(webRecipeNoPictures(message)!),
+    TranslationException(:final message) when webRecipeNoPictures(message) != null => l.screenRecipeNoPictures(
+      webRecipeNoPictures(message)!,
+    ),
     _ => '$cause',
   };
   if (e is ScreenPackFailed) return l.screenPackFailed(e.frames, screenErrorText(l, e.cause));

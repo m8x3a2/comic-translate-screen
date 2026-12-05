@@ -23,6 +23,11 @@ choose the mode, send your own prompt if you like. Then the program sends its qu
 same chat and takes the answers, without opening the page anew ("Send again" too). The recipe's
 start page opens only when the window shows another site.
 
+The instruction for translating goes into such a chat once; then only a short "the same rules" and
+the labelled lines. When the chat answers the short message with no translations (a new chat, say),
+the program asks again with the whole instruction by itself. Other languages, own instructions or
+context: the whole instruction goes again.
+
 On Windows the browser window stays open by default: you see what goes on. "Hide the window while it works"
 hides it; it comes to the front by itself for a check or a sign-in. To see what the site shows
 now: "Open the browser window" (the page is not loaded again), or "Chat site window" in the Screen
@@ -171,7 +176,14 @@ Or by hand:
    `css:a selector`. Several, separated by commas, are tried in order.
 5. Or "Copy the package for an AI" right after the failure and ask any chat AI to fix the recipe:
    the package tells everything about the format.
-6. To share a recipe: "Settings → Export and import" → "Chat site recipes".
+6. To share a recipe: "Settings → Export and import" → "Chat site recipes" (the whole library with
+   its sites, and the recipes chosen in the editor and on the screen). Sign-ins are a box of their own,
+   "Sign-ins on chat sites", under the password.
+
+When the Screen Translator reads through a chat site and the recipe chosen takes no pictures, the
+reading line of the ball's menu tells so at once, before a picture is taken: choose a recipe that
+does, or a local OCR. To switch between ways of translating (your key, DeepSeek…), use profiles:
+Settings → Profiles and templates.
 
 ## If the site changed
 

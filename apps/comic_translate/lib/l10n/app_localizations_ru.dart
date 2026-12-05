@@ -8016,4 +8016,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get screenProfileUse => 'Профиль перевода: переводчик и распознавание сразу (для своих настроек экрана или для редактора, за которым он следует)';
+
+  @override
+  String screenOcrRecipeNoPictures(String name) {
+    return 'рецепт «$name» не принимает картинки: выберите рецепт с картинками или локальный OCR';
+  }
 }

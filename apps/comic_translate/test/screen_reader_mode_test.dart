@@ -2,7 +2,7 @@
 // "From the picture") for the settings, the ball's menu and the request.
 
 import 'package:comic_translate/l10n/app_localizations.dart';
-import 'package:comic_translate/screen/screen_mode.dart' show screenErrorText, webRecipeNoPictures;
+import 'package:comic_translate/screen/screen_mode.dart' show screenErrorText, screenOcrLabel, webRecipeNoPictures;
 import 'package:comic_translate/screen/screen_pipeline.dart';
 import 'package:comic_translate/state/worker_pool.dart';
 import 'package:ct_core/ct_core.dart';
@@ -26,6 +26,22 @@ void main() {
       // What the ball's menu shows comes from the same values.
       expect(readingPlan(registry, screen)?.together ?? false, fromImage);
     }
+  });
+
+  test('a chat site reading from pictures with a recipe that takes none: told before a picture is taken', () {
+    final l = lookupAppLocalizations(const Locale('en'));
+    final s = AppSettings()
+      ..ocr = ScreenOcrSettings.webChatOcrId
+      ..plugins[ScreenOcrSettings.webChatOcrId] = {'recipe': 'deepseek'};
+    ({String name, bool images})? recipe(Map<String, Object?> values) {
+      final r = builtInWebRecipes['${values['recipe']}'];
+      return r == null ? null : (name: r.name, images: r.images);
+    }
+
+    final registry = builtInRegistry();
+    expect(screenOcrLabel(s, registry, l, (id) => id, recipe: recipe).problem, contains('DeepSeek'));
+    s.plugins[ScreenOcrSettings.webChatOcrId] = {'recipe': 'google_ai_mode'};
+    expect(screenOcrLabel(s, registry, l, (id) => id, recipe: recipe).problem, isNull);
   });
 
   test('a recipe without pictures in "From the picture": a short reason in Russian, with the recipe', () {

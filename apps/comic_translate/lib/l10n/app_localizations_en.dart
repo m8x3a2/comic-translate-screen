@@ -7570,4 +7570,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get screenProfileUse => 'A translation profile: the translator and the reader in one go (for the screen\'s own settings, or the editor\'s it follows)';
+
+  @override
+  String screenOcrRecipeNoPictures(String name) {
+    return 'the recipe "$name" takes no pictures: choose one that does, or a local OCR';
+  }
 }

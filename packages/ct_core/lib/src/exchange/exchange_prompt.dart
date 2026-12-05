@@ -120,6 +120,29 @@ String exchangePrompt(
   return '${out.replaceAll(RegExp(r'\n{3,}'), '\n\n').trim()}\n';
 }
 
+/// The next lines for a chat that has the instruction already ("Continue in
+/// the open chat", the owner's wish: not the whole instruction with every
+/// question): the same task in one line, who speaks, the pictures, the
+/// labels and the lines.
+String exchangeFollowUp(
+  List<ExchangeItem> items, {
+  required String sourceLanguage,
+  required String targetLanguage,
+  bool contextPictures = false,
+}) {
+  final speakers = exchangeSpeakers(items, inLines: true);
+  final source = sourceLanguage == 'Auto' ? 'the original language' : sourceLanguage;
+  return '${[
+    'More lines of the same text. Translate them from $source into $targetLanguage exactly as before: the same '
+        'labels, the same answer format, nothing else.',
+    if (speakers.isNotEmpty) speakers,
+    if (contextPictures) 'Pictures of the whole pages with the same labels on them are attached too, only to show what happens and '
+          'who speaks.',
+    'Labels: ${[for (final i in items) i.label].join(' ')}',
+    exchangeTextLines(items),
+  ].join('\n')}\n';
+}
+
 /// How the chat marks the words the source stresses (bold or larger
 /// letters); they become bold words of the translation.
 const stressInstruction =
