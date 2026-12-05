@@ -1039,6 +1039,13 @@ class _OpenWindowBoxState extends State<_OpenWindowBox> {
             ],
           ),
         ],
+        // A check failed: the package for an AI has how it went (the owner's
+        // wish of 2026-12-05).
+        if (_error.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(left: 26, top: 2),
+            child: Text(l.webChatCheckFailedHint, key: const ValueKey('check/hint'), style: small),
+          ),
         if (failed)
           Wrap(
             spacing: 8,

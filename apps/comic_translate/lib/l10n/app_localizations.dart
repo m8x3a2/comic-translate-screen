@@ -14075,6 +14075,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A recipe from a link sends only where you allow: the program asks for each site before the first sending. Recipes you changed here are not overwritten by an update.'**
   String get webChatsRepoHelp;
+
+  /// No description provided for @webChatCheckFailedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'To fix the recipe with an AI: "Package for an AI" below — it has the recipe, how this check went step by step and what the page offers now.'**
+  String get webChatCheckFailedHint;
 }
 
 class _AppLocalizationsDelegate

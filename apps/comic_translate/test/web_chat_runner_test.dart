@@ -750,6 +750,12 @@ void main() {
       expect(text, contains('"id": "mock"'));
       expect(text, contains('step 1 (send): no field'));
       expect(text, contains('Ask anything'));
+      // The last run step by step, where it stopped (the owner's wish of
+      // 2026-12-05: the AI sees where the recipe went wrong).
+      final run = text.substring(text.indexOf('How its last run went'));
+      expect(run, contains(RegExp(r'\+\d+\.\d s fail \{.*step 1 \(send\): no field')));
+      expect(run, contains('It ended: it failed'));
+      expect(run, isNot(contains('"hi"')), reason: 'no text of the question');
     });
 
     test('the package with a recording opens nothing; the page goes in only while it is the recorded site', () async {

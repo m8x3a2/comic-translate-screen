@@ -214,6 +214,8 @@ Settings → Profiles and templates.
 
 ## If the site changed
 
+When a recipe stopped working (or your own does not work yet), press "Check: ask the site", then "Copy the package for an AI" and give it to a chat AI. The package has how recipes are written, the recipe, its last run step by step (which step was done and how, what it waited for, where it stopped) and what the page offers now. The AI sends a fixed recipe back: paste it with "Replace the recipe…" in the recipe's menu (Settings → Chat sites). Repeat until the check passes.
+
 "Open the browser window", then "Copy the package for an AI" or "Save the
 package to a file": paste the package into any chat AI and ask it to fix the recipe. Put the fixed
 file into the "Recipes folder".

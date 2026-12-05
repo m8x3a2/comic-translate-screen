@@ -190,7 +190,10 @@ class WebChatHost {
       page = await (await window()).page(ask.profile, hidden: ask.hideWindow);
     }
     final id = ++_askSeq;
-    final runLog = log.child(runId: 'ask$id');
+    // The run's steps kept for the package for an AI ([lastTraces]) and
+    // passed on to the program's log as before.
+    final trace = RunTrace();
+    final runLog = EventLog([trace, _ToLog(log)]).child(runId: 'ask$id', stage: log.stage);
     // A window the user minimised is not drawn: parked instead, out of view
     // still (see win32_window.dart).
     if (page case final WebPageDrawing drawing) {
@@ -207,11 +210,25 @@ class WebChatHost {
     });
     if (ask.browser == WebBrowser.window) _asking[ask.profile] = id;
     try {
-      return await WebChatRunner(words: words, onProblem: onProblem, log: runLog).run(page, recipe, ask, cancel);
+      final answer = await WebChatRunner(
+        words: words,
+        onProblem: onProblem,
+        log: runLog,
+      ).run(page, recipe, ask, cancel);
+      lastTraces[recipe.id] = (lines: trace.lines, end: 'it worked: an answer of ${answer.length} characters came');
+      return answer;
+    } on Object catch (e) {
+      lastTraces[recipe.id] = (lines: trace.lines, end: 'it failed: ${safeText('$e')}');
+      rethrow;
     } finally {
       if (_asking[ask.profile] == id) _asking.remove(ask.profile);
     }
   }
+
+  /// The steps of the last run of each recipe, and how it ended (for the
+  /// package for an AI: where the recipe went wrong; the owner's wish of
+  /// 2026-12-05).
+  final Map<String, ({List<String> lines, String end})> lastTraces = {};
 
   /// Refuses [ask] unless the user allowed its plugin to send to its exact
   /// addresses ([WebChatAsk.approvalKey], always or once for this run:
@@ -872,6 +889,16 @@ class WebChatHost {
       '```',
       '',
       'Its last failure: ${safeText(lastFailures[recipe.id] ?? 'none recorded')}',
+      if (lastTraces[recipe.id] case final t?) ...[
+        '',
+        'How its last run went, step by step as the page agent did it (seconds since the start; "done" a step '
+            'of the recipe done and "via" the locator that worked, "wait" why it waited, "fail" why it stopped; '
+            'no text of the conversation):',
+        '```',
+        ...t.lines,
+        '```',
+        'It ended: ${t.end}.',
+      ],
       'Browser: ${ask.browser == WebBrowser.own ? 'own Chrome or Edge (extension)' : 'the program\'s window ($windowEngine)'}; '
           'opening the site: ${lastOpen[recipe.id]?.state.name ?? 'not tried'}'
           '${lastOpen[recipe.id]?.detail.isNotEmpty == true ? ' (${safeText(lastOpen[recipe.id]!.detail)})' : ''}',
@@ -1100,4 +1127,52 @@ class SignInWritten {
       WebOpenState.loading || WebOpenState.failed => SignInOutcome.failed,
     };
   }
+}
+
+/// The events of one run, as lines for an AI: time since the start, the
+/// event and its details (strings made safe: [WebChatHost.safeText]).
+class RunTrace implements LogSink {
+  final _sw = Stopwatch()..start();
+  final lines = <String>[];
+
+  /// At most this many lines (a long wait repeats itself).
+  static const keep = 200;
+
+  @override
+  void write(LogEvent event) {
+    if (lines.length >= keep) return;
+    final name = event.event.startsWith('web_chat_') ? event.event.substring(9) : event.event;
+    final data = {
+      for (final e in event.data.entries)
+        if (e.key != 'recipe' && e.key != 'stack')
+          e.key: e.value is String ? WebChatHost.safeText(e.value as String) : e.value,
+    };
+    final line =
+        '+${(_sw.elapsedMilliseconds / 1000).toStringAsFixed(1)} s $name ${jsonEncode(data, toEncodable: (o) => '$o')}';
+    // A wait said again: once.
+    String what(String l) => l.substring(l.indexOf(' s '));
+    if (lines.isEmpty || what(lines.last) != what(line)) lines.add(line);
+  }
+
+  @override
+  Future<void> flush() async {}
+
+  @override
+  Future<void> close() async {}
+}
+
+/// Passes events on to [log] as they are.
+class _ToLog implements LogSink {
+  _ToLog(this.log);
+
+  final EventLog log;
+
+  @override
+  void write(LogEvent event) => log.write(event);
+
+  @override
+  Future<void> flush() async {}
+
+  @override
+  Future<void> close() async {}
 }
