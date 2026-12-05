@@ -34,6 +34,15 @@ on, turn "Hide the window while it works" off. To see what the site shows
 now: "Open the browser window" (the page is not loaded again), or "Chat site window" in the Screen
 Translator's ball menu.
 
+## Several pages in one message
+
+For the chat to keep the names and the story of a chapter, the chat site translator has "Pages in one
+message" (up to 4). Neighbouring pages of one chapter go in one message; each line carries a label like
+02-005 (page 2, bubble 5). With "Send the page image" the pictures of all these pages go along: the site
+must take several pictures in a message. Reading through a chat site already sends pages together until
+a message has "Bubbles in one message". With "Continue in the open chat" the whole chapter goes into one
+chat.
+
 ## On Android
 
 The browser window on a phone is the system's WebView (the engine of Chrome). The "Mine" and

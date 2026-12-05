@@ -44,11 +44,7 @@ void main() {
       'after the last one was closed, 2026-12-05)', () {
     for (final info in [webChatOcrInfo, webChatTranslatorInfo]) {
       expect(WebChatSettings(config(info)).hideWindow, isTrue, reason: info.id);
-      expect(
-        WebChatSettings(config(info, {'hide_window': false})).hideWindow,
-        Platform.isAndroid,
-        reason: info.id,
-      );
+      expect(WebChatSettings(config(info, {'hide_window': false})).hideWindow, Platform.isAndroid, reason: info.id);
     }
   });
 
@@ -142,6 +138,31 @@ void main() {
     expect(b[2].translation, 'Беги, сейчас!');
     expect(b[2].style?.runs, isNotEmpty, reason: 'the starred word is bold');
     expect(b.any((x) => x.untranslated), isFalse);
+  });
+
+  test('several pages in one message: the lines of each by its label, the pictures of all the pages', () async {
+    expect(webChatTranslatorInfo.field('pages_per_request'), isNotNull, reason: 'the app reads it');
+    expect(config(webChatTranslatorInfo).value<int>('pages_per_request'), 1, reason: 'one page unless asked');
+    final page2 = [TextBlock(xyxy: const BBox(0, 0, 10, 10), text: 'Who are you?')];
+    final page3 = [
+      TextBlock(xyxy: const BBox(0, 0, 10, 10), text: 'Taro.'),
+      TextBlock(xyxy: const BBox(0, 20, 10, 30), text: 'Again?'),
+    ];
+    answers = ['[02-001] Ты кто?\n[03-001] Таро.\n[03-002] Опять?'];
+    await translatePack(
+      WebChatTranslator(config(webChatTranslatorInfo, {'pages_per_request': 2})),
+      [
+        PackPage(2, page2, image: RgbImage.filled(100, 160, 255, 255, 255)),
+        PackPage(3, page3, image: RgbImage.filled(100, 160, 255, 255, 255)),
+      ],
+      context(),
+      sourceLanguage: 'English',
+      targetLanguage: 'Russian',
+    );
+    final ask = asks.single;
+    expect(ask.prompt, allOf(contains('[02-001] Who are you?'), contains('[03-002] Again?')));
+    expect(ask.images, hasLength(2));
+    expect([page2[0].translation, page3[0].translation, page3[1].translation], ['Ты кто?', 'Таро.', 'Опять?']);
   });
 
   test(

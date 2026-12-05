@@ -127,6 +127,22 @@ const _webMaxBlocks = IntSetting(
   advanced: true,
 );
 
+/// Pages in one message of the translator (the owner's wish of 2026-12-05:
+/// pages with their context linked); read by the app ("Translate all", the
+/// steps on several picked pages), as `llmPagesSetting`.
+const _webPages = IntSetting(
+  key: 'pages_per_request',
+  label: 'Pages in one message',
+  help: 'More than 1: neighbouring pages go in one message, so the chat keeps names and the story; fewer messages.',
+  info:
+      'Each line carries a label like 02-005 (page 2, bubble 5), so the chat sees where a page ends. Only pages '
+      'with text count, and pages of different chapters never go together. With "Send the page image" the '
+      'pictures of all the pages go along: the site must take several pictures in one message.',
+  defaultValue: 1,
+  min: 1,
+  max: 4,
+);
+
 const _webMaxPictures = IntSetting(
   key: 'max_pictures',
   label: 'Pictures in one message',
@@ -179,7 +195,7 @@ const webChatTranslatorInfo = PluginInfo(
   kind: PluginKind.translator,
   privacy: Privacy.cloud,
   platforms: {PlatformId.windows, PlatformId.android},
-  settings: [..._webCommon, _webResend, llmPromptSetting],
+  settings: [..._webCommon, _webPages, _webResend, llmPromptSetting],
   endpoint: webChatEndpoint,
 );
 
