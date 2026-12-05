@@ -1301,6 +1301,19 @@ class _TopBar extends ConsumerWidget {
                 compact: c.maxWidth < 1150,
                 onTranslate: onTranslate,
               );
+        // The Screen Translator on and off (it works beside the program).
+        final screenToggle = ref.watch(screenModeProvider)
+            ? IconButton(
+                tooltip: '${l.screenTurnOff}\n${l.screenTurnOffHelp}',
+                isSelected: true,
+                onPressed: () => ref.read(screenModeProvider.notifier).set(false),
+                icon: const Icon(Icons.translate),
+              )
+            : IconButton(
+                tooltip: '${l.screenTool}\n${l.screenToolHelp}',
+                onPressed: running ? null : () => unawaited(enterScreenMode(context, ref)),
+                icon: const Icon(Icons.translate),
+              );
         if (phone) {
           // A phone held upright: the actions, then the languages.
           return Padding(
@@ -1311,8 +1324,17 @@ class _TopBar extends ConsumerWidget {
                 Row(
                   children: [
                     openMenu,
-                    const Spacer(),
-                    translate,
+                    // "Translate" in the room left, made a little smaller only
+                    // when there is not enough (a narrow phone, large text).
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: FittedBox(fit: BoxFit.scaleDown, child: translate),
+                      ),
+                    ),
+                    // The Screen Translator at hand upright too (the owner's
+                    // wish), as on its side.
+                    screenToggle,
                     MenuAnchor(
                       menuChildren: [
                         if (last != null)
@@ -1434,20 +1456,7 @@ class _TopBar extends ConsumerWidget {
                 onPressed: () => showChats(context),
                 icon: const Icon(Icons.chat_bubble_outline),
               ),
-              if (ref.watch(screenModeProvider))
-                // The Screen Translator works beside the program: off.
-                IconButton(
-                  tooltip: '${l.screenTurnOff}\n${l.screenTurnOffHelp}',
-                  isSelected: true,
-                  onPressed: () => ref.read(screenModeProvider.notifier).set(false),
-                  icon: const Icon(Icons.translate),
-                )
-              else
-                IconButton(
-                  tooltip: '${l.screenTool}\n${l.screenToolHelp}',
-                  onPressed: running ? null : () => unawaited(enterScreenMode(context, ref)),
-                  icon: const Icon(Icons.translate),
-                ),
+              screenToggle,
               const SizedBox(width: 8),
               _ToolButton(
                 compact: compact,

@@ -58,7 +58,11 @@ void main() {
     child: const ComicTranslateApp(),
   );
 
-  for (final (name, size) in [('upright', const Size(412, 915)), ('on its side', const Size(915, 412))]) {
+  for (final (name, size) in [
+    ('upright', const Size(412, 915)),
+    ('upright and narrow', const Size(360, 780)),
+    ('on its side', const Size(915, 412)),
+  ]) {
     testWidgets('a phone $name: the start, a page and the settings fit', (tester) async {
       tester.view.physicalSize = size * 2.625;
       tester.view.devicePixelRatio = 2.625;
@@ -78,6 +82,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       final upright = size.width < size.height;
       expect(find.byType(NavigationBar), upright ? findsOneWidget : findsNothing);
+      // The Screen Translator at hand in the bar, upright too (the owner's wish).
+      expect(find.byTooltip('${_l.screenTool}\n${_l.screenToolHelp}'), findsOneWidget);
       if (upright) {
         // One panel at a time: the page first, then the list and the text.
         expect(find.byType(PageViewer), findsOneWidget);
