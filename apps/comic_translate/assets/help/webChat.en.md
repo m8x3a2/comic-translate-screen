@@ -168,6 +168,12 @@ your own site the easiest way is to **record what you do** (the program's browse
    now is shown above "Open the browser window"; a ready file is chosen there with "Choose a file…"
    (the file is checked first; one that does not fit leaves the choice as it was). It does not
    work: "Copy the package for an AI, with the recording" and ask any chat AI to finish the recipe.
+5. "Open the browser window", then "Check: ask the site". It fails: "Copy the package for an AI"
+   (without the recording now) and give it to the AI, best in the same chat. The package has how this
+   check went step by step (which step was done and how, what it waited for, where it stopped) and what
+   the page offers now. Paste the fixed recipe with "Replace the recipe…" in the recipe's menu
+   (Settings → Chat sites) and check again. Repeat until the check passes; one or two rounds are
+   usually enough.
 
 Only clicks on buttons and links are recorded: clicks on the question's or the answer's text, and
 the names of links and list items (your past chats' titles may be there) are not kept. Reading the
@@ -214,10 +220,17 @@ Settings → Profiles and templates.
 
 ## If the site changed
 
-When a recipe stopped working (or your own does not work yet), press "Check: ask the site", then "Copy the package for an AI" and give it to a chat AI. The package has how recipes are written, the recipe, its last run step by step (which step was done and how, what it waited for, where it stopped) and what the page offers now. The AI sends a fixed recipe back: paste it with "Replace the recipe…" in the recipe's menu (Settings → Chat sites). Repeat until the check passes.
+A recipe stopped working (the site changed): the same round as step 5 above.
 
-"Open the browser window", then "Copy the package for an AI" or "Save the
-package to a file": paste the package into any chat AI and ask it to fix the recipe. Put the fixed
-file into the "Recipes folder".
+1. "Open the browser window" (sign in if the site asks), then "Check: ask the site".
+2. "Copy the package for an AI" (or "Save the package to a file" to attach it to a chat) and give it
+   to any chat AI. It has how recipes are written, the recipe, its last run step by step and what the
+   page offers now; no text of your conversations.
+3. Paste the AI's answer with "Replace the recipe…" in the recipe's menu (Settings → Chat sites) and
+   check again.
+
+A recipe of the program itself is not replaced so: paste the fixed one as a new one ("Paste a
+recipe…") and choose it in the chat site's settings. Or (on Windows) put the fixed file with the same
+`id` into the "Recipes folder": it works instead of the program's.
 
 More: `docs/WEB_CHAT.ru.md` in the program's repository.
