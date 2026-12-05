@@ -8361,4 +8361,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get webChatCheckFailedHint => 'Чтобы починить рецепт с нейросетью: «Скопировать пакет для нейросети» ниже — в нём рецепт, ход этой проверки по шагам и то, что сейчас есть на странице.';
+
+  @override
+  String fontDeleteBusy(String font) {
+    return 'Шрифт $font не удалён: его файл занят (читается или открыт в другой программе). Попробуйте ещё раз через минуту.';
+  }
 }

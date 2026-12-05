@@ -7,6 +7,7 @@ library;
 import 'dart:io';
 
 import 'package:ct_core/ct_core.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
@@ -90,11 +91,26 @@ class AddedFonts extends Notifier<List<String>> {
     return added;
   }
 
-  void remove(String path) {
+  /// Deletes the font file [path]; false when Windows keeps it (in use,
+  /// being read): then nothing changes, the user may try again (Codex's
+  /// review of 60b1113: errno 32 came out of the button).
+  bool remove(String path) {
     final f = File(path);
-    if (f.existsSync()) f.deleteSync();
+    try {
+      if (f.existsSync()) deleteFontFile(f);
+    } on FileSystemException catch (e) {
+      ref.read(servicesProvider).appLog.warn('font_delete_failed', {'error': e.osError?.message ?? e.message});
+      return false;
+    }
     state = build();
+    return true;
   }
+
+  /// How a font file is deleted (tests: a file in use).
+  @visibleForTesting
+  static void Function(File file) deleteFontFile = _delete;
+
+  static void _delete(File file) => file.deleteSync();
 
   /// The file of [font] in the fonts folder once it is downloaded.
   String? fileOf(CatalogFont font) {

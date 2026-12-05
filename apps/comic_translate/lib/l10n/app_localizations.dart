@@ -14081,6 +14081,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'To fix the recipe with an AI: "Package for an AI" below — it has the recipe, how this check went step by step and what the page offers now.'**
   String get webChatCheckFailedHint;
+
+  /// No description provided for @fontDeleteBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'The font {font} was not deleted: its file is in use (being read or open in another program). Try again in a moment.'**
+  String fontDeleteBusy(String font);
 }
 
 class _AppLocalizationsDelegate

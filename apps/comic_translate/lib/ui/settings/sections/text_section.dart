@@ -101,7 +101,11 @@ class TextSection extends ConsumerWidget {
                   for (final f in added)
                     InputChip(
                       label: Text(fontLabel(f)),
-                      onDeleted: () => ref.read(addedFontsProvider.notifier).remove(f),
+                      onDeleted: () {
+                        if (ref.read(addedFontsProvider.notifier).remove(f)) return;
+                        ScaffoldMessenger.of(context)
+                            .showSnackBar(SnackBar(content: Text(l.fontDeleteBusy(fontLabel(f)))));
+                      },
                       deleteButtonTooltipMessage: l.fontRemove,
                     ),
                 ],

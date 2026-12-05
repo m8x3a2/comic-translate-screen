@@ -3,6 +3,7 @@
 // takes what changed there, keeps what the user changed here, does not bring
 // back what the user deleted.
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -133,9 +134,43 @@ void main() {
     expect(r.added, isEmpty, reason: 'the same recipe was pasted before');
     expect(library.list(), hasLength(1));
     expect(repos().list().single.installed, hasLength(1));
-    repos().remove(one);
+    await repos().remove(one);
     expect(repos().list(), isEmpty);
     expect(library.list(), hasLength(1));
+  });
+
+  test('two links taken at once: both kept, by one instance or two (Codex, 60b1113)', () async {
+    files['https://a.example.com/r.ctsrecipe.json'] = named('A');
+    files['https://b.example.com/r.ctsrecipe.json'] = named('B', extra: 'b');
+    // The first link's file comes late: the second finishes first.
+    final late = Completer<void>();
+    final slow = RecipeRepos(
+      library,
+      fetch: (uri) async {
+        if (uri.host == 'a.example.com') await late.future;
+        return files['$uri']!;
+      },
+    );
+    final first = slow.take('https://a.example.com/r.ctsrecipe.json');
+    final second = repos().take('https://b.example.com/r.ctsrecipe.json');
+    await second;
+    late.complete();
+    await first;
+    expect(repos().list().map((r) => r.url).toSet(), {
+      'https://a.example.com/r.ctsrecipe.json',
+      'https://b.example.com/r.ctsrecipe.json',
+    });
+    // One instance: one change at a time, in order.
+    final one = repos();
+    files['https://c.example.com/r.ctsrecipe.json'] = named('C', extra: 'c');
+    await Future.wait([
+      one.take('https://c.example.com/r.ctsrecipe.json'),
+      one.remove('https://a.example.com/r.ctsrecipe.json'),
+    ]);
+    expect(one.list().map((r) => r.url).toSet(), {
+      'https://b.example.com/r.ctsrecipe.json',
+      'https://c.example.com/r.ctsrecipe.json',
+    });
   });
 
   test('neither a list nor a recipe; too many recipes', () async {

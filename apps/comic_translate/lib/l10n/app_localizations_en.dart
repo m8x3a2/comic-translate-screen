@@ -7915,4 +7915,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get webChatCheckFailedHint => 'To fix the recipe with an AI: "Copy the package for an AI" below — it has the recipe, how this check went step by step and what the page offers now.';
+
+  @override
+  String fontDeleteBusy(String font) {
+    return 'The font $font was not deleted: its file is in use (being read or open in another program). Try again in a moment.';
+  }
 }

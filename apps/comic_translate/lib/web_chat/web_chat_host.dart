@@ -180,20 +180,28 @@ class WebChatHost {
   }
 
   Future<String> _run(WebChatAsk ask, WebRecipe recipe, CancelToken cancel) async {
-    final test = testPage;
-    final WebPage page;
-    if (test != null) {
-      page = test(ask);
-    } else if (ask.browser == WebBrowser.own) {
-      page = (await extension()).page(recipe);
-    } else {
-      page = await (await window()).page(ask.profile, hidden: ask.hideWindow);
-    }
     final id = ++_askSeq;
     // The run's steps kept for the package for an AI ([lastTraces]) and
-    // passed on to the program's log as before.
+    // passed on to the program's log as before; from the start, so a run
+    // that fails opening the window does not leave the run before it as
+    // "the last one" (Codex's review of 60b1113).
     final trace = RunTrace();
     final runLog = EventLog([trace, _ToLog(log)]).child(runId: 'ask$id', stage: log.stage);
+    final test = testPage;
+    final WebPage page;
+    try {
+      if (test != null) {
+        page = test(ask);
+      } else if (ask.browser == WebBrowser.own) {
+        page = (await extension()).page(recipe);
+      } else {
+        page = await (await window()).page(ask.profile, hidden: ask.hideWindow);
+      }
+    } on Object catch (e) {
+      runLog.warn('web_chat_no_page', {'error': safeText('$e')});
+      lastTraces[recipe.id] = (lines: trace.lines, end: 'it failed before the page was reached: ${safeText('$e')}');
+      rethrow;
+    }
     // A window the user minimised is not drawn: parked instead, out of view
     // still (see win32_window.dart).
     if (page case final WebPageDrawing drawing) {

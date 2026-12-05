@@ -151,6 +151,41 @@ void main() {
     });
   });
 
+  test(
+    'a font file Windows keeps (in use) is not deleted: false, the file and the list as they were, logged',
+    () async {
+      final dir = Directory.systemTemp.createTempSync('cts_font_busy_');
+      final services = AppServices.create(
+        dataDirOverride: dir.path,
+        secretStore: MemorySecretStore(),
+        registry: fakeRegistry(),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          servicesProvider.overrideWithValue(services),
+          initialSettingsProvider.overrideWithValue(fakeSettings()),
+        ],
+      );
+      addTearDown(() async {
+        container.dispose();
+        await services.dispose();
+        dir.deleteSync(recursive: true);
+      });
+      services.paths.fonts.createSync(recursive: true);
+      final font = File(p.join(services.paths.fonts.path, 'Lobster.ttf'))..writeAsBytesSync([0, 1, 0, 0]);
+      AddedFonts.deleteFontFile = (f) => throw FileSystemException('busy', f.path, const OSError('in use', 32));
+      addTearDown(() => AddedFonts.deleteFontFile = (f) => f.deleteSync());
+      final fonts = container.read(addedFontsProvider.notifier);
+      expect(fonts.remove(font.path), isFalse);
+      expect(font.existsSync(), isTrue);
+      expect(container.read(addedFontsProvider), [font.path]);
+      expect(services.live.events.map((e) => e.event), contains('font_delete_failed'));
+      AddedFonts.deleteFontFile = (f) => f.deleteSync();
+      expect(fonts.remove(font.path), isTrue);
+      expect(container.read(addedFontsProvider), isEmpty);
+    },
+  );
+
   group('on the screen', () {
     late Directory dir;
     late AppServices services;
@@ -173,7 +208,12 @@ void main() {
       }
     });
 
-    Future<ProviderContainer> pump(WidgetTester tester, Widget home, {Size size = const Size(1200, 900)}) async {
+    Future<ProviderContainer> pump(
+      WidgetTester tester,
+      Widget home, {
+      Size size = const Size(1200, 900),
+      bool busyFonts = false,
+    }) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -182,6 +222,7 @@ void main() {
           servicesProvider.overrideWithValue(services),
           initialSettingsProvider.overrideWithValue(fakeSettings()),
           workerRegistryProvider.overrideWithValue(fakeRegistry),
+          if (busyFonts) addedFontsProvider.overrideWith(_BusyFonts.new),
         ],
       );
       addTearDown(container.dispose);
@@ -344,8 +385,11 @@ void main() {
       // Starred: Neucha and the downloaded Lobster.
       await tester.tap(find.byKey(const ValueKey('font/place/here')));
       await tester.pumpAndSettle();
+      // The grid builds its cards lazily (a card far down is not built yet,
+      // as on Windows: Codex's review of 60b1113): scrolled to.
+      final scroll = find.descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable)).first;
       for (final name in ['Neucha', 'Lobster']) {
-        await tester.ensureVisible(find.byKey(ValueKey('font/star/$name')));
+        await tester.scrollUntilVisible(find.byKey(ValueKey('font/star/$name')), 200, scrollable: scroll);
         await tester.tap(find.byKey(ValueKey('font/star/$name')));
         await tester.pumpAndSettle();
       }
@@ -357,8 +401,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('font/card/Neucha')), findsOneWidget);
       expect(find.byKey(const ValueKey('font/card/Caveat')), findsNothing);
-      // Deleted: the file goes, the star too, and the text's font is the default again.
       expect(find.byKey(const ValueKey('font/delete/Neucha')), findsNothing, reason: 'a font of the program stays');
+      // Deleted: the file goes, the star too, and the text's font is the default again.
       await tester.tap(find.byKey(const ValueKey('font/delete/Lobster')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('font/delete_yes')));
@@ -377,6 +421,49 @@ void main() {
       expect(tester.widgetList<FontName>(find.byType(FontName)).where((f) => f.starred).map((f) => f.setting).toSet(), {
         'Neucha',
       });
+    });
+
+    testWidgets('a font file in use is not deleted: told, the settings as they were (Codex, 60b1113)', (tester) async {
+      services.paths.fonts.createSync(recursive: true);
+      final lobster = File(p.join(services.paths.fonts.path, 'Lobster.ttf'))
+        ..writeAsBytesSync(File(p.join('assets', 'fonts', 'Caveat-Regular.ttf')).readAsBytesSync());
+      // Windows keeps a file being read (errno 32): the fonts' delete says
+      // no (its own test below: the file and the log).
+      final container = await pump(
+        busyFonts: true,
+        tester,
+        Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => unawaited(showFontGallery(context, selected: lobster.path)),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      unawaited(
+        container.read(settingsProvider.notifier).change((s) {
+          s.render = s.render.copyWith(fontFamily: lobster.path);
+          s.starFont(lobster.path, true);
+        }),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('font/place/favorites')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('font/delete/Lobster')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('font/delete_yes')));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('Lobster не удалён'), findsOneWidget);
+      expect(lobster.existsSync(), isTrue);
+      expect(find.byKey(const ValueKey('font/card/Lobster')), findsOneWidget, reason: 'to try again');
+      expect(container.read(settingsProvider).fontFavorites, [lobster.path]);
+      expect(container.read(settingsProvider).render.fontFamily, lobster.path);
     });
 
     testWidgets('the gallery on a narrow phone fits', (tester) async {
@@ -401,3 +488,9 @@ void main() {
 }
 
 class _RealHttp extends HttpOverrides {}
+
+/// The fonts whose delete Windows refuses (a file in use).
+class _BusyFonts extends AddedFonts {
+  @override
+  bool remove(String path) => false;
+}

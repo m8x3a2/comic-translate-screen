@@ -717,24 +717,27 @@ void main() {
       addTearDown(() => data.deleteSync(recursive: true));
       final file = File(p.join(data.path, 'mock$webRecipeExtension'))..writeAsStringSync(jsonEncode(recipe.json));
       var fail = true;
+      var noPage = false;
       final host = WebChatHost(
         dataDir: data,
         loadAsset: _asset,
         words: () => _words,
         windowTitle: (p) => 'Browser',
         approved: (_) => true,
-        testPage: (ask) => _FakePage(
-          (method, args) => switch (method) {
-            'step' when fail => {'state': 'fail', 'index': 0, 'memo': {}, 'error': 'step 1 (send): no field'},
-            'probe' => {
-              'url': 'https://chat.example.com/',
-              'inputs': [
-                {'tag': 'textarea', 'name': 'Ask anything'},
-              ],
-            },
-            _ => null,
-          },
-        ),
+        testPage: (ask) => noPage
+            ? throw TranslationException('the window did not open')
+            : _FakePage(
+                (method, args) => switch (method) {
+                  'step' when fail => {'state': 'fail', 'index': 0, 'memo': {}, 'error': 'step 1 (send): no field'},
+                  'probe' => {
+                    'url': 'https://chat.example.com/',
+                    'inputs': [
+                      {'tag': 'textarea', 'name': 'Ask anything'},
+                    ],
+                  },
+                  _ => null,
+                },
+              ),
       );
       final ask = WebChatAsk(
         recipeId: '',
@@ -756,6 +759,16 @@ void main() {
       expect(run, contains(RegExp(r'\+\d+\.\d s fail \{.*step 1 \(send\): no field')));
       expect(run, contains('It ended: it failed'));
       expect(run, isNot(contains('"hi"')), reason: 'no text of the question');
+      // The next run fails before the page (the window does not open): it is
+      // the last run now, not the one before (Codex's review of 60b1113).
+      noPage = true;
+      await expectLater(host.ask(ask, CancelToken()), throwsA(isA<TranslationException>()));
+      noPage = false;
+      final next = await host.aiPackage(ask);
+      final last = next.substring(next.indexOf('How its last run went'));
+      expect(last, contains('It ended: it failed before the page was reached'));
+      expect(last, contains('the window did not open'));
+      expect(last, isNot(contains('step 1 (send): no field')), reason: 'not the run before');
     });
 
     test('the package with a recording opens nothing; the page goes in only while it is the recorded site', () async {

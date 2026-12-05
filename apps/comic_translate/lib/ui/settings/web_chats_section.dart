@@ -468,7 +468,7 @@ class _WebChatsSectionState extends ConsumerState<WebChatsSection> {
                   trailing: PopupMenuButton<String>(
                     onSelected: (v) => act(() async {
                       if (v == 'update') await _takeRepo(context, repo.url);
-                      if (v == 'remove') ref.read(recipeReposProvider).remove(repo.url);
+                      if (v == 'remove') await ref.read(recipeReposProvider).remove(repo.url);
                       return null;
                     }),
                     itemBuilder: (_) => [

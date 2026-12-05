@@ -116,7 +116,12 @@ class _FontGalleryState extends ConsumerState<FontGallery> {
       ),
     );
     if (ok != true || !mounted) return;
-    ref.read(addedFontsProvider.notifier).remove(path);
+    if (!ref.read(addedFontsProvider.notifier).remove(path)) {
+      // In use: the settings stay as they are, the card too (try again).
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text(l.fontDeleteBusy(fontLabel(path))), showCloseIcon: true));
+      return;
+    }
     await ref.read(settingsProvider.notifier).change((s) {
       s.starFont(path, false);
       if (s.render.fontFamily == path) s.render = s.render.copyWith(fontFamily: '');

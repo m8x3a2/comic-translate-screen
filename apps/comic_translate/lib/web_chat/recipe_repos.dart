@@ -213,12 +213,23 @@ class RecipeRepos {
     _file.writeAsStringSync(const JsonEncoder.withIndent('  ').convert([for (final r in repos) r.toJson()]));
   }
 
+  /// One change of the links at a time (Codex's review of 60b1113: two
+  /// links taken together, the one saved last dropped the other).
+  Future<void> _queue = Future.value();
+
+  Future<T> _one<T>(Future<T> Function() work) {
+    final done = _queue.then((_) => work());
+    _queue = done.then((_) {}, onError: (Object _) {});
+    return done;
+  }
+
   /// Takes the link [url] (anew, or updates it): its recipes into the library.
-  Future<RepoResult> take(String url) async {
+  Future<RepoResult> take(String url) => _one(() => _take(url));
+
+  Future<RepoResult> _take(String url) async {
     final address = repoAddress(url);
     final index = parseRepoIndex(await _get(address), address);
-    final repos = list();
-    final old = repos.where((r) => r.url == url.trim()).firstOrNull;
+    final old = list().where((r) => r.url == url.trim()).firstOrNull;
     final result = RepoResult(index.name);
     final installed = {...?old?.installed};
     for (final uri in index.recipes) {
@@ -255,8 +266,10 @@ class RecipeRepos {
       }
     }
     final repo = RecipeRepo(url: url.trim(), name: index.name, installed: installed, updated: DateTime.now());
+    // The links as they are now (another instance may have changed them
+    // meanwhile), this one put in.
     _save([
-      for (final r in repos)
+      for (final r in list())
         if (r.url != repo.url) r,
       repo,
     ]);
@@ -264,8 +277,10 @@ class RecipeRepos {
   }
 
   /// Forgets the link [url]; its recipes stay in the library.
-  void remove(String url) => _save([
-    for (final r in list())
-      if (r.url != url) r,
-  ]);
+  Future<void> remove(String url) => _one(() async {
+    _save([
+      for (final r in list())
+        if (r.url != url) r,
+    ]);
+  });
 }
