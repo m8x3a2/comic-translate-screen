@@ -13973,6 +13973,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The reading failed: {error}'**
   String workScreenFailed(String error);
+
+  /// No description provided for @fontPlaceFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourites'**
+  String get fontPlaceFavorites;
+
+  /// No description provided for @fontStar.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to favourites'**
+  String get fontStar;
+
+  /// No description provided for @fontUnstar.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favourites'**
+  String get fontUnstar;
+
+  /// No description provided for @fontDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the font'**
+  String get fontDelete;
+
+  /// No description provided for @fontDeleteAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the font {font}? Its file goes from the program's fonts folder; pages already drawn with it stay as they are.'**
+  String fontDeleteAsk(String font);
 }
 
 class _AppLocalizationsDelegate

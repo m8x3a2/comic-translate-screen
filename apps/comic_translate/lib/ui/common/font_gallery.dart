@@ -12,6 +12,7 @@ import 'package:path/path.dart' as p;
 import '../../l10n/app_localizations.dart';
 import '../../render/font_catalog.dart';
 import '../../render/text_renderer.dart' show defaultFontFamily;
+import '../../state/app_state.dart';
 import 'font_picker.dart';
 import 'fonts.dart';
 
@@ -42,7 +43,7 @@ String fontKindLabel(AppLocalizations l, FontKind kind) => switch (kind) {
 };
 
 /// Which fonts the gallery shows.
-enum FontPlace { all, here, catalog }
+enum FontPlace { all, favorites, here, catalog }
 
 /// One card: a font the program has ([setting]) or a catalog font to
 /// download ([catalog] without [setting]).
@@ -90,6 +91,38 @@ class _FontGalleryState extends ConsumerState<FontGallery> {
     }
   }
 
+  void _star(String setting, bool starred) =>
+      unawaited(ref.read(settingsProvider.notifier).change((s) => s.starFont(setting, starred)));
+
+  /// Deletes the added or downloaded font [path] after asking; unstarred,
+  /// and no more the text's font.
+  Future<void> _delete(String path) async {
+    final l = AppLocalizations.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        content: Text(l.fontDeleteAsk(fontLabel(path))),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(MaterialLocalizations.of(c).cancelButtonLabel),
+          ),
+          FilledButton(
+            key: const ValueKey('font/delete_yes'),
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(l.fontDelete),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    ref.read(addedFontsProvider.notifier).remove(path);
+    await ref.read(settingsProvider.notifier).change((s) {
+      s.starFont(path, false);
+      if (s.render.fontFamily == path) s.render = s.render.copyWith(fontFamily: '');
+    });
+  }
+
   Future<void> _downloadAll(List<CatalogFont> fonts) async {
     setState(() => _all = true);
     try {
@@ -110,7 +143,11 @@ class _FontGalleryState extends ConsumerState<FontGallery> {
     final theme = Theme.of(context);
     final added = ref.watch(addedFontsProvider);
     final downloads = ref.watch(fontDownloadsProvider);
-    final all = _entries(added);
+    final favs = ref.watch(settingsProvider.select((s) => s.fontFavorites));
+    bool starred(_Entry e) => e.setting != null && favs.contains(e.setting);
+    // The starred first, in the order starred.
+    final listed = _entries(added);
+    final all = [for (final f in favs) ...listed.where((e) => e.setting == f), ...listed.where((e) => !starred(e))];
     final missing = [
       for (final e in all)
         if (e.setting == null) e.catalog!,
@@ -120,6 +157,7 @@ class _FontGalleryState extends ConsumerState<FontGallery> {
         if ((_kind == null || e.kind == _kind) &&
             switch (_place) {
               FontPlace.all => true,
+              FontPlace.favorites => starred(e),
               FontPlace.here => e.setting != null,
               FontPlace.catalog => e.catalog != null,
             })
@@ -163,6 +201,7 @@ class _FontGalleryState extends ConsumerState<FontGallery> {
                           key: ValueKey('font/place/${place.name}'),
                           label: Text(switch (place) {
                             FontPlace.all => l.fontPlaceAll,
+                            FontPlace.favorites => l.fontPlaceFavorites,
                             FontPlace.here => l.fontPlaceHere,
                             FontPlace.catalog => l.fontPlaceCatalog,
                           }),
@@ -182,7 +221,7 @@ class _FontGalleryState extends ConsumerState<FontGallery> {
                   ),
                 ),
               ),
-              if (missing.isNotEmpty && _place != FontPlace.here)
+              if (missing.isNotEmpty && (_place == FontPlace.all || _place == FontPlace.catalog))
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 12, 0),
                   sliver: SliverToBoxAdapter(
@@ -228,6 +267,11 @@ class _FontGalleryState extends ConsumerState<FontGallery> {
                         progress: e.catalog == null ? null : downloads[e.catalog!.family],
                         onChoose: () => Navigator.pop(context, e.setting),
                         onDownload: () => unawaited(_download(e.catalog!).catchError((Object _) {})),
+                        starred: starred(e),
+                        onStar: e.setting == null ? null : () => _star(e.setting!, !starred(e)),
+                        onDelete: e.setting != null && added.contains(e.setting)
+                            ? () => unawaited(_delete(e.setting!))
+                            : null,
                       );
                     },
                   ),
@@ -247,6 +291,9 @@ class _FontCard extends ConsumerWidget {
     required this.progress,
     required this.onChoose,
     required this.onDownload,
+    this.starred = false,
+    this.onStar,
+    this.onDelete,
   });
 
   final _Entry entry;
@@ -254,6 +301,13 @@ class _FontCard extends ConsumerWidget {
   final double? progress;
   final VoidCallback onChoose;
   final VoidCallback onDownload;
+  final bool starred;
+
+  /// Null: a font to download (starred once it is the program's).
+  final VoidCallback? onStar;
+
+  /// Null: not a font of the fonts folder.
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -311,6 +365,21 @@ class _FontCard extends ConsumerWidget {
                     const SizedBox(width: 4),
                     Icon(Icons.check_circle, size: 18, color: scheme.primary),
                   ],
+                  if (onStar != null)
+                    _CardIcon(
+                      key: ValueKey('font/star/${entry.name}'),
+                      tooltip: starred ? l.fontUnstar : l.fontStar,
+                      icon: starred ? Icons.star : Icons.star_border,
+                      color: starred ? Colors.amber.shade700 : null,
+                      onPressed: onStar!,
+                    ),
+                  if (onDelete != null)
+                    _CardIcon(
+                      key: ValueKey('font/delete/${entry.name}'),
+                      tooltip: l.fontDelete,
+                      icon: Icons.delete_outline,
+                      onPressed: onDelete!,
+                    ),
                 ],
               ),
               const SizedBox(height: 6),
@@ -339,4 +408,24 @@ class _FontCard extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// A small button in a card's top row.
+class _CardIcon extends StatelessWidget {
+  const _CardIcon({super.key, required this.tooltip, required this.icon, required this.onPressed, this.color});
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: tooltip,
+    onPressed: onPressed,
+    icon: Icon(icon, size: 18, color: color),
+    visualDensity: VisualDensity.compact,
+    padding: EdgeInsets.zero,
+    constraints: const BoxConstraints.tightFor(width: 30, height: 26),
+  );
 }

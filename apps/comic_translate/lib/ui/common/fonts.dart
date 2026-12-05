@@ -157,3 +157,14 @@ String megabytes(int bytes) {
   final mb = bytes / (1024 * 1024);
   return mb.toStringAsFixed(mb < 10 ? 1 : 0);
 }
+
+/// [fonts] with the starred ones ([favorites], in their order) first.
+List<String> favoritesFirst(Iterable<String> fonts, List<String> favorites) {
+  final all = fonts.toList();
+  return [
+    for (final f in favorites)
+      if (all.contains(f)) f,
+    for (final f in all)
+      if (!favorites.contains(f)) f,
+  ];
+}

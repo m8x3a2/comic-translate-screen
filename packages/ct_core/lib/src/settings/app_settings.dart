@@ -104,6 +104,7 @@ class AppSettings {
     this.allowAccessibility = false,
     this.recentSources = const [],
     this.recentTargets = const [],
+    this.fontFavorites = const [],
     this.lookParts,
     this.textPanelWidth,
     this.testMode = false,
@@ -399,6 +400,17 @@ class AppSettings {
   List<String> recentSources;
   List<String> recentTargets;
 
+  /// The fonts the user starred (font settings: families or files), first
+  /// in the font lists and the "Favourites" filter of "All fonts…". New in
+  /// this project (the owner's wish of 2026-12-05).
+  List<String> fontFavorites;
+
+  /// [font] starred, or no more.
+  void starFont(String font, bool starred) {
+    final rest = fontFavorites.where((f) => f != font);
+    fontFavorites = starred ? [...rest, font] : [...rest];
+  }
+
   /// How many languages [recentSources] and [recentTargets] keep.
   static const recentLanguages = 3;
 
@@ -631,6 +643,7 @@ class AppSettings {
       if (allowAccessibility) 'accessibility': true,
       if (recentSources.isNotEmpty) 'recent_sources': [...recentSources],
       if (recentTargets.isNotEmpty) 'recent_targets': [...recentTargets],
+      if (fontFavorites.isNotEmpty) 'font_favorites': [...fontFavorites],
       if (lookParts != null) 'look_parts': lookParts,
       if (textPanelWidth != null) 'text_panel_width': textPanelWidth,
     },
@@ -777,6 +790,7 @@ class AppSettings {
       allowAccessibility: ui['accessibility'] == true,
       recentSources: [...?(ui['recent_sources'] as List?)?.whereType<String>()],
       recentTargets: [...?(ui['recent_targets'] as List?)?.whereType<String>()],
+      fontFavorites: [...?(ui['font_favorites'] as List?)?.whereType<String>()],
       lookParts: ui['look_parts'] is List ? [...(ui['look_parts'] as List).whereType<String>()] : null,
       textPanelWidth: (ui['text_panel_width'] as num?)?.toDouble().clamp(200.0, 1200.0),
       testMode: pick(json, 'test_mode', defaults.testMode),

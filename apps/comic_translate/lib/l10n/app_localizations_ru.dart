@@ -8295,4 +8295,21 @@ class AppLocalizationsRu extends AppLocalizations {
   String workScreenFailed(String error) {
     return 'Чтение не удалось: $error';
   }
+
+  @override
+  String get fontPlaceFavorites => 'Избранные';
+
+  @override
+  String get fontStar => 'В избранное';
+
+  @override
+  String get fontUnstar => 'Убрать из избранного';
+
+  @override
+  String get fontDelete => 'Удалить шрифт';
+
+  @override
+  String fontDeleteAsk(String font) {
+    return 'Удалить шрифт $font? Его файл удалится из папки шрифтов программы; уже нарисованные им страницы не изменятся.';
+  }
 }

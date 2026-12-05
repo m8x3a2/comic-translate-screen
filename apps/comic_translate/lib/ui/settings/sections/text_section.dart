@@ -24,7 +24,8 @@ class TextSection extends ConsumerWidget {
     final r = ref.watch(settingsProvider.select((s) => s.render));
     void set(RenderSettings Function(RenderSettings r) f) => changeSettings(ref, (s) => s.render = f(s.render));
     final added = ref.watch(addedFontsProvider);
-    final choices = [...availableFonts().skip(1), ...added];
+    final favorites = ref.watch(settingsProvider.select((s) => s.fontFavorites));
+    final choices = favoritesFirst([...availableFonts().skip(1), ...added], favorites);
     final font = r.fontFamily == defaultFontFamily ? '' : r.fontFamily;
     // A family typed by hand in older versions stays in the list.
     if (font.isNotEmpty && !choices.contains(font)) choices.add(font);
@@ -46,7 +47,11 @@ class TextSection extends ConsumerWidget {
                     value: '',
                     child: FontName('', label: l.fontDefault),
                   ),
-                  for (final f in choices) DropdownMenuItem(value: f, child: FontName(f)),
+                  for (final f in choices)
+                    DropdownMenuItem(
+                      value: f,
+                      child: FontName(f, starred: favorites.contains(f)),
+                    ),
                 ],
                 onChanged: (v) {
                   if (v != null) set((r) => r.copyWith(fontFamily: v));

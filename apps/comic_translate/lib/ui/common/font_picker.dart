@@ -30,7 +30,10 @@ String fontSampleText(WidgetRef ref, AppLocalizations l) {
 /// [setting]'s name ([label] when given) in the font itself; in the
 /// default style while a font file loads.
 class FontName extends ConsumerWidget {
-  const FontName(this.setting, {super.key, this.label, this.style, this.maxLines = 1});
+  const FontName(this.setting, {super.key, this.label, this.style, this.maxLines = 1, this.starred = false});
+
+  /// A star before the name (a favourite font).
+  final bool starred;
 
   /// A font setting: a family, a font file, or empty (the default font).
   final String setting;
@@ -41,11 +44,20 @@ class FontName extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final family = ref.watch(fontFamilyOfProvider(setting == defaultFontFamily ? '' : setting)).value;
-    return Text(
+    final name = Text(
       label ?? fontLabel(setting),
       maxLines: maxLines,
       overflow: TextOverflow.ellipsis,
       style: (style ?? const TextStyle()).copyWith(fontFamily: family),
+    );
+    if (!starred) return name;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.star, size: 14, color: Colors.amber.shade700),
+        const SizedBox(width: 4),
+        Flexible(child: name),
+      ],
     );
   }
 }

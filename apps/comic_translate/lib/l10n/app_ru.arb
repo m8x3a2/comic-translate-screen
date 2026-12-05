@@ -2308,5 +2308,10 @@
   "workScreenEmpty": "На экране не нашлось, что переводить",
   "workScreenTitle": "Ход последнего чтения",
   "workSeconds": "{s} с",
-  "workScreenFailed": "Чтение не удалось: {error}"
+  "workScreenFailed": "Чтение не удалось: {error}",
+  "fontPlaceFavorites": "Избранные",
+  "fontStar": "В избранное",
+  "fontUnstar": "Убрать из избранного",
+  "fontDelete": "Удалить шрифт",
+  "fontDeleteAsk": "Удалить шрифт {font}? Его файл удалится из папки шрифтов программы; уже нарисованные им страницы не изменятся."
 }

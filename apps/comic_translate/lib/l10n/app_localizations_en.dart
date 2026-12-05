@@ -7849,4 +7849,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String workScreenFailed(String error) {
     return 'The reading failed: $error';
   }
+
+  @override
+  String get fontPlaceFavorites => 'Favourites';
+
+  @override
+  String get fontStar => 'Add to favourites';
+
+  @override
+  String get fontUnstar => 'Remove from favourites';
+
+  @override
+  String get fontDelete => 'Delete the font';
+
+  @override
+  String fontDeleteAsk(String font) {
+    return 'Delete the font $font? Its file goes from the program\'s fonts folder; pages already drawn with it stay as they are.';
+  }
 }

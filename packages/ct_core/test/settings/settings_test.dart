@@ -28,6 +28,21 @@ void main() {
     );
   });
 
+  test('starred fonts are kept, in the order starred; unstarred they go', () async {
+    final store = SettingsStore(File(p.join(tmp.path, 'settings.json')));
+    final s = AppSettings()
+      ..starFont('Caveat', true)
+      ..starFont('/fonts/Lobster.ttf', true)
+      ..starFont('Caveat', true);
+    expect(s.fontFavorites, ['/fonts/Lobster.ttf', 'Caveat']);
+    await store.save(s);
+    final back = await store.load();
+    expect(back.fontFavorites, ['/fonts/Lobster.ttf', 'Caveat']);
+    back.starFont('/fonts/Lobster.ttf', false);
+    expect(back.fontFavorites, ['Caveat']);
+    expect(AppSettings().toJson()['ui'], isNot(contains('font_favorites')), reason: 'nothing stored when none');
+  });
+
   test('named server profiles round-trip separately from the original connection', () async {
     final store = SettingsStore(File(p.join(tmp.path, 'settings.json')));
     final s = AppSettings(

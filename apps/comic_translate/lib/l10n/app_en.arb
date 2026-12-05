@@ -4422,5 +4422,11 @@
   "workSeconds": "{s} s",
   "@workSeconds": {"placeholders": {"s": {"type": "String"}}},
   "workScreenFailed": "The reading failed: {error}",
-  "@workScreenFailed": {"placeholders": {"error": {"type": "String"}}}
+  "@workScreenFailed": {"placeholders": {"error": {"type": "String"}}},
+  "fontPlaceFavorites": "Favourites",
+  "fontStar": "Add to favourites",
+  "fontUnstar": "Remove from favourites",
+  "fontDelete": "Delete the font",
+  "fontDeleteAsk": "Delete the font {font}? Its file goes from the program's fonts folder; pages already drawn with it stay as they are.",
+  "@fontDeleteAsk": {"placeholders": {"font": {"type": "String"}}}
 }

@@ -66,7 +66,12 @@ class BlockStyleEditor extends ConsumerWidget {
     final fitted = fittedOf(index);
     final angle = s.angle ?? 0;
     final font = s.fontFamily ?? r.fontFamily;
-    final fonts = {...availableFonts(), ...ref.watch(addedFontsProvider), if (font.isNotEmpty) font};
+    final favorites = ref.watch(settingsProvider.select((s) => s.fontFavorites));
+    final fonts = favoritesFirst({
+      ...availableFonts(),
+      ...ref.watch(addedFontsProvider),
+      if (font.isNotEmpty) font,
+    }, favorites);
     final small = theme.textTheme.labelMedium;
 
     // Several bubbles: the rows where they differ say so (the values shown
@@ -203,7 +208,10 @@ class BlockStyleEditor extends ConsumerWidget {
                   isDense: true,
                   items: [
                     for (final f in fonts.isEmpty ? [defaultFontFamilyLabel] : fonts)
-                      DropdownMenuItem(value: f, child: FontName(f)),
+                      DropdownMenuItem(
+                        value: f,
+                        child: FontName(f, starred: favorites.contains(f)),
+                      ),
                   ],
                   onChanged: (v) => set((s) => s.copyWith(fontFamily: v)),
                 ),

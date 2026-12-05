@@ -329,6 +329,56 @@ void main() {
       expect(outline.localToGlobal(Offset.zero), fill.localToGlobal(Offset.zero));
     });
 
+    testWidgets('a star makes a favourite: its filter, first in the font list; a downloaded font is deleted by its '
+        'card (the owner\'s wish of 2026-12-05)', (tester) async {
+      services.paths.fonts.createSync(recursive: true);
+      final lobster = File(p.join(services.paths.fonts.path, 'Lobster.ttf'))
+        ..writeAsBytesSync(File(p.join('assets', 'fonts', 'Caveat-Regular.ttf')).readAsBytesSync());
+      final container = await pump(tester, const SettingsScreen(initial: SettingsSection.text));
+      unawaited(
+        container.read(settingsProvider.notifier).change((s) => s.render = s.render.copyWith(fontFamily: lobster.path)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('font/all')));
+      await tester.pumpAndSettle();
+      // Starred: Neucha and the downloaded Lobster.
+      await tester.tap(find.byKey(const ValueKey('font/place/here')));
+      await tester.pumpAndSettle();
+      for (final name in ['Neucha', 'Lobster']) {
+        await tester.ensureVisible(find.byKey(ValueKey('font/star/$name')));
+        await tester.tap(find.byKey(ValueKey('font/star/$name')));
+        await tester.pumpAndSettle();
+      }
+      expect(container.read(settingsProvider).fontFavorites, ['Neucha', lobster.path]);
+      // Back to the top, where the filters are.
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 5000));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('font/place/favorites')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('font/card/Neucha')), findsOneWidget);
+      expect(find.byKey(const ValueKey('font/card/Caveat')), findsNothing);
+      // Deleted: the file goes, the star too, and the text's font is the default again.
+      expect(find.byKey(const ValueKey('font/delete/Neucha')), findsNothing, reason: 'a font of the program stays');
+      await tester.tap(find.byKey(const ValueKey('font/delete/Lobster')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('font/delete_yes')));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pumpAndSettle();
+      expect(lobster.existsSync(), isFalse);
+      expect(container.read(settingsProvider).fontFavorites, ['Neucha']);
+      expect(container.read(settingsProvider).render.fontFamily, '');
+      await tester.tap(find.byKey(const ValueKey('font/gallery_close')));
+      await tester.pumpAndSettle();
+      // The font list: the favourite first, with its star.
+      await tester.tap(find.byKey(const ValueKey('font/dropdown/')));
+      await tester.pumpAndSettle();
+      final names = [for (final e in find.byType(FontName).evaluate()) (e.widget as FontName).setting];
+      expect(names.where((n) => n.isNotEmpty).toSet().first, 'Neucha');
+      expect(tester.widgetList<FontName>(find.byType(FontName)).where((f) => f.starred).map((f) => f.setting).toSet(), {
+        'Neucha',
+      });
+    });
+
     testWidgets('the gallery on a narrow phone fits', (tester) async {
       await pump(
         tester,

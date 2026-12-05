@@ -106,7 +106,8 @@ class RunBar extends ConsumerWidget {
     final bold = here.bold ?? bubble.bold, italic = here.italic ?? bubble.italic;
     final underline = here.underline ?? bubble.underline;
     final scale = own.scale ?? 1.0;
-    final fonts = {...availableFonts(), ...ref.watch(addedFontsProvider)};
+    final favorites = ref.watch(settingsProvider.select((s) => s.fontFavorites));
+    final fonts = favoritesFirst({...availableFonts(), ...ref.watch(addedFontsProvider)}, favorites);
     final presets = settings.render.presets.keys.toList()..sort();
     // The buttons leave the focus (and the selection) in the field.
     return ExcludeFocus(
@@ -167,7 +168,7 @@ class RunBar extends ConsumerWidget {
               for (final f in fonts)
                 PopupMenuItem(
                   value: f == defaultFontFamily ? '' : f,
-                  child: FontName(f),
+                  child: FontName(f, starred: favorites.contains(f)),
                 ),
             ],
           ),
