@@ -6746,4 +6746,46 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String get transferPartTemplatesHelp => _s('transferPartTemplatesHelp', () => base.transferPartTemplatesHelp);
 
+  @override
+  String get chatContinue => _s('chatContinue', () => base.chatContinue);
+
+  @override
+  String get chatContinueTooltip => _s('chatContinueTooltip', () => base.chatContinueTooltip);
+
+  @override
+  String get chatContinueAskSummary => _s('chatContinueAskSummary', () => base.chatContinueAskSummary);
+
+  @override
+  String get chatContinueAskSummaryHelp => _s('chatContinueAskSummaryHelp', () => base.chatContinueAskSummaryHelp);
+
+  @override
+  String get chatContinueSummaryField => _s('chatContinueSummaryField', () => base.chatContinueSummaryField);
+
+  @override
+  String get chatContinueCopy => _s('chatContinueCopy', () => base.chatContinueCopy);
+
+  @override
+  String get chatContinueCopied => _s('chatContinueCopied', () => base.chatContinueCopied);
+
+  @override
+  String get chatContinueSummaryCopied => _s('chatContinueSummaryCopied', () => base.chatContinueSummaryCopied);
+
+  @override
+  String chatContinueLead(String source, String target) => _s('chatContinueLead', () => base.chatContinueLead(source, target), {'source': source, 'target': target});
+
+  @override
+  String get chatContinueGlossary => _s('chatContinueGlossary', () => base.chatContinueGlossary);
+
+  @override
+  String get chatContinueLines => _s('chatContinueLines', () => base.chatContinueLines);
+
+  @override
+  String get chatContinueSummary => _s('chatContinueSummary', () => base.chatContinueSummary);
+
+  @override
+  String get chatContinueEnd => _s('chatContinueEnd', () => base.chatContinueEnd);
+
+  @override
+  String get chatContinueSummaryRequest => _s('chatContinueSummaryRequest', () => base.chatContinueSummaryRequest);
+
 }

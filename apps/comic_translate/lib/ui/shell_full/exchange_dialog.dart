@@ -26,6 +26,7 @@ import '../common/help_dialog.dart';
 import '../common/info_hint.dart';
 import '../common/labels.dart';
 import '../settings/settings_screen.dart';
+import 'chat_continue_dialog.dart';
 import 'exchange_gallery.dart';
 import 'glossary_dialog.dart';
 import 'main_screen.dart' show showInExplorer;
@@ -1651,6 +1652,16 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
                         onPressed: _editTemplate,
                         icon: const Icon(Icons.tune),
                         label: Text(l.chatPromptTemplate),
+                      ),
+                      // The owner's idea: a long conversation goes on in a new chat.
+                      Tooltip(
+                        message: l.chatContinueTooltip,
+                        child: TextButton.icon(
+                          key: const ValueKey('exchange-continue'),
+                          onPressed: () => showChatContinueDialog(context, widget.request.pageIds),
+                          icon: const Icon(Icons.forward_to_inbox_outlined),
+                          label: Text(l.chatContinue),
+                        ),
                       ),
                     ],
                   ),

@@ -113,7 +113,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatContinueHelp.
   ///
   /// In en, this message translates to:
-  /// **'Includes the incomplete reply in the new request. Regular messages skip that fragment.'**
+  /// **'Paste this into the new chat first, then send the pages as usual. You can edit it here.'**
   String get chatContinueHelp;
 
   /// No description provided for @chatResendAttachments.
@@ -13555,6 +13555,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your saved templates (\"for manga\", \"for a game\"…): they join those on the other device; one of the same name is replaced.'**
   String get transferPartTemplatesHelp;
+
+  /// No description provided for @chatContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue in a new chat'**
+  String get chatContinue;
+
+  /// No description provided for @chatContinueTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'The conversation grew too long or you want another model: a short package carries the names and the tone into a new chat'**
+  String get chatContinueTooltip;
+
+  /// No description provided for @chatContinueAskSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the old chat for a summary'**
+  String get chatContinueAskSummary;
+
+  /// No description provided for @chatContinueAskSummaryHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Copies a request for the old chat: paste it there and put its answer below.'**
+  String get chatContinueAskSummaryHelp;
+
+  /// No description provided for @chatContinueSummaryField.
+  ///
+  /// In en, this message translates to:
+  /// **'The old chat\'s summary (optional)'**
+  String get chatContinueSummaryField;
+
+  /// No description provided for @chatContinueCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the package'**
+  String get chatContinueCopy;
+
+  /// No description provided for @chatContinueCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'The package is copied: paste it into the new chat.'**
+  String get chatContinueCopied;
+
+  /// No description provided for @chatContinueSummaryCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'The request is copied: paste it into the old chat.'**
+  String get chatContinueSummaryCopied;
+
+  /// No description provided for @chatContinueLead.
+  ///
+  /// In en, this message translates to:
+  /// **'We are continuing the translation of a comic from {source} into {target}; it was begun in another chat. Keep the names, terms and forms of address below and the tone of the lines already translated.'**
+  String chatContinueLead(String source, String target);
+
+  /// No description provided for @chatContinueGlossary.
+  ///
+  /// In en, this message translates to:
+  /// **'Names and terms (original --> translation):'**
+  String get chatContinueGlossary;
+
+  /// No description provided for @chatContinueLines.
+  ///
+  /// In en, this message translates to:
+  /// **'The last lines translated ([page] original --> translation):'**
+  String get chatContinueLines;
+
+  /// No description provided for @chatContinueSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened so far (the old chat\'s summary):'**
+  String get chatContinueSummary;
+
+  /// No description provided for @chatContinueEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer only \"Ready\" and wait for the pages.'**
+  String get chatContinueEnd;
+
+  /// No description provided for @chatContinueSummaryRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'We will continue this translation in a new chat. Write a short summary for it: the characters and how they address each other (formal or familiar, nicknames), the names and terms we settled on, and what happened in the last scenes. No more than 15 lines.'**
+  String get chatContinueSummaryRequest;
 }
 
 class _AppLocalizationsDelegate

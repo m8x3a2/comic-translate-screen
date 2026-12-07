@@ -1,7 +1,7 @@
 {
   "chatContinueReply": "Continue from the interruption",
   "chatContinuePrompt": "Continue from where the reply was interrupted without repeating the text already received.",
-  "chatContinueHelp": "Includes the incomplete reply in the new request. Regular messages skip that fragment.",
+  "chatContinueHelp": "Paste this into the new chat first, then send the pages as usual. You can edit it here.",
   "chatResendAttachments": "Resend attachments from chat history",
   "chatResendAttachmentsNotice": "This request also includes attachments from earlier messages.",
   "trErrInterrupted": "the response stream closed without a completion signal",
@@ -4333,5 +4333,20 @@
   "unloadBetweenStepsHelp": "For devices with little memory: only one step's network is in memory at a time. Slower: the models load again for every page.",
   "unloadBetweenStepsInfo": "Normally the networks of all steps (finding text, reading, translating, letter mask, cleaning) stay loaded together while pages are processed: the fastest, but their memory adds up. With this on, before each step the networks of the step before are unloaded, and the step loads its own. The memory needed is that of the biggest one, not of all together. Each page then loads its models anew, which takes seconds per step (more on a phone). Turn it on when the program closes by itself or the phone kills it for lack of memory.",
   "transferPartTemplates": "Settings templates",
-  "transferPartTemplatesHelp": "Your saved templates (\"for manga\", \"for a game\"…): they join those on the other device; one of the same name is replaced."
+  "transferPartTemplatesHelp": "Your saved templates (\"for manga\", \"for a game\"…): they join those on the other device; one of the same name is replaced.",
+  "chatContinue": "Continue in a new chat",
+  "chatContinueTooltip": "The conversation grew too long or you want another model: a short package carries the names and the tone into a new chat",
+  "chatContinueAskSummary": "Ask the old chat for a summary",
+  "chatContinueAskSummaryHelp": "Copies a request for the old chat: paste it there and put its answer below.",
+  "chatContinueSummaryField": "The old chat's summary (optional)",
+  "chatContinueCopy": "Copy the package",
+  "chatContinueCopied": "The package is copied: paste it into the new chat.",
+  "chatContinueSummaryCopied": "The request is copied: paste it into the old chat.",
+  "chatContinueLead": "We are continuing the translation of a comic from {source} into {target}; it was begun in another chat. Keep the names, terms and forms of address below and the tone of the lines already translated.",
+  "@chatContinueLead": {"placeholders": {"source": {"type": "String"}, "target": {"type": "String"}}},
+  "chatContinueGlossary": "Names and terms (original --> translation):",
+  "chatContinueLines": "The last lines translated ([page] original --> translation):",
+  "chatContinueSummary": "What happened so far (the old chat's summary):",
+  "chatContinueEnd": "Answer only \"Ready\" and wait for the pages.",
+  "chatContinueSummaryRequest": "We will continue this translation in a new chat. Write a short summary for it: the characters and how they address each other (formal or familiar, nicknames), the names and terms we settled on, and what happened in the last scenes. No more than 15 lines."
 }

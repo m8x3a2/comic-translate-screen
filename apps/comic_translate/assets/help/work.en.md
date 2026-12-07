@@ -37,6 +37,10 @@ when memory runs short. Its window shows the program's and the whole device's me
 line and **"Unload models"**: it tells which model the device cannot take with the tabs and programs that are
 open.
 
+When memory is short, turn on **"Unload models before the next step"** (Settings → Models, under the memory):
+only one step's network (finding text, reading, translating, cleaning) is in memory, not all of them together.
+Slower — the models load again for every page — but the program does not close for lack of memory.
+
 **"Progress"** (the journal button below; on a phone in "More") shows step by step what the program did: which
 requests went and how they ended.
 

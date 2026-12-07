@@ -18,7 +18,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get chatContinueHelp =>
-      'Включит незавершённый ответ в новый запрос. При обычной отправке этот фрагмент пропускается.';
+      'Вставьте это в новый чат первым сообщением, а потом отправляйте страницы как обычно. Здесь его можно поправить.';
 
   @override
   String get chatResendAttachments => 'Повторно отправить вложения из истории';
@@ -8117,4 +8117,54 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get transferPartTemplatesHelp =>
       'Сохранённые вами шаблоны («для манги», «для игры»…): добавятся к шаблонам на другом устройстве, одноимённый заменится.';
+
+  @override
+  String get chatContinue => 'Продолжить в новом чате';
+
+  @override
+  String get chatContinueTooltip =>
+      'Переписка стала слишком длинной или хочется сменить модель: короткий пакет перенесёт имена и тон в новый чат';
+
+  @override
+  String get chatContinueAskSummary => 'Попросить сводку у старого чата';
+
+  @override
+  String get chatContinueAskSummaryHelp =>
+      'Копирует запрос для старого чата: вставьте его туда, а ответ — в поле ниже.';
+
+  @override
+  String get chatContinueSummaryField => 'Сводка старого чата (необязательно)';
+
+  @override
+  String get chatContinueCopy => 'Копировать пакет';
+
+  @override
+  String get chatContinueCopied =>
+      'Пакет скопирован: вставьте его в новый чат.';
+
+  @override
+  String get chatContinueSummaryCopied =>
+      'Запрос скопирован: вставьте его в старый чат.';
+
+  @override
+  String chatContinueLead(String source, String target) {
+    return 'Мы продолжаем перевод комикса с языка «$source» на «$target»; начинали его в другом чате. Держись имён, терминов и обращений ниже и тона уже переведённых реплик.';
+  }
+
+  @override
+  String get chatContinueGlossary => 'Имена и термины (оригинал --> перевод):';
+
+  @override
+  String get chatContinueLines =>
+      'Последние переведённые реплики ([страница] оригинал --> перевод):';
+
+  @override
+  String get chatContinueSummary => 'Что было до этого (сводка старого чата):';
+
+  @override
+  String get chatContinueEnd => 'Ответь только «Готово» и жди страниц.';
+
+  @override
+  String get chatContinueSummaryRequest =>
+      'Мы продолжим этот перевод в новом чате. Напиши для него короткую сводку: персонажи и как они обращаются друг к другу (на «ты» или на «вы», прозвища), имена и термины, о которых мы договорились, и что произошло в последних сценах. Не больше 15 строк.';
 }

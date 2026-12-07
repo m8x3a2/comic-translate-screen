@@ -18,7 +18,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatContinueHelp =>
-      'Includes the incomplete reply in the new request. Regular messages skip that fragment.';
+      'Paste this into the new chat first, then send the pages as usual. You can edit it here.';
 
   @override
   String get chatResendAttachments => 'Resend attachments from chat history';
@@ -8124,4 +8124,56 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get transferPartTemplatesHelp =>
       'Your saved templates (\"for manga\", \"for a game\"…): they join those on the other device; one of the same name is replaced.';
+
+  @override
+  String get chatContinue => 'Continue in a new chat';
+
+  @override
+  String get chatContinueTooltip =>
+      'The conversation grew too long or you want another model: a short package carries the names and the tone into a new chat';
+
+  @override
+  String get chatContinueAskSummary => 'Ask the old chat for a summary';
+
+  @override
+  String get chatContinueAskSummaryHelp =>
+      'Copies a request for the old chat: paste it there and put its answer below.';
+
+  @override
+  String get chatContinueSummaryField => 'The old chat\'s summary (optional)';
+
+  @override
+  String get chatContinueCopy => 'Copy the package';
+
+  @override
+  String get chatContinueCopied =>
+      'The package is copied: paste it into the new chat.';
+
+  @override
+  String get chatContinueSummaryCopied =>
+      'The request is copied: paste it into the old chat.';
+
+  @override
+  String chatContinueLead(String source, String target) {
+    return 'We are continuing the translation of a comic from $source into $target; it was begun in another chat. Keep the names, terms and forms of address below and the tone of the lines already translated.';
+  }
+
+  @override
+  String get chatContinueGlossary =>
+      'Names and terms (original --> translation):';
+
+  @override
+  String get chatContinueLines =>
+      'The last lines translated ([page] original --> translation):';
+
+  @override
+  String get chatContinueSummary =>
+      'What happened so far (the old chat\'s summary):';
+
+  @override
+  String get chatContinueEnd => 'Answer only \"Ready\" and wait for the pages.';
+
+  @override
+  String get chatContinueSummaryRequest =>
+      'We will continue this translation in a new chat. Write a short summary for it: the characters and how they address each other (formal or familiar, nicknames), the names and terms we settled on, and what happened in the last scenes. No more than 15 lines.';
 }
