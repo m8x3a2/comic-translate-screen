@@ -37,6 +37,7 @@ import 'picture_options.dart';
 import 'shelf_card.dart';
 import 'fit_mask_action.dart';
 import 'page_canvas.dart';
+import 'reader_screen.dart';
 import 'page_navigator.dart';
 import 'shortcuts_dialog.dart';
 import 'webtoon_strip.dart';
@@ -676,6 +677,13 @@ class _ToolBar extends ConsumerWidget {
               ),
               ContentKindSwitch(compact: true, onSwitched: (_) => _offerFindAgain(context, ref)),
               const SizedBox(width: 4),
+              // The chapter on the whole screen, to read (the owner's wish, 2026-12-07).
+              IconButton(
+                key: const ValueKey('open-reader'),
+                tooltip: l.readerOpen,
+                onPressed: ws.pages.isEmpty ? null : () => openReader(context, ws.current),
+                icon: const Icon(Icons.chrome_reader_mode_outlined),
+              ),
               // A phone: the strip as an icon, no keyboard shortcuts.
               if (isPhoneLayout(context))
                 IconButton(
