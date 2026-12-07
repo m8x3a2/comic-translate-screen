@@ -1,0 +1,63 @@
+Comic Translate Screen
+Copyright 2026 m8x3a2 and Comic Translate Screen contributors
+https://github.com/m8x3a2/comic-translate-screen
+
+If you use, change or build on this project, keep this NOTICE file with your
+copy (the Apache License requires it), and please credit the author, m8x3a2,
+with a link to the repository above.
+
+This product is an independent project based on Comic Translate
+(https://github.com/ogkalu2/comic-translate), Copyright ogkalu2 and
+contributors, licensed under the Apache License, Version 2.0.
+It is not an official version of Comic Translate and is not affiliated
+with or endorsed by its authors.
+
+Algorithms, prompts, model choices and user-interface translations were
+ported from Comic Translate (upstream commit
+8977b91a4f7a40c3917c5a268e9e7d78e1d818da, 2026-09-10) and rewritten in
+Dart/Flutter.
+
+The bundled lettering fonts are licensed under the SIL Open Font License
+1.1, each with its licence (copyright and reserved names) beside it in
+apps/comic_translate/assets/fonts (*-OFL.txt): Pangolin, Shantell Sans,
+Balsamiq Sans, Neucha, Underdog, Marmelad, Russo One, Rubik Mono One, Rubik
+Wet Paint, Rubik Bubbles, Caveat, Amatic SC, Bad Script, PT Sans, PT Sans
+Narrow and Press Start 2P (from Google Fonts, https://github.com/google/fonts).
+
+The page used by the graphics card speed test
+(apps/comic_translate/assets/samples/speed_test_page.jpg) is from Pepper&Carrot
+by David Revoy (https://www.peppercarrot.com), episode 6, page 5, licensed under
+Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/).
+
+The English word list for splitting glued words
+(apps/comic_translate/assets/dict/en_words.txt) is the frequency dictionary of
+SymSpell (https://github.com/wolfgarbe/SymSpell, Copyright 2018 Wolf Garbe, MIT
+License), built from the Google Books Ngram data (CC BY 3.0); see
+apps/comic_translate/assets/dict/en_words-LICENSE.txt.
+
+The "High" level of the offline translator uses OPUS-MT tc-big
+(Helsinki-NLP/opus-mt-tc-big-en-zle and opus-mt-tc-big-zle-en, Jörg Tiedemann
+and the Language Technology Research Group at the University of Helsinki,
+https://github.com/Helsinki-NLP/Tatoeba-Challenge), licensed under Creative
+Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/); this
+project converted the models to int8 ONNX (see docs/MODELS.md).
+
+The offline dictionary (English to Russian) is built from Wiktionary
+(https://www.wiktionary.org/, the English and Russian editions, by the
+Wiktionary contributors), licensed under Creative Commons Attribution-ShareAlike
+4.0 (https://creativecommons.org/licenses/by-sa/4.0/), as extracted by
+wiktextract / kaikki.org (Tatu Ylonen, "Wiktextract: Wiktionary as
+Machine-Readable Structured Data", LREC 2022). This project selected and
+rearranged the entries into one SQLite file (tools/dictionary/build_dictionary.py),
+published in its GitHub releases under the same licence.
+
+The PSD text layer layout follows ag-psd (https://github.com/Agamnentzar/ag-psd,
+Copyright 2016 Agamnentzar, MIT License).
+
+The program bundles llama.cpp (https://github.com/ggml-org/llama.cpp,
+Copyright (c) 2023-2026 The ggml authors, MIT License) for the vision-language
+reader of the recognition levels; see packages/ct_llama/third_party/llama.cpp.
+
+Machine-learning models are not bundled. On first use they are downloaded
+from their original publishers and remain under their own licenses; see
+docs/MODELS.md.

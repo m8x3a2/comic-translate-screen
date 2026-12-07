@@ -1,0 +1,399 @@
+/// "Export and import" (Settings): settings, own servers and API keys in one
+/// file, each part chosen when it is made and when it is
+/// read, to move them to another device or a new build and to share them.
+/// The keys only ever go locked with a password (AES-256-GCM, the key from
+/// the password by PBKDF2-HMAC-SHA256, as the chat library); a file without
+/// them can be shared as it is. Reading it applies everything chosen or
+/// nothing: the keys first, the settings last, and what was
+/// changed is put back when a step fails. What belongs to the device itself
+/// never travels: the models folder, the graphics card, recent projects,
+/// the phone's layout. New in this project.
+library;
+
+import 'dart:convert';
+import 'dart:isolate';
+
+import 'package:ct_core/ct_core.dart';
+import 'package:cryptography/cryptography.dart';
+
+import '../services/safe_address.dart';
+import 'settings_reset.dart';
+
+const transferExtension = '.ctssettings';
+
+/// The backups of the build before (af5b37c): read too.
+const legacyBackupExtension = '.ctsbackup';
+const _legacyFormat = 'cts-backup';
+const _format = 'cts-settings';
+const _iterations = 600000;
+
+/// What a file may carry.
+enum TransferPart {
+  /// The comics: reading, translating, cleaning, text, enlarging, export,
+  /// the exchange with a chat, the languages and the chosen models.
+  comic,
+
+  /// The Screen Translator's own settings.
+  screen,
+
+  /// Own servers (connections), request templates and prompt presets.
+  servers,
+
+  /// The API keys (locked with a password).
+  keys,
+
+  /// The interface and the keyboard keys.
+  interface,
+}
+
+/// The file is not one of these (or it is damaged).
+class TransferFormatException implements Exception {
+  const TransferFormatException();
+}
+
+/// The password does not open the keys.
+class TransferPasswordException implements Exception {
+  const TransferPasswordException();
+}
+
+/// A file read: what it carries.
+class TransferPackage {
+  const TransferPackage({
+    required this.parts,
+    required this.settings,
+    this.keys,
+    this.program = '',
+    this.legacy,
+  });
+
+  /// A backup of the build before (`.ctsbackup`, `cts-backup`): everything
+  /// in it, settings included, is locked with the password; [settings] are
+  /// the defaults until it is opened ([unlockTransfer]).
+  final String? legacy;
+
+  /// Its settings and keys can only be read with the password.
+  bool get locked => legacy != null || keys != null;
+
+  final Set<TransferPart> parts;
+
+  /// The settings (only the [parts] mean anything).
+  final AppSettings settings;
+
+  /// The keys, locked (null: none).
+  final Map<String, Object?>? keys;
+
+  /// The program that made it.
+  final String program;
+}
+
+final _cipher = AesGcm.with256bits();
+
+Future<SecretKey> _derive(String password, List<int> salt, int iterations) => Isolate.run(
+  () => Pbkdf2.hmacSha256(iterations: iterations, bits: 256).deriveKeyFromPassword(password: password, nonce: salt),
+);
+
+/// The fields of [parts] in [s] made as in [from] (the keys are not
+/// settings: they are written apart).
+void copyTransferParts(AppSettings s, AppSettings from, PluginRegistry registry, Set<TransferPart> parts) {
+  if (parts.contains(TransferPart.comic)) {
+    // The reading part of the comics also holds the screen's own reading
+    // fields: they stay as they were unless the screen is chosen too.
+    final screen = (s.screenDetector, s.screenTextPrep, s.screenReadLevel);
+    for (final part in const [
+      SettingsPart.translator,
+      SettingsPart.exchange,
+      SettingsPart.ocr,
+      SettingsPart.cleaning,
+      SettingsPart.text,
+      SettingsPart.upscale,
+      SettingsPart.export,
+    ]) {
+      copySettingsPart(s, from, registry, part);
+    }
+    s
+      // The translation profiles: a translator and a reader each, so with
+      // the comics' translating and reading; those here of other names stay.
+      ..translationProfiles = [
+        for (final p in s.translationProfiles)
+          if (!from.translationProfiles.any((x) => x.name == p.name)) p,
+        ...from.translationProfiles,
+      ]
+      ..emptyFrames = from.emptyFrames
+      ..rememberPages = from.rememberPages
+      ..levelAuto = from.levelAuto
+      ..screenDetector = screen.$1
+      ..screenTextPrep = screen.$2
+      ..screenReadLevel = screen.$3;
+  }
+  if (parts.contains(TransferPart.screen)) {
+    s
+      ..screenTool = from.screenTool
+      ..screenDetector = from.screenDetector
+      ..screenTextPrep = from.screenTextPrep
+      ..screenReadLevel = from.screenReadLevel;
+  }
+  if (parts.contains(TransferPart.servers)) {
+    s.plugins.removeWhere((id, _) => id.startsWith(AppSettings.ownServerStoragePrefix));
+    for (final e in from.plugins.entries) {
+      if (e.key.startsWith(AppSettings.ownServerStoragePrefix)) s.plugins[e.key] = {...e.value};
+    }
+    s.ownServerNames
+      ..clear()
+      ..addAll(from.ownServerNames);
+    s.requestTemplates
+      ..clear()
+      ..addAll(from.requestTemplates);
+    s.modelPromptPresets
+      ..clear()
+      ..addAll(from.modelPromptPresets);
+    s.ownServerKeys
+      ..clear()
+      ..addAll(from.ownServerKeys);
+    s
+      ..ownServerProfile = from.ownServerProfile
+      ..ownServersByName = from.ownServersByName
+      ..ownServerOcrProfile = from.ownServerOcrProfile;
+  }
+  if (parts.contains(TransferPart.interface)) {
+    copySettingsPart(s, from, registry, SettingsPart.general);
+    copySettingsPart(s, from, registry, SettingsPart.keys);
+  }
+}
+
+/// Old entries of the secret store that are not keys: never carried.
+const _oldSignInPrefix = 'signin:';
+
+/// Whether [parts] need the password (the keys).
+bool transferLocked(Set<TransferPart> parts) => parts.contains(TransferPart.keys);
+
+/// The text of a file carrying [parts] of [settings]: with [secrets] (the
+/// keys) locked by [password] when [TransferPart.keys] is among them.
+Future<String> encodeTransfer({
+  required AppSettings settings,
+  required Set<TransferPart> parts,
+  required PluginRegistry registry,
+  Map<String, String> secrets = const {},
+  String password = '',
+  String program = '',
+  bool share = false,
+  int iterations = _iterations,
+}) async {
+  final out = AppSettings();
+  copyTransferParts(out, deepCopySettings(settings), registry, parts);
+  Map<String, Object?>? keys;
+  if (transferLocked(parts)) {
+    if (password.isEmpty) throw ArgumentError('the keys go only with a password');
+    secrets = {
+      for (final e in secrets.entries)
+        if (!e.key.startsWith(_oldSignInPrefix)) e.key: e.value,
+    };
+    final salt = SecretKeyData.random(length: 16).bytes;
+    final key = await _derive(password, salt, iterations);
+    final box = await _cipher.encrypt(utf8.encode(jsonEncode(secrets)), secretKey: key);
+    keys = {
+      'kdf': 'pbkdf2-hmac-sha256',
+      'iterations': iterations,
+      'salt': base64Encode(salt),
+      'cipher': 'aes-256-gcm',
+      'nonce': base64Encode(box.nonce),
+      'mac': base64Encode(box.mac.bytes),
+      'data': base64Encode(box.cipherText),
+    };
+  }
+  return const JsonEncoder.withIndent('  ').convert({
+    'format': _format,
+    'version': 1,
+    if (program.isNotEmpty) 'program': program,
+    'parts': [
+      for (final part in TransferPart.values)
+        if (parts.contains(part)) part.name,
+    ],
+    // "To share": every address in the settings without its user, fragment
+    // and query (a private parameter of an own server stays home).
+    'settings': share ? safeJson(out.toJson()) : out.toJson(),
+    'keys': ?keys,
+  });
+}
+
+/// What the file [text] carries (the keys still locked).
+TransferPackage decodeTransfer(String text) {
+  try {
+    final file = (jsonDecode(text) as Map).cast<String, Object?>();
+    if (file['format'] == _legacyFormat && file['version'] == 1 && file['data'] is String) {
+      return TransferPackage(
+        parts: const {
+          TransferPart.comic,
+          TransferPart.screen,
+          TransferPart.servers,
+          TransferPart.keys,
+          TransferPart.interface,
+        },
+        settings: AppSettings(),
+        program: file['program'] as String? ?? '',
+        legacy: text,
+      );
+    }
+    if (file['format'] != _format || file['version'] != 1) throw const TransferFormatException();
+    final parts = {
+      for (final name in (file['parts']! as List).whereType<String>())
+        ?TransferPart.values.where((x) => x.name == name).firstOrNull,
+    };
+    final keys = file['keys'];
+    if (transferLocked(parts) && keys is! Map) throw const TransferFormatException();
+    return TransferPackage(
+      parts: parts,
+      settings: AppSettings.fromJson((file['settings']! as Map).cast<String, Object?>()),
+      keys: keys is Map ? keys.cast<String, Object?>() : null,
+      program: file['program'] as String? ?? '',
+    );
+  } on TransferFormatException {
+    rethrow;
+  } on Object {
+    throw const TransferFormatException();
+  }
+}
+
+/// What [package] keeps under its password, opened with [password]: the
+/// keys, and for a backup of the build before its settings too.
+Future<({TransferPackage package, Map<String, String> secrets})> unlockTransfer(
+  TransferPackage package,
+  String password,
+) async {
+  final legacy = package.legacy;
+  if (legacy != null) {
+    final file = (jsonDecode(legacy) as Map).cast<String, Object?>();
+    final plain = await _open(file, password);
+    try {
+      final content = (jsonDecode(plain) as Map).cast<String, Object?>();
+      return (
+        package: TransferPackage(
+          parts: package.parts,
+          settings: AppSettings.fromJson((content['settings']! as Map).cast<String, Object?>()),
+          program: package.program,
+        ),
+        secrets: _strings(content['secrets']),
+      );
+    } on Object {
+      throw const TransferFormatException();
+    }
+  }
+  final box = package.keys;
+  if (box == null) return (package: package, secrets: const <String, String>{});
+  final plain = await _open(box, password);
+  try {
+    return (package: package, secrets: _strings(jsonDecode(plain)));
+  } on Object {
+    throw const TransferFormatException();
+  }
+}
+
+/// The keys of [package], opened with [password].
+Future<Map<String, String>> openTransferKeys(TransferPackage package, String password) async =>
+    (await unlockTransfer(package, password)).secrets;
+
+Map<String, String> _strings(Object? map) => {
+  for (final e in (map! as Map).entries)
+    if (e.key is String && e.value is String) e.key as String: e.value as String,
+};
+
+/// The text locked in [box] (salt, nonce, mac, data, iterations).
+Future<String> _open(Map<String, Object?> box, String password) async {
+  final List<int> salt, nonce, mac, data;
+  final int iterations;
+  try {
+    if (box['cipher'] != 'aes-256-gcm') throw const TransferFormatException();
+    salt = base64Decode(box['salt']! as String);
+    nonce = base64Decode(box['nonce']! as String);
+    mac = base64Decode(box['mac']! as String);
+    data = base64Decode(box['data']! as String);
+    iterations = (box['iterations']! as num).toInt();
+  } on Object {
+    throw const TransferFormatException();
+  }
+  if (iterations < 10000 || iterations > 10000000) throw const TransferFormatException();
+  final key = await _derive(password, salt, iterations);
+  try {
+    return utf8.decode(
+      await _cipher.decrypt(
+        SecretBox(data, nonce: nonce, mac: Mac(mac)),
+        secretKey: key,
+      ),
+    );
+  } on SecretBoxAuthenticationError {
+    throw const TransferPasswordException();
+  } on FormatException {
+    throw const TransferFormatException();
+  }
+}
+
+/// [s] copied through JSON: nothing of it shared.
+AppSettings deepCopySettings(AppSettings s) =>
+    AppSettings.fromJson((jsonDecode(jsonEncode(s.toJson())) as Map).cast<String, Object?>());
+
+/// Every secret of [store] (the API keys and the own servers' keys).
+Future<Map<String, String>> readAllSecrets(SecretStore store) async => {
+  for (final key in await store.keys()) key: ?await store.read(key),
+};
+
+/// The settings [current] with [parts] of [package] in them.
+AppSettings settingsWithTransfer(
+  AppSettings current,
+  TransferPackage package,
+  Set<TransferPart> parts,
+  PluginRegistry registry,
+) {
+  // A copy that shares nothing with [current] (nested maps included).
+  final next = deepCopySettings(current);
+  copyTransferParts(next, deepCopySettings(package.settings), registry, parts.intersection(package.parts));
+  return next;
+}
+
+/// Putting back what an import changed did not work for all of it: the
+/// keys named are as the file made them, or deleted.
+class TransferRollbackException implements Exception {
+  const TransferRollbackException(this.cause, {required this.keys});
+
+  /// Why the import stopped.
+  final Object cause;
+
+  /// Keys that could not be put back.
+  final List<String> keys;
+
+  @override
+  String toString() => 'the import stopped ($cause), and putting back did not work for: ${keys.map((k) => 'key $k').join(', ')}';
+}
+
+/// Applies an import, all of it or none: [secrets] first, then [next]
+/// through [saveSettings]. When a step fails, what was written is put back
+/// (the settings were not touched) and the error is thrown again; when
+/// putting back fails too, a [TransferRollbackException] tells what is left
+/// changed.
+Future<void> applyTransfer({
+  required AppSettings next,
+  required Future<void> Function(AppSettings settings) saveSettings,
+  required SecretStore store,
+  Map<String, String> secrets = const {},
+}) async {
+  final oldSecrets = <String, String?>{};
+  try {
+    for (final e in secrets.entries) {
+      oldSecrets[e.key] = await store.read(e.key);
+      await store.write(e.key, e.value);
+    }
+    await saveSettings(next);
+  } catch (cause) {
+    final keysLeft = <String>[];
+    for (final e in oldSecrets.entries) {
+      try {
+        final old = e.value;
+        old == null ? await store.delete(e.key) : await store.write(e.key, old);
+        // Checked: the store holds what it held before.
+        if (await store.read(e.key) != old) keysLeft.add(e.key);
+      } on Object {
+        keysLeft.add(e.key);
+      }
+    }
+    if (keysLeft.isNotEmpty) throw TransferRollbackException(cause, keys: keysLeft);
+    rethrow;
+  }
+}

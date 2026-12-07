@@ -1,0 +1,39 @@
+{
+  "render_scale": 1.0,
+  "blocks": [
+    {
+      "xyxy": [
+        547,
+        77,
+        682,
+        129
+      ],
+      "text": "...and the last touch.",
+      "translation": "[ru] ...and the last touch."
+    },
+    {
+      "xyxy": [
+        568,
+        618,
+        703,
+        694
+      ],
+      "text": "...mmm probably not strong enough.",
+      "translation": "[ru] ...mmm probably not strong enough."
+    }
+  ],
+  "items": [
+    {
+      "text": "[ru] ...and the last\ntouch.",
+      "font_size_pt": 12,
+      "x": 553,
+      "y": 79
+    },
+    {
+      "text": "[ru] ...mmm\nprobably not\nstrong enough.",
+      "font_size_pt": 12,
+      "x": 581,
+      "y": 622
+    }
+  ]
+}

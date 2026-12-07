@@ -1,0 +1,22 @@
+name: ct_core
+description: >-
+  Platform-independent core of Comic Translate Screen: data models, pipeline,
+  plugin interfaces, image-processing ports and diagnostics. Pure Dart.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  archive: ^4.5.2
+  crypto: ^3.0.7
+  dartcv4: ^2.3.1
+  ffi: ^2.1.4
+  path: ^1.9.1
+  sqlite3: ^3.7.1
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.26.3

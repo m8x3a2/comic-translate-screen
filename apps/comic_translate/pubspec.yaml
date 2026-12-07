@@ -1,0 +1,246 @@
+name: comic_translate
+description: "Comic Translate Screen - translate comics locally."
+publish_to: 'none'
+version: 0.1.8+9
+resolution: workspace
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  args: ^2.7.0
+  crypto: ^3.0.7
+  cryptography: ^2.9.0
+  ct_core: any
+  ct_ocr_windows: any
+  ct_onnx: any
+  ct_providers: any
+  flutter_secure_storage: ^11.2.0
+  path: ^1.9.1
+  path_provider: ^2.1.5
+  flutter_riverpod: ^3.4.3
+  file_selector: ^1.1.0
+  desktop_drop: ^0.8.4
+  intl: ^0.20.3
+  flutter_localizations:
+    sdk: flutter
+  pdfrx_engine: ^0.6.1
+  pdfium_dart: ^0.3.1
+  ffi: ^2.2.0
+  url_launcher: ^6.3.3
+  flutter_markdown_plus: ^1.0.12
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  fake_async: any
+  flutter_lints: ^6.0.0
+  sqlite3: ^3.7.1
+
+flutter:
+  uses-material-design: true
+  generate: true
+
+  # Lettering fonts (SIL OFL 1.1, Latin and Cyrillic; see lib/render/bundled_fonts.dart),
+  # Pangolin the default; CJK text falls back to system fonts.
+  fonts:
+    - family: Pangolin
+      fonts:
+        - asset: assets/fonts/Pangolin-Regular.ttf
+    - family: Shantell Sans
+      fonts:
+        - asset: assets/fonts/ShantellSans-Regular.ttf
+        - asset: assets/fonts/ShantellSans-Italic.ttf
+          style: italic
+    - family: Balsamiq Sans
+      fonts:
+        - asset: assets/fonts/BalsamiqSans-Regular.ttf
+        - asset: assets/fonts/BalsamiqSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/BalsamiqSans-Italic.ttf
+          style: italic
+        - asset: assets/fonts/BalsamiqSans-BoldItalic.ttf
+          weight: 700
+          style: italic
+    - family: Neucha
+      fonts:
+        - asset: assets/fonts/Neucha-Regular.ttf
+    - family: Underdog
+      fonts:
+        - asset: assets/fonts/Underdog-Regular.ttf
+    - family: Marmelad
+      fonts:
+        - asset: assets/fonts/Marmelad-Regular.ttf
+    - family: Russo One
+      fonts:
+        - asset: assets/fonts/RussoOne-Regular.ttf
+    - family: Rubik Mono One
+      fonts:
+        - asset: assets/fonts/RubikMonoOne-Regular.ttf
+    - family: Rubik Wet Paint
+      fonts:
+        - asset: assets/fonts/RubikWetPaint-Regular.ttf
+    - family: Rubik Bubbles
+      fonts:
+        - asset: assets/fonts/RubikBubbles-Regular.ttf
+    - family: Caveat
+      fonts:
+        - asset: assets/fonts/Caveat-Regular.ttf
+    - family: Amatic SC
+      fonts:
+        - asset: assets/fonts/AmaticSC-Regular.ttf
+        - asset: assets/fonts/AmaticSC-Bold.ttf
+          weight: 700
+    - family: Bad Script
+      fonts:
+        - asset: assets/fonts/BadScript-Regular.ttf
+    - family: PT Sans
+      fonts:
+        - asset: assets/fonts/PTSans-Regular.ttf
+        - asset: assets/fonts/PTSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/PTSans-Italic.ttf
+          style: italic
+        - asset: assets/fonts/PTSans-BoldItalic.ttf
+          weight: 700
+          style: italic
+    - family: PT Sans Narrow
+      fonts:
+        - asset: assets/fonts/PTSansNarrow-Regular.ttf
+        - asset: assets/fonts/PTSansNarrow-Bold.ttf
+          weight: 700
+    - family: Press Start 2P
+      fonts:
+        - asset: assets/fonts/PressStart2P-Regular.ttf
+    # Fonts of the catalog that come with the program since 2026-12-05 (all but three large ones).
+    - family: Comfortaa
+      fonts:
+        - asset: assets/fonts/Comfortaa-Catalog.ttf
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito-Catalog.ttf
+    - family: Rubik
+      fonts:
+        - asset: assets/fonts/Rubik-Catalog.ttf
+    - family: Montserrat
+      fonts:
+        - asset: assets/fonts/Montserrat-Catalog.ttf
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto-Catalog.ttf
+    - family: Open Sans
+      fonts:
+        - asset: assets/fonts/OpenSans-Catalog.ttf
+    - family: Fira Sans
+      fonts:
+        - asset: assets/fonts/FiraSans-Catalog.ttf
+    - family: Arimo
+      fonts:
+        - asset: assets/fonts/Arimo-Catalog.ttf
+    - family: Didact Gothic
+      fonts:
+        - asset: assets/fonts/DidactGothic-Catalog.ttf
+    - family: Roboto Condensed
+      fonts:
+        - asset: assets/fonts/RobotoCondensed-Catalog.ttf
+    - family: Oswald
+      fonts:
+        - asset: assets/fonts/Oswald-Catalog.ttf
+    - family: Fira Sans Condensed
+      fonts:
+        - asset: assets/fonts/FiraSansCondensed-Catalog.ttf
+    - family: Cuprum
+      fonts:
+        - asset: assets/fonts/Cuprum-Catalog.ttf
+    - family: Sofia Sans Condensed
+      fonts:
+        - asset: assets/fonts/SofiaSansCondensed-Catalog.ttf
+    - family: PT Serif
+      fonts:
+        - asset: assets/fonts/PTSerif-Catalog.ttf
+    - family: Lora
+      fonts:
+        - asset: assets/fonts/Lora-Catalog.ttf
+    - family: Tinos
+      fonts:
+        - asset: assets/fonts/Tinos-Catalog.ttf
+    - family: Kurale
+      fonts:
+        - asset: assets/fonts/Kurale-Catalog.ttf
+    - family: Philosopher
+      fonts:
+        - asset: assets/fonts/Philosopher-Catalog.ttf
+    - family: Marck Script
+      fonts:
+        - asset: assets/fonts/MarckScript-Catalog.ttf
+    - family: Pacifico
+      fonts:
+        - asset: assets/fonts/Pacifico-Catalog.ttf
+    - family: Lobster
+      fonts:
+        - asset: assets/fonts/Lobster-Catalog.ttf
+    - family: Gabriela
+      fonts:
+        - asset: assets/fonts/Gabriela-Catalog.ttf
+    - family: Poiret One
+      fonts:
+        - asset: assets/fonts/PoiretOne-Catalog.ttf
+    - family: Seymour One
+      fonts:
+        - asset: assets/fonts/SeymourOne-Catalog.ttf
+    - family: Yeseva One
+      fonts:
+        - asset: assets/fonts/YesevaOne-Catalog.ttf
+    - family: Ruslan Display
+      fonts:
+        - asset: assets/fonts/RuslanDisplay-Catalog.ttf
+    - family: Prosto One
+      fonts:
+        - asset: assets/fonts/ProstoOne-Catalog.ttf
+    - family: Stalinist One
+      fonts:
+        - asset: assets/fonts/StalinistOne-Catalog.ttf
+    - family: Rubik Glitch
+      fonts:
+        - asset: assets/fonts/RubikGlitch-Catalog.ttf
+    - family: Rubik Spray Paint
+      fonts:
+        - asset: assets/fonts/RubikSprayPaint-Catalog.ttf
+    - family: Rubik Burned
+      fonts:
+        - asset: assets/fonts/RubikBurned-Catalog.ttf
+    - family: Rubik Dirt
+      fonts:
+        - asset: assets/fonts/RubikDirt-Catalog.ttf
+    - family: Rubik Puddles
+      fonts:
+        - asset: assets/fonts/RubikPuddles-Catalog.ttf
+    - family: Play
+      fonts:
+        - asset: assets/fonts/Play-Catalog.ttf
+    - family: Jura
+      fonts:
+        - asset: assets/fonts/Jura-Catalog.ttf
+    - family: PT Mono
+      fonts:
+        - asset: assets/fonts/PTMono-Catalog.ttf
+
+  # The fonts' licences go with them (also next to exported PSD files).
+  assets:
+    - assets/fonts/
+    # Pictures of the fonts to download (lib/render/font_catalog.dart).
+    - assets/font_previews/
+    - assets/samples/speed_test_page.jpg
+    # Help pages, one per topic and language (lib/ui/common/help_dialog.dart).
+    - assets/help/
+    # The program's strings, for a language of the user's own and the phone's wording (lib/state/ui_strings.dart).
+    - lib/l10n/app_en.arb
+    - lib/l10n/app_ru.arb
+    - assets/icon/preview_green.png
+    - assets/icon/preview_blue.png
+    - assets/icon/preview_navy.png
+    # English words for splitting glued words after OCR (MIT, see the licence file).
+    - assets/dict/en_words.txt
+    - assets/dict/en_words-LICENSE.txt

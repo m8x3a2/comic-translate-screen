@@ -1,0 +1,117 @@
+/// How much memory (RAM) the chosen settings and each level need, next to
+/// what the device has (the owner's wish of 2026-11-19). The numbers are
+/// measured: the peak memory of a `cts` run with one model on a big comic
+/// page on the processor, less the run without a model
+/// (self/ram-measure, ModelSpec.memoryMb). The worker keeps the models of
+/// all steps loaded at once, so they add up.
+library;
+
+import 'package:ct_core/ct_core.dart';
+
+import 'batch.dart';
+
+/// The app itself with a page open, without models.
+const appBaseMb = 400;
+
+/// ONNX models of the steps share the runtime's buffers: a full run of the
+/// default comic settings (detector, PaddleOCR, Fatality Comix, letter mask,
+/// LaMa, OPUS-MT) peaked at 3148 MB on two pages (2026-11-19), where the sum
+/// of the single measurements gives 4300. So their sum counts 70 %.
+const onnxShare = 0.7;
+
+/// Memory the models of [ids] take together (unknown ones count nothing):
+/// llama.cpp networks (GGUF files) in full, ONNX models at [onnxShare].
+int modelsMemoryMb(Iterable<String> ids) {
+  var onnx = 0, llama = 0;
+  for (final id in ids) {
+    final spec = ModelCatalog.byId(id);
+    final mb = spec?.memoryMb ?? 0;
+    if (spec != null && spec.files.any((f) => f.name.endsWith('.gguf'))) {
+      llama += mb;
+    } else {
+      onnx += mb;
+    }
+  }
+  return llama + (onnx * onnxShare).round();
+}
+
+/// What [settings] need while a page is processed: the app and the models of
+/// every step.
+int settingsMemoryMb(PluginRegistry registry, AppSettings settings) =>
+    appBaseMb + modelsMemoryMb(chosenModelIds(registry, settings));
+
+/// What working at [level] needs: the bigger of comics and screens.
+int levelMemoryMb(PluginRegistry registry, AppSettings settings, ReadLevel level) =>
+    [for (final kind in ContentKind.values) settingsMemoryMb(registry, levelSettings(settings, level, kind))]
+        .reduce((a, b) => a > b ? a : b);
+
+/// The part of the memory of [ids] that is a llama.cpp model file (GGUF):
+/// llama.cpp maps it, so Windows reads it back from disk when memory runs
+/// short. Slow, but it works: "High" (Index-Translate-9B, 4.5 GB) translated
+/// a whole page on the 8 GB laptop with a 4.4 GB peak (night 2026-11-20).
+int pageableMemoryMb(Iterable<String> ids) {
+  var mb = 0;
+  for (final id in ids) {
+    final spec = ModelCatalog.byId(id);
+    if (spec == null) continue;
+    for (final f in spec.files) {
+      if (f.name.endsWith('.gguf')) mb += f.size >> 20;
+    }
+  }
+  return mb;
+}
+
+/// [pageableMemoryMb] of the models [settings] choose.
+int settingsPageableMb(PluginRegistry registry, AppSettings settings) =>
+    pageableMemoryMb(chosenModelIds(registry, settings));
+
+/// [pageableMemoryMb] of working at [level] (the bigger of comics and screens).
+int levelPageableMb(PluginRegistry registry, AppSettings settings, ReadLevel level) =>
+    [for (final kind in ContentKind.values) settingsPageableMb(registry, levelSettings(settings, level, kind))]
+        .reduce((a, b) => a > b ? a : b);
+
+/// How [needMb] sits against [freeMb]: fits with room, fits tightly (other
+/// programs may be pushed into the page file, model files read from disk),
+/// or does not fit. [pageableMb] of the need can stay on disk
+/// ([pageableMemoryMb]), so only the rest must fit the device.
+enum MemoryFit { ok, tight, short }
+
+MemoryFit memoryFit(int needMb, int freeMb, int totalMb, {int pageableMb = 0}) {
+  if (needMb - pageableMb > totalMb * 0.85) return MemoryFit.short;
+  if (needMb > freeMb) return MemoryFit.tight;
+  return MemoryFit.ok;
+}
+
+/// [mb] megabytes as text ("1.4 GB").
+String formatMb(int mb) => formatBytes(mb << 20);
+
+/// The recognition level "Automatically by memory" picks: the highest of
+/// "Simple", "Medium" and "High" that fits [budgetMb] ("Ultra" is slow on
+/// purpose, so only by hand); "High" only where its slow reader exists.
+ReadLevel autoReadLevel(PluginRegistry registry, AppSettings settings, int budgetMb) {
+  var best = ReadLevel.simple;
+  for (final level in const [ReadLevel.medium, ReadLevel.high]) {
+    if (level == ReadLevel.high && !registry.contains(vlmReaderId)) continue;
+    if (levelMemoryMb(registry, settings, level) <= budgetMb) best = level;
+  }
+  return best;
+}
+
+/// With "Automatically by memory" on, sets both recognition levels to what
+/// fits this device (at start and when it is switched on).
+Future<void> applyAutoLevel(
+  AppSettings settings,
+  Future<void> Function(void Function(AppSettings)) change,
+  PluginRegistry registry,
+) async {
+  if (!settings.levelAuto) return;
+  final budget = deviceMemoryBudgetMb();
+  if (budget == null) return;
+  final level = autoReadLevel(registry, settings, budget);
+  if (settings.readLevel == level && settings.screenReadLevel == level) return;
+  await change(
+    (s) => s
+      ..readLevel = level
+      ..screenReadLevel = level,
+  );
+}
