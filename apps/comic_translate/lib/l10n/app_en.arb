@@ -2217,7 +2217,7 @@
     }
   },
   "chatStep1": "1. Send to the chat",
-  "chatStep1Help": "Copy the pictures and paste them into the chat (Ctrl+V), then copy the instructions, paste them too and send.",
+  "chatStep1Help": "\"Copy for the chat\" (on a phone \"Send to the chat\") gives the chat the instructions and the pictures in one go. Or step by step: copy the pictures and paste them into the chat (Ctrl+V), then the instructions, and send.",
   "chatStep1TextHelp": "Copy the instructions with the text, paste them into the chat (Ctrl+V) and send.",
   "chatPreparing": "Preparing the pictures…",
   "chatExportFailed": "Could not prepare the files: {error}",

@@ -6305,7 +6305,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatStep1Help.
   ///
   /// In en, this message translates to:
-  /// **'Copy the pictures and paste them into the chat (Ctrl+V), then copy the instructions, paste them too and send.'**
+  /// **'\"Copy for the chat\" (on a phone \"Send to the chat\") gives the chat the instructions and the pictures in one go. Or step by step: copy the pictures and paste them into the chat (Ctrl+V), then the instructions, and send.'**
   String get chatStep1Help;
 
   /// No description provided for @chatStep1TextHelp.

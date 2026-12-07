@@ -6,7 +6,7 @@
 text, reads it, translates it, removes the original from the bubbles and letters the translation in. It runs
 on Windows and Android, by default entirely on your own device: no accounts, no subscriptions, no telemetry.
 
-![A page before and after](docs/images/main.png)
+![A translated page, the original and the translation on the right](docs/images/windows-main.png)
 
 ## What it does
 
@@ -28,7 +28,7 @@ them to the chat, paste the answer back, and the translation goes into the bubbl
   officialese…) go into the instructions by themselves.
 - The program **sends nothing itself**: you open the chat, in your own browser or app.
 
-![The chat exchange window](docs/images/exchange.png)
+![The chat exchange window](docs/images/windows-exchange.png)
 
 ### The Screen Translator (Android)
 
@@ -43,6 +43,8 @@ Draw a frame by hand or translate the whole screen.
 - An offline English → Russian dictionary (Wiktionary), slang and examples included.
 - Models download in the program (with percent and fallback addresses), or by hand from their links and then
   imported from disk.
+
+![The links of a model to download it by hand](docs/images/windows-models.png)
 
 ### The look of the original
 
