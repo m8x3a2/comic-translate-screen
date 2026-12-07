@@ -198,4 +198,49 @@ void main() {
     expect((jsonDecode(saved!) as Map)['name'], 'Ноутбук');
     await tester.pumpAndSettle();
   });
+
+  testWidgets('a template at hand: the open menu lists the templates, one click applies one', (tester) async {
+    // Narrower than 1400: the open menu is a button with a tooltip.
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(
+      () => saveTemplate(services.paths.settingsTemplates, 'Для игры', AppSettings()..sourceLanguage = 'Japanese'),
+    );
+    late ProviderContainer container;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          servicesProvider.overrideWithValue(services),
+          initialSettingsProvider.overrideWithValue(fakeSettings()),
+          workerRegistryProvider.overrideWithValue(fakeRegistry),
+        ],
+        child: Consumer(
+          builder: (context, ref, _) {
+            container = ProviderScope.containerOf(context);
+            return const ComicTranslateApp();
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Открыть файлы…').first);
+    await tester.pumpAndSettle();
+    // The templates are read from their folder (real files).
+    for (var i = 0; i < 30 && find.byKey(const ValueKey('menu-templates')).evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump();
+    }
+    await tester.tap(find.byKey(const ValueKey('menu-templates')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Для игры'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Применить'));
+    await tester.pump();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pumpAndSettle();
+    expect(container.read(settingsProvider).sourceLanguage, 'Japanese');
+  });
 }
