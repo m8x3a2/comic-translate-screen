@@ -369,6 +369,15 @@ class _PageViewerState extends ConsumerState<PageViewer> {
                                 onPressed: _actualSize,
                                 icon: const Icon(Icons.crop_original),
                               ),
+                              // The chapter on the whole screen, to read (the owner's wish,
+                              // 2026-12-07); here, by the view's own buttons, it fits a phone
+                              // on its side too.
+                              IconButton(
+                                key: const ValueKey('open-reader'),
+                                tooltip: l.readerOpen,
+                                onPressed: () => openReader(context, ref.read(workspaceProvider).current),
+                                icon: const Icon(Icons.chrome_reader_mode_outlined),
+                              ),
                             ],
                           ),
                         ),
@@ -677,13 +686,7 @@ class _ToolBar extends ConsumerWidget {
               ),
               ContentKindSwitch(compact: true, onSwitched: (_) => _offerFindAgain(context, ref)),
               const SizedBox(width: 4),
-              // The chapter on the whole screen, to read (the owner's wish, 2026-12-07).
-              IconButton(
-                key: const ValueKey('open-reader'),
-                tooltip: l.readerOpen,
-                onPressed: ws.pages.isEmpty ? null : () => openReader(context, ws.current),
-                icon: const Icon(Icons.chrome_reader_mode_outlined),
-              ),
+
               // A phone: the strip as an icon, no keyboard shortcuts.
               if (isPhoneLayout(context))
                 IconButton(

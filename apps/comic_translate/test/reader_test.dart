@@ -7,7 +7,6 @@ import 'package:comic_translate/bootstrap.dart';
 import 'package:comic_translate/l10n/app_localizations.dart';
 import 'package:comic_translate/state/app_state.dart';
 import 'package:comic_translate/state/workspace.dart';
-import 'package:comic_translate/state/worker_pool.dart';
 import 'package:comic_translate/ui/shell_full/reader_screen.dart';
 import 'package:ct_core/ct_core.dart';
 import 'package:flutter/material.dart';
