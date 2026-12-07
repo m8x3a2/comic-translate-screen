@@ -13465,6 +13465,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Smaller window'**
   String get chatRestore;
+
+  /// No description provided for @modelProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} % · {done} of {total}'**
+  String modelProgress(String percent, String done, String total);
+
+  /// No description provided for @modelLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Links'**
+  String get modelLinks;
+
+  /// No description provided for @modelLinksTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Download the files yourself (in a browser) and import them'**
+  String get modelLinksTooltip;
+
+  /// No description provided for @modelLinksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Files of «{name}»'**
+  String modelLinksTitle(String name);
+
+  /// No description provided for @modelLinksHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'If the download in the program fails, download each file in a browser from any of its addresses (they are the same file; the second and further ones are mirrors), then press «Import from disk» and pick the files. The program checks each file\'s checksum.'**
+  String get modelLinksHelp;
+
+  /// No description provided for @modelLinkMirror.
+  ///
+  /// In en, this message translates to:
+  /// **'mirror'**
+  String get modelLinkMirror;
+
+  /// No description provided for @modelLinkCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the address'**
+  String get modelLinkCopy;
+
+  /// No description provided for @modelLinkOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in the browser'**
+  String get modelLinkOpen;
+
+  /// No description provided for @modelLinkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Address copied'**
+  String get modelLinkCopied;
 }
 
 class _AppLocalizationsDelegate

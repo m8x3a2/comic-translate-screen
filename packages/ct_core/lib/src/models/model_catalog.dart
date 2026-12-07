@@ -1,9 +1,28 @@
 /// One downloadable file of a model.
 class ModelFile {
-  const ModelFile({required this.name, required this.url, required this.sha256, required this.size});
+  const ModelFile({
+    required this.name,
+    required this.url,
+    required this.sha256,
+    required this.size,
+    this.mirrors = const [],
+  });
 
   final String name;
   final String url;
+
+  /// Other addresses of the same file, tried in order when [url] fails
+  /// (the owner, 2026-12-07: "several links, just in case"). The checksum
+  /// is checked whichever address gave the file.
+  final List<String> mirrors;
+
+  /// Every address to try: [url], [mirrors], then the community mirror of
+  /// Hugging Face for its files (the same path on hf-mirror.com).
+  List<String> get urls => [
+    url,
+    ...mirrors,
+    if (Uri.parse(url).host == 'huggingface.co') url.replaceFirst('://huggingface.co/', '://hf-mirror.com/'),
+  ];
 
   /// Lower-case hex SHA-256 of the file.
   final String sha256;

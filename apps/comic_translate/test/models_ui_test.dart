@@ -123,4 +123,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(LinearProgressIndicator), findsNothing);
   });
+
+  testWidgets('"Links": every address of each file, mirrors marked, import from the same window', (tester) async {
+    tester.view.physicalSize = const Size(1280, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          servicesProvider.overrideWithValue(services),
+          initialSettingsProvider.overrideWithValue(fakeSettings()),
+          workerRegistryProvider.overrideWithValue(fakeRegistry),
+        ],
+        child: const ComicTranslateApp(),
+      ),
+    );
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Модели'));
+    await tester.pumpAndSettle();
+    const spec = ModelCatalog.indexTranslate2b;
+    final links = find.byKey(ValueKey('model-links-${spec.id}'));
+    for (var i = 0; i < 50 && links.evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump();
+    }
+    await tester.ensureVisible(links);
+    await tester.pumpAndSettle();
+    await tester.tap(links);
+    await tester.pumpAndSettle();
+    final file = spec.files.single;
+    expect(find.text(file.url), findsOneWidget);
+    expect(find.textContaining('hf-mirror.com'), findsOneWidget);
+    expect(find.textContaining('(зеркало)'), findsOneWidget);
+    expect(find.text('Импорт с диска…'), findsWidgets);
+    await tester.tap(find.text('Закрыть'));
+    await tester.pumpAndSettle();
+  });
 }

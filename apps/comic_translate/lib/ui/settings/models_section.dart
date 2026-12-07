@@ -8,8 +8,10 @@ import 'package:ct_core/ct_core.dart';
 import 'package:ct_providers/ct_providers.dart' show usableModels;
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
@@ -241,6 +243,69 @@ class _ModelsSectionState extends ConsumerState<ModelsSection> {
     );
   }
 
+  /// The files of [spec] with every address: to download them in a browser
+  /// and bring them in with "Import from disk".
+  Future<void> _links(ModelSpec spec) async {
+    final l = context.l10n;
+    final (title, _) = modelText(l, spec);
+    final import = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(l.modelLinksTitle(title)),
+        scrollable: true,
+        content: SizedBox(
+          width: 640,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l.modelLinksHelp, style: Theme.of(c).textTheme.bodySmall),
+              for (final f in spec.files) ...[
+                const SizedBox(height: 12),
+                Text('${f.name} · ${formatBytes(f.size)}', style: Theme.of(c).textTheme.titleSmall),
+                for (final (i, url) in f.urls.indexed)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: SelectableText(
+                          i == 0 ? url : '$url  (${l.modelLinkMirror})',
+                          style: Theme.of(c).textTheme.bodySmall,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: l.modelLinkCopy,
+                        icon: const Icon(Icons.copy, size: 18),
+                        onPressed: () async {
+                          await Clipboard.setData(ClipboardData(text: url));
+                          if (c.mounted) {
+                            ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(l.modelLinkCopied)));
+                          }
+                        },
+                      ),
+                      IconButton(
+                        tooltip: l.modelLinkOpen,
+                        icon: const Icon(Icons.open_in_new, size: 18),
+                        onPressed: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+                      ),
+                    ],
+                  ),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l.close)),
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(c, true),
+            icon: const Icon(Icons.upload_file),
+            label: Text(l.importModels),
+          ),
+        ],
+      ),
+    );
+    if (import == true && mounted) await _import();
+  }
+
   Future<void> _changeFolder() async {
     final dir = await getDirectoryPath();
     if (dir == null) return;
@@ -470,7 +535,21 @@ class _ModelsSectionState extends ConsumerState<ModelsSection> {
               ].join(' · '),
               style: theme.textTheme.bodySmall,
             ),
-            if (progress != null) ...[const SizedBox(height: 8), LinearProgressIndicator(value: progress)],
+            if (progress != null) ...[
+              const SizedBox(height: 8),
+              LinearProgressIndicator(value: progress),
+              const SizedBox(height: 2),
+              // In numbers too (the owner, 2026-12-07).
+              Text(
+                context.l10n.modelProgress(
+                  (progress * 100).floor().toString(),
+                  formatBytes((progress * spec.totalSize).round()),
+                  size,
+                ),
+                key: ValueKey('model-progress-${spec.id}'),
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
             const SizedBox(height: 4),
             Wrap(
               spacing: 4,
@@ -482,6 +561,14 @@ class _ModelsSectionState extends ConsumerState<ModelsSection> {
                     onPressed: _bulk ? null : () => _download(spec),
                     icon: const Icon(Icons.download, size: 18),
                     label: Text(context.l10n.download),
+                  ),
+                // The files' addresses, to download by hand and import.
+                if (status != ModelStatus.installed)
+                  TextButton.icon(
+                    key: ValueKey('model-links-${spec.id}'),
+                    onPressed: () => _links(spec),
+                    icon: const Icon(Icons.link, size: 18),
+                    label: Tooltip(message: context.l10n.modelLinksTooltip, child: Text(context.l10n.modelLinks)),
                   ),
                 if (status != null && status != ModelStatus.missing && progress == null) ...[
                   TextButton(onPressed: _bulk ? null : () => _verify(spec), child: Text(context.l10n.verify)),

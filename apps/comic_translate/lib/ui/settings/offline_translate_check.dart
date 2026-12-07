@@ -250,6 +250,7 @@ class _OfflineTranslateCheckState extends ConsumerState<OfflineTranslateCheck> {
                 Text(l.offlineCheckDownloading),
                 const SizedBox(height: 4),
                 LinearProgressIndicator(value: _download == 0 ? null : _download),
+                if (_download case final d? when d > 0) Text('${(d * 100).floor()} %'),
               ] else
                 Align(
                   alignment: Alignment.centerLeft,

@@ -6701,4 +6701,31 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String get chatRestore => _s('chatRestore', () => base.chatRestore);
 
+  @override
+  String modelProgress(String percent, String done, String total) => _s('modelProgress', () => base.modelProgress(percent, done, total), {'percent': percent, 'done': done, 'total': total});
+
+  @override
+  String get modelLinks => _s('modelLinks', () => base.modelLinks);
+
+  @override
+  String get modelLinksTooltip => _s('modelLinksTooltip', () => base.modelLinksTooltip);
+
+  @override
+  String modelLinksTitle(String name) => _s('modelLinksTitle', () => base.modelLinksTitle(name), {'name': name});
+
+  @override
+  String get modelLinksHelp => _s('modelLinksHelp', () => base.modelLinksHelp);
+
+  @override
+  String get modelLinkMirror => _s('modelLinkMirror', () => base.modelLinkMirror);
+
+  @override
+  String get modelLinkCopy => _s('modelLinkCopy', () => base.modelLinkCopy);
+
+  @override
+  String get modelLinkOpen => _s('modelLinkOpen', () => base.modelLinkOpen);
+
+  @override
+  String get modelLinkCopied => _s('modelLinkCopied', () => base.modelLinkCopied);
+
 }

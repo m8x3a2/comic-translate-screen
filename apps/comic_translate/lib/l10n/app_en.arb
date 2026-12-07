@@ -4315,5 +4315,16 @@
   "chatZipCopied": "chat.zip is made and copied: paste it into the chat with Ctrl+V (it is also in the exchange folder).",
   "chatZipMade": "chat.zip is made: it is in the exchange folder.",
   "chatMaximize": "Full window",
-  "chatRestore": "Smaller window"
+  "chatRestore": "Smaller window",
+  "modelProgress": "{percent} % · {done} of {total}",
+  "@modelProgress": {"placeholders": {"percent": {"type": "String"}, "done": {"type": "String"}, "total": {"type": "String"}}},
+  "modelLinks": "Links",
+  "modelLinksTooltip": "Download the files yourself (in a browser) and import them",
+  "modelLinksTitle": "Files of «{name}»",
+  "@modelLinksTitle": {"placeholders": {"name": {"type": "String"}}},
+  "modelLinksHelp": "If the download in the program fails, download each file in a browser from any of its addresses (they are the same file; the second and further ones are mirrors), then press «Import from disk» and pick the files. The program checks each file's checksum.",
+  "modelLinkMirror": "mirror",
+  "modelLinkCopy": "Copy the address",
+  "modelLinkOpen": "Open in the browser",
+  "modelLinkCopied": "Address copied"
 }

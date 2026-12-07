@@ -8061,4 +8061,37 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get chatRestore => 'Уменьшить окно';
+
+  @override
+  String modelProgress(String percent, String done, String total) {
+    return '$percent % · $done из $total';
+  }
+
+  @override
+  String get modelLinks => 'Ссылки';
+
+  @override
+  String get modelLinksTooltip =>
+      'Скачать файлы самому (в браузере) и импортировать';
+
+  @override
+  String modelLinksTitle(String name) {
+    return 'Файлы «$name»';
+  }
+
+  @override
+  String get modelLinksHelp =>
+      'Если загрузка в программе не идёт, скачайте каждый файл в браузере с любого из его адресов (это один и тот же файл; второй и дальше — зеркала), затем нажмите «Импорт с диска» и выберите файлы. Программа сверит контрольную сумму каждого файла.';
+
+  @override
+  String get modelLinkMirror => 'зеркало';
+
+  @override
+  String get modelLinkCopy => 'Копировать адрес';
+
+  @override
+  String get modelLinkOpen => 'Открыть в браузере';
+
+  @override
+  String get modelLinkCopied => 'Адрес скопирован';
 }

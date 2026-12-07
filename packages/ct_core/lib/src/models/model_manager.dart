@@ -36,9 +36,12 @@ class ModelNotInstalledException implements Exception {
 }
 
 class ModelDownloadException implements Exception {
-  ModelDownloadException(this.message, {this.network = false});
+  ModelDownloadException(this.message, {this.network = false, this.checksum = false});
 
   final String message;
+
+  /// The file came but is not the right one: another address may give it.
+  final bool checksum;
 
   /// The connection failed or broke: worth trying again (the download
   /// resumes where it stopped).
@@ -301,22 +304,46 @@ class ModelManager {
             'path': problem.path,
             if (problem.detail != null) 'detail': problem.detail,
           });
-          for (var attempt = 1; ; attempt++) {
-            try {
-              await _downloadFile(f, target, token, (received) {
-                onProgress?.call(DownloadProgress(doneBefore + received, total, f.name));
-              });
-              break;
-            } on ModelDownloadException catch (e) {
-              if (!e.network || attempt >= downloadAttempts) rethrow;
-              log.warn('model_download_retry', {
-                'model': spec.id,
-                'file': f.name,
-                'attempt': attempt,
-                'error': e.message,
-              });
-              await token.wait(retryDelay * attempt);
+          // Each address in turn: a refusal (404, 403…) goes to the next at
+          // once, a broken connection is tried again first. The partial
+          // file carries over (the same bytes at every address).
+          final urls = f.urls;
+          for (var u = 0; u < urls.length; u++) {
+            final url = urls[u];
+            final last = u == urls.length - 1;
+            if (u > 0) {
+              log.warn('model_download_mirror', {'model': spec.id, 'file': f.name, 'host': Uri.parse(url).host});
             }
+            var done = false;
+            for (var attempt = 1; ; attempt++) {
+              try {
+                await _downloadFile(f, url, target, token, (received) {
+                  onProgress?.call(DownloadProgress(doneBefore + received, total, f.name));
+                });
+                done = true;
+                break;
+              } on ModelDownloadException catch (e) {
+                if (e.checksum && !last) break;
+                if (!e.network || attempt >= downloadAttempts) {
+                  if (last) rethrow;
+                  log.warn('model_download_address_failed', {
+                    'model': spec.id,
+                    'file': f.name,
+                    'host': Uri.parse(url).host,
+                    'error': e.message,
+                  });
+                  break;
+                }
+                log.warn('model_download_retry', {
+                  'model': spec.id,
+                  'file': f.name,
+                  'attempt': attempt,
+                  'error': e.message,
+                });
+                await token.wait(retryDelay * attempt);
+              }
+            }
+            if (done) break;
           }
         }
         doneBefore += f.size;
@@ -333,7 +360,13 @@ class ModelManager {
     }
   }
 
-  Future<void> _downloadFile(ModelFile f, File target, CancelToken cancel, void Function(int) onBytes) async {
+  Future<void> _downloadFile(
+    ModelFile f,
+    String url,
+    File target,
+    CancelToken cancel,
+    void Function(int) onBytes,
+  ) async {
     final part = File('${target.path}.part');
     var offset = part.existsSync() ? await part.length() : 0;
     if (offset > f.size) {
@@ -345,14 +378,14 @@ class ModelManager {
     cancel.onCancel(() => client.close(force: true));
     try {
       if (offset < f.size) {
-        final request = await client.getUrl(Uri.parse(f.url));
+        final request = await client.getUrl(Uri.parse(url));
         if (offset > 0) request.headers.set(HttpHeaders.rangeHeader, 'bytes=$offset-');
         final response = await request.close();
         if (response.statusCode == HttpStatus.ok) {
           offset = 0; // server ignored the range: restart
         } else if (response.statusCode != HttpStatus.partialContent) {
           await response.drain<void>();
-          throw ModelDownloadException('GET ${f.url} failed with HTTP ${response.statusCode}');
+          throw ModelDownloadException('GET $url failed with HTTP ${response.statusCode}');
         }
         final sink = part.openWrite(mode: offset == 0 ? FileMode.write : FileMode.append);
         var received = offset;
@@ -392,7 +425,10 @@ class ModelManager {
     final actual = await _sha256(part);
     if (actual != f.sha256) {
       await part.delete();
-      throw ModelDownloadException('${f.name}: checksum mismatch (expected ${f.sha256}, got $actual); file deleted');
+      throw ModelDownloadException(
+        '${f.name}: checksum mismatch (expected ${f.sha256}, got $actual); file deleted',
+        checksum: true,
+      );
     }
     if (target.existsSync()) await target.delete();
     await part.rename(target.path);

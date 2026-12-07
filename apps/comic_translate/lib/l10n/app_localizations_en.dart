@@ -8068,4 +8068,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatRestore => 'Smaller window';
+
+  @override
+  String modelProgress(String percent, String done, String total) {
+    return '$percent % · $done of $total';
+  }
+
+  @override
+  String get modelLinks => 'Links';
+
+  @override
+  String get modelLinksTooltip =>
+      'Download the files yourself (in a browser) and import them';
+
+  @override
+  String modelLinksTitle(String name) {
+    return 'Files of «$name»';
+  }
+
+  @override
+  String get modelLinksHelp =>
+      'If the download in the program fails, download each file in a browser from any of its addresses (they are the same file; the second and further ones are mirrors), then press «Import from disk» and pick the files. The program checks each file\'s checksum.';
+
+  @override
+  String get modelLinkMirror => 'mirror';
+
+  @override
+  String get modelLinkCopy => 'Copy the address';
+
+  @override
+  String get modelLinkOpen => 'Open in the browser';
+
+  @override
+  String get modelLinkCopied => 'Address copied';
 }

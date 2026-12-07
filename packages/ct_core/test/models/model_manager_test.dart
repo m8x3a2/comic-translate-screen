@@ -15,6 +15,7 @@ class FakeModelServer {
 
   final Uint8List payload;
   int? cutAfter;
+  bool notFound = false;
   int requests = 0;
   final List<String?> rangeHeaders = [];
   late HttpServer _server;
@@ -25,6 +26,11 @@ class FakeModelServer {
     _server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     _server.listen((req) async {
       requests++;
+      if (notFound) {
+        req.response.statusCode = HttpStatus.notFound;
+        await req.response.close();
+        return;
+      }
       final range = req.headers.value(HttpHeaders.rangeHeader);
       rangeHeaders.add(range);
       var start = 0;
@@ -205,6 +211,63 @@ void main() {
       ),
     );
     expect(tries, manager.downloadAttempts);
+  });
+
+  test('an address that refuses (404): the next address gives the file, the log says which', () async {
+    final missing = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    missing.listen((req) async {
+      req.response.statusCode = HttpStatus.notFound;
+      await req.response.close();
+    });
+    addTearDown(() => missing.close(force: true));
+    final mem = MemorySink(Redactor());
+    final manager = ModelManager(tmp, log: EventLog([mem]));
+    final spec = ModelSpec(
+      id: 'test-model',
+      displayName: 'Test model',
+      purpose: 'tests',
+      license: 'MIT',
+      homepage: 'https://example.com',
+      files: [
+        ModelFile(
+          name: 'model.bin',
+          url: 'http://127.0.0.1:${missing.port}/model.bin',
+          mirrors: [server.url.toString()],
+          sha256: sha256.convert(payload).toString(),
+          size: payload.length,
+        ),
+      ],
+    );
+    await manager.download(spec);
+    expect(manager.fileOf(spec, 'model.bin').readAsBytesSync(), payload);
+    expect(mem.events.map((e) => e.event), containsAllInOrder(['model_download_address_failed', 'model_download_mirror']));
+  });
+
+  test('every address refuses: the error of the last one', () async {
+    final manager = ModelManager(tmp);
+    final spec = specFor(Uri.parse('http://127.0.0.1:${server.url.port}/none'), payload);
+    server.notFound = true;
+    await expectLater(
+      manager.download(spec),
+      throwsA(isA<ModelDownloadException>().having((e) => e.message, 'message', contains('404'))),
+    );
+  });
+
+  test('a Hugging Face file has the community mirror as its last address', () {
+    const f = ModelFile(
+      name: 'a.gguf',
+      url: 'https://huggingface.co/org/repo/resolve/main/a.gguf',
+      mirrors: ['https://example.org/a.gguf'],
+      sha256: '',
+      size: 1,
+    );
+    expect(f.urls, [
+      'https://huggingface.co/org/repo/resolve/main/a.gguf',
+      'https://example.org/a.gguf',
+      'https://hf-mirror.com/org/repo/resolve/main/a.gguf',
+    ]);
+    const g = ModelFile(name: 'b', url: 'https://github.com/x/y/releases/download/t/b', sha256: '', size: 1);
+    expect(g.urls, [g.url]);
   });
 
   test('checksum mismatch deletes the file and fails', () async {
