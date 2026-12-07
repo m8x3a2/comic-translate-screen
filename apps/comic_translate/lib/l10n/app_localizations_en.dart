@@ -8248,4 +8248,112 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get modelUncensoredInfo =>
       'Qwen3.5 with the refusals taken out (huihui-ai): it keeps swearing, insults and rough scenes as strong as in the original, where Index-Translate softens them. Used when \"Without softening (18+)\" is on in the offline translator. Apache-2.0.';
+
+  @override
+  String get memoryDetails => 'Memory in detail';
+
+  @override
+  String get memoryDetailsOpen => 'Memory in detail…';
+
+  @override
+  String get memoryDetailsHelp =>
+      'Pick how far back to look, or type minutes (up to a day). The marks show what happened: a model loaded or unloaded, a translation started or ended.';
+
+  @override
+  String memorySpanMinutes(int n) {
+    return '$n min';
+  }
+
+  @override
+  String memorySpanHours(int n) {
+    return '$n h';
+  }
+
+  @override
+  String get memorySpanOwn => 'Own, min';
+
+  @override
+  String get memoryPointHint =>
+      'Point at the graph (or touch it) to see the values at that moment.';
+
+  @override
+  String memoryPoint(String time, String device, String app) {
+    return '$time: the device took $device, the program $app';
+  }
+
+  @override
+  String get memoryPeakTitle => 'Peak of this span';
+
+  @override
+  String memoryPeakDevice(String mb, String time) {
+    return 'Device: $mb at $time';
+  }
+
+  @override
+  String memoryPeakApp(String mb, String time) {
+    return 'Program: $mb at $time';
+  }
+
+  @override
+  String get memoryPartsTitle => 'What the memory is made of now';
+
+  @override
+  String memoryPartTotal(String mb) {
+    return 'All the memory: $mb';
+  }
+
+  @override
+  String memoryPartUsed(String mb) {
+    return 'Taken on the whole device: $mb';
+  }
+
+  @override
+  String memoryPartApp(String mb) {
+    return 'Taken by this program: $mb';
+  }
+
+  @override
+  String memoryPartCached(String mb) {
+    return 'Files held in memory (models of llama.cpp among them): $mb';
+  }
+
+  @override
+  String memoryPartSwap(String used, String total) {
+    return 'Swap / compressed memory: $used of $total';
+  }
+
+  @override
+  String get memoryPartsHelp =>
+      'Files held in memory are given back by the system when another program needs room, then read from storage again: that is why a big model may leave much \"free\" memory.';
+
+  @override
+  String get memoryMarksTitle => 'What happened';
+
+  @override
+  String memoryMarkLoaded(String name) {
+    return 'loaded: $name';
+  }
+
+  @override
+  String get memoryMarkUnloaded => 'models unloaded';
+
+  @override
+  String get memoryMarkPressure => 'short of memory: models unloaded';
+
+  @override
+  String get memoryMarkRunStart => 'translation started';
+
+  @override
+  String get memoryMarkRunEnd => 'translation ended';
+
+  @override
+  String get memoryCopySummary => 'Copy the summary (for a bug report)';
+
+  @override
+  String get memorySummaryCopied => 'The summary is copied.';
+
+  @override
+  String memorySummaryHead(int n) {
+    return 'Memory, the last $n min:';
+  }
 }

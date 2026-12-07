@@ -14,17 +14,23 @@ import 'package:ct_core/ct_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../state/app_state.dart';
+
 import '../../state/memory_need.dart';
 import '../settings/memory_panel.dart';
 import 'labels.dart';
 
 /// One reading of the memory: the device's used and total, the program's.
 class MemorySample {
-  const MemorySample({required this.usedMb, required this.totalMb, required this.appMb});
+  MemorySample({required this.usedMb, required this.totalMb, required this.appMb, DateTime? at})
+    : at = at ?? DateTime.now();
 
   final int usedMb;
   final int totalMb;
   final int appMb;
+
+  /// When it was read.
+  final DateTime at;
 
   double get used => totalMb <= 0 ? 0 : (usedMb / totalMb).clamp(0.0, 1.0);
 
@@ -35,11 +41,17 @@ class MemorySample {
   }
 }
 
-/// The readings of the last minutes, shared by the button and its window
-/// (a cheap system call every 5 s while the program runs).
+/// The readings of the last hours, shared by the button, its window and
+/// "Memory in detail" (a cheap system call every 5 s while the program runs;
+/// a day of readings is about a megabyte).
 class MemoryWatch extends Notifier<List<MemorySample>> {
   static const every = Duration(seconds: 5);
-  static const keep = 60; // 5 minutes
+
+  /// The small graph: the last 5 minutes.
+  static const keep = 60;
+
+  /// Kept for "Memory in detail": 24 hours.
+  static const keepAll = 24 * 60 * 60 ~/ 5;
 
   Timer? _timer;
 
@@ -55,7 +67,7 @@ class MemoryWatch extends Notifier<List<MemorySample>> {
     final s = MemorySample.read();
     if (s == null) return;
     final next = [...state, s];
-    state = next.length > keep ? next.sublist(next.length - keep) : next;
+    state = next.length > keepAll ? next.sublist(next.length - keepAll) : next;
   }
 
   /// A reading now (after unloading the models, say).
@@ -63,6 +75,56 @@ class MemoryWatch extends Notifier<List<MemorySample>> {
 }
 
 final memoryWatchProvider = NotifierProvider<MemoryWatch, List<MemorySample>>(MemoryWatch.new);
+
+/// What happened, for the marks on "Memory in detail": a model loaded or
+/// unloaded, a run started or ended.
+class MemoryMark {
+  const MemoryMark(this.at, this.kind, [this.detail = '']);
+
+  final DateTime at;
+
+  /// `loaded`, `unloaded`, `pressure`, `run_start`, `run_end`.
+  final String kind;
+
+  /// The model or plugin, for `loaded`.
+  final String detail;
+}
+
+/// The marks of the last day, from the app's live log.
+class MemoryMarks extends Notifier<List<MemoryMark>> {
+  static const keep = 2000;
+
+  @override
+  List<MemoryMark> build() {
+    final live = ref.read(servicesProvider).live;
+    var seen = live.events.lastOrNull;
+    final sub = live.changes.listen((_) {
+      final events = live.events;
+      final from = seen == null ? 0 : events.lastIndexWhere((e) => identical(e, seen)) + 1;
+      seen = events.lastOrNull;
+      final add = [for (final e in events.skip(from)) ?_markOf(e)];
+      if (add.isEmpty) return;
+      final next = [...state, ...add];
+      state = next.length > keep ? next.sublist(next.length - keep) : next;
+    });
+    ref.onDispose(sub.cancel);
+    return const [];
+  }
+
+  static MemoryMark? _markOf(LogEvent e) {
+    final at = e.ts.toLocal();
+    return switch (e.event) {
+      'plugin_loaded' => MemoryMark(at, 'loaded', '${e.data['plugin'] ?? ''}'),
+      'models_unloaded_step' || 'models_unloaded' => MemoryMark(at, 'unloaded'),
+      'memory_pressure' => MemoryMark(at, 'pressure'),
+      'batch_start' => MemoryMark(at, 'run_start'),
+      'batch_end' => MemoryMark(at, 'run_end'),
+      _ => null,
+    };
+  }
+}
+
+final memoryMarksProvider = NotifierProvider<MemoryMarks, List<MemoryMark>>(MemoryMarks.new);
 
 /// How full: [MemoryFit.short] above 90 %, [MemoryFit.tight] above 75 %.
 MemoryFit memoryFullness(double used) => used > 0.9
@@ -178,7 +240,8 @@ class _MemoryLive extends ConsumerWidget {
           width: double.infinity,
           child: CustomPaint(
             painter: _MemoryLine(
-              samples,
+              samples.length > MemoryWatch.keep ? samples.sublist(samples.length - MemoryWatch.keep) : samples,
+              top: theme.colorScheme.error,
               used: color,
               app: theme.colorScheme.tertiary,
               grid: theme.colorScheme.outlineVariant,
@@ -195,9 +258,12 @@ class _MemoryLive extends ConsumerWidget {
 }
 
 class _MemoryLine extends CustomPainter {
-  _MemoryLine(this.samples, {required this.used, required this.app, required this.grid});
+  _MemoryLine(this.samples, {required this.used, required this.app, required this.grid, required this.top});
 
   final List<MemorySample> samples;
+
+  /// The line of all the memory, at the top.
+  final Color top;
   final Color used;
   final Color app;
   final Color grid;
@@ -207,9 +273,17 @@ class _MemoryLine extends CustomPainter {
     final lines = Paint()
       ..color = grid
       ..strokeWidth = 1;
-    for (final f in const [0.0, 0.5, 1.0]) {
+    for (final f in const [0.5, 1.0]) {
       canvas.drawLine(Offset(0, size.height * f), Offset(size.width, size.height * f), lines);
     }
+    // The top: all the memory of the device (the owner's wish, 2026-12-08).
+    canvas.drawLine(
+      Offset.zero,
+      Offset(size.width, 0),
+      Paint()
+        ..color = top
+        ..strokeWidth = 1.5,
+    );
     if (samples.length < 2) return;
     final step = size.width / (MemoryWatch.keep - 1);
     final start = size.width - step * (samples.length - 1);

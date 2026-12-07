@@ -13747,6 +13747,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Qwen3.5 with the refusals taken out (huihui-ai): it keeps swearing, insults and rough scenes as strong as in the original, where Index-Translate softens them. Used when \"Without softening (18+)\" is on in the offline translator. Apache-2.0.'**
   String get modelUncensoredInfo;
+
+  /// No description provided for @memoryDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory in detail'**
+  String get memoryDetails;
+
+  /// No description provided for @memoryDetailsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory in detail…'**
+  String get memoryDetailsOpen;
+
+  /// No description provided for @memoryDetailsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick how far back to look, or type minutes (up to a day). The marks show what happened: a model loaded or unloaded, a translation started or ended.'**
+  String get memoryDetailsHelp;
+
+  /// No description provided for @memorySpanMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} min'**
+  String memorySpanMinutes(int n);
+
+  /// No description provided for @memorySpanHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} h'**
+  String memorySpanHours(int n);
+
+  /// No description provided for @memorySpanOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Own, min'**
+  String get memorySpanOwn;
+
+  /// No description provided for @memoryPointHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Point at the graph (or touch it) to see the values at that moment.'**
+  String get memoryPointHint;
+
+  /// No description provided for @memoryPoint.
+  ///
+  /// In en, this message translates to:
+  /// **'{time}: the device took {device}, the program {app}'**
+  String memoryPoint(String time, String device, String app);
+
+  /// No description provided for @memoryPeakTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak of this span'**
+  String get memoryPeakTitle;
+
+  /// No description provided for @memoryPeakDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Device: {mb} at {time}'**
+  String memoryPeakDevice(String mb, String time);
+
+  /// No description provided for @memoryPeakApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Program: {mb} at {time}'**
+  String memoryPeakApp(String mb, String time);
+
+  /// No description provided for @memoryPartsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What the memory is made of now'**
+  String get memoryPartsTitle;
+
+  /// No description provided for @memoryPartTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'All the memory: {mb}'**
+  String memoryPartTotal(String mb);
+
+  /// No description provided for @memoryPartUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken on the whole device: {mb}'**
+  String memoryPartUsed(String mb);
+
+  /// No description provided for @memoryPartApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken by this program: {mb}'**
+  String memoryPartApp(String mb);
+
+  /// No description provided for @memoryPartCached.
+  ///
+  /// In en, this message translates to:
+  /// **'Files held in memory (models of llama.cpp among them): {mb}'**
+  String memoryPartCached(String mb);
+
+  /// No description provided for @memoryPartSwap.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap / compressed memory: {used} of {total}'**
+  String memoryPartSwap(String used, String total);
+
+  /// No description provided for @memoryPartsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Files held in memory are given back by the system when another program needs room, then read from storage again: that is why a big model may leave much \"free\" memory.'**
+  String get memoryPartsHelp;
+
+  /// No description provided for @memoryMarksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened'**
+  String get memoryMarksTitle;
+
+  /// No description provided for @memoryMarkLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'loaded: {name}'**
+  String memoryMarkLoaded(String name);
+
+  /// No description provided for @memoryMarkUnloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'models unloaded'**
+  String get memoryMarkUnloaded;
+
+  /// No description provided for @memoryMarkPressure.
+  ///
+  /// In en, this message translates to:
+  /// **'short of memory: models unloaded'**
+  String get memoryMarkPressure;
+
+  /// No description provided for @memoryMarkRunStart.
+  ///
+  /// In en, this message translates to:
+  /// **'translation started'**
+  String get memoryMarkRunStart;
+
+  /// No description provided for @memoryMarkRunEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'translation ended'**
+  String get memoryMarkRunEnd;
+
+  /// No description provided for @memoryCopySummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the summary (for a bug report)'**
+  String get memoryCopySummary;
+
+  /// No description provided for @memorySummaryCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'The summary is copied.'**
+  String get memorySummaryCopied;
+
+  /// No description provided for @memorySummaryHead.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory, the last {n} min:'**
+  String memorySummaryHead(int n);
 }
 
 class _AppLocalizationsDelegate

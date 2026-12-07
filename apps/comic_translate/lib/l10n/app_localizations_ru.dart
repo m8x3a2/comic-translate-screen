@@ -8239,4 +8239,112 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get modelUncensoredInfo =>
       'Qwen3.5 с убранными отказами (huihui-ai): мат, оскорбления и грубые сцены переводит с той же силой, что в оригинале, где Index-Translate смягчает. Работает, когда в офлайн-переводчике включено «Без смягчения (18+)». Лицензия Apache-2.0.';
+
+  @override
+  String get memoryDetails => 'Память подробно';
+
+  @override
+  String get memoryDetailsOpen => 'Память подробно…';
+
+  @override
+  String get memoryDetailsHelp =>
+      'Выберите, за сколько смотреть, или введите минуты (до суток). Отметки показывают, что происходило: загрузилась или выгрузилась модель, начался или закончился перевод.';
+
+  @override
+  String memorySpanMinutes(int n) {
+    return '$n мин';
+  }
+
+  @override
+  String memorySpanHours(int n) {
+    return '$n ч';
+  }
+
+  @override
+  String get memorySpanOwn => 'Свой, мин';
+
+  @override
+  String get memoryPointHint =>
+      'Наведите на график (или коснитесь), чтобы увидеть значения в тот момент.';
+
+  @override
+  String memoryPoint(String time, String device, String app) {
+    return '$time: устройство занято на $device, программа — $app';
+  }
+
+  @override
+  String get memoryPeakTitle => 'Пик за этот промежуток';
+
+  @override
+  String memoryPeakDevice(String mb, String time) {
+    return 'Устройство: $mb в $time';
+  }
+
+  @override
+  String memoryPeakApp(String mb, String time) {
+    return 'Программа: $mb в $time';
+  }
+
+  @override
+  String get memoryPartsTitle => 'Из чего состоит память сейчас';
+
+  @override
+  String memoryPartTotal(String mb) {
+    return 'Вся память: $mb';
+  }
+
+  @override
+  String memoryPartUsed(String mb) {
+    return 'Занято на всём устройстве: $mb';
+  }
+
+  @override
+  String memoryPartApp(String mb) {
+    return 'Занято этой программой: $mb';
+  }
+
+  @override
+  String memoryPartCached(String mb) {
+    return 'Файлы в памяти (среди них модели llama.cpp): $mb';
+  }
+
+  @override
+  String memoryPartSwap(String used, String total) {
+    return 'Подкачка / сжатая память: $used из $total';
+  }
+
+  @override
+  String get memoryPartsHelp =>
+      'Файлы в памяти система отдаёт, когда место нужно другой программе, и потом читает их с накопителя заново: поэтому при большой модели «свободной» памяти может оставаться много.';
+
+  @override
+  String get memoryMarksTitle => 'Что происходило';
+
+  @override
+  String memoryMarkLoaded(String name) {
+    return 'загружено: $name';
+  }
+
+  @override
+  String get memoryMarkUnloaded => 'модели выгружены';
+
+  @override
+  String get memoryMarkPressure => 'не хватило памяти: модели выгружены';
+
+  @override
+  String get memoryMarkRunStart => 'начало перевода';
+
+  @override
+  String get memoryMarkRunEnd => 'конец перевода';
+
+  @override
+  String get memoryCopySummary => 'Копировать сводку (для отчёта об ошибке)';
+
+  @override
+  String get memorySummaryCopied => 'Сводка скопирована.';
+
+  @override
+  String memorySummaryHead(int n) {
+    return 'Память за последние $n мин:';
+  }
 }

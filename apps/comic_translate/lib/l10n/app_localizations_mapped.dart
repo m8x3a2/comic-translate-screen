@@ -6842,4 +6842,85 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String get modelUncensoredInfo => _s('modelUncensoredInfo', () => base.modelUncensoredInfo);
 
+  @override
+  String get memoryDetails => _s('memoryDetails', () => base.memoryDetails);
+
+  @override
+  String get memoryDetailsOpen => _s('memoryDetailsOpen', () => base.memoryDetailsOpen);
+
+  @override
+  String get memoryDetailsHelp => _s('memoryDetailsHelp', () => base.memoryDetailsHelp);
+
+  @override
+  String memorySpanMinutes(int n) => _s('memorySpanMinutes', () => base.memorySpanMinutes(n), {'n': n});
+
+  @override
+  String memorySpanHours(int n) => _s('memorySpanHours', () => base.memorySpanHours(n), {'n': n});
+
+  @override
+  String get memorySpanOwn => _s('memorySpanOwn', () => base.memorySpanOwn);
+
+  @override
+  String get memoryPointHint => _s('memoryPointHint', () => base.memoryPointHint);
+
+  @override
+  String memoryPoint(String time, String device, String app) => _s('memoryPoint', () => base.memoryPoint(time, device, app), {'time': time, 'device': device, 'app': app});
+
+  @override
+  String get memoryPeakTitle => _s('memoryPeakTitle', () => base.memoryPeakTitle);
+
+  @override
+  String memoryPeakDevice(String mb, String time) => _s('memoryPeakDevice', () => base.memoryPeakDevice(mb, time), {'mb': mb, 'time': time});
+
+  @override
+  String memoryPeakApp(String mb, String time) => _s('memoryPeakApp', () => base.memoryPeakApp(mb, time), {'mb': mb, 'time': time});
+
+  @override
+  String get memoryPartsTitle => _s('memoryPartsTitle', () => base.memoryPartsTitle);
+
+  @override
+  String memoryPartTotal(String mb) => _s('memoryPartTotal', () => base.memoryPartTotal(mb), {'mb': mb});
+
+  @override
+  String memoryPartUsed(String mb) => _s('memoryPartUsed', () => base.memoryPartUsed(mb), {'mb': mb});
+
+  @override
+  String memoryPartApp(String mb) => _s('memoryPartApp', () => base.memoryPartApp(mb), {'mb': mb});
+
+  @override
+  String memoryPartCached(String mb) => _s('memoryPartCached', () => base.memoryPartCached(mb), {'mb': mb});
+
+  @override
+  String memoryPartSwap(String used, String total) => _s('memoryPartSwap', () => base.memoryPartSwap(used, total), {'used': used, 'total': total});
+
+  @override
+  String get memoryPartsHelp => _s('memoryPartsHelp', () => base.memoryPartsHelp);
+
+  @override
+  String get memoryMarksTitle => _s('memoryMarksTitle', () => base.memoryMarksTitle);
+
+  @override
+  String memoryMarkLoaded(String name) => _s('memoryMarkLoaded', () => base.memoryMarkLoaded(name), {'name': name});
+
+  @override
+  String get memoryMarkUnloaded => _s('memoryMarkUnloaded', () => base.memoryMarkUnloaded);
+
+  @override
+  String get memoryMarkPressure => _s('memoryMarkPressure', () => base.memoryMarkPressure);
+
+  @override
+  String get memoryMarkRunStart => _s('memoryMarkRunStart', () => base.memoryMarkRunStart);
+
+  @override
+  String get memoryMarkRunEnd => _s('memoryMarkRunEnd', () => base.memoryMarkRunEnd);
+
+  @override
+  String get memoryCopySummary => _s('memoryCopySummary', () => base.memoryCopySummary);
+
+  @override
+  String get memorySummaryCopied => _s('memorySummaryCopied', () => base.memorySummaryCopied);
+
+  @override
+  String memorySummaryHead(int n) => _s('memorySummaryHead', () => base.memorySummaryHead(n), {'n': n});
+
 }

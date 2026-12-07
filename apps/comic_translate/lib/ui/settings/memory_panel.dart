@@ -15,6 +15,7 @@ import '../../state/worker_pool.dart';
 import '../common/info_hint.dart';
 import '../common/labels.dart';
 import '../common/memory_button.dart';
+import 'memory_details.dart';
 
 /// The colour of [fit]: none when it fits, amber when tight, red when short.
 Color? memoryFitColor(MemoryFit fit, ThemeData theme) => switch (fit) {
@@ -141,6 +142,13 @@ class _MemoryPanelState extends ConsumerState<MemoryPanel> {
               label: Text(l.memoryUnload),
             ),
             InfoHint(l.memoryUnloadInfo),
+            // The graph over a span one picks, with what happened (2026-12-08).
+            TextButton.icon(
+              key: const ValueKey('memory-details'),
+              onPressed: () => openMemoryDetails(context),
+              icon: const Icon(Icons.query_stats, size: 18),
+              label: Text(l.memoryDetailsOpen),
+            ),
           ],
         ),
         Text(l.memoryCriteria, style: small?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
