@@ -1,5 +1,6 @@
 // How much memory the settings and the levels need, against the device.
 
+import 'package:comic_translate/state/batch.dart' show chosenModelIds;
 import 'package:comic_translate/state/memory_need.dart';
 import 'package:ct_core/ct_core.dart';
 import 'package:ct_providers/ct_providers.dart';
@@ -25,6 +26,21 @@ void main() {
     expect(need, greaterThan(appBaseMb + opus));
     // The translator by key needs no model, so less (rounding aside).
     expect(settingsMemoryMb(registry, s..translator = 'openrouter'), closeTo(need - opus, 1));
+  });
+
+  test('models unloaded before each step: the app and the biggest model alone', () {
+    final registry = builtInRegistry();
+    final s = AppSettings()
+      ..translator = 'opus_mt'
+      ..sourceLanguage = 'English';
+    s.plugins['opus_mt'] = {'level': 'low'};
+    final all = settingsMemoryMb(registry, s);
+    final biggest = [
+      for (final id in chosenModelIds(registry, s)) ModelCatalog.byId(id)?.memoryMb ?? 0,
+    ].reduce((a, b) => a > b ? a : b);
+    s.unloadBetweenSteps = true;
+    expect(settingsMemoryMb(registry, s), appBaseMb + biggest);
+    expect(settingsMemoryMb(registry, s), lessThan(all));
   });
 
   test('a higher level needs more; "Ultra" reads with the slow reader alone, so less than "High"', () {

@@ -393,32 +393,55 @@ class PagePipeline {
     required this.settings,
     required this.sourceLanguage,
     required this.targetLanguage,
-    required this.detector,
-    required this.ocr,
-    required this.translator,
-    required this.inpainter,
-    this.textPrep,
-    this.lineChecker,
-    this.textMasker,
-  });
+    required TextDetector this._detector,
+    required OcrEngine this._ocr,
+    required Translator this._translator,
+    required Inpainter this._inpainter,
+    this._textPrep,
+    this._lineChecker,
+    this._textMasker,
+  }) : _plugins = null;
+
+  /// Each step loads its plugins when it starts, after the models of the
+  /// step before are unloaded ([AppSettings.unloadBetweenSteps]).
+  PagePipeline.stepwise(LazyPlugins plugins, {required this.sourceLanguage, required this.targetLanguage})
+    : settings = plugins.spec.settings,
+      _plugins = plugins,
+      _detector = null,
+      _ocr = null,
+      _translator = null,
+      _inpainter = null,
+      _textPrep = null,
+      _lineChecker = null,
+      _textMasker = null;
+
+  final LazyPlugins? _plugins;
+  final TextDetector? _detector;
+  final OcrEngine? _ocr;
+  final Translator? _translator;
+  final Inpainter? _inpainter;
+  final TextUpscaler? _textPrep;
+  final LineDetector? _lineChecker;
+  final TextMasker? _textMasker;
 
   final AppSettings settings;
   final String sourceLanguage;
   final String targetLanguage;
-  final TextDetector detector;
-  final OcrEngine ocr;
-  final Translator translator;
-  final Inpainter inpainter;
+
+  Future<TextDetector> get detector async => _detector ?? await _plugins!.detector;
+  Future<OcrEngine> get ocr async => _ocr ?? await _plugins!.ocr;
+  Future<Translator> get translator async => _translator ?? await _plugins!.translator;
+  Future<Inpainter> get inpainter async => _inpainter ?? await _plugins!.inpainter;
 
   /// Prepares small text for reading; null: it is read as it is.
-  final TextUpscaler? textPrep;
+  Future<TextUpscaler?> get textPrep async => _plugins == null ? _textPrep : await _plugins.textPrep;
 
   /// Checks the lines of comic blocks before reading; null: not checked.
-  final LineDetector? lineChecker;
+  Future<LineDetector?> get lineChecker async => _plugins == null ? _lineChecker : await _plugins.lineChecker;
 
   /// Finds the letters for the inpainting network; null: the original's
   /// mask alone (cleaning level "Simple", or its model is missing).
-  final TextMasker? textMasker;
+  Future<TextMasker?> get textMasker async => _plugins == null ? _textMasker : await _plugins.textMasker;
 
   /// Creates the plugins chosen in [settings] ([translatorId] overrides the
   /// translator). Throws [ModelNotInstalledException] for missing models.
@@ -479,18 +502,20 @@ class PagePipeline {
   }
 
   /// The same plugins with other page languages.
-  PagePipeline withLanguages(String source, String target) => PagePipeline(
-    settings: settings,
-    sourceLanguage: source,
-    targetLanguage: target,
-    detector: detector,
-    ocr: ocr,
-    translator: translator,
-    inpainter: inpainter,
-    textPrep: textPrep,
-    lineChecker: lineChecker,
-    textMasker: textMasker,
-  );
+  PagePipeline withLanguages(String source, String target) => _plugins != null
+      ? PagePipeline.stepwise(_plugins, sourceLanguage: source, targetLanguage: target)
+      : PagePipeline(
+          settings: settings,
+          sourceLanguage: source,
+          targetLanguage: target,
+          detector: _detector!,
+          ocr: _ocr!,
+          translator: _translator!,
+          inpainter: _inpainter!,
+          textPrep: _textPrep,
+          lineChecker: _lineChecker,
+          textMasker: _textMasker,
+        );
 
   /// Detection, OCR, translation and cleaning of [image]. [onStage] is called
   /// as each stage starts. Stage artifacts go to the context's recorder (test
@@ -526,13 +551,15 @@ class PagePipeline {
       sw.reset();
     }
 
-    void start(String stage) {
+    Future<void> start(String stage) async {
       context.cancel.throwIfCancelled();
+      // Stepwise: the models of the step before go first.
+      if (_plugins case final plugins?) await plugins.unloadAll(reason: stage);
       onStage?.call(stage);
     }
 
-    start('01_detect');
-    var found = blocks ?? await detectOnStrip(detector, image, context, next: next, covered: covered);
+    await start('01_detect');
+    var found = blocks ?? await detectOnStrip(await detector, image, context, next: next, covered: covered);
     lap('01_detect');
     await recorder?.writeJsonArtifact('01_detect', 'blocks.json', [for (final b in found) b.toJson()], page: page);
 
@@ -541,16 +568,16 @@ class PagePipeline {
     final work = rows > 0 ? extendBelow(image, next!, rows) : image;
 
     if (read) {
-      start('02_ocr');
+      await start('02_ocr');
       await recognizeBlocks(
-        ocr,
+        await ocr,
         work,
         found,
         settings,
         context,
         sourceLanguage: sourceLanguage,
-        textPrep: textPrep,
-        lineChecker: lineChecker,
+        textPrep: await textPrep,
+        lineChecker: await lineChecker,
       );
       // "Auto": read right to left when the page turned out to be Japanese.
       found = sortBlocks(found, rightToLeft: resolveAutoSourceLanguage(found, sourceLanguage) == 'Japanese');
@@ -560,9 +587,9 @@ class PagePipeline {
     blocks = found;
 
     if (translate) {
-      start('03_translate');
+      await start('03_translate');
       await translatePageBlocks(
-        translator,
+        await translator,
         image,
         blocks,
         settings,
@@ -575,15 +602,16 @@ class PagePipeline {
       lap('03_translate');
     }
 
-    start('04_mask');
+    await start('04_mask');
     final inpaintBlocks = selectInpaintBlocks(blocks);
-    final letters = await textMasker?.letters(work, context);
+    final letters = await (await textMasker)?.letters(work, context);
     final mask = generateMask(work, inpaintBlocks, letters: letters, byColour: settings.colourLetters);
     lap('04_mask');
     await recorder?.writeArtifact('04_mask', 'mask.png', ImageCodec.encodeGrayPng(mask), page: page);
 
-    start('05_inpaint');
+    await start('05_inpaint');
     final report = InpaintReport();
+    final inpainter = await this.inpainter;
     final cleaned = await inpaintPage(
       work,
       mask,
@@ -833,6 +861,13 @@ class LazyPlugins {
   final PipelineSpec spec;
   final EventLog log;
   final _made = <String, Future<Plugin>>{};
+
+  /// Unloads every model loaded ([AppSettings.unloadBetweenSteps]); the
+  /// next step loads its own again.
+  Future<void> unloadAll({String? reason}) async {
+    _made.clear();
+    if (await registry.disposeInstances() > 0) log.info('models_unloaded_step', {'before': ?reason});
+  }
 
   Future<T> _make<T extends Plugin>(String id) {
     final made = _made[id] ??= registry.instance<T>(

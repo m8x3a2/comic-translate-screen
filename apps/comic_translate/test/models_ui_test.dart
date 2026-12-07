@@ -109,8 +109,9 @@ void main() {
     }
     expect(find.text('Японский (manga-ocr)'), findsOneWidget);
     expect(find.text('Определение языка'), findsOneWidget, reason: 'for the source language "Auto"');
-    // One per model, one for "Download for a level", one for the memory line and one for "Unload models".
-    expect(find.byType(InfoHint), findsNWidgets(ModelCatalog.all.length + 3));
+    // One per model, one for "Download for a level", one for the memory line, one for "Unload models"
+    // and one for "Unload models before the next step".
+    expect(find.byType(InfoHint), findsNWidgets(ModelCatalog.all.length + 4));
     expect(find.text('Скачать для уровня'), findsOneWidget);
     expect(find.text('Скачано 0 из ${ModelCatalog.all.length} · 0 B на диске'), findsOneWidget);
 

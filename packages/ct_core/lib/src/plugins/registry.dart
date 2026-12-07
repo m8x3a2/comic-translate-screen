@@ -97,12 +97,14 @@ class PluginRegistry {
     }
   }
 
-  /// Releases all loaded instances (e.g. after a batch, to reduce memory).
-  Future<void> disposeInstances() async {
+  /// Releases all loaded instances (e.g. after a batch, to reduce memory);
+  /// returns how many there were.
+  Future<int> disposeInstances() async {
     final instances = _instances.values.toList();
     _instances.clear();
     for (final p in instances) {
       await p.dispose();
     }
+    return instances.length;
   }
 }

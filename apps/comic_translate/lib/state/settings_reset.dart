@@ -49,6 +49,7 @@ void copySettingsPart(
       if (reset) {
         s
           ..useGpu = from.useGpu
+          ..unloadBetweenSteps = from.unloadBetweenSteps
           ..settingsLastView = from.settingsLastView;
       }
     case SettingsPart.translator:

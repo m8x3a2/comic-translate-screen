@@ -13519,6 +13519,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Address copied'**
   String get modelLinkCopied;
+
+  /// No description provided for @memoryNeedStepwise.
+  ///
+  /// In en, this message translates to:
+  /// **'The current settings need about {need} (the app and the biggest network of a step: each step loads its own alone).'**
+  String memoryNeedStepwise(String need);
+
+  /// No description provided for @unloadBetweenSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Unload models before the next step'**
+  String get unloadBetweenSteps;
+
+  /// No description provided for @unloadBetweenStepsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'For devices with little memory: only one step\'s network is in memory at a time. Slower: the models load again for every page.'**
+  String get unloadBetweenStepsHelp;
+
+  /// No description provided for @unloadBetweenStepsInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Normally the networks of all steps (finding text, reading, translating, letter mask, cleaning) stay loaded together while pages are processed: the fastest, but their memory adds up. With this on, before each step the networks of the step before are unloaded, and the step loads its own. The memory needed is that of the biggest one, not of all together. Each page then loads its models anew, which takes seconds per step (more on a phone). Turn it on when the program closes by itself or the phone kills it for lack of memory.'**
+  String get unloadBetweenStepsInfo;
 }
 
 class _AppLocalizationsDelegate

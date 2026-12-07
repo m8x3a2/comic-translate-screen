@@ -6728,4 +6728,16 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String get modelLinkCopied => _s('modelLinkCopied', () => base.modelLinkCopied);
 
+  @override
+  String memoryNeedStepwise(String need) => _s('memoryNeedStepwise', () => base.memoryNeedStepwise(need), {'need': need});
+
+  @override
+  String get unloadBetweenSteps => _s('unloadBetweenSteps', () => base.unloadBetweenSteps);
+
+  @override
+  String get unloadBetweenStepsHelp => _s('unloadBetweenStepsHelp', () => base.unloadBetweenStepsHelp);
+
+  @override
+  String get unloadBetweenStepsInfo => _s('unloadBetweenStepsInfo', () => base.unloadBetweenStepsInfo);
+
 }

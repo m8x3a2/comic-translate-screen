@@ -36,9 +36,18 @@ int modelsMemoryMb(Iterable<String> ids) {
 }
 
 /// What [settings] need while a page is processed: the app and the models of
-/// every step.
-int settingsMemoryMb(PluginRegistry registry, AppSettings settings) =>
-    appBaseMb + modelsMemoryMb(chosenModelIds(registry, settings));
+/// every step; with [AppSettings.unloadBetweenSteps] the biggest one alone
+/// (each step loads its own after the one before is unloaded).
+int settingsMemoryMb(PluginRegistry registry, AppSettings settings) {
+  final ids = chosenModelIds(registry, settings);
+  if (!settings.unloadBetweenSteps) return appBaseMb + modelsMemoryMb(ids);
+  var biggest = 0;
+  for (final id in ids) {
+    final mb = ModelCatalog.byId(id)?.memoryMb ?? 0;
+    if (mb > biggest) biggest = mb;
+  }
+  return appBaseMb + biggest;
+}
 
 /// What working at [level] needs: the bigger of comics and screens.
 int levelMemoryMb(PluginRegistry registry, AppSettings settings, ReadLevel level) =>

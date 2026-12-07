@@ -746,7 +746,9 @@ Future<void> _workerMain((SendPort, WorkerSetup) args) async {
       toMain.send(GpuFallback(p.basename(path), reason, speedTest: setup.runLabel == 'gpu_benchmark'));
     };
     plugins = LazyPlugins(registry, ModelManager(Directory(setup.modelsDir), log: log), setup.spec, log);
-    await load(setup.preload);
+    // Stepwise: nothing loaded ahead (all models at once is the peak this
+    // setting avoids).
+    if (!settings.unloadBetweenSteps) await load(setup.preload);
   } catch (e, st) {
     await recorder?.finish(success: false, summary: {'error': e.toString()});
     await registry.disposeInstances();
@@ -763,10 +765,27 @@ Future<void> _workerMain((SendPort, WorkerSetup) args) async {
   // clicks one after another on the same image).
   (String, GrayImage?)? fitLetters;
 
+  // Stepwise ([AppSettings.unloadBetweenSteps]): the plugin the last step
+  // used; another step unloads it first.
+  PipelinePart? lastPart;
+
   Future<Object?> run(_Job m, CancelToken token) async {
     if (m.op == _Op.load) {
-      await load(m.parts);
+      if (!settings.unloadBetweenSteps) await load(m.parts);
       return null;
+    }
+    if (settings.unloadBetweenSteps) {
+      final part = switch (m.op) {
+        _Op.detect => PipelinePart.detector,
+        _Op.recognize || _Op.readPack => PipelinePart.ocr,
+        _Op.translate || _Op.translatePack => PipelinePart.translator,
+        _Op.mask || _Op.fitMask => PipelinePart.textMask,
+        _Op.inpaint => PipelinePart.inpainter,
+        // A whole page unloads between its own steps.
+        _Op.prepare || _Op.load => null,
+      };
+      if (part == null || part != lastPart) await plugins.unloadAll(reason: m.op.name);
+      lastPart = part;
     }
     token.throwIfCancelled();
     if (m.op == _Op.translatePack) {
@@ -852,7 +871,9 @@ Future<void> _workerMain((SendPort, WorkerSetup) args) async {
       case _Op.load || _Op.translatePack || _Op.readPack:
         return null;
       case _Op.prepare:
-        final pipeline = await plugins.pipeline(m.source, m.target);
+        final pipeline = settings.unloadBetweenSteps
+            ? PagePipeline.stepwise(plugins, sourceLanguage: m.source, targetLanguage: m.target)
+            : await plugins.pipeline(m.source, m.target);
         return pipeline.prepare(
           image,
           context,

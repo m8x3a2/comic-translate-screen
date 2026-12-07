@@ -18,6 +18,7 @@ WorkerSetup _setup(
   bool testMode = false,
   Set<PipelinePart> preload = const {...PipelinePart.values},
   String textPrep = textPrepOffId,
+  bool unloadBetweenSteps = false,
 }) {
   final settings = AppSettings(
     detector: detector,
@@ -25,7 +26,7 @@ WorkerSetup _setup(
     translator: 'mock',
     inpainter: 'fake_inpaint',
     textPrep: textPrep,
-  );
+  )..unloadBetweenSteps = unloadBetweenSteps;
   return WorkerSetup(
     spec: PipelineSpec(
       settings: settings,
@@ -219,6 +220,49 @@ void main() {
       targetLanguage: 'Russian',
     );
     expect(page.blocks, hasLength(1));
+    await worker.dispose();
+  });
+
+  test('"Unload models before the next step": nothing ahead, each step loads alone', () async {
+    final sink = MemorySink(Redactor());
+    final worker = await PipelineWorker.start(_setup(dir, unloadBetweenSteps: true), log: EventLog([sink]));
+    expect(sink.events.where((e) => e.event == 'plugin_loaded'), isEmpty, reason: 'no models loaded ahead');
+    final page = await worker.prepare(
+      'p1.png',
+      image: RgbImage.filled(100, 60, 255, 255, 255),
+      sourceLanguage: 'English',
+      targetLanguage: 'Russian',
+    );
+    expect(page.blocks.single.translation, contains('HELLO'));
+    String line(LogEvent e) => e.event == 'plugin_loaded' ? '+${e.data['plugin']}' : '-${e.data['before']}';
+    final steps = [
+      for (final e in sink.events)
+        if (e.event == 'plugin_loaded' || e.event == 'models_unloaded_step') line(e),
+    ];
+    expect(steps, [
+      '+fake_det',
+      '-02_ocr',
+      '+fake_ocr',
+      '+text_prep_off',
+      '-03_translate',
+      '+mock',
+      '-04_mask',
+      '+fake_inpaint',
+    ]);
+    // Single steps: another step unloads the one before; the same step does not.
+    final image = RgbImage.filled(100, 60, 255, 255, 255);
+    sink.lines.clear();
+    await worker.detect('p', image: image, sourceLanguage: 'English');
+    await worker.detect('p', image: image, sourceLanguage: 'English');
+    final blocks = [TextBlock(xyxy: const BBox(10, 10, 90, 40))];
+    await worker.recognize('p', image: image, blocks: blocks, sourceLanguage: 'English');
+    expect(
+      [
+        for (final e in sink.events)
+          if (e.event == 'plugin_loaded' || e.event == 'models_unloaded_step') line(e),
+      ],
+      ['-detect', '+fake_det', '-recognize', '+fake_ocr', '+text_prep_off'],
+    );
     await worker.dispose();
   });
 

@@ -61,6 +61,7 @@ class AppSettings {
     this.textMask = comicTextDetectorId,
     this.colourLetters = true,
     this.useGpu = false,
+    this.unloadBetweenSteps = false,
     this.textPrep = 'fatality_comix',
     this.screenTextPrep = 'plain_x1_5',
     this.readLevel = ReadLevel.medium,
@@ -171,6 +172,12 @@ class AppSettings {
   bool colourLetters;
 
   bool useGpu;
+
+  /// Each step loads its model alone: the models of the step before are
+  /// unloaded first (the owner, 2026-12-07: for devices with little memory).
+  /// Slower (models load again for every page), the least memory. Off by
+  /// default.
+  bool unloadBetweenSteps;
 
   /// Models that failed on this computer's graphics card: model file name
   /// → why. With the GPU on they open on the processor right away. Cleared
@@ -625,6 +632,7 @@ class AppSettings {
       'text_mask': textMask,
       'colour_letters': colourLetters,
       'use_gpu': useGpu,
+      'unload_between_steps': unloadBetweenSteps,
       if (gpuCpuModels.isNotEmpty) 'gpu_cpu_models': gpuCpuModels,
       'text_prep': textPrep,
       'screen_text_prep': screenTextPrep,
@@ -773,6 +781,7 @@ class AppSettings {
       textMask: pick(tools, 'text_mask', defaults.textMask),
       colourLetters: pick(tools, 'colour_letters', defaults.colourLetters),
       useGpu: pick(tools, 'use_gpu', defaults.useGpu),
+      unloadBetweenSteps: pick(tools, 'unload_between_steps', defaults.unloadBetweenSteps),
       gpuCpuModels: {
         for (final e in ((tools['gpu_cpu_models'] as Map?) ?? const {}).entries)
           if (e.key is String && e.value is String) e.key as String: e.value as String,

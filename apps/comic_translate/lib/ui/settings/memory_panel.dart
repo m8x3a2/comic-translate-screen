@@ -95,7 +95,7 @@ class _MemoryPanelState extends ConsumerState<MemoryPanel> {
       children: [
         if (have != null) Text(l.memoryHave(formatMb(have.totalMb), formatMb(have.freeMb)), style: small),
         titleWithInfo(
-          l.memoryNeed(formatMb(need)),
+          settings.unloadBetweenSteps ? l.memoryNeedStepwise(formatMb(need)) : l.memoryNeed(formatMb(need)),
           l.memoryInfo,
           style: small?.copyWith(color: color, fontWeight: color == null ? null : FontWeight.w600),
         ),
@@ -138,6 +138,19 @@ class _MemoryPanelState extends ConsumerState<MemoryPanel> {
           ],
         ),
         Text(l.memoryCriteria, style: small?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        // For devices with little memory (the owner, 2026-12-07); off by default.
+        SwitchListTile(
+          key: const ValueKey('unload-between-steps'),
+          contentPadding: EdgeInsets.zero,
+          title: titleWithInfo(l.unloadBetweenSteps, l.unloadBetweenStepsInfo),
+          subtitle: Text(l.unloadBetweenStepsHelp, style: small),
+          value: settings.unloadBetweenSteps,
+          onChanged: (v) async {
+            await ref.read(settingsProvider.notifier).change((s) => s.unloadBetweenSteps = v);
+            // The worker running keeps its way of loading: it starts again.
+            await ref.read(workerPoolProvider).unload();
+          },
+        ),
       ],
     );
   }
