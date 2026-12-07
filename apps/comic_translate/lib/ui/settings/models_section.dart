@@ -5,6 +5,7 @@ library;
 import 'dart:io';
 
 import 'package:ct_core/ct_core.dart';
+import 'package:ct_providers/ct_providers.dart' show usableModels;
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,7 +56,8 @@ class _ModelsSectionState extends ConsumerState<ModelsSection> {
   /// Several models are being downloaded or checked one after another.
   var _bulk = false;
 
-  static const _shown = ModelCatalog.all;
+  /// The models this device can run (no llama.cpp ones on the phone).
+  static List<ModelSpec> get _shown => usableModels;
 
   /// "Search models": the words typed (each must be found), and "downloaded
   /// only".
@@ -385,8 +387,11 @@ class _ModelsSectionState extends ConsumerState<ModelsSection> {
                 for (final (level, label) in [
                   (ReadLevel.simple, l.modelsLevelSimple),
                   (ReadLevel.medium, l.modelsLevelMedium),
-                  (ReadLevel.high, l.modelsLevelHigh),
-                  (ReadLevel.ultra, l.modelsLevelUltra),
+                  // High and Ultra read with PaddleOCR-VL: only where it runs.
+                  if (ref.read(servicesProvider).registry.contains(vlmReaderId)) ...[
+                    (ReadLevel.high, l.modelsLevelHigh),
+                    (ReadLevel.ultra, l.modelsLevelUltra),
+                  ],
                 ])
                   _levelItem(level, label, settings, theme),
               ],

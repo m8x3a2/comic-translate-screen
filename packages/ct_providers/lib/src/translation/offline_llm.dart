@@ -33,6 +33,31 @@ bool get offlineLlmAvailable => offlineLlmAvailableForTests ?? Platform.isWindow
 /// loaded by it).
 bool? offlineLlmAvailableForTests;
 
+/// The models that run on llama.cpp: of no use where it is not bundled (the
+/// phone, 2026-12-07: "Medium" and "High" were offered there and did nothing).
+final llamaModelIds = {
+  for (final m in offlineLevelModels.values)
+    if (m != null) m.id,
+  ModelCatalog.paddleOcrVl.id,
+};
+
+/// The models of the catalogue this device can run.
+List<ModelSpec> get usableModels => [
+  for (final m in ModelCatalog.all)
+    if (offlineLlmAvailable || !llamaModelIds.contains(m.id)) m,
+];
+
+/// The choices of setting [key] of plugin [pluginId] this device can use:
+/// without llama.cpp the offline translator has "Automatically" and "Low"
+/// only. [current] stays listed (a setting brought from another device).
+Map<String, String> usableOptions(String pluginId, String key, Map<String, String> options, {String? current}) {
+  if (offlineLlmAvailable || pluginId != 'opus_mt' || key != 'level') return options;
+  return {
+    for (final e in options.entries)
+      if (e.key == 'auto' || e.key == 'low' || e.key == current) e.key: e.value,
+  };
+}
+
 /// [level] of the settings with "auto" resolved: the highest level whose
 /// model fits the budget of this device ([budgetMb] in tests) with room
 /// for the other steps; "low" when the memory is unknown. "Ultra" (a 21.7 GB

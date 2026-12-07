@@ -5,6 +5,7 @@ library;
 import 'dart:async';
 
 import 'package:ct_core/ct_core.dart';
+import 'package:ct_providers/ct_providers.dart' show usableOptions;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -111,7 +112,12 @@ class PluginSettingsForm extends ConsumerWidget {
         initialValue: config.value<String>(field.key),
         decoration: InputDecoration(labelText: fieldLabel(context, info, field), helperText: _helpText(context, field)),
         items: [
-          for (final e in options.entries)
+          for (final e in usableOptions(
+            info.id,
+            field.key,
+            options,
+            current: config.value<String>(field.key),
+          ).entries)
             DropdownMenuItem(value: e.key, child: Text(optionLabel(context, info, field, e.key, e.value))),
         ],
         onChanged: (v) => set(field.key, v),

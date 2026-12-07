@@ -197,6 +197,21 @@ class StepsNotifier extends Notifier<StepState> {
       for (final page in targets)
         page.id: retryOmissions ? [ManualStep.translate] : plan(step, page, only: only, readFirst: readFirst),
     };
+    // Through a chat no text is searched for (the owner, 2026-12-07): the
+    // frames are the user's — drawn, picked, found before; a page without
+    // frames is left out, not searched (many pages have no text at all).
+    if (chat != null) {
+      for (final id in plans.keys) {
+        plans[id] = [
+          for (final s in plans[id]!)
+            if (s != ManualStep.detect) s,
+        ];
+      }
+      if (targets.every((p) => p.blocks.isEmpty)) {
+        ui.showError(const ChatNoFramesException());
+        return;
+      }
+    }
     final settings0 = ref.read(settingsProvider);
     // Frames found but not read: a frame may be left empty on purpose (a
     // sound, a picture), so they are read only when the user wants that.
@@ -920,4 +935,10 @@ Future<SeamPatch> _mergeOverflow(String path, SeamPatch patch) async {
     }
   }
   return SeamPatch(image, alpha);
+}
+
+/// Through a chat, none of the pages has frames: nothing to send (no text is
+/// searched for through a chat).
+class ChatNoFramesException implements Exception {
+  const ChatNoFramesException();
 }

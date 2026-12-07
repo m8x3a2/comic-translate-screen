@@ -6632,4 +6632,7 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String sendsImagesWarning(String host) => _s('sendsImagesWarning', () => base.sendsImagesWarning(host), {'host': host});
 
+  @override
+  String get chatNoFrames => _s('chatNoFrames', () => base.chatNoFrames);
+
 }

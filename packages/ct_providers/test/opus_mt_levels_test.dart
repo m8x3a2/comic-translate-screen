@@ -80,4 +80,19 @@ void main() {
     expect(withNotes, contains('Glossary: Ash → Эш'));
     expect(withNotes, contains('block_2'));
   });
+
+  test('without llama.cpp (the phone): only Automatically and Low, and no llama models', () {
+    offlineLlmAvailableForTests = false;
+    addTearDown(() => offlineLlmAvailableForTests = true);
+    final options = (opusMtInfo.field('level')! as ChoiceSetting).options;
+    expect(usableOptions('opus_mt', 'level', options).keys, ['auto', 'low']);
+    expect(usableOptions('opus_mt', 'level', options, current: 'high').keys, ['auto', 'low', 'high']);
+    expect(usableOptions('other', 'level', options), options);
+    final ids = {for (final m in usableModels) m.id};
+    expect(ids.intersection(llamaModelIds), isEmpty);
+    expect(ids, contains(ModelCatalog.opusMtBigEnRu.id));
+    offlineLlmAvailableForTests = true;
+    expect(usableModels, ModelCatalog.all);
+    expect(usableOptions('opus_mt', 'level', options), options);
+  });
 }

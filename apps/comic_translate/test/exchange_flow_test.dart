@@ -200,8 +200,23 @@ void main() {
     }
   });
 
+  test('the chat button: no frames on the pages — told so, no text searched for, nothing sent', () async {
+    await start(fakeSettings());
+    final ui = _ChatUi(container, (r) => '[01-001] Hi --> Привет');
+    await container.read(stepsProvider.notifier).run(ManualStep.translate, ui, chat: ExchangeMode.both);
+    expect(ui.errors.single, isA<ChatNoFramesException>());
+    expect(ui.requests, isEmpty);
+    expect(pages().first.blocks, isEmpty, reason: 'the detector did not run (the owner, 2026-12-07)');
+  });
+
   test('the chat button: the selected pages read and translated by the chat, whatever the engines', () async {
     await start(fakeSettings());
+    // Frames drawn by hand (the chat does not search for text).
+    for (final page in pages()) {
+      container
+          .read(workspaceProvider.notifier)
+          .edit(page.id, (p) => p.copyWith(blocks: [TextBlock(xyxy: const BBox(10, 10, 50, 30))]));
+    }
     final ui = _ChatUi(container, (r) => '[01-001] Hi --> Привет');
     await container.read(stepsProvider.notifier).run(ManualStep.translate, ui, chat: ExchangeMode.both);
     expect(ui.errors, isEmpty);

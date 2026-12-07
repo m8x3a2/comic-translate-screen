@@ -62,12 +62,26 @@ class _OfflineTranslateCheckState extends ConsumerState<OfflineTranslateCheck> {
   String? _time;
 
   /// The level of the settings, "auto" resolved.
-  String get _level => resolveOfflineLevel(
+  String get _settingsLevel => resolveOfflineLevel(
     PluginConfig.resolve(
       opusMtInfo.settings,
       ref.read(settingsProvider).pluginValues(opusMtInfo.id),
     ).value<String>('level'),
   );
+
+  /// Another level picked for the check (the settings do not change).
+  String? _picked;
+
+  String get _level => _picked ?? _settingsLevel;
+
+  /// The levels this device can check (no llama.cpp ones on the phone).
+  Map<String, String> get _levels {
+    final field = opusMtInfo.field('level')! as ChoiceSetting;
+    return {
+      for (final e in usableOptions(opusMtInfo.id, 'level', field.options).entries)
+        if (e.key != 'auto') e.key: e.value,
+    };
+  }
 
   /// The network of the level; null for "Low" (OPUS-MT).
   ModelSpec? get _llm => offlineLevelModels[_level];
@@ -138,7 +152,9 @@ class _OfflineTranslateCheckState extends ConsumerState<OfflineTranslateCheck> {
         final root = models.root.path, id = llm.id, target = from == 'English' ? 'Russian' : 'English';
         result = await _llmCheckInBackground(root, id, target, text);
       }
-    } catch (e) {
+    } catch (e, st) {
+      // Into the log too: a failure here left no trace in the bug report.
+      ref.read(servicesProvider).appLog.error('offline_check_failed', e, st, {'level': _level});
       result = '$e';
     }
     if (!mounted) return;
@@ -160,6 +176,9 @@ class _OfflineTranslateCheckState extends ConsumerState<OfflineTranslateCheck> {
     final megabytes = (_spec.files.fold<int>(0, (a, f) => a + f.size) / 1e6).round();
     return AlertDialog(
       title: Text(l.offlineCheckTitle),
+      // Scrolls: a long error or translation stays inside the dialog (it ran
+      // under the buttons on the phone, 2026-12-07).
+      scrollable: true,
       content: SizedBox(
         width: 520,
         child: Column(
@@ -169,8 +188,31 @@ class _OfflineTranslateCheckState extends ConsumerState<OfflineTranslateCheck> {
             Text(l.offlineCheckHelp, style: theme.textTheme.bodySmall),
             const SizedBox(height: 4),
             Text(
-              l.offlineCheckLevel(optionLabel(context, opusMtInfo, opusMtInfo.field('level')!, _level, _level)),
+              l.offlineCheckLevel(optionLabel(context, opusMtInfo, opusMtInfo.field('level')!, _settingsLevel, _settingsLevel)),
               style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<String>(
+              initialValue: _levels.containsKey(_level) ? _level : null,
+              decoration: InputDecoration(labelText: fieldLabel(context, opusMtInfo, opusMtInfo.field('level')!)),
+              items: [
+                for (final e in _levels.entries)
+                  DropdownMenuItem(
+                    value: e.key,
+                    child: Text(optionLabel(context, opusMtInfo, opusMtInfo.field('level')!, e.key, e.value)),
+                  ),
+              ],
+              onChanged: _busy || _download != null
+                  ? null
+                  : (v) {
+                      setState(() {
+                        _picked = v;
+                        _installed = null;
+                        _result = null;
+                        _time = null;
+                      });
+                      _checkModel();
+                    },
             ),
             const SizedBox(height: 12),
             SegmentedButton<String>(

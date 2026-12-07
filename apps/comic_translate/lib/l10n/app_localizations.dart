@@ -1307,7 +1307,7 @@ abstract class AppLocalizations {
   /// No description provided for @offlineCheckLevel.
   ///
   /// In en, this message translates to:
-  /// **'Level from the settings: {level}. Change it in the Level field above.'**
+  /// **'Level from the settings: {level}. For the check you can pick another below; the settings stay as they are.'**
   String offlineCheckLevel(String level);
 
   /// No description provided for @offlineAutoNow.
@@ -13327,6 +13327,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sends pictures of the text off this computer: {host}'**
   String sendsImagesWarning(String host);
+
+  /// No description provided for @chatNoFrames.
+  ///
+  /// In en, this message translates to:
+  /// **'No frames on the pages: through a chat no text is searched for. Draw the frames, or find the text first (\"Find text\").'**
+  String get chatNoFrames;
 }
 
 class _AppLocalizationsDelegate

@@ -259,7 +259,7 @@
   "offlineCheck": "Try a translation",
   "offlineCheckTitle": "Offline translation check",
   "offlineCheckHelp": "Type or paste a phrase to see how the offline translator puts it. Nothing goes to the internet.",
-  "offlineCheckLevel": "Level from the settings: {level}. Change it in the Level field above.",
+  "offlineCheckLevel": "Level from the settings: {level}. For the check you can pick another below; the settings stay as they are.",
   "@offlineCheckLevel": {"placeholders": {"level": {"type": "String"}}},
   "offlineAutoNow": "\"Automatically\" chooses now: {level}.",
   "@offlineAutoNow": {"placeholders": {"level": {"type": "String"}}},
@@ -4289,5 +4289,6 @@
   "screenQuickHelp": "The two circles of the ball's menu and the first two choices above are quick plates: choose colours above and make them quick 1 or 2.",
   "networkTitleImages": "Send pictures over the network?",
   "sendsImagesWarning": "Sends pictures of the text off this computer: {host}",
-  "@sendsImagesWarning": {"placeholders": {"host": {"type": "String"}}}
+  "@sendsImagesWarning": {"placeholders": {"host": {"type": "String"}}},
+  "chatNoFrames": "No frames on the pages: through a chat no text is searched for. Draw the frames, or find the text first (\"Find text\")."
 }

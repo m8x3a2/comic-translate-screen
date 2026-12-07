@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../state/app_state.dart';
 import '../../state/batch.dart';
 import '../../state/exchange.dart';
+import '../../state/steps.dart' show ChatNoFramesException;
 import '../../state/workspace.dart';
 import '../common/labels.dart';
 import '../common/plugin_strings.dart';
@@ -229,6 +230,7 @@ class DialogBatchUi implements BatchUi {
     final text = switch (error) {
       ModelDownloadException(network: true) => l.downloadNetworkFailed,
       ModelDownloadException(:final message) => l.downloadFailed(message),
+      ChatNoFramesException() => l.chatNoFrames,
       _ => l.runFailed(reasonLabel(l, skipReasonFor(error))),
     };
     ScaffoldMessenger.of(context).showSnackBar(

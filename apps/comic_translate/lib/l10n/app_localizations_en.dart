@@ -696,7 +696,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String offlineCheckLevel(String level) {
-    return 'Level from the settings: $level. Change it in the Level field above.';
+    return 'Level from the settings: $level. For the check you can pick another below; the settings stay as they are.';
   }
 
   @override
@@ -7961,4 +7961,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String sendsImagesWarning(String host) {
     return 'Sends pictures of the text off this computer: $host';
   }
+
+  @override
+  String get chatNoFrames =>
+      'No frames on the pages: through a chat no text is searched for. Draw the frames, or find the text first (\"Find text\").';
 }

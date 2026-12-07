@@ -44,10 +44,15 @@ String dictionaryQueryAt(String text, int start, int end) {
 Future<String?> translateOffline(ModelManager models, String text, {String from = 'English'}) async {
   final spec = opusMtBigModels[from]!.$1;
   if (await models.status(spec) != ModelStatus.installed) return null;
-  return Isolate.run(() => _translate(models.root.path, from, text));
+  return _translateInBackground(models.root.path, from, text);
 }
 
-// Top level: the isolate gets plain data only.
+// Top level, with strings only: a closure that named `models` took the whole
+// manager into the isolate, its log's open file too, and failed "object is
+// unsendable" (the phone's report, 2026-12-07).
+Future<String> _translateInBackground(String root, String from, String text) =>
+    Isolate.run(() => _translate(root, from, text));
+
 Future<String> _translate(String root, String from, String text) async {
   final translator = OpusMtTranslator(ModelManager(Directory(root)), big: true);
   try {

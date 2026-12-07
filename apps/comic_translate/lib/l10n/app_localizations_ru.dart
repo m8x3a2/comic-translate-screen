@@ -693,7 +693,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String offlineCheckLevel(String level) {
-    return 'Уровень из настроек: $level. Сменить — в поле «Уровень» выше.';
+    return 'Уровень из настроек: $level. Для проверки можно выбрать другой ниже — настройки не изменятся.';
   }
 
   @override
@@ -7946,4 +7946,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String sendsImagesWarning(String host) {
     return 'Отправляет картинки с текстом за пределы компьютера: $host';
   }
+
+  @override
+  String get chatNoFrames =>
+      'На страницах нет рамок: через чат текст не ищется. Нарисуйте рамки или сначала найдите текст («Найти текст»).';
 }
