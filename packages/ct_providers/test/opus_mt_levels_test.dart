@@ -95,4 +95,15 @@ void main() {
     expect(usableModels, ModelCatalog.all);
     expect(usableOptions('opus_mt', 'level', options), options);
   });
+
+  test('"Without softening (18+)": Medium and High take the abliterated Qwen3.5, Ultra and Low stay', () {
+    PluginConfig with18(String level) => PluginConfig.resolve(opusMtInfo.settings, {'level': level, 'uncensored': true});
+    expect(opusMtInfo.requiredModels('English', with18('medium')), [ModelCatalog.uncensoredMedium.id]);
+    expect(opusMtInfo.requiredModels('Japanese', with18('high')), [ModelCatalog.uncensoredHigh.id]);
+    expect(opusMtInfo.requiredModels('English', with18('ultra')), [ModelCatalog.indexTranslate35b.id]);
+    expect(opusMtInfo.requiredModels('English', with18('low')), [ModelCatalog.opusMtBigEnRu.id]);
+    expect(offlineLlmPrompt('Damn it', 'Russian', uncensored: true), contains('do not soften'));
+    expect(offlineLlmPrompt('Damn it', 'Russian'), isNot(contains('soften')));
+    expect(llamaModelIds, containsAll([ModelCatalog.uncensoredMedium.id, ModelCatalog.uncensoredHigh.id]));
+  });
 }

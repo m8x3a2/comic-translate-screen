@@ -397,15 +397,7 @@ class HttpExchange {
 }
 
 class PreparedHttpRequest {
-  PreparedHttpRequest._(
-    this.method,
-    this.uri,
-    this._headers,
-    this._body,
-    this._key, {
-    this._form,
-    this._streamRequest,
-  });
+  PreparedHttpRequest._(this.method, this.uri, this._headers, this._body, this._key, {this._form, this._streamRequest});
 
   static final _openAiChatStream = EditableHttpRequest.parse(
     HttpOperation.chat,

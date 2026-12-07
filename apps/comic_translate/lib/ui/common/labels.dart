@@ -42,9 +42,7 @@ double stageFraction(String? stage) => switch (stage) {
 String reasonLabel(AppLocalizations l, SkipReason? reason, {bool details = true}) => switch (reason) {
   ModelMissingReason(:final model) => l.reasonModelMissing(model),
   TranslationFailedReason(:final kind, :final message) =>
-    details
-        ? l.withDetails(translationErrorLabel(l, kind), message)
-        : translationErrorLabel(l, kind),
+    details ? l.withDetails(translationErrorLabel(l, kind), message) : translationErrorLabel(l, kind),
   UnreadableImageReason() => l.reasonImage,
   WorkerStoppedReason() => l.reasonWorkerStopped,
   OtherReason(:final message) => message,
@@ -201,6 +199,8 @@ ModelGroup modelGroupOf(String id) => switch (id) {
   'index-translate-2b-q4' => (l.modelIndex2b, l.modelIndexInfo),
   'index-translate-9b-q3' => (l.modelIndex9b, l.modelIndexInfo),
   'index-translate-35b-a3b-q4' => (l.modelIndex35b, l.modelIndexInfo),
+  'huihui-qwen3.5-2b-abliterated-q6' => (l.modelUncensoredMedium, l.modelUncensoredInfo),
+  'huihui-qwen3.5-9b-abliterated-q4' => (l.modelUncensoredHigh, l.modelUncensoredInfo),
   'waifu2x-cunet-art-2x' => (l.modelW2xCunet, l.modelW2xCunetInfo),
   'waifu2x-swin-art-2x' => (l.modelW2xSwin, l.modelW2xSwinInfo),
   'fatality-comix-4x' => (l.modelFatality, l.modelFatalityInfo),

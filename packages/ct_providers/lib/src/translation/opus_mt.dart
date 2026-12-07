@@ -48,6 +48,14 @@ const opusMtInfo = PluginInfo(
       defaultValue: true,
     ),
     BoolSetting(
+      key: 'uncensored',
+      label: 'Without softening (18+)',
+      help:
+          'Medium and High: models with the refusals taken out (Qwen3.5 abliterated) keep swearing, insults and '
+          'rough scenes as strong as in the original, where Index-Translate softens them. Separate downloads.',
+      defaultValue: false,
+    ),
+    BoolSetting(
       key: 'quick',
       label: 'Quicker (Low)',
       help:
@@ -62,7 +70,8 @@ const opusMtInfo = PluginInfo(
 );
 
 final opusMtFactory = PluginFactory<Translator>(opusMtInfo, (config, env) async {
-  final spec = offlineLevelModels[resolveOfflineLevel(config.value<String>('level'))];
+  final uncensored = config.value<bool>('uncensored');
+  final spec = offlineLevelModel(resolveOfflineLevel(config.value<String>('level')), uncensored: uncensored);
   if (spec == null) {
     return OpusMtTranslator(env.models, big: true, beams: config.value<bool>('quick') ? 1 : 4, log: env.log);
   }
@@ -71,13 +80,17 @@ final opusMtFactory = PluginFactory<Translator>(opusMtInfo, (config, env) async 
     spec,
     info: opusMtInfo,
     followNotes: config.value<bool>('follow_notes'),
+    uncensored: uncensored,
     log: env.log,
   );
 });
 
 /// The models of the offline translator at the level of [config].
 List<String> offlineModelsForConfig(String sourceLanguage, PluginConfig config) {
-  final spec = offlineLevelModels[resolveOfflineLevel(config.value<String>('level'))];
+  final spec = offlineLevelModel(
+    resolveOfflineLevel(config.value<String>('level')),
+    uncensored: config.value<bool>('uncensored'),
+  );
   return spec == null ? opusMtModelsFor(sourceLanguage) : [spec.id];
 }
 

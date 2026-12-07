@@ -2270,5 +2270,8 @@
   "modelsExportShared": "ZIP готов: выберите в списке «Поделиться», куда его отправить или сохранить («Файлы», Telegram…).",
   "modelsExportFailed": "Не удалось экспортировать: {error}",
   "readerOpen": "Читать на весь экран (Esc — назад)",
-  "readerPage": "Страница {page} из {count}"
+  "readerPage": "Страница {page} из {count}",
+  "modelUncensoredMedium": "Офлайн-перевод «Среднее» без смягчения, 18+ (Qwen3.5-2B abliterated)",
+  "modelUncensoredHigh": "Офлайн-перевод «Высокое» без смягчения, 18+ (Qwen3.5-9B abliterated)",
+  "modelUncensoredInfo": "Qwen3.5 с убранными отказами (huihui-ai): мат, оскорбления и грубые сцены переводит с той же силой, что в оригинале, где Index-Translate смягчает. Работает, когда в офлайн-переводчике включено «Без смягчения (18+)». Лицензия Apache-2.0."
 }

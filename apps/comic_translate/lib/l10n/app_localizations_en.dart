@@ -8236,4 +8236,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String readerPage(int page, int count) {
     return 'Page $page of $count';
   }
+
+  @override
+  String get modelUncensoredMedium =>
+      'Offline translation «Medium» without softening, 18+ (Qwen3.5-2B abliterated)';
+
+  @override
+  String get modelUncensoredHigh =>
+      'Offline translation «High» without softening, 18+ (Qwen3.5-9B abliterated)';
+
+  @override
+  String get modelUncensoredInfo =>
+      'Qwen3.5 with the refusals taken out (huihui-ai): it keeps swearing, insults and rough scenes as strong as in the original, where Index-Translate softens them. Used when \"Without softening (18+)\" is on in the offline translator. Apache-2.0.';
 }

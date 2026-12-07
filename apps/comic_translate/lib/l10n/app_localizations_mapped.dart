@@ -6833,4 +6833,13 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String readerPage(int page, int count) => _s('readerPage', () => base.readerPage(page, count), {'page': page, 'count': count});
 
+  @override
+  String get modelUncensoredMedium => _s('modelUncensoredMedium', () => base.modelUncensoredMedium);
+
+  @override
+  String get modelUncensoredHigh => _s('modelUncensoredHigh', () => base.modelUncensoredHigh);
+
+  @override
+  String get modelUncensoredInfo => _s('modelUncensoredInfo', () => base.modelUncensoredInfo);
+
 }

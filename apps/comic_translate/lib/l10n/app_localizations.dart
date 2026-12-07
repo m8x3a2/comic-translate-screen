@@ -13729,6 +13729,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Page {page} of {count}'**
   String readerPage(int page, int count);
+
+  /// No description provided for @modelUncensoredMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline translation «Medium» without softening, 18+ (Qwen3.5-2B abliterated)'**
+  String get modelUncensoredMedium;
+
+  /// No description provided for @modelUncensoredHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline translation «High» without softening, 18+ (Qwen3.5-9B abliterated)'**
+  String get modelUncensoredHigh;
+
+  /// No description provided for @modelUncensoredInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Qwen3.5 with the refusals taken out (huihui-ai): it keeps swearing, insults and rough scenes as strong as in the original, where Index-Translate softens them. Used when \"Without softening (18+)\" is on in the offline translator. Apache-2.0.'**
+  String get modelUncensoredInfo;
 }
 
 class _AppLocalizationsDelegate

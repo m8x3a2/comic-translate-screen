@@ -8227,4 +8227,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String readerPage(int page, int count) {
     return 'Страница $page из $count';
   }
+
+  @override
+  String get modelUncensoredMedium =>
+      'Офлайн-перевод «Среднее» без смягчения, 18+ (Qwen3.5-2B abliterated)';
+
+  @override
+  String get modelUncensoredHigh =>
+      'Офлайн-перевод «Высокое» без смягчения, 18+ (Qwen3.5-9B abliterated)';
+
+  @override
+  String get modelUncensoredInfo =>
+      'Qwen3.5 с убранными отказами (huihui-ai): мат, оскорбления и грубые сцены переводит с той же силой, что в оригинале, где Index-Translate смягчает. Работает, когда в офлайн-переводчике включено «Без смягчения (18+)». Лицензия Apache-2.0.';
 }

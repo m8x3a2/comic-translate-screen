@@ -4368,5 +4368,8 @@
   "@modelsExportFailed": {"placeholders": {"error": {"type": "String"}}},
   "readerOpen": "Read on the whole screen (Esc: back)",
   "readerPage": "Page {page} of {count}",
-  "@readerPage": {"placeholders": {"page": {"type": "int"}, "count": {"type": "int"}}}
+  "@readerPage": {"placeholders": {"page": {"type": "int"}, "count": {"type": "int"}}},
+  "modelUncensoredMedium": "Offline translation «Medium» without softening, 18+ (Qwen3.5-2B abliterated)",
+  "modelUncensoredHigh": "Offline translation «High» without softening, 18+ (Qwen3.5-9B abliterated)",
+  "modelUncensoredInfo": "Qwen3.5 with the refusals taken out (huihui-ai): it keeps swearing, insults and rough scenes as strong as in the original, where Index-Translate softens them. Used when \"Without softening (18+)\" is on in the offline translator. Apache-2.0."
 }

@@ -15,7 +15,7 @@ import 'dart:math' as math;
 
 import 'package:ct_core/ct_core.dart';
 import 'package:ct_providers/ct_providers.dart'
-    show defaultOcrEngineOf, offlineLevelModels, opusMtBigModels, resolveOfflineLevel;
+    show defaultOcrEngineOf, offlineLevelModel, opusMtBigModels, resolveOfflineLevel;
 import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -472,7 +472,9 @@ String screenTranslatorModel(PluginRegistry registry, AppSettings s) {
   if (id == 'opus_mt') {
     final chosen = config.value<String>('level');
     final level = resolveOfflineLevel(chosen);
-    final model = offlineLevelModels[level]?.id ?? 'opus-mt-tc-big${config.value<bool>('quick') ? ' · quick' : ''}';
+    final model =
+        offlineLevelModel(level, uncensored: config.value<bool>('uncensored'))?.id ??
+        'opus-mt-tc-big${config.value<bool>('quick') ? ' · quick' : ''}';
     return '${chosen == 'auto' ? 'auto → ' : ''}$level · $model';
   }
   return registry.info(id).field('model') == null ? '' : config.value<String>('model').trim();

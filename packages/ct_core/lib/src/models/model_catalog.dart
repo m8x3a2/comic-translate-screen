@@ -653,6 +653,51 @@ abstract final class ModelCatalog {
     ],
   );
 
+  /// "Without softening (18+)" at Medium: Qwen3.5-2B with the refusals
+  /// taken out ("abliterated", huihui-ai; GGUF by mradermacher), Q6_K (about
+  /// 1.5 GB, the owner's choice of size). Index-Translate and the plain Qwen
+  /// soften swearing and rough scenes ("fucked" → "конец"); this one keeps
+  /// them (the owner's wish, 2026-12-07). The same family as Index-Translate.
+  static const uncensoredMedium = ModelSpec(
+    id: 'huihui-qwen3.5-2b-abliterated-q6',
+    displayName: 'Huihui-Qwen3.5-2B-abliterated (Q6_K), offline translation without softening',
+    purpose: 'Offline translation without softening (18+), level Medium',
+    license: 'Apache-2.0',
+    homepage: 'https://huggingface.co/huihui-ai/Huihui-Qwen3.5-2B-abliterated',
+    memoryMb: 2200,
+    files: [
+      ModelFile(
+        name: 'Huihui-Qwen3.5-2B-abliterated.Q6_K.gguf',
+        url:
+            'https://huggingface.co/mradermacher/Huihui-Qwen3.5-2B-abliterated-GGUF/resolve/main/'
+            'Huihui-Qwen3.5-2B-abliterated.Q6_K.gguf',
+        sha256: '7774b240ec1e14990baa58ca844019778d130953b6db8c905b6b230961e3d96c',
+        size: 1556391360,
+      ),
+    ],
+  );
+
+  /// "Without softening (18+)" at High: Qwen3.5-9B abliterated, Q4_K_M
+  /// (about 5.5 GB, the owner's choice of size).
+  static const uncensoredHigh = ModelSpec(
+    id: 'huihui-qwen3.5-9b-abliterated-q4',
+    displayName: 'Huihui-Qwen3.5-9B-abliterated (Q4_K_M), offline translation without softening',
+    purpose: 'Offline translation without softening (18+), level High',
+    license: 'Apache-2.0',
+    homepage: 'https://huggingface.co/huihui-ai/Huihui-Qwen3.5-9B-abliterated',
+    memoryMb: 5900,
+    files: [
+      ModelFile(
+        name: 'Huihui-Qwen3.5-9B-abliterated.Q4_K_M.gguf',
+        url:
+            'https://huggingface.co/mradermacher/Huihui-Qwen3.5-9B-abliterated-GGUF/resolve/main/'
+            'Huihui-Qwen3.5-9B-abliterated.Q4_K_M.gguf',
+        sha256: 'ea1858ef4dc4b648b8dbb44612962a0333e945060dd0545ac0f28d7c4416e4b3',
+        size: 5627045248,
+      ),
+    ],
+  );
+
   /// The offline translator "Ultra": Index-Translate-35B-A3B (preview), a
   /// mixture of experts: 35 billion parameters, about 3 billion work on each
   /// word, so on a processor alone it is as fast as the 9B (≈3 s a bubble on
@@ -689,6 +734,8 @@ abstract final class ModelCatalog {
     indexTranslate2b,
     indexTranslate9b,
     indexTranslate35b,
+    uncensoredMedium,
+    uncensoredHigh,
     dictEnRu,
     ppocrRecEn,
     ppocrRecLatin,

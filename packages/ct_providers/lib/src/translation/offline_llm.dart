@@ -22,6 +22,23 @@ const offlineLevelModels = <String, ModelSpec?>{
   'ultra': ModelCatalog.indexTranslate35b,
 };
 
+/// "Without softening (18+)": the model of each level instead of
+/// Index-Translate (no such model for Ultra: it keeps its own).
+const uncensoredLevelModels = <String, ModelSpec>{
+  'medium': ModelCatalog.uncensoredMedium,
+  'high': ModelCatalog.uncensoredHigh,
+};
+
+/// The model of [level] (already resolved), "without softening" or not;
+/// null for "Low" (OPUS-MT).
+ModelSpec? offlineLevelModel(String level, {bool uncensored = false}) =>
+    (uncensored ? uncensoredLevelModels[level] : null) ?? offlineLevelModels[level];
+
+/// Asked of the model "without softening": the swearing and rough words stay.
+const uncensoredInstruction =
+    'Keep all swearing, slang, insults and explicit words with the same force as in the original: '
+    'do not soften, censor or leave them out.';
+
 /// Memory left to the app and the other steps (finding text, reading,
 /// cleaning) when "auto" picks the translator's level: a full run of the
 /// default comic settings peaked at 3.1 GB with OPUS-MT (2026-11-19).
@@ -42,6 +59,7 @@ bool? offlineLlmAvailableForTests;
 final llamaModelIds = {
   for (final m in offlineLevelModels.values)
     if (m != null) m.id,
+  for (final m in uncensoredLevelModels.values) m.id,
   ModelCatalog.paddleOcrVl.id,
 };
 
@@ -49,7 +67,8 @@ final llamaModelIds = {
 List<ModelSpec> get usableModels => [
   for (final m in ModelCatalog.all)
     // PaddleOCR-VL reads on Windows only (its plugin), llama.cpp or not.
-    if ((offlineLlmAvailable || !llamaModelIds.contains(m.id)) && (m.id != ModelCatalog.paddleOcrVl.id || Platform.isWindows))
+    if ((offlineLlmAvailable || !llamaModelIds.contains(m.id)) &&
+        (m.id != ModelCatalog.paddleOcrVl.id || Platform.isWindows))
       m,
 ];
 
@@ -83,12 +102,13 @@ String resolveOfflineLevel(String level, {int? budgetMb}) {
 /// The request to the model for one bubble: Index-Translate's own prompt,
 /// with the notes of the comic (glossary, who speaks, the story) when they
 /// are to be followed.
-String offlineLlmPrompt(String text, String target, {String notes = '', String? key}) {
+String offlineLlmPrompt(String text, String target, {String notes = '', String? key, bool uncensored = false}) {
+  final keep = uncensored ? ' $uncensoredInstruction' : '';
   if (notes.isEmpty) {
-    return 'Translate the following text into $target. Output the translation directly, without any explanation:'
+    return 'Translate the following text into $target. Output the translation directly, without any explanation.$keep'
         '\n\n$text';
   }
-  return 'Translate the text below into $target. Output the translation directly, without any explanation. '
+  return 'Translate the text below into $target. Output the translation directly, without any explanation.$keep '
       'Follow these notes about the comic (names and terms, who speaks${key == null ? '' : '; this text is $key'}):'
       '\n$notes\n\nText:\n$text';
 }
@@ -111,7 +131,17 @@ String cleanOfflineLlmReply(String reply, String source) {
 }
 
 class OfflineLlmTranslator implements Translator {
-  OfflineLlmTranslator(this._models, this.spec, {required this.info, this.followNotes = true, this.log});
+  OfflineLlmTranslator(
+    this._models,
+    this.spec, {
+    required this.info,
+    this.followNotes = true,
+    this.uncensored = false,
+    this.log,
+  });
+
+  /// "Without softening (18+)": the model is asked to keep swearing as it is.
+  final bool uncensored;
 
   final ModelManager _models;
   final ModelSpec spec;
@@ -156,7 +186,10 @@ class OfflineLlmTranslator implements Translator {
         continue;
       }
       final prompt = model.chatPrompt([
-        ('user', offlineLlmPrompt(source, request.targetLanguage, notes: notes, key: request.keyOf(i))),
+        (
+          'user',
+          offlineLlmPrompt(source, request.targetLanguage, notes: notes, key: request.keyOf(i), uncensored: uncensored),
+        ),
       ]);
       final reply = await model.generate(
         prompt,
