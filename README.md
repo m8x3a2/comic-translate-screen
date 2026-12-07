@@ -38,8 +38,8 @@ Draw a frame by hand or translate the whole screen.
 ### Offline, without internet
 
 - Finding text, reading and cleaning are neural networks on your device (ONNX Runtime).
-- Offline translation English ↔ Russian (OPUS-MT). On a computer there are higher levels — Index-Translate
-  networks through llama.cpp: livelier, following the glossary.
+- Offline translation English ↔ Russian (OPUS-MT). Higher levels are Index-Translate networks through
+  llama.cpp (on a computer and on an arm64 phone): livelier, following the glossary, from other languages too.
 - An offline English → Russian dictionary (Wiktionary), slang and examples included.
 - Models download in the program (with percent and fallback addresses), or by hand from their links and then
   imported from disk.
@@ -92,7 +92,6 @@ Hints are in the program itself: the "i" by settings, "?" in windows, **F1** for
   about the program.
 - Chat exchange: comparing the answers of two chats line by line; "Continue in a new chat" — a short summary
   (names, forms of address, what happened in the last scenes) for a fresh conversation.
-- llama.cpp on Android — the offline translation levels "Medium" and "High" on a phone.
 - Better automatic detection of the source language.
 
 More in [docs/ROADMAP.ru.md](docs/ROADMAP.ru.md) (Russian); the history of the port in
