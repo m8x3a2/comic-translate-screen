@@ -52,6 +52,12 @@ class HomeView extends ConsumerWidget {
               Icon(Icons.auto_stories_outlined, size: 56, color: theme.colorScheme.primary),
               const SizedBox(height: 12),
               Text(AppInfo.name, style: theme.textTheme.headlineMedium),
+              // The build at a glance (testers' screenshots, the owner's wish of 2026-12-08).
+              Text(
+                l.version('${AppInfo.version}${AppInfo.gitSha.isEmpty ? '' : ' (${AppInfo.gitSha})'}'),
+                key: const ValueKey('home-version'),
+                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              ),
               const SizedBox(height: 4),
               Text(
                 touchFirst ? l.homeTaglinePhone : l.homeTagline,
