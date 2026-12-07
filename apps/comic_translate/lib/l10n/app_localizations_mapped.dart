@@ -6794,4 +6794,10 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String get offlineCheckAnySource => _s('offlineCheckAnySource', () => base.offlineCheckAnySource);
 
+  @override
+  String get memoryTightPhone => _s('memoryTightPhone', () => base.memoryTightPhone);
+
+  @override
+  String get memoryShortPhone => _s('memoryShortPhone', () => base.memoryShortPhone);
+
 }

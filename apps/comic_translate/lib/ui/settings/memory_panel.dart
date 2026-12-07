@@ -107,7 +107,13 @@ class _MemoryPanelState extends ConsumerState<MemoryPanel> {
               border: Border.all(color: color!),
               borderRadius: BorderRadius.circular(6),
             ),
-            child: Text(fit == MemoryFit.tight ? l.memoryTight : l.memoryShort, style: small),
+            // A phone's own words (it said "Windows" there, 2026-12-07).
+            child: Text(
+              Platform.isAndroid
+                  ? (fit == MemoryFit.tight ? l.memoryTightPhone : l.memoryShortPhone)
+                  : (fit == MemoryFit.tight ? l.memoryTight : l.memoryShort),
+              style: small,
+            ),
           ),
         if (_live != null && have != null && !widget.live)
           Padding(

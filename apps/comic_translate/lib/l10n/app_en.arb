@@ -4350,5 +4350,7 @@
   "chatContinueEnd": "Answer only \"Ready\" and wait for the pages.",
   "chatContinueSummaryRequest": "We will continue this translation in a new chat. Write a short summary for it: the characters and how they address each other (formal or familiar, nicknames), the names and terms we settled on, and what happened in the last scenes. No more than 15 lines.",
   "offlineCheckTarget": "Into",
-  "offlineCheckAnySource": "From any language: the network recognises it itself."
+  "offlineCheckAnySource": "From any language: the network recognises it itself.",
+  "memoryTightPhone": "It needs more than is free now. What may happen: the phone closes other apps in the background and reads parts of the networks from storage again, so the work goes slower. Close other apps, turn on \"Unload models before the next step\" or choose a simpler level.",
+  "memoryShortPhone": "Almost all of the phone's memory. What may happen: the work goes very slowly, and Android may close the app for lack of memory. Turn on \"Unload models before the next step\" or choose a simpler level."
 }

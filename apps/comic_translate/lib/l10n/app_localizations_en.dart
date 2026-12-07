@@ -8183,4 +8183,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get offlineCheckAnySource =>
       'From any language: the network recognises it itself.';
+
+  @override
+  String get memoryTightPhone =>
+      'It needs more than is free now. What may happen: the phone closes other apps in the background and reads parts of the networks from storage again, so the work goes slower. Close other apps, turn on \"Unload models before the next step\" or choose a simpler level.';
+
+  @override
+  String get memoryShortPhone =>
+      'Almost all of the phone\'s memory. What may happen: the work goes very slowly, and Android may close the app for lack of memory. Turn on \"Unload models before the next step\" or choose a simpler level.';
 }

@@ -13651,6 +13651,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'From any language: the network recognises it itself.'**
   String get offlineCheckAnySource;
+
+  /// No description provided for @memoryTightPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'It needs more than is free now. What may happen: the phone closes other apps in the background and reads parts of the networks from storage again, so the work goes slower. Close other apps, turn on \"Unload models before the next step\" or choose a simpler level.'**
+  String get memoryTightPhone;
+
+  /// No description provided for @memoryShortPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Almost all of the phone\'s memory. What may happen: the work goes very slowly, and Android may close the app for lack of memory. Turn on \"Unload models before the next step\" or choose a simpler level.'**
+  String get memoryShortPhone;
 }
 
 class _AppLocalizationsDelegate
