@@ -7711,7 +7711,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String memoryLineHelp(String minutes) {
-    return 'The line: the last $minutes min of the whole device (the thick one) and of the program (the thin one). Near the top, unload the models or close other programs and tabs before the memory runs out.';
+    return 'The graph shows the last $minutes min; its top is all the memory of the device. The thick line: how much is taken on the whole device. The thin line: how much of it this program takes. When the thick line nears the top, unload the models or close other programs and tabs before the memory runs out.';
   }
 
   @override
@@ -8227,5 +8227,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String modelsExportFailed(String error) {
     return 'Could not export: $error';
+  }
+
+  @override
+  String get readerOpen => 'Read on the whole screen (Esc: back)';
+
+  @override
+  String readerPage(int page, int count) {
+    return 'Page $page of $count';
   }
 }

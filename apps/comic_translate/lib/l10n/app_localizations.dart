@@ -12905,7 +12905,7 @@ abstract class AppLocalizations {
   /// No description provided for @memoryLineHelp.
   ///
   /// In en, this message translates to:
-  /// **'The line: the last {minutes} min of the whole device (the thick one) and of the program (the thin one). Near the top, unload the models or close other programs and tabs before the memory runs out.'**
+  /// **'The graph shows the last {minutes} min; its top is all the memory of the device. The thick line: how much is taken on the whole device. The thin line: how much of it this program takes. When the thick line nears the top, unload the models or close other programs and tabs before the memory runs out.'**
   String memoryLineHelp(String minutes);
 
   /// No description provided for @openFailed.
@@ -13717,6 +13717,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not export: {error}'**
   String modelsExportFailed(String error);
+
+  /// No description provided for @readerOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Read on the whole screen (Esc: back)'**
+  String get readerOpen;
+
+  /// No description provided for @readerPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} of {count}'**
+  String readerPage(int page, int count);
 }
 
 class _AppLocalizationsDelegate

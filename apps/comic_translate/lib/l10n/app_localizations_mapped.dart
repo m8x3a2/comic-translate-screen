@@ -6827,4 +6827,10 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String modelsExportFailed(String error) => _s('modelsExportFailed', () => base.modelsExportFailed(error), {'error': error});
 
+  @override
+  String get readerOpen => _s('readerOpen', () => base.readerOpen);
+
+  @override
+  String readerPage(int page, int count) => _s('readerPage', () => base.readerPage(page, count), {'page': page, 'count': count});
+
 }

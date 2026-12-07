@@ -4206,7 +4206,7 @@
   "pageGridHintTouch": "A tap ticks a page for the steps (Find text, Read, Translate…), a double tap opens it, a long press picks it up to move it; ⋮ is the page's menu (delete and more).",
   "memoryButton": "Memory (RAM)",
   "memoryUnknown": "This system does not tell how much memory is in use.",
-  "memoryLineHelp": "The line: the last {minutes} min of the whole device (the thick one) and of the program (the thin one). Near the top, unload the models or close other programs and tabs before the memory runs out.",
+  "memoryLineHelp": "The graph shows the last {minutes} min; its top is all the memory of the device. The thick line: how much is taken on the whole device. The thin line: how much of it this program takes. When the thick line nears the top, unload the models or close other programs and tabs before the memory runs out.",
   "@memoryLineHelp": {"placeholders": {"minutes": {"type": "String"}}},
   "openFailed": "Could not open: {error}",
   "@openFailed": {"placeholders": {"error": {"type": "String"}}},
@@ -4365,5 +4365,8 @@
   "@modelsExportSaved": {"placeholders": {"path": {"type": "String"}}},
   "modelsExportShared": "The ZIP is ready: choose in the share list where it goes (Files, Telegram…).",
   "modelsExportFailed": "Could not export: {error}",
-  "@modelsExportFailed": {"placeholders": {"error": {"type": "String"}}}
+  "@modelsExportFailed": {"placeholders": {"error": {"type": "String"}}},
+  "readerOpen": "Read on the whole screen (Esc: back)",
+  "readerPage": "Page {page} of {count}",
+  "@readerPage": {"placeholders": {"page": {"type": "int"}, "count": {"type": "int"}}}
 }

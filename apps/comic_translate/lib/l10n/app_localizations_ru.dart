@@ -7695,7 +7695,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String memoryLineHelp(String minutes) {
-    return 'График: последние $minutes мин всего устройства (толстая линия) и программы (тонкая). Если линия у самого верха — выгрузите модели или закройте другие программы и вкладки, пока память не кончилась.';
+    return 'График за последние $minutes мин; верх графика — вся память устройства. Толстая линия — сколько памяти занято на всём устройстве. Тонкая — сколько из этого занимает сама программа. Если толстая линия подходит к самому верху — выгрузите модели или закройте другие программы и вкладки, пока память не кончилась.';
   }
 
   @override
@@ -8218,5 +8218,13 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String modelsExportFailed(String error) {
     return 'Не удалось экспортировать: $error';
+  }
+
+  @override
+  String get readerOpen => 'Читать на весь экран (Esc — назад)';
+
+  @override
+  String readerPage(int page, int count) {
+    return 'Страница $page из $count';
   }
 }
