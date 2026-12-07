@@ -8356,4 +8356,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String memorySummaryHead(int n) {
     return 'Memory, the last $n min:';
   }
+
+  @override
+  String get ownModelsTitle => 'Own models (GGUF)';
+
+  @override
+  String get ownModelsHelp =>
+      'Any model of llama.cpp in the GGUF format: add the .gguf file with \"Import from disk…\" above, then use it for the offline translation.';
+
+  @override
+  String get ownModelsHowTo =>
+      'Where to get one, how to make your own, settings';
+
+  @override
+  String get ownModelsNone => 'None yet.';
+
+  @override
+  String get ownModelUse => 'Use for translation';
+
+  @override
+  String ownModelUsed(String name) {
+    return 'The offline translator now uses $name.';
+  }
+
+  @override
+  String ownModelDeleteAsk(String name) {
+    return 'Delete $name from this device?';
+  }
+
+  @override
+  String get ownModelsRefresh => 'Refresh the list';
 }

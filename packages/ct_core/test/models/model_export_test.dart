@@ -46,4 +46,17 @@ void main() {
     expect(results.where((r) => r.imported), hasLength(2));
     expect(await there.status(spec), ModelStatus.installed);
   });
+
+  test('a GGUF the catalogue does not know is kept as an own model; other files are refused', () async {
+    final tmp = Directory.systemTemp.createTempSync('ct_own_');
+    addTearDown(() => tmp.deleteSync(recursive: true));
+    final models = ModelManager(Directory(p.join(tmp.path, 'models')));
+    final gguf = File(p.join(tmp.path, 'Mine.Q4_K_M.gguf'))..writeAsBytesSync([...'GGUF'.codeUnits, 3, 0, 0, 0, 1, 2]);
+    final fake = File(p.join(tmp.path, 'fake.gguf'))..writeAsBytesSync([1, 2, 3, 4, 5]);
+    final results = await models.importFiles([gguf.path, fake.path], catalog: const []);
+    expect(results.first.imported, isTrue);
+    expect(results.first.model, customModelId);
+    expect(results.last.imported, isFalse, reason: 'not a GGUF inside');
+    expect([for (final f in models.customModels()) p.basename(f.path)], ['Mine.Q4_K_M.gguf']);
+  });
 }

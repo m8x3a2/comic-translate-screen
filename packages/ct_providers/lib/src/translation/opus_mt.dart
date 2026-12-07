@@ -38,7 +38,14 @@ const opusMtInfo = PluginInfo(
           'weak laptop). High: Index-Translate-9B (4.7 GB, about 4.9 GB of memory, 12-14 s per bubble on a weak laptop, 4-5 s on a 6-core '
           'processor). Ultra: Index-Translate-35B-A3B, the best translation (21.7 GB, about 23 GB of memory, about '
           '3 s per bubble on a 6-core processor). Licences: CC-BY 4.0 (Helsinki-NLP), Apache-2.0 (bilibili Index).',
-      options: {'auto': 'Automatically', 'low': 'Low', 'medium': 'Medium', 'high': 'High', 'ultra': 'Ultra'},
+      options: {
+        'auto': 'Automatically',
+        'low': 'Low',
+        'medium': 'Medium',
+        'high': 'High',
+        'ultra': 'Ultra',
+        'custom': 'Own model (GGUF)',
+      },
       defaultValue: 'auto',
     ),
     BoolSetting(
@@ -54,6 +61,55 @@ const opusMtInfo = PluginInfo(
           'Medium and High: models with the refusals taken out (Qwen3.5 abliterated) keep swearing, insults and '
           'rough scenes as strong as in the original, where Index-Translate softens them. Separate downloads.',
       defaultValue: false,
+    ),
+    TextSetting(
+      key: 'custom_model',
+      label: 'Own model',
+      help: 'Level "Own model": a GGUF file imported in Models (Import from disk), or a full path on a computer.',
+      placeholder: 'Model.Q4_K_M.gguf',
+    ),
+    TextSetting(
+      key: 'system_prompt',
+      label: 'Instruction to the network',
+      help: 'Medium and up: what the network is told before each text (its "system message"). Empty: none.',
+      multiline: true,
+      advanced: true,
+    ),
+    DoubleSetting(
+      key: 'temperature',
+      label: 'Temperature',
+      help: '0: the same, most likely translation every time. 0.2-0.4: a little livelier. Higher: freer, may wander.',
+      defaultValue: 0,
+      min: 0,
+      max: 1.5,
+      advanced: true,
+    ),
+    DoubleSetting(
+      key: 'repeat_penalty',
+      label: 'Repeat penalty',
+      help: '1: none. 1.05-1.1 stops a network that repeats a word; higher may break word endings.',
+      defaultValue: 1,
+      min: 1,
+      max: 1.5,
+      advanced: true,
+    ),
+    IntSetting(
+      key: 'threads',
+      label: 'Processor threads',
+      help: '0: automatically (a phone: its 4 big cores). A phone may go faster with 4 or 6 than with all 8.',
+      defaultValue: 0,
+      min: 0,
+      max: 32,
+      advanced: true,
+    ),
+    IntSetting(
+      key: 'context',
+      label: 'Context (tokens)',
+      help: 'How much text the network holds at once: more takes more memory. 4096 fits a bubble with notes.',
+      defaultValue: 4096,
+      min: 1024,
+      max: 32768,
+      advanced: true,
     ),
     BoolSetting(
       key: 'quick',
@@ -71,7 +127,26 @@ const opusMtInfo = PluginInfo(
 
 final opusMtFactory = PluginFactory<Translator>(opusMtInfo, (config, env) async {
   final uncensored = config.value<bool>('uncensored');
-  final spec = offlineLevelModel(resolveOfflineLevel(config.value<String>('level')), uncensored: uncensored);
+  final level = resolveOfflineLevel(config.value<String>('level'));
+  if (level == customLevel) {
+    final name = config.value<String>('custom_model').trim();
+    if (name.isEmpty) throw TranslationException('choose the own model (GGUF) in the offline translator settings');
+    return OfflineLlmTranslator(
+      env.models,
+      ModelCatalog.indexTranslate2b,
+      info: opusMtInfo,
+      followNotes: config.value<bool>('follow_notes'),
+      uncensored: uncensored,
+      customPath: customModelFile(env.models, name).path,
+      systemPrompt: config.value<String>('system_prompt'),
+      temperature: config.value<double>('temperature'),
+      repeatPenalty: config.value<double>('repeat_penalty'),
+      threads: config.value<int>('threads'),
+      contextSize: config.value<int>('context'),
+      log: env.log,
+    );
+  }
+  final spec = offlineLevelModel(level, uncensored: uncensored);
   if (spec == null) {
     return OpusMtTranslator(env.models, big: true, beams: config.value<bool>('quick') ? 1 : 4, log: env.log);
   }
@@ -81,16 +156,21 @@ final opusMtFactory = PluginFactory<Translator>(opusMtInfo, (config, env) async 
     info: opusMtInfo,
     followNotes: config.value<bool>('follow_notes'),
     uncensored: uncensored,
+    systemPrompt: config.value<String>('system_prompt'),
+    temperature: config.value<double>('temperature'),
+    repeatPenalty: config.value<double>('repeat_penalty'),
+    threads: config.value<int>('threads'),
+    contextSize: config.value<int>('context'),
     log: env.log,
   );
 });
 
 /// The models of the offline translator at the level of [config].
 List<String> offlineModelsForConfig(String sourceLanguage, PluginConfig config) {
-  final spec = offlineLevelModel(
-    resolveOfflineLevel(config.value<String>('level')),
-    uncensored: config.value<bool>('uncensored'),
-  );
+  final level = resolveOfflineLevel(config.value<String>('level'));
+  // An own model is the user's file: nothing to download.
+  if (level == customLevel) return const [];
+  final spec = offlineLevelModel(level, uncensored: config.value<bool>('uncensored'));
   return spec == null ? opusMtModelsFor(sourceLanguage) : [spec.id];
 }
 

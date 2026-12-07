@@ -4410,5 +4410,15 @@
   "memoryCopySummary": "Copy the summary (for a bug report)",
   "memorySummaryCopied": "The summary is copied.",
   "memorySummaryHead": "Memory, the last {n} min:",
-  "@memorySummaryHead": {"placeholders": {"n": {"type": "int"}}}
+  "@memorySummaryHead": {"placeholders": {"n": {"type": "int"}}},
+  "ownModelsTitle": "Own models (GGUF)",
+  "ownModelsHelp": "Any model of llama.cpp in the GGUF format: add the .gguf file with \"Import from disk…\" above, then use it for the offline translation.",
+  "ownModelsHowTo": "Where to get one, how to make your own, settings",
+  "ownModelsNone": "None yet.",
+  "ownModelUse": "Use for translation",
+  "ownModelUsed": "The offline translator now uses {name}.",
+  "@ownModelUsed": {"placeholders": {"name": {"type": "String"}}},
+  "ownModelDeleteAsk": "Delete {name} from this device?",
+  "@ownModelDeleteAsk": {"placeholders": {"name": {"type": "String"}}},
+  "ownModelsRefresh": "Refresh the list"
 }

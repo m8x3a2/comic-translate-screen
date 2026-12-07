@@ -14,9 +14,9 @@ dependencies:
   ct_ocr_windows: any
   ct_llama: any
   ct_onnx: any
+  path: ^1.9.1
 
 dev_dependencies:
   crypto: ^3.0.7
   lints: ^6.0.0
-  path: ^1.9.1
   test: ^1.26.3

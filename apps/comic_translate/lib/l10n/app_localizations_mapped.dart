@@ -6923,4 +6923,28 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String memorySummaryHead(int n) => _s('memorySummaryHead', () => base.memorySummaryHead(n), {'n': n});
 
+  @override
+  String get ownModelsTitle => _s('ownModelsTitle', () => base.ownModelsTitle);
+
+  @override
+  String get ownModelsHelp => _s('ownModelsHelp', () => base.ownModelsHelp);
+
+  @override
+  String get ownModelsHowTo => _s('ownModelsHowTo', () => base.ownModelsHowTo);
+
+  @override
+  String get ownModelsNone => _s('ownModelsNone', () => base.ownModelsNone);
+
+  @override
+  String get ownModelUse => _s('ownModelUse', () => base.ownModelUse);
+
+  @override
+  String ownModelUsed(String name) => _s('ownModelUsed', () => base.ownModelUsed(name), {'name': name});
+
+  @override
+  String ownModelDeleteAsk(String name) => _s('ownModelDeleteAsk', () => base.ownModelDeleteAsk(name), {'name': name});
+
+  @override
+  String get ownModelsRefresh => _s('ownModelsRefresh', () => base.ownModelsRefresh);
+
 }

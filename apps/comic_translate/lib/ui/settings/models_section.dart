@@ -23,6 +23,7 @@ import '../shell_full/batch_dialogs.dart' show DialogBatchUi;
 import '../shell_full/main_screen.dart' show showInExplorer;
 import 'memory_panel.dart';
 import 'models_export_dialog.dart';
+import 'own_models.dart';
 import 'settings_controls.dart' show SettingsGroup;
 
 /// Whether [spec] fits the search [query]: every word of it in the model's
@@ -55,6 +56,9 @@ class _ModelsSectionState extends ConsumerState<ModelsSection> {
   /// Model id → download progress (0…1) while downloading.
   final Map<String, double> _progress = {};
   final Map<String, CancelToken> _cancels = {};
+
+  /// Read the own models again (after an import).
+  var _ownRevision = 0;
 
   /// Several models are being downloaded or checked one after another.
   var _bulk = false;
@@ -218,6 +222,8 @@ class _ModelsSectionState extends ConsumerState<ModelsSection> {
     if (files.isEmpty) return;
     final results = await _models.importFiles([for (final f in files) f.path]);
     await _refresh();
+    // An own model (GGUF) shows up in its list.
+    if (mounted) setState(() => _ownRevision++);
     if (!mounted) return;
     final l = context.l10n;
     await showDialog<void>(
@@ -382,6 +388,8 @@ class _ModelsSectionState extends ConsumerState<ModelsSection> {
             Text(l.importModelsHelp, style: theme.textTheme.bodySmall),
           ],
         ),
+        // Any GGUF model of llama.cpp (the owner's wish, 2026-12-08).
+        OwnModels(key: ValueKey(_ownRevision)),
         _overview(l, theme, settings),
         SettingsGroup(
           children: [

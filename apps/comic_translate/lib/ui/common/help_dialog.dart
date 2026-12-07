@@ -17,7 +17,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../state/app_state.dart';
 import 'labels.dart';
 
-enum HelpTopic { exchange, ownServer, screen, work }
+enum HelpTopic { exchange, ownServer, screen, work, ownModels }
 
 /// The help languages there are; others get the English one.
 const helpLanguages = {'en', 'ru'};

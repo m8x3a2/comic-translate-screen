@@ -66,6 +66,9 @@ class DownloadProgress {
 ///
 /// Downloads never start implicitly: callers pass `allowDownload: true` only
 /// after the user agreed (GUI dialog) or asked for it (`cts models download`).
+/// The id an imported model of one's own is reported under.
+const customModelId = 'custom';
+
 class ModelManager {
   ModelManager(
     this.root, {
@@ -212,6 +215,20 @@ class ModelManager {
     Future<void> offer(File file, String label) async {
       final candidates = bySize[await file.length()];
       if (candidates == null) {
+        // A model of one's own (llama.cpp, GGUF): kept apart, used as the
+        // offline translator's "Own model".
+        if (label.toLowerCase().endsWith('.gguf') && await _isGguf(file)) {
+          final name = p.basename(label);
+          final target = File(p.join(customDir.path, name));
+          await target.parent.create(recursive: true);
+          final part = File('${target.path}.importing');
+          await file.copy(part.path);
+          if (target.existsSync()) await target.delete();
+          await part.rename(target.path);
+          _log.info('model_import_custom', {'file': name});
+          results.add(ModelImportResult(label, model: customModelId, file: name));
+          return;
+        }
         results.add(ModelImportResult(label, error: 'not a known model file'));
         return;
       }
@@ -271,6 +288,27 @@ class ModelManager {
       if (staging.existsSync()) await staging.delete(recursive: true);
     }
     return results;
+  }
+
+  /// Where models of one's own (GGUF files of llama.cpp) are kept.
+  Directory get customDir => Directory(p.join(root.path, 'custom'));
+
+  /// The models of one's own, by file name.
+  List<File> customModels() {
+    if (!customDir.existsSync()) return const [];
+    return [
+      for (final f in customDir.listSync().whereType<File>())
+        if (f.path.toLowerCase().endsWith('.gguf')) f,
+    ]..sort((a, b) => a.path.compareTo(b.path));
+  }
+
+  static Future<bool> _isGguf(File f) async {
+    final raf = await f.open();
+    try {
+      return String.fromCharCodes(await raf.read(4)) == 'GGUF';
+    } finally {
+      await raf.close();
+    }
   }
 
   /// Downloads missing or broken files, resuming partial downloads.

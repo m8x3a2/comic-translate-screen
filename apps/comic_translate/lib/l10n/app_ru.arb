@@ -2300,5 +2300,13 @@
   "memoryMarkRunEnd": "конец перевода",
   "memoryCopySummary": "Копировать сводку (для отчёта об ошибке)",
   "memorySummaryCopied": "Сводка скопирована.",
-  "memorySummaryHead": "Память за последние {n} мин:"
+  "memorySummaryHead": "Память за последние {n} мин:",
+  "ownModelsTitle": "Свои модели (GGUF)",
+  "ownModelsHelp": "Любая модель llama.cpp в формате GGUF: добавьте файл .gguf через «Импорт с диска…» выше, а потом используйте для офлайн-перевода.",
+  "ownModelsHowTo": "Где взять, как собрать свою, настройки",
+  "ownModelsNone": "Пока нет.",
+  "ownModelUse": "Использовать для перевода",
+  "ownModelUsed": "Офлайн-переводчик теперь использует {name}.",
+  "ownModelDeleteAsk": "Удалить {name} с этого устройства?",
+  "ownModelsRefresh": "Обновить список"
 }

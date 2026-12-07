@@ -8347,4 +8347,33 @@ class AppLocalizationsRu extends AppLocalizations {
   String memorySummaryHead(int n) {
     return 'Память за последние $n мин:';
   }
+
+  @override
+  String get ownModelsTitle => 'Свои модели (GGUF)';
+
+  @override
+  String get ownModelsHelp =>
+      'Любая модель llama.cpp в формате GGUF: добавьте файл .gguf через «Импорт с диска…» выше, а потом используйте для офлайн-перевода.';
+
+  @override
+  String get ownModelsHowTo => 'Где взять, как собрать свою, настройки';
+
+  @override
+  String get ownModelsNone => 'Пока нет.';
+
+  @override
+  String get ownModelUse => 'Использовать для перевода';
+
+  @override
+  String ownModelUsed(String name) {
+    return 'Офлайн-переводчик теперь использует $name.';
+  }
+
+  @override
+  String ownModelDeleteAsk(String name) {
+    return 'Удалить $name с этого устройства?';
+  }
+
+  @override
+  String get ownModelsRefresh => 'Обновить список';
 }

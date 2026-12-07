@@ -13909,6 +13909,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Memory, the last {n} min:'**
   String memorySummaryHead(int n);
+
+  /// No description provided for @ownModelsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Own models (GGUF)'**
+  String get ownModelsTitle;
+
+  /// No description provided for @ownModelsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Any model of llama.cpp in the GGUF format: add the .gguf file with \"Import from disk…\" above, then use it for the offline translation.'**
+  String get ownModelsHelp;
+
+  /// No description provided for @ownModelsHowTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Where to get one, how to make your own, settings'**
+  String get ownModelsHowTo;
+
+  /// No description provided for @ownModelsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None yet.'**
+  String get ownModelsNone;
+
+  /// No description provided for @ownModelUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use for translation'**
+  String get ownModelUse;
+
+  /// No description provided for @ownModelUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'The offline translator now uses {name}.'**
+  String ownModelUsed(String name);
+
+  /// No description provided for @ownModelDeleteAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name} from this device?'**
+  String ownModelDeleteAsk(String name);
+
+  /// No description provided for @ownModelsRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh the list'**
+  String get ownModelsRefresh;
 }
 
 class _AppLocalizationsDelegate

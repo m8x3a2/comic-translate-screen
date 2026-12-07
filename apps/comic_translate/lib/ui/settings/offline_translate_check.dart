@@ -84,7 +84,8 @@ class _OfflineTranslateCheckState extends ConsumerState<OfflineTranslateCheck> {
     final field = opusMtInfo.field('level')! as ChoiceSetting;
     return {
       for (final e in usableOptions(opusMtInfo.id, 'level', field.options).entries)
-        if (e.key != 'auto') e.key: e.value,
+        // An own model is checked by translating with it.
+        if (e.key != 'auto' && e.key != 'custom') e.key: e.value,
     };
   }
 

@@ -11,6 +11,7 @@ import 'dart:math' as math;
 
 import 'package:ct_core/ct_core.dart';
 import 'package:ct_llama/ct_llama.dart';
+import 'package:path/path.dart' as p;
 
 import 'opus_mt.dart' show prepareComicText;
 
@@ -21,6 +22,15 @@ const offlineLevelModels = <String, ModelSpec?>{
   'high': ModelCatalog.indexTranslate9b,
   'ultra': ModelCatalog.indexTranslate35b,
 };
+
+/// The level "Own model": a GGUF file the user imported (models/custom) or,
+/// on a computer, any path.
+const customLevel = 'custom';
+
+/// The file of the own model [name] in [models]: a full path as it is, else
+/// a file of the custom folder.
+File customModelFile(ModelManager models, String name) =>
+    p.isAbsolute(name) ? File(name) : File(p.join(models.customDir.path, name));
 
 /// "Without softening (18+)": the model of each level instead of
 /// Index-Translate (no such model for Ultra: it keeps its own).
@@ -89,6 +99,7 @@ Map<String, String> usableOptions(String pluginId, String key, Map<String, Strin
 /// file) is only chosen by hand.
 String resolveOfflineLevel(String level, {int? budgetMb}) {
   if (!offlineLlmAvailable) return 'low';
+  if (level == customLevel) return customLevel;
   if (level != 'auto') return offlineLevelModels.containsKey(level) ? level : 'low';
   final budget = budgetMb ?? deviceMemoryBudgetMb();
   if (budget == null) return 'low';
@@ -137,8 +148,29 @@ class OfflineLlmTranslator implements Translator {
     required this.info,
     this.followNotes = true,
     this.uncensored = false,
+    this.customPath,
+    this.systemPrompt = '',
+    this.temperature = 0,
+    this.repeatPenalty = 1,
+    this.threads = 0,
+    this.contextSize = 4096,
     this.log,
   });
+
+  /// "Own model": this file instead of [spec]'s.
+  final String? customPath;
+
+  /// The user's own instruction to the model (the system message); empty:
+  /// none.
+  final String systemPrompt;
+
+  /// 0: the most likely word every time (the same answer each time).
+  final double temperature;
+  final double repeatPenalty;
+
+  /// 0: chosen by the device (a phone: its big cores).
+  final int threads;
+  final int contextSize;
 
   /// "Without softening (18+)": the model is asked to keep swearing as it is.
   final bool uncensored;
@@ -156,11 +188,17 @@ class OfflineLlmTranslator implements Translator {
   Future<TextModel> _open() async {
     final made = _model;
     if (made != null) return made;
-    final path = await _models.ensureFile(spec, spec.files.first.name);
+    final custom = customPath;
+    if (custom != null && !File(custom).existsSync()) {
+      throw TranslationException('the own model file is not found: ${p.basename(custom)}');
+    }
+    final path = custom ?? await _models.ensureFile(spec, spec.files.first.name);
     // A phone: its big cores only (the small ones slow the others down).
-    final threads = math.max(1, math.min(Platform.isAndroid ? 4 : 8, Platform.numberOfProcessors));
+    final threads = this.threads > 0
+        ? this.threads
+        : math.max(1, math.min(Platform.isAndroid ? 4 : 8, Platform.numberOfProcessors));
     final sw = Stopwatch()..start();
-    final model = TextModel.open(path, threads: threads, contextSize: 4096);
+    final model = TextModel.open(path, threads: threads, contextSize: contextSize);
     log?.info('translator_session', {'model': spec.id, 'threads': threads, 'ms': sw.elapsedMilliseconds});
     return _model = model;
   }
@@ -186,6 +224,7 @@ class OfflineLlmTranslator implements Translator {
         continue;
       }
       final prompt = model.chatPrompt([
+        if (systemPrompt.trim().isNotEmpty) ('system', systemPrompt.trim()),
         (
           'user',
           offlineLlmPrompt(source, request.targetLanguage, notes: notes, key: request.keyOf(i), uncensored: uncensored),
@@ -194,7 +233,11 @@ class OfflineLlmTranslator implements Translator {
       final reply = await model.generate(
         prompt,
         // A translation is rarely more than four times its source's tokens.
-        sampling: TextSampling(maxTokens: math.min(1024, 64 + source.length * 2)),
+        sampling: TextSampling(
+          maxTokens: math.min(1024, 64 + source.length * 2),
+          temperature: temperature,
+          repeatPenalty: repeatPenalty,
+        ),
         onToken: (_) async {
           await context.cancel.checkpoint();
           return true;
