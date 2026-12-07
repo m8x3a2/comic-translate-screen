@@ -8191,4 +8191,41 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get memoryShortPhone =>
       'Almost all of the phone\'s memory. What may happen: the work goes very slowly, and Android may close the app for lack of memory. Turn on \"Unload models before the next step\" or choose a simpler level.';
+
+  @override
+  String get modelsExport => 'Export models…';
+
+  @override
+  String get modelsExportTitle => 'Export models';
+
+  @override
+  String get modelsExportHelp =>
+      'The ticked models go into one ZIP. On another computer or phone, \"Import from disk\" installs them from it without downloading. Keep it as your own copy too, in case a model is no longer offered.';
+
+  @override
+  String modelsExportTotal(String size) {
+    return 'Size: $size';
+  }
+
+  @override
+  String modelsExportProgress(int done, int total) {
+    return 'Files written: $done of $total';
+  }
+
+  @override
+  String get modelsExportGo => 'Export';
+
+  @override
+  String modelsExportSaved(String path) {
+    return 'Saved: $path';
+  }
+
+  @override
+  String get modelsExportShared =>
+      'The ZIP is ready: choose in the share list where it goes (Files, Telegram…).';
+
+  @override
+  String modelsExportFailed(String error) {
+    return 'Could not export: $error';
+  }
 }

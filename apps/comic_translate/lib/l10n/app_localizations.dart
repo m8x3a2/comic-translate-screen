@@ -13663,6 +13663,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Almost all of the phone\'s memory. What may happen: the work goes very slowly, and Android may close the app for lack of memory. Turn on \"Unload models before the next step\" or choose a simpler level.'**
   String get memoryShortPhone;
+
+  /// No description provided for @modelsExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export models…'**
+  String get modelsExport;
+
+  /// No description provided for @modelsExportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export models'**
+  String get modelsExportTitle;
+
+  /// No description provided for @modelsExportHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The ticked models go into one ZIP. On another computer or phone, \"Import from disk\" installs them from it without downloading. Keep it as your own copy too, in case a model is no longer offered.'**
+  String get modelsExportHelp;
+
+  /// No description provided for @modelsExportTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Size: {size}'**
+  String modelsExportTotal(String size);
+
+  /// No description provided for @modelsExportProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Files written: {done} of {total}'**
+  String modelsExportProgress(int done, int total);
+
+  /// No description provided for @modelsExportGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get modelsExportGo;
+
+  /// No description provided for @modelsExportSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved: {path}'**
+  String modelsExportSaved(String path);
+
+  /// No description provided for @modelsExportShared.
+  ///
+  /// In en, this message translates to:
+  /// **'The ZIP is ready: choose in the share list where it goes (Files, Telegram…).'**
+  String get modelsExportShared;
+
+  /// No description provided for @modelsExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not export: {error}'**
+  String modelsExportFailed(String error);
 }
 
 class _AppLocalizationsDelegate

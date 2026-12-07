@@ -4352,5 +4352,18 @@
   "offlineCheckTarget": "Into",
   "offlineCheckAnySource": "From any language: the network recognises it itself.",
   "memoryTightPhone": "It needs more than is free now. What may happen: the phone closes other apps in the background and reads parts of the networks from storage again, so the work goes slower. Close other apps, turn on \"Unload models before the next step\" or choose a simpler level.",
-  "memoryShortPhone": "Almost all of the phone's memory. What may happen: the work goes very slowly, and Android may close the app for lack of memory. Turn on \"Unload models before the next step\" or choose a simpler level."
+  "memoryShortPhone": "Almost all of the phone's memory. What may happen: the work goes very slowly, and Android may close the app for lack of memory. Turn on \"Unload models before the next step\" or choose a simpler level.",
+  "modelsExport": "Export models…",
+  "modelsExportTitle": "Export models",
+  "modelsExportHelp": "The ticked models go into one ZIP. On another computer or phone, \"Import from disk\" installs them from it without downloading. Keep it as your own copy too, in case a model is no longer offered.",
+  "modelsExportTotal": "Size: {size}",
+  "@modelsExportTotal": {"placeholders": {"size": {"type": "String"}}},
+  "modelsExportProgress": "Files written: {done} of {total}",
+  "@modelsExportProgress": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "modelsExportGo": "Export",
+  "modelsExportSaved": "Saved: {path}",
+  "@modelsExportSaved": {"placeholders": {"path": {"type": "String"}}},
+  "modelsExportShared": "The ZIP is ready: choose in the share list where it goes (Files, Telegram…).",
+  "modelsExportFailed": "Could not export: {error}",
+  "@modelsExportFailed": {"placeholders": {"error": {"type": "String"}}}
 }

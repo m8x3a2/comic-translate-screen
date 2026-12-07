@@ -22,6 +22,7 @@ import '../common/labels.dart';
 import '../shell_full/batch_dialogs.dart' show DialogBatchUi;
 import '../shell_full/main_screen.dart' show showInExplorer;
 import 'memory_panel.dart';
+import 'models_export_dialog.dart';
 import 'settings_controls.dart' show SettingsGroup;
 
 /// Whether [spec] fits the search [query]: every word of it in the model's
@@ -355,10 +356,26 @@ class _ModelsSectionState extends ConsumerState<ModelsSection> {
           children: [
             Align(
               alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                onPressed: _import,
-                icon: const Icon(Icons.upload_file),
-                label: Text(l.importModels),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _import,
+                    icon: const Icon(Icons.upload_file),
+                    label: Text(l.importModels),
+                  ),
+                  // Downloaded models in one ZIP, for another device (the owner, 2026-12-07).
+                  OutlinedButton.icon(
+                    key: const ValueKey('models-export'),
+                    onPressed: () => showModelsExport(context, [
+                      for (final m in ModelCatalog.all)
+                        if (_status[m.id] == ModelStatus.installed) m,
+                    ]),
+                    icon: const Icon(Icons.archive_outlined),
+                    label: Text(l.modelsExport),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 4),

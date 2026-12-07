@@ -6800,4 +6800,31 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String get memoryShortPhone => _s('memoryShortPhone', () => base.memoryShortPhone);
 
+  @override
+  String get modelsExport => _s('modelsExport', () => base.modelsExport);
+
+  @override
+  String get modelsExportTitle => _s('modelsExportTitle', () => base.modelsExportTitle);
+
+  @override
+  String get modelsExportHelp => _s('modelsExportHelp', () => base.modelsExportHelp);
+
+  @override
+  String modelsExportTotal(String size) => _s('modelsExportTotal', () => base.modelsExportTotal(size), {'size': size});
+
+  @override
+  String modelsExportProgress(int done, int total) => _s('modelsExportProgress', () => base.modelsExportProgress(done, total), {'done': done, 'total': total});
+
+  @override
+  String get modelsExportGo => _s('modelsExportGo', () => base.modelsExportGo);
+
+  @override
+  String modelsExportSaved(String path) => _s('modelsExportSaved', () => base.modelsExportSaved(path), {'path': path});
+
+  @override
+  String get modelsExportShared => _s('modelsExportShared', () => base.modelsExportShared);
+
+  @override
+  String modelsExportFailed(String error) => _s('modelsExportFailed', () => base.modelsExportFailed(error), {'error': error});
+
 }

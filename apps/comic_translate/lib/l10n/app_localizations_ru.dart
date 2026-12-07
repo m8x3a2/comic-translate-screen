@@ -8182,4 +8182,41 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get memoryShortPhone =>
       'Почти вся память телефона. Что может случиться: работа пойдёт очень медленно, а Android может закрыть программу из-за нехватки памяти. Включите «Выгружать модели перед следующим шагом» или выберите уровень попроще.';
+
+  @override
+  String get modelsExport => 'Экспорт моделей…';
+
+  @override
+  String get modelsExportTitle => 'Экспорт моделей';
+
+  @override
+  String get modelsExportHelp =>
+      'Отмеченные модели попадут в один ZIP. На другом компьютере или телефоне «Импорт с диска» поставит их из него без скачивания. Можно хранить и как свою копию — на случай, если модель перестанут раздавать.';
+
+  @override
+  String modelsExportTotal(String size) {
+    return 'Размер: $size';
+  }
+
+  @override
+  String modelsExportProgress(int done, int total) {
+    return 'Записано файлов: $done из $total';
+  }
+
+  @override
+  String get modelsExportGo => 'Экспортировать';
+
+  @override
+  String modelsExportSaved(String path) {
+    return 'Сохранено: $path';
+  }
+
+  @override
+  String get modelsExportShared =>
+      'ZIP готов: выберите в списке «Поделиться», куда его отправить или сохранить («Файлы», Telegram…).';
+
+  @override
+  String modelsExportFailed(String error) {
+    return 'Не удалось экспортировать: $error';
+  }
 }

@@ -74,6 +74,7 @@ export 'src/ocr/reading_scale.dart';
 export 'src/ocr/text_prep.dart';
 export 'src/ocr/script_detection.dart';
 export 'src/ocr/script_fix.dart';
+export 'src/models/model_export.dart';
 export 'src/models/model_manager.dart';
 export 'src/plugins/engines.dart';
 export 'src/project/project_file.dart';
