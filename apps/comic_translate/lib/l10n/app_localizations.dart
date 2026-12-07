@@ -13333,6 +13333,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No frames on the pages: through a chat no text is searched for. Draw the frames, or find the text first (\"Find text\").'**
   String get chatNoFrames;
+
+  /// No description provided for @chatSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{pages, plural, one{{pages} page} other{{pages} pages}} · {count, plural, one{{count} line} other{{count} lines}}'**
+  String chatSummary(int pages, int count);
+
+  /// No description provided for @chatSummaryPictures.
+  ///
+  /// In en, this message translates to:
+  /// **' · {count, plural, one{{count} picture} other{{count} pictures}}'**
+  String chatSummaryPictures(int count);
+
+  /// No description provided for @chatSendToChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to the chat'**
+  String get chatSendToChat;
+
+  /// No description provided for @chatSendToChatHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The instructions and the pictures in one go: pick the chat app (ChatGPT, DeepSeek, Claude…) in the list.'**
+  String get chatSendToChatHelp;
+
+  /// No description provided for @chatCopyForChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy for the chat'**
+  String get chatCopyForChat;
+
+  /// No description provided for @chatCopyForChatHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The instructions (as prompt.txt) and the pictures together: one Ctrl+V in the chat\'s field attaches everything.'**
+  String get chatCopyForChatHelp;
+
+  /// No description provided for @chatCopiedForChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied: the instructions and {count, plural, =0{no pictures} one{1 picture} other{{count} pictures}}. Paste into the chat with Ctrl+V. If the chat does not take a .txt file, use \"Copy the instructions\".'**
+  String chatCopiedForChat(int count);
+
+  /// No description provided for @chatSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to the share list. Back here, paste the chat\'s answer below.'**
+  String get chatSent;
+
+  /// No description provided for @chatShareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the share list.'**
+  String get chatShareFailed;
+
+  /// No description provided for @chatZip.
+  ///
+  /// In en, this message translates to:
+  /// **'ZIP…'**
+  String get chatZip;
+
+  /// No description provided for @chatZipTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything in one ZIP file: one upload instead of several files'**
+  String get chatZipTooltip;
+
+  /// No description provided for @chatZipTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a ZIP'**
+  String get chatZipTitle;
+
+  /// No description provided for @chatZipHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick what goes into the file. Not every chat opens a ZIP (ChatGPT does); if yours does not, send the files as they are.'**
+  String get chatZipHelp;
+
+  /// No description provided for @chatZipPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Instructions (prompt.txt)'**
+  String get chatZipPrompt;
+
+  /// No description provided for @chatZipText.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines with labels (ALL.txt)'**
+  String get chatZipText;
+
+  /// No description provided for @chatZipPictures.
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures of the bubbles'**
+  String get chatZipPictures;
+
+  /// No description provided for @chatZipPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole pages'**
+  String get chatZipPages;
+
+  /// No description provided for @chatZipMake.
+  ///
+  /// In en, this message translates to:
+  /// **'Make'**
+  String get chatZipMake;
+
+  /// No description provided for @chatZipCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'chat.zip is made and copied: paste it into the chat with Ctrl+V (it is also in the exchange folder).'**
+  String get chatZipCopied;
+
+  /// No description provided for @chatZipMade.
+  ///
+  /// In en, this message translates to:
+  /// **'chat.zip is made: it is in the exchange folder.'**
+  String get chatZipMade;
+
+  /// No description provided for @chatMaximize.
+  ///
+  /// In en, this message translates to:
+  /// **'Full window'**
+  String get chatMaximize;
+
+  /// No description provided for @chatRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Smaller window'**
+  String get chatRestore;
 }
 
 class _AppLocalizationsDelegate

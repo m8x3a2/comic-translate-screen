@@ -60,6 +60,17 @@ class MainActivity : FlutterActivity() {
                     }
                     result.success(null)
                 }
+                // "Send to the chat": the share sheet with files and a message.
+                "share" -> {
+                    try {
+                        @Suppress("UNCHECKED_CAST")
+                        val paths = (call.argument<List<String>>("paths") ?: emptyList())
+                        SharedFiles.share(this, paths, call.argument<String>("text"), call.argument<String>("title"))
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.error("share", e.toString(), null)
+                    }
+                }
                 else -> result.notImplemented()
             }
         }

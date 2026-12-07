@@ -277,7 +277,7 @@ void main() {
       await tester.pump();
     }
     expect(find.text('Копировать инструкцию'), findsOneWidget);
-    expect(find.text('Пузырей с текстом: 2, страниц: 1'), findsOneWidget);
+    expect(find.textContaining('1 страница · 2 реплики'), findsOneWidget);
     final folders = Directory(p.join(dir.path, 'exchange')).listSync();
     expect(File(p.join(folders.single.path, 'ALL.txt')).readAsStringSync(), '[01-001] Hello -->\n[01-002] Bye -->\n');
 
@@ -356,10 +356,16 @@ void main() {
 
   /// Puts [blocks] on each page and opens the exchange window for
   /// [request]; waits until [ready] shows.
-  Future<void> openWindow(WidgetTester tester, ExchangeRequest request, String ready, List<String> texts) async {
+  Future<void> openWindow(
+    WidgetTester tester,
+    ExchangeRequest request,
+    String ready,
+    List<String> texts, {
+    Size screen = const Size(1600, 1000),
+  }) async {
     // A window of a computer screen: the buttons are all in sight.
     tester.view
-      ..physicalSize = const Size(1600, 1000)
+      ..physicalSize = screen
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     for (final page in pages()) {
@@ -578,7 +584,7 @@ void main() {
       ['Hello', 'Bye'],
     );
     expect(find.text('Часть 1 из 3 · страницы 1'), findsOneWidget);
-    expect(find.text('Пузырей с текстом: 6, страниц: 3'), findsOneWidget);
+    expect(find.textContaining('3 страницы · 6 реплик'), findsOneWidget);
     expect(find.textContaining('В запросе: пузырей — 2'), findsOneWidget);
     await tester.tap(find.text('Копировать текст'));
     await tester.pump();
@@ -658,6 +664,8 @@ void main() {
     await waitFor(find.text('Копировать картинки (1)'));
     expect(find.text('Уже принято из прошлых ответов: 1 из 6'), findsOneWidget);
 
+    await tester.ensureVisible(find.byIcon(Icons.open_in_full));
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.byIcon(Icons.open_in_full));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('Все части'));
@@ -989,6 +997,70 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(find.textContaining('стр. 1–2 · 1–2'), findsWidgets, reason: 'the large view follows the folder');
+  });
+
+  testWidgets('a phone: the window takes the whole screen, nothing runs over its edge', (tester) async {
+    await tester.runAsync(() => start(fakeSettings()));
+    await openWindow(
+      tester,
+      ExchangeRequest(pageIds: [pages().first.id], mode: ExchangeMode.both),
+      'Копировать инструкцию',
+      ['Hello', 'Bye'],
+      screen: const Size(400, 800),
+    );
+    expect(tester.getSize(_dialogSurface), const Size(400, 800));
+    expect(find.byKey(const ValueKey('exchange-maximize')), findsNothing, reason: 'always full on a phone');
+    // The mode switch has a line of its own: it fits the width.
+    final modes = tester.getRect(find.byType(SegmentedButton<ExchangeMode>));
+    expect(modes.right, lessThanOrEqualTo(400));
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('1 страница · 2 реплики'), findsOneWidget);
+  });
+
+  testWidgets('a computer: "Full window" grows the window and is remembered', (tester) async {
+    await tester.runAsync(() => start(fakeSettings()));
+    await openWindow(
+      tester,
+      ExchangeRequest(pageIds: [pages().first.id], mode: ExchangeMode.translate),
+      'Копировать инструкцию',
+      ['Hello'],
+    );
+    expect(tester.getSize(_dialogSurface).width, lessThan(1600));
+    await tester.tap(find.byKey(const ValueKey('exchange-maximize')));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump();
+    expect(container.read(settingsProvider).exchange.maximized, isTrue);
+    expect(tester.getSize(_dialogSurface), const Size(1600, 1000));
+    await tester.tap(find.byKey(const ValueKey('exchange-maximize')));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump();
+    expect(container.read(settingsProvider).exchange.maximized, isFalse);
+  });
+
+  testWidgets('"ZIP…": the parts ticked go into chat.zip and are remembered', (tester) async {
+    await tester.runAsync(() => start(fakeSettings()));
+    await openWindow(
+      tester,
+      ExchangeRequest(pageIds: [pages().first.id], mode: ExchangeMode.both),
+      'Копировать инструкцию',
+      ['Hello'],
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('exchange-zip')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('exchange-zip')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Реплики с метками (ALL.txt)'));
+    await tester.pump();
+    await tester.tap(find.text('Сделать'));
+    await tester.pump();
+    final folder = Directory(p.join(dir.path, 'exchange')).listSync().single.path;
+    final zip = File(p.join(folder, exchangeZipName));
+    for (var i = 0; i < 50 && !zip.existsSync(); i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump();
+    }
+    expect(zip.existsSync(), isTrue);
+    expect(container.read(settingsProvider).exchange.zipParts, contains(ExchangeZipPart.text));
   });
 
   testWidgets('the mode can be switched when the chat button opened the window, not in "Translate all"', (
@@ -1339,3 +1411,6 @@ void main() {
     );
   });
 }
+
+/// The surface of the dialog (the [Dialog] widget itself spans the screen).
+final _dialogSurface = find.descendant(of: find.byType(Dialog), matching: find.byType(Material)).first;

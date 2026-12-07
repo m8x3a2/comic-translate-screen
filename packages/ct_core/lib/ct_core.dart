@@ -35,6 +35,7 @@ export 'src/exchange/glossary.dart';
 export 'src/exchange/exchange_prompt.dart';
 export 'src/exchange/exchange_settings.dart';
 export 'src/exchange/exchange_sheets.dart';
+export 'src/exchange/exchange_zip.dart';
 export 'src/exchange/model_reading.dart';
 export 'src/exchange/text_export.dart';
 export 'src/exchange/text_import.dart';

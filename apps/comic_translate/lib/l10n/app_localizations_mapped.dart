@@ -6635,4 +6635,70 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String get chatNoFrames => _s('chatNoFrames', () => base.chatNoFrames);
 
+  @override
+  String chatSummary(int pages, int count) => _s('chatSummary', () => base.chatSummary(pages, count), {'pages': pages, 'count': count});
+
+  @override
+  String chatSummaryPictures(int count) => _s('chatSummaryPictures', () => base.chatSummaryPictures(count), {'count': count});
+
+  @override
+  String get chatSendToChat => _s('chatSendToChat', () => base.chatSendToChat);
+
+  @override
+  String get chatSendToChatHelp => _s('chatSendToChatHelp', () => base.chatSendToChatHelp);
+
+  @override
+  String get chatCopyForChat => _s('chatCopyForChat', () => base.chatCopyForChat);
+
+  @override
+  String get chatCopyForChatHelp => _s('chatCopyForChatHelp', () => base.chatCopyForChatHelp);
+
+  @override
+  String chatCopiedForChat(int count) => _s('chatCopiedForChat', () => base.chatCopiedForChat(count), {'count': count});
+
+  @override
+  String get chatSent => _s('chatSent', () => base.chatSent);
+
+  @override
+  String get chatShareFailed => _s('chatShareFailed', () => base.chatShareFailed);
+
+  @override
+  String get chatZip => _s('chatZip', () => base.chatZip);
+
+  @override
+  String get chatZipTooltip => _s('chatZipTooltip', () => base.chatZipTooltip);
+
+  @override
+  String get chatZipTitle => _s('chatZipTitle', () => base.chatZipTitle);
+
+  @override
+  String get chatZipHelp => _s('chatZipHelp', () => base.chatZipHelp);
+
+  @override
+  String get chatZipPrompt => _s('chatZipPrompt', () => base.chatZipPrompt);
+
+  @override
+  String get chatZipText => _s('chatZipText', () => base.chatZipText);
+
+  @override
+  String get chatZipPictures => _s('chatZipPictures', () => base.chatZipPictures);
+
+  @override
+  String get chatZipPages => _s('chatZipPages', () => base.chatZipPages);
+
+  @override
+  String get chatZipMake => _s('chatZipMake', () => base.chatZipMake);
+
+  @override
+  String get chatZipCopied => _s('chatZipCopied', () => base.chatZipCopied);
+
+  @override
+  String get chatZipMade => _s('chatZipMade', () => base.chatZipMade);
+
+  @override
+  String get chatMaximize => _s('chatMaximize', () => base.chatMaximize);
+
+  @override
+  String get chatRestore => _s('chatRestore', () => base.chatRestore);
+
 }

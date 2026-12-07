@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:archive/archive.dart';
 import 'package:ct_core/ct_core.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
@@ -170,6 +171,35 @@ void main() {
         'sheet_01.png': ['01-001', '01-002', '02-001'],
       });
       expect((await ExchangeManifest.read(dir)).export!.sheetLabels, out.sheetLabels);
+    });
+
+    test('"Make a ZIP": the ticked parts, the instructions as edited, one file', () async {
+      final out = await writeExchange(
+        dir,
+        pages(),
+        ExchangeMode.both,
+        const ExchangeSettings(contextImage: ContextImage.separate),
+        sourceLanguage: 'English',
+        targetLanguage: 'Russian',
+      );
+      expect(exchangeZipFiles(out, defaultExchangeZipParts), [
+        'prompt.txt',
+        'page_01_context.jpg',
+        'page_02_context.jpg',
+        'sheet_01.png',
+      ]);
+      expect(await writeExchangeZip(out, {}), isNull);
+      final zip = await writeExchangeZip(out, {ExchangeZipPart.prompt, ExchangeZipPart.text}, prompt: 'Mine');
+      final archive = ZipDecoder().decodeBytes(zip!.readAsBytesSync());
+      expect([for (final f in archive.files) f.name], ['prompt.txt', 'ALL.txt']);
+      expect(String.fromCharCodes(archive.files.first.content as List<int>), 'Mine');
+      // Kept in the settings.
+      final back = ExchangeSettings.fromJson(
+        const ExchangeSettings(zipParts: {ExchangeZipPart.text}, maximized: true).toJson(),
+      );
+      expect(back.zipParts, {ExchangeZipPart.text});
+      expect(back.maximized, isTrue);
+      expect(ExchangeSettings.fromJson(const {}).zipParts, defaultExchangeZipParts);
     });
 
     test('pages read when their pieces are cut give the same sheets; a page without pieces is not read', () async {

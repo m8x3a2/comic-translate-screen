@@ -7965,4 +7965,107 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get chatNoFrames =>
       'No frames on the pages: through a chat no text is searched for. Draw the frames, or find the text first (\"Find text\").';
+
+  @override
+  String chatSummary(int pages, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      pages,
+      locale: localeName,
+      other: '$pages pages',
+      one: '$pages page',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines',
+      one: '$count line',
+    );
+    return '$_temp0 · $_temp1';
+  }
+
+  @override
+  String chatSummaryPictures(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pictures',
+      one: '$count picture',
+    );
+    return ' · $_temp0';
+  }
+
+  @override
+  String get chatSendToChat => 'Send to the chat';
+
+  @override
+  String get chatSendToChatHelp =>
+      'The instructions and the pictures in one go: pick the chat app (ChatGPT, DeepSeek, Claude…) in the list.';
+
+  @override
+  String get chatCopyForChat => 'Copy for the chat';
+
+  @override
+  String get chatCopyForChatHelp =>
+      'The instructions (as prompt.txt) and the pictures together: one Ctrl+V in the chat\'s field attaches everything.';
+
+  @override
+  String chatCopiedForChat(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pictures',
+      one: '1 picture',
+      zero: 'no pictures',
+    );
+    return 'Copied: the instructions and $_temp0. Paste into the chat with Ctrl+V. If the chat does not take a .txt file, use \"Copy the instructions\".';
+  }
+
+  @override
+  String get chatSent =>
+      'Sent to the share list. Back here, paste the chat\'s answer below.';
+
+  @override
+  String get chatShareFailed => 'Could not open the share list.';
+
+  @override
+  String get chatZip => 'ZIP…';
+
+  @override
+  String get chatZipTooltip =>
+      'Everything in one ZIP file: one upload instead of several files';
+
+  @override
+  String get chatZipTitle => 'Make a ZIP';
+
+  @override
+  String get chatZipHelp =>
+      'Tick what goes into the file. Not every chat opens a ZIP (ChatGPT does); if yours does not, send the files as they are.';
+
+  @override
+  String get chatZipPrompt => 'Instructions (prompt.txt)';
+
+  @override
+  String get chatZipText => 'Lines with labels (ALL.txt)';
+
+  @override
+  String get chatZipPictures => 'Pictures of the bubbles';
+
+  @override
+  String get chatZipPages => 'Whole pages';
+
+  @override
+  String get chatZipMake => 'Make';
+
+  @override
+  String get chatZipCopied =>
+      'chat.zip is made and copied: paste it into the chat with Ctrl+V (it is also in the exchange folder).';
+
+  @override
+  String get chatZipMade => 'chat.zip is made: it is in the exchange folder.';
+
+  @override
+  String get chatMaximize => 'Full window';
+
+  @override
+  String get chatRestore => 'Smaller window';
 }

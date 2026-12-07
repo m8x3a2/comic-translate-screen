@@ -3,6 +3,7 @@
 /// back. New in this project.
 library;
 
+import 'exchange_zip.dart';
 import 'glossary.dart';
 import 'text_export.dart';
 
@@ -109,6 +110,8 @@ class ExchangeSettings {
     this.ownStyles = const [],
     this.activeStyles = const [],
     this.textExport = const TextExportOptions(),
+    this.zipParts = defaultExchangeZipParts,
+    this.maximized = false,
   });
 
   static const minSheetPx = 600;
@@ -185,6 +188,13 @@ class ExchangeSettings {
   /// The choices of the Export text window.
   final TextExportOptions textExport;
 
+  /// What "Make a ZIP" puts into the file.
+  final Set<ExchangeZipPart> zipParts;
+
+  /// The exchange window takes the whole screen (on a computer; a phone's
+  /// is always full screen).
+  final bool maximized;
+
   /// Built-in and own styles.
   List<PromptStyle> get allStyles => [...builtInPromptStyles, ...ownStyles];
 
@@ -260,6 +270,8 @@ class ExchangeSettings {
     List<PromptStyle>? ownStyles,
     List<String>? activeStyles,
     TextExportOptions? textExport,
+    Set<ExchangeZipPart>? zipParts,
+    bool? maximized,
   }) => ExchangeSettings(
     together: together ?? this.together,
     apart: apart ?? this.apart,
@@ -284,6 +296,8 @@ class ExchangeSettings {
     ownStyles: ownStyles ?? this.ownStyles,
     activeStyles: activeStyles ?? this.activeStyles,
     textExport: textExport ?? this.textExport,
+    zipParts: zipParts ?? this.zipParts,
+    maximized: maximized ?? this.maximized,
   );
 
   /// [copyWith] for the user's own instructions of [kind] ('' = back to the
@@ -323,6 +337,8 @@ class ExchangeSettings {
     'own_styles': [for (final s in ownStyles) s.toJson()],
     'active_styles': activeStyles,
     'text_export': textExport.toJson(),
+    'zip_parts': [for (final v in zipParts) v.name],
+    'maximized': maximized,
   };
 
   factory ExchangeSettings.fromJson(Map<String, Object?> json) {
@@ -363,6 +379,8 @@ class ExchangeSettings {
       ],
       activeStyles: [...(json['active_styles'] is List ? json['active_styles'] as List : const []).whereType<String>()],
       textExport: TextExportOptions.fromJson(json['text_export']),
+      zipParts: ExchangeZipPart.parse(json['zip_parts']),
+      maximized: flag('maximized', d.maximized),
       prompts: {
         for (final kind in ExchangePrompt.values)
           if (text(kind.key).trim().isNotEmpty) kind: text(kind.key),

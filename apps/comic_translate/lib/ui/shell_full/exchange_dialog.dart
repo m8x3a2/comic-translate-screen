@@ -17,6 +17,7 @@ import 'package:path/path.dart' as p;
 
 import '../../l10n/app_localizations.dart';
 import '../../services/file_clipboard.dart';
+import '../../services/share_files.dart';
 import '../../state/app_state.dart';
 import '../../state/batch.dart' show skipReasonFor;
 import '../../state/exchange.dart';
@@ -29,6 +30,9 @@ import 'exchange_gallery.dart';
 import 'glossary_dialog.dart';
 import 'main_screen.dart' show showInExplorer;
 import 'prompt_presets.dart';
+
+/// Narrower than this, the exchange window takes the whole screen (a phone).
+const exchangeNarrowWidth = 700.0;
 
 /// More pieces than this in one request: chats tend to skip some in a long
 /// answer, so the window advises sending the pages in parts.
@@ -825,6 +829,60 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
 
   void _copyPictures(List<String> files) => setState(() => _note = _copy(files));
 
+  /// The instructions as shown, into the folder's prompt.txt (what is sent
+  /// as a file).
+  Future<String> _writePrompt(ExchangeExport export) async {
+    final file = File(p.join(export.dir, exchangePromptName));
+    await file.writeAsString(_prompt.text, flush: true);
+    return file.path;
+  }
+
+  /// "Send to the chat" / "Copy for the chat": the instructions and [files]
+  /// (pictures in the folder) in one go.
+  Future<void> _sendAll(List<String> files) async {
+    final export = _export;
+    if (export == null) return;
+    final l = context.l10n;
+    final paths = [for (final f in files) p.join(export.dir, f)];
+    String note;
+    if (Platform.isAndroid) {
+      // The instructions as the message: the chat app puts them into its field.
+      final ok = await shareFiles(paths, text: _prompt.text, title: l.chatSendToChat);
+      note = ok ? l.chatSent : l.chatShareFailed;
+    } else {
+      final prompt = await _writePrompt(export);
+      final ok = copyFilesToClipboard([prompt, ...paths]);
+      note = ok ? l.chatCopiedForChat(paths.length) : l.chatCopyFailed;
+    }
+    if (mounted) setState(() => _note = note);
+  }
+
+  /// "ZIP…": what goes into it, then one file to upload.
+  Future<void> _makeZip() async {
+    final export = _export;
+    if (export == null) return;
+    final l = context.l10n;
+    final parts = await showDialog<Set<ExchangeZipPart>>(
+      context: context,
+      builder: (_) => _ZipDialog(
+        initial: ref.read(settingsProvider).exchange.zipParts,
+        hasPages: export.contexts.isNotEmpty,
+        hasPictures: export.sheets.isNotEmpty || export.crops.isNotEmpty,
+      ),
+    );
+    if (parts == null || !mounted) return;
+    unawaited(_changeOptions((e) => e.copyWith(zipParts: parts)));
+    final zip = await writeExchangeZip(export, parts, prompt: _prompt.text);
+    if (zip == null || !mounted) return;
+    String note;
+    if (Platform.isAndroid) {
+      note = await shareFiles([zip.path], title: l.chatZipTitle) ? l.chatSent : l.chatShareFailed;
+    } else {
+      note = copyFilesToClipboard([zip.path]) ? l.chatZipCopied : l.chatZipMade;
+    }
+    if (mounted) setState(() => _note = note);
+  }
+
   Future<void> _copyPrompt() async {
     await Clipboard.setData(ClipboardData(text: _prompt.text));
     _copied = _prompt.text;
@@ -1004,119 +1062,158 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
     final canApply = export != null && (_shownMatch?.replies.isNotEmpty ?? false);
     // While the answer is written into the pages, the window stays (closed,
     // the writing would go on unseen).
-    return PopScope(
-      canPop: !_applying,
-      child: Dialog(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1280, maxHeight: 860),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.forum_outlined, color: theme.colorScheme.primary),
-                    const SizedBox(width: 12),
-                    Expanded(child: Text(l.chatTitle, style: theme.textTheme.titleLarge)),
-                    IconButton(
-                      tooltip: l.chatHelpTooltip,
-                      // As high as the switch of the modes: the window keeps its room.
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () => showHelp(context, HelpTopic.exchange),
-                      icon: const Icon(Icons.help_outline),
-                    ),
-                    const SizedBox(width: 8),
-                    if (!widget.request.modeFixed && !_fixed)
-                      SegmentedButton<ExchangeMode>(
-                        segments: [
-                          ButtonSegment(value: ExchangeMode.both, label: Text(l.chatModeBoth)),
-                          ButtonSegment(value: ExchangeMode.recognize, label: Text(l.chatModeRecognize)),
-                          ButtonSegment(value: ExchangeMode.translate, label: Text(l.chatModeTranslate)),
-                        ],
-                        selected: {_mode},
-                        // The answers taken belong to this mode.
-                        onSelectionChanged: _rounds > 0 || _accepted.isNotEmpty
-                            ? null
-                            : (s) {
-                                setState(() {
-                                  _mode = s.first;
-                                  _match = null;
-                                  _resetPrompt();
-                                });
-                                unawaited(_rebuild());
-                              },
-                      )
-                    else
-                      Chip(label: Text(_modeLabel(l, _mode))),
-                  ],
+    // A phone: the whole screen, the mode switch on a line of its own, the
+    // buttons below wrapping (the owner, 2026-12-07). A computer: "Full
+    // window" on a button, remembered.
+    final narrow = MediaQuery.sizeOf(context).width < exchangeNarrowWidth;
+    final maximized = ref.watch(settingsProvider.select((s) => s.exchange.maximized));
+    final Widget modeSwitch = !widget.request.modeFixed && !_fixed
+        ? SegmentedButton<ExchangeMode>(
+            showSelectedIcon: !narrow,
+            segments: [
+              ButtonSegment(value: ExchangeMode.both, label: Text(l.chatModeBoth)),
+              ButtonSegment(value: ExchangeMode.recognize, label: Text(l.chatModeRecognize)),
+              ButtonSegment(value: ExchangeMode.translate, label: Text(l.chatModeTranslate)),
+            ],
+            selected: {_mode},
+            // The answers taken belong to this mode.
+            onSelectionChanged: _rounds > 0 || _accepted.isNotEmpty
+                ? null
+                : (s) {
+                    setState(() {
+                      _mode = s.first;
+                      _match = null;
+                      _resetPrompt();
+                    });
+                    unawaited(_rebuild());
+                  },
+          )
+        : Chip(label: Text(_modeLabel(l, _mode)));
+    final pictureCount = export?.pictures.length ?? 0;
+    final body = Padding(
+      padding: narrow ? const EdgeInsets.fromLTRB(12, 8, 12, 8) : const EdgeInsets.fromLTRB(24, 20, 24, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.forum_outlined, color: theme.colorScheme.primary),
+              const SizedBox(width: 12),
+              Expanded(child: Text(l.chatTitle, style: theme.textTheme.titleLarge)),
+              IconButton(
+                tooltip: l.chatHelpTooltip,
+                // As high as the switch of the modes: the window keeps its room.
+                visualDensity: VisualDensity.compact,
+                onPressed: () => showHelp(context, HelpTopic.exchange),
+                icon: const Icon(Icons.help_outline),
+              ),
+              if (!narrow)
+                IconButton(
+                  key: const ValueKey('exchange-maximize'),
+                  tooltip: maximized ? l.chatRestore : l.chatMaximize,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => _changeOptions((e) => e.copyWith(maximized: !maximized)),
+                  icon: Icon(maximized ? Icons.fullscreen_exit : Icons.fullscreen),
                 ),
-                const SizedBox(height: 6),
-                Text(l.chatSubtitle, style: theme.textTheme.bodySmall),
-                const SizedBox(height: 4),
-                Text(l.chatPieces(count, pages), style: theme.textTheme.bodyMedium),
-                const SizedBox(height: 12),
-                Expanded(
-                  child: SingleChildScrollView(
-                    child: LayoutBuilder(
-                      // Wide: what to send and the answer side by side, both in sight.
-                      builder: (context, c) => Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
+              if (narrow)
+                IconButton(
+                  tooltip: l.cancel,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: _applying ? null : () => Navigator.pop(context, false),
+                  icon: const Icon(Icons.close),
+                )
+              else ...[
+                const SizedBox(width: 8),
+                modeSwitch,
+              ],
+            ],
+          ),
+          if (narrow) ...[
+            const SizedBox(height: 6),
+            Align(alignment: Alignment.centerLeft, child: modeSwitch),
+          ] else ...[
+            const SizedBox(height: 6),
+            Text(l.chatSubtitle, style: theme.textTheme.bodySmall),
+          ],
+          const SizedBox(height: 4),
+          // Before copying, what is prepared ("2 pages · 34 lines · 2 pictures").
+          Text(
+            l.chatSummary(pages, count) + (pictureCount > 0 ? l.chatSummaryPictures(pictureCount) : ''),
+            style: theme.textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: SingleChildScrollView(
+              child: LayoutBuilder(
+                // Wide: what to send and the answer side by side, both in sight.
+                builder: (context, c) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Room for the floating labels of the fields.
+                    if (!_fixed) Padding(padding: const EdgeInsets.only(top: 8), child: _optionsRow(l, theme)),
+                    if (!_fixed && _mode != ExchangeMode.recognize) ...[
+                      const SizedBox(height: 10),
+                      _translationRow(l, theme),
+                    ],
+                    const SizedBox(height: 12),
+                    if (_parts.isNotEmpty) ...[_partBar(l, theme), const SizedBox(height: 12)],
+                    if (c.maxWidth >= 1000)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Room for the floating labels of the fields.
-                          if (!_fixed) Padding(padding: const EdgeInsets.only(top: 8), child: _optionsRow(l, theme)),
-                          if (!_fixed && _mode != ExchangeMode.recognize) ...[
-                            const SizedBox(height: 10),
-                            _translationRow(l, theme),
-                          ],
-                          const SizedBox(height: 12),
-                          if (_parts.isNotEmpty) ...[_partBar(l, theme), const SizedBox(height: 12)],
-                          if (c.maxWidth >= 1000)
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(child: _sendCard(l, theme)),
-                                const SizedBox(width: 12),
-                                Expanded(child: _answerCard(l, theme)),
-                              ],
-                            )
-                          else ...[
-                            _sendCard(l, theme),
-                            const SizedBox(height: 12),
-                            _answerCard(l, theme),
-                          ],
+                          Expanded(child: _sendCard(l, theme)),
+                          const SizedBox(width: 12),
+                          Expanded(child: _answerCard(l, theme)),
                         ],
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    if (export != null)
-                      TextButton.icon(
-                        onPressed: () => showInExplorer(export.dir),
-                        icon: const Icon(Icons.folder_open_outlined),
-                        label: Text(l.chatOpenFolder),
-                      ),
-                    const Spacer(),
-                    TextButton(
-                      onPressed: _applying ? null : () => Navigator.pop(context, false),
-                      child: Text(l.cancel),
-                    ),
-                    const SizedBox(width: 8),
-                    FilledButton.icon(
-                      onPressed: canApply && !_applying ? _apply : null,
-                      icon: const Icon(Icons.check),
-                      label: Text(widget.request.fromRun ? l.chatApplyContinue : l.chatApply),
-                    ),
+                      )
+                    else ...[
+                      _sendCard(l, theme),
+                      const SizedBox(height: 12),
+                      _answerCard(l, theme),
+                    ],
                   ],
+                ),
+              ),
+            ),
+          ),
+          SizedBox(height: narrow ? 8 : 12),
+          if (narrow)
+            // "Cancel" is the cross at the top; the folder is the
+            // computer's.
+            FilledButton.icon(
+              onPressed: canApply && !_applying ? _apply : null,
+              icon: const Icon(Icons.check),
+              label: Text(widget.request.fromRun ? l.chatApplyContinue : l.chatApply),
+            )
+          else
+            Row(
+              children: [
+                if (export != null)
+                  TextButton.icon(
+                    onPressed: () => showInExplorer(export.dir),
+                    icon: const Icon(Icons.folder_open_outlined),
+                    label: Text(l.chatOpenFolder),
+                  ),
+                const Spacer(),
+                TextButton(onPressed: _applying ? null : () => Navigator.pop(context, false), child: Text(l.cancel)),
+                const SizedBox(width: 8),
+                FilledButton.icon(
+                  onPressed: canApply && !_applying ? _apply : null,
+                  icon: const Icon(Icons.check),
+                  label: Text(widget.request.fromRun ? l.chatApplyContinue : l.chatApply),
                 ),
               ],
             ),
-          ),
-        ),
+        ],
       ),
+    );
+    return PopScope(
+      canPop: !_applying,
+      child: narrow || maximized
+          ? Dialog.fullscreen(child: SafeArea(child: body))
+          : Dialog(
+              child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1280, maxHeight: 860), child: body),
+            ),
     );
   }
 
@@ -1412,7 +1509,29 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  if (pictures.isNotEmpty)
+                  // Everything in one go (the owner's idea): on a phone the
+                  // share list, on a computer files for one Ctrl+V.
+                  if (Platform.isAndroid || Platform.isWindows)
+                    Tooltip(
+                      message: Platform.isAndroid ? l.chatSendToChatHelp : l.chatCopyForChatHelp,
+                      child: FilledButton.icon(
+                        key: const ValueKey('exchange-send-all'),
+                        onPressed: () => _sendAll(picked.isEmpty ? pictures : picked),
+                        icon: Icon(Platform.isAndroid ? Icons.send : Icons.content_paste_go),
+                        label: Text(Platform.isAndroid ? l.chatSendToChat : l.chatCopyForChat),
+                      ),
+                    ),
+                  Tooltip(
+                    message: l.chatZipTooltip,
+                    child: OutlinedButton.icon(
+                      key: const ValueKey('exchange-zip'),
+                      onPressed: _makeZip,
+                      icon: const Icon(Icons.folder_zip_outlined),
+                      label: Text(l.chatZip),
+                    ),
+                  ),
+                  // Files on the clipboard: a computer's only.
+                  if (pictures.isNotEmpty && !Platform.isAndroid)
                     FilledButton.tonalIcon(
                       onPressed: () => _copyPictures(picked.isEmpty ? pictures : picked),
                       icon: const Icon(Icons.collections_outlined),
@@ -1968,6 +2087,56 @@ class _Thumb extends StatelessWidget {
               icon: const Icon(Icons.content_copy),
             ),
           ],
+        ),
+      ],
+    );
+  }
+}
+
+/// What "ZIP…" puts into the file.
+class _ZipDialog extends StatefulWidget {
+  const _ZipDialog({required this.initial, required this.hasPages, required this.hasPictures});
+
+  final Set<ExchangeZipPart> initial;
+  final bool hasPages;
+  final bool hasPictures;
+
+  @override
+  State<_ZipDialog> createState() => _ZipDialogState();
+}
+
+class _ZipDialogState extends State<_ZipDialog> {
+  late final _parts = {...widget.initial};
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    Widget tick(ExchangeZipPart part, String label, {bool enabled = true}) => CheckboxListTile(
+      contentPadding: EdgeInsets.zero,
+      value: enabled && _parts.contains(part),
+      onChanged: enabled ? (v) => setState(() => v! ? _parts.add(part) : _parts.remove(part)) : null,
+      title: Text(label),
+    );
+    return AlertDialog(
+      title: Text(l.chatZipTitle),
+      scrollable: true,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l.chatZipHelp, style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 8),
+          tick(ExchangeZipPart.prompt, l.chatZipPrompt),
+          tick(ExchangeZipPart.text, l.chatZipText),
+          tick(ExchangeZipPart.pictures, l.chatZipPictures, enabled: widget.hasPictures),
+          tick(ExchangeZipPart.pages, l.chatZipPages, enabled: widget.hasPages),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
+        FilledButton(
+          onPressed: _parts.isEmpty ? null : () => Navigator.pop(context, _parts),
+          child: Text(l.chatZipMake),
         ),
       ],
     );

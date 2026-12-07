@@ -76,6 +76,15 @@ stressed word.
    button becomes "Copy the picked". Each picture also has "Copy only this picture".
 3. **"Copy the instructions"** → paste them into the chat and send.
 
+**All in one go.** On a computer **"Copy for the chat"** puts the instructions (as the file `prompt.txt`) and the
+pictures on the clipboard together: one **Ctrl+V** in the chat's field attaches everything. On a phone **"Send to
+the chat"** opens the share list: pick the chat app; the instructions go into its message field and the pictures
+are attached. **"ZIP…"** puts what you tick (instructions, labelled lines, pictures, whole pages) into one file,
+`chat.zip`: one upload instead of several files. Not every chat opens a ZIP; if yours does not, send the files as
+they are.
+
+The **⛶** button in the title makes the window fill the screen (on a phone it always does).
+
 In "Translate" there is also **"Copy the text"**: the `[01-003] text` lines alone, without instructions, for
 people who write the chat their own.
 

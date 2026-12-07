@@ -7950,4 +7950,115 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get chatNoFrames =>
       'На страницах нет рамок: через чат текст не ищется. Нарисуйте рамки или сначала найдите текст («Найти текст»).';
+
+  @override
+  String chatSummary(int pages, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      pages,
+      locale: localeName,
+      other: '$pages страницы',
+      many: '$pages страниц',
+      few: '$pages страницы',
+      one: '$pages страница',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count реплики',
+      many: '$count реплик',
+      few: '$count реплики',
+      one: '$count реплика',
+    );
+    return '$_temp0 · $_temp1';
+  }
+
+  @override
+  String chatSummaryPictures(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count картинки',
+      many: '$count картинок',
+      few: '$count картинки',
+      one: '$count картинка',
+    );
+    return ' · $_temp0';
+  }
+
+  @override
+  String get chatSendToChat => 'Отправить в чат';
+
+  @override
+  String get chatSendToChatHelp =>
+      'Инструкция и картинки одним действием: выберите в списке приложение чата (ChatGPT, DeepSeek, Claude…).';
+
+  @override
+  String get chatCopyForChat => 'Копировать для чата';
+
+  @override
+  String get chatCopyForChatHelp =>
+      'Инструкция (файлом prompt.txt) и картинки вместе: одно Ctrl+V в поле чата прикрепит всё.';
+
+  @override
+  String chatCopiedForChat(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count картинки',
+      many: '$count картинок',
+      few: '$count картинки',
+      one: '$count картинка',
+      zero: 'без картинок',
+    );
+    return 'Скопировано: инструкция и $_temp0. Вставьте в чат через Ctrl+V. Если чат не принимает файл .txt — «Копировать инструкцию».';
+  }
+
+  @override
+  String get chatSent =>
+      'Отправлено в список «Поделиться». Вернувшись, вставьте ответ чата ниже.';
+
+  @override
+  String get chatShareFailed => 'Не удалось открыть список «Поделиться».';
+
+  @override
+  String get chatZip => 'ZIP…';
+
+  @override
+  String get chatZipTooltip =>
+      'Всё одним ZIP-файлом: одна загрузка в чат вместо нескольких файлов';
+
+  @override
+  String get chatZipTitle => 'Сделать ZIP';
+
+  @override
+  String get chatZipHelp =>
+      'Отметьте, что положить в файл. Не каждый чат открывает ZIP (ChatGPT открывает); если ваш не открывает — отправьте файлы как есть.';
+
+  @override
+  String get chatZipPrompt => 'Инструкция (prompt.txt)';
+
+  @override
+  String get chatZipText => 'Реплики с метками (ALL.txt)';
+
+  @override
+  String get chatZipPictures => 'Картинки пузырей';
+
+  @override
+  String get chatZipPages => 'Страницы целиком';
+
+  @override
+  String get chatZipMake => 'Сделать';
+
+  @override
+  String get chatZipCopied =>
+      'chat.zip готов и скопирован: вставьте его в чат через Ctrl+V (он есть и в папке обмена).';
+
+  @override
+  String get chatZipMade => 'chat.zip готов: он лежит в папке обмена.';
+
+  @override
+  String get chatMaximize => 'Развернуть на всё окно';
+
+  @override
+  String get chatRestore => 'Уменьшить окно';
 }

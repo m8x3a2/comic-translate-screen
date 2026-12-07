@@ -37,6 +37,12 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- "Send to the chat": the exchange's files lent to a chat app. -->
+        <provider
+            android:name=".SharedFiles"
+            android:authorities="${applicationId}.shared"
+            android:exported="false"
+            android:grantUriPermissions="true"/>
         <service
             android:name=".ScreenCaptureService"
             android:exported="false"
