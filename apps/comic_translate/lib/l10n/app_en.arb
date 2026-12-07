@@ -4331,5 +4331,7 @@
   "@memoryNeedStepwise": {"placeholders": {"need": {"type": "String"}}},
   "unloadBetweenSteps": "Unload models before the next step",
   "unloadBetweenStepsHelp": "For devices with little memory: only one step's network is in memory at a time. Slower: the models load again for every page.",
-  "unloadBetweenStepsInfo": "Normally the networks of all steps (finding text, reading, translating, letter mask, cleaning) stay loaded together while pages are processed: the fastest, but their memory adds up. With this on, before each step the networks of the step before are unloaded, and the step loads its own. The memory needed is that of the biggest one, not of all together. Each page then loads its models anew, which takes seconds per step (more on a phone). Turn it on when the program closes by itself or the phone kills it for lack of memory."
+  "unloadBetweenStepsInfo": "Normally the networks of all steps (finding text, reading, translating, letter mask, cleaning) stay loaded together while pages are processed: the fastest, but their memory adds up. With this on, before each step the networks of the step before are unloaded, and the step loads its own. The memory needed is that of the biggest one, not of all together. Each page then loads its models anew, which takes seconds per step (more on a phone). Turn it on when the program closes by itself or the phone kills it for lack of memory.",
+  "transferPartTemplates": "Settings templates",
+  "transferPartTemplatesHelp": "Your saved templates (\"for manga\", \"for a game\"…): they join those on the other device; one of the same name is replaced."
 }

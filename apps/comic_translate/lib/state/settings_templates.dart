@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:ct_core/ct_core.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import 'settings_reset.dart';
@@ -72,6 +73,19 @@ List<SettingsPart> presetBlockedBy(AppSettings s, SettingsPreset preset, {requir
 }
 
 // Templates.
+
+/// Changes when templates were added from outside the templates list (an
+/// imported settings file): the lists read the folder again.
+final settingsTemplatesRevisionProvider = NotifierProvider<SettingsTemplatesRevision, int>(
+  SettingsTemplatesRevision.new,
+);
+
+class SettingsTemplatesRevision extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void changed() => state++;
+}
 
 /// The extension of a template file.
 const settingsTemplateExtension = '.ctssettings';

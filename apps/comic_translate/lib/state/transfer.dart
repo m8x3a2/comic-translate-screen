@@ -18,6 +18,7 @@ import 'package:cryptography/cryptography.dart';
 
 import '../services/safe_address.dart';
 import 'settings_reset.dart';
+import 'settings_templates.dart';
 
 const transferExtension = '.ctssettings';
 
@@ -44,6 +45,10 @@ enum TransferPart {
 
   /// The interface and the keyboard keys.
   interface,
+
+  /// The user's settings templates ("for manga", "for a game"…): added to
+  /// those here, one of the same name replaced.
+  templates,
 }
 
 /// The file is not one of these (or it is damaged).
@@ -64,7 +69,11 @@ class TransferPackage {
     this.keys,
     this.program = '',
     this.legacy,
+    this.templates = const [],
   });
+
+  /// The settings templates it carries ([TransferPart.templates]).
+  final List<SettingsTemplate> templates;
 
   /// A backup of the build before (`.ctsbackup`, `cts-backup`): everything
   /// in it, settings included, is locked with the password; [settings] are
@@ -177,6 +186,7 @@ Future<String> encodeTransfer({
   String program = '',
   bool share = false,
   int iterations = _iterations,
+  List<SettingsTemplate> templates = const [],
 }) async {
   final out = AppSettings();
   copyTransferParts(out, deepCopySettings(settings), registry, parts);
@@ -212,6 +222,12 @@ Future<String> encodeTransfer({
     // and query (a private parameter of an own server stays home).
     'settings': share ? safeJson(out.toJson()) : out.toJson(),
     'keys': ?keys,
+    if (parts.contains(TransferPart.templates))
+      'templates': [
+        for (final t in templates)
+          // As a template file (what is private already left out).
+          jsonDecode(SettingsTemplate.encode(t.name, t.settings)),
+      ],
   });
 }
 
@@ -245,11 +261,24 @@ TransferPackage decodeTransfer(String text) {
       settings: AppSettings.fromJson((file['settings']! as Map).cast<String, Object?>()),
       keys: keys is Map ? keys.cast<String, Object?>() : null,
       program: file['program'] as String? ?? '',
+      templates: [
+        if (file['templates'] case final List<Object?> list)
+          for (final t in list) ?_template(t),
+      ],
     );
   } on TransferFormatException {
     rethrow;
   } on Object {
     throw const TransferFormatException();
+  }
+}
+
+/// One template of a file; null when it is not one.
+SettingsTemplate? _template(Object? json) {
+  try {
+    return SettingsTemplate.decode(jsonEncode(json));
+  } on FormatException {
+    return null;
   }
 }
 
@@ -270,6 +299,7 @@ Future<({TransferPackage package, Map<String, String> secrets})> unlockTransfer(
           parts: package.parts,
           settings: AppSettings.fromJson((content['settings']! as Map).cast<String, Object?>()),
           program: package.program,
+          templates: package.templates,
         ),
         secrets: _strings(content['secrets']),
       );
@@ -360,7 +390,8 @@ class TransferRollbackException implements Exception {
   final List<String> keys;
 
   @override
-  String toString() => 'the import stopped ($cause), and putting back did not work for: ${keys.map((k) => 'key $k').join(', ')}';
+  String toString() =>
+      'the import stopped ($cause), and putting back did not work for: ${keys.map((k) => 'key $k').join(', ')}';
 }
 
 /// Applies an import, all of it or none: [secrets] first, then [next]

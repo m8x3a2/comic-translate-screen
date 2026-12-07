@@ -6740,4 +6740,10 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String get unloadBetweenStepsInfo => _s('unloadBetweenStepsInfo', () => base.unloadBetweenStepsInfo);
 
+  @override
+  String get transferPartTemplates => _s('transferPartTemplates', () => base.transferPartTemplates);
+
+  @override
+  String get transferPartTemplatesHelp => _s('transferPartTemplatesHelp', () => base.transferPartTemplatesHelp);
+
 }

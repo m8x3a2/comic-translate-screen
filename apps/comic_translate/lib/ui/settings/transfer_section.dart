@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app_info.dart';
 import '../../services/user_files.dart';
 import '../../state/app_state.dart';
+import '../../state/settings_templates.dart';
 import '../../state/transfer.dart';
 import '../common/labels.dart';
 import 'settings_controls.dart' show SettingsGroup;
@@ -23,6 +24,7 @@ import 'settings_controls.dart' show SettingsGroup;
     TransferPart.servers => (l.transferPartServers, l.transferPartServersHelp, Icons.dns_outlined),
     TransferPart.keys => (l.transferPartKeys, l.transferPartKeysHelp, Icons.key_outlined),
     TransferPart.interface => (l.transferPartInterface, l.transferPartInterfaceHelp, Icons.tune),
+    TransferPart.templates => (l.transferPartTemplates, l.transferPartTemplatesHelp, Icons.bookmarks_outlined),
   };
 }
 
@@ -102,14 +104,17 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
     final services = ref.read(servicesProvider);
     final settings = ref.read(settingsProvider);
     final text = await encodeTransfer(
-        settings: settings,
-        parts: parts,
-        registry: services.registry,
-        secrets: {if (parts.contains(TransferPart.keys)) ...await readAllSecrets(services.secrets)},
-        password: keys ? _password.text : '',
-        program: '${AppInfo.name} ${AppInfo.version}',
-        share: _share,
-      );
+      settings: settings,
+      parts: parts,
+      registry: services.registry,
+      secrets: {if (parts.contains(TransferPart.keys)) ...await readAllSecrets(services.secrets)},
+      password: keys ? _password.text : '',
+      program: '${AppInfo.name} ${AppInfo.version}',
+      share: _share,
+      templates: parts.contains(TransferPart.templates)
+          ? await listTemplates(services.paths.settingsTemplates)
+          : const [],
+    );
     final now = DateTime.now();
     String two(int v) => '$v'.padLeft(2, '0');
     final where = await saveUserFile(
@@ -185,6 +190,13 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
       return _say(l.transferRollbackFailed('${e.cause}', e.keys.join(', ')), error: true);
     }
     if (secrets.isNotEmpty) ref.read(credentialRevisionProvider.notifier).changed();
+    // The templates join those here (one of the same name is replaced).
+    if (chosen.contains(TransferPart.templates)) {
+      for (final t in opened.templates) {
+        await saveTemplate(services.paths.settingsTemplates, t.name, t.settings);
+      }
+      ref.read(settingsTemplatesRevisionProvider.notifier).changed();
+    }
     if (!mounted) return;
     final names = [
       for (final part in TransferPart.values)

@@ -4,6 +4,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:comic_translate/state/settings_templates.dart';
 import 'package:comic_translate/state/transfer.dart';
 import 'package:ct_core/ct_core.dart';
 import 'package:ct_providers/ct_providers.dart';
@@ -222,5 +223,33 @@ void main() {
     expect(decodeTransfer(jsonEncode(old)).parts, {TransferPart.comic});
     final keysWithoutBox = (jsonDecode(text) as Map)..['parts'] = ['keys'];
     expect(() => decodeTransfer(jsonEncode(keysWithoutBox)), throwsA(isA<TransferFormatException>()));
+  });
+
+  test('the settings templates go when chosen, and come back as templates', () async {
+    final manga = SettingsTemplate('Для манги', AppSettings(translator: 'deepl')..sourceLanguage = 'Japanese');
+    final game = SettingsTemplate('Для игры', AppSettings(translator: 'openrouter'));
+    final without = await encodeTransfer(
+      settings: mine(),
+      parts: {TransferPart.comic},
+      registry: registry,
+      templates: [manga, game],
+    );
+    expect(decodeTransfer(without).templates, isEmpty, reason: 'not chosen');
+    final text = await encodeTransfer(
+      settings: mine(),
+      parts: {TransferPart.templates},
+      registry: registry,
+      templates: [manga, game],
+    );
+    final package = decodeTransfer(text);
+    expect(package.parts, {TransferPart.templates});
+    expect([for (final t in package.templates) t.name], ['Для манги', 'Для игры']);
+    expect(package.templates.first.settings.sourceLanguage, 'Japanese');
+    expect(package.templates.last.settings.translator, 'openrouter');
+    // Saved here as templates of this device.
+    for (final t in package.templates) {
+      await saveTemplate(dir, t.name, t.settings);
+    }
+    expect([for (final t in await listTemplates(dir)) t.name], ['Для игры', 'Для манги']);
   });
 }

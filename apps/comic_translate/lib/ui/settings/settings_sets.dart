@@ -4,6 +4,7 @@
 library;
 
 import '../../services/user_files.dart';
+
 import 'dart:io';
 
 import 'package:ct_core/ct_core.dart';
@@ -17,6 +18,13 @@ import '../../state/settings_templates.dart';
 import '../common/labels.dart';
 import '../common/plugin_strings.dart';
 import 'settings_screen.dart';
+
+/// The templates kept, for the quick menu of the main window; read again
+/// when the list changes.
+final settingsTemplatesProvider = FutureProvider.autoDispose<List<SettingsTemplate>>((ref) {
+  ref.watch(settingsTemplatesRevisionProvider);
+  return listTemplates(ref.read(servicesProvider).paths.settingsTemplates);
+});
 
 /// The name of section [part] as in the settings window.
 String partTitle(BuildContext context, SettingsPart part) {
@@ -80,11 +88,18 @@ class _SettingsSetsGroupState extends ConsumerState<SettingsSetsGroup> {
   void initState() {
     super.initState();
     _reload();
+    // Templates brought by an imported settings file.
+    ref.listenManual(settingsTemplatesRevisionProvider, (_, _) => _reload());
   }
 
   Future<void> _reload() async {
     final found = await listTemplates(_dir);
     if (mounted) setState(() => _templates = found);
+  }
+
+  /// After a template is saved, loaded or deleted here.
+  Future<void> _changed() async {
+    ref.read(settingsTemplatesRevisionProvider.notifier).changed();
   }
 
   void _tell(String text) => ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(text)));
@@ -196,6 +211,7 @@ class _SettingsSetsGroupState extends ConsumerState<SettingsSetsGroup> {
     }
     await saveTemplate(_dir, name, ref.read(settingsProvider));
     await _reload();
+    await _changed();
     if (mounted) _tell(l.templateSaved(name));
   }
 
@@ -213,42 +229,7 @@ class _SettingsSetsGroupState extends ConsumerState<SettingsSetsGroup> {
       false;
 
   Future<void> _apply(SettingsTemplate t) async {
-    final l = context.l10n;
-    final locked = [
-      for (final part in SettingsPart.values)
-        if (ref.read(settingsProvider).lockedParts.contains(part.name)) partTitle(context, part),
-    ];
-    // null: not applied; true: only the unlocked sections.
-    final unlockedOnly = await showDialog<bool?>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l.templateApplyTitle(t.name)),
-        content: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(l.templateApplyText),
-              if (locked.isNotEmpty) ...[const SizedBox(height: 12), Text(l.templateApplyLocked(locked.join(', ')))],
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
-          if (locked.isEmpty)
-            FilledButton(onPressed: () => Navigator.pop(context, false), child: Text(l.templateApply))
-          else ...[
-            OutlinedButton(onPressed: () => Navigator.pop(context, false), child: Text(l.templateApplyAll)),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l.templateApplyUnlocked)),
-          ],
-        ],
-      ),
-    );
-    if (unlockedOnly == null || !mounted) return;
-    final registry = ref.read(servicesProvider).registry;
-    await ref.read(settingsProvider.notifier).change((s) => t.applyTo(s, registry, unlockedOnly: unlockedOnly));
-    if (mounted) _tell(l.templateApplied(t.name));
+    if (await applySettingsTemplate(context, ref, t) && mounted) _tell(context.l10n.templateApplied(t.name));
   }
 
   Future<void> _export(SettingsTemplate t) async {
@@ -288,6 +269,7 @@ class _SettingsSetsGroupState extends ConsumerState<SettingsSetsGroup> {
     }
     await saveTemplate(_dir, t.name, t.settings);
     await _reload();
+    await _changed();
     if (mounted) _tell(l.templateSaved(t.name));
   }
 
@@ -296,6 +278,7 @@ class _SettingsSetsGroupState extends ConsumerState<SettingsSetsGroup> {
     if (!await _ask(l.templateDeleteAsk(t.name), l.delete)) return;
     await t.file?.delete();
     await _reload();
+    await _changed();
   }
 
   @override
@@ -417,4 +400,46 @@ class _NameDialogState extends State<_NameDialog> {
       ],
     );
   }
+}
+
+/// Applies template [t] after asking (all sections, or only those without a
+/// lock); true when it was applied. Used by the templates list and the
+/// quick menu of the main window.
+Future<bool> applySettingsTemplate(BuildContext context, WidgetRef ref, SettingsTemplate t) async {
+  final l = context.l10n;
+  final locked = [
+    for (final part in SettingsPart.values)
+      if (ref.read(settingsProvider).lockedParts.contains(part.name)) partTitle(context, part),
+  ];
+  // null: not applied; true: only the unlocked sections.
+  final unlockedOnly = await showDialog<bool?>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(l.templateApplyTitle(t.name)),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l.templateApplyText),
+            if (locked.isNotEmpty) ...[const SizedBox(height: 12), Text(l.templateApplyLocked(locked.join(', ')))],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
+        if (locked.isEmpty)
+          FilledButton(onPressed: () => Navigator.pop(context, false), child: Text(l.templateApply))
+        else ...[
+          OutlinedButton(onPressed: () => Navigator.pop(context, false), child: Text(l.templateApplyAll)),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l.templateApplyUnlocked)),
+        ],
+      ],
+    ),
+  );
+  if (unlockedOnly == null) return false;
+  final registry = ref.read(servicesProvider).registry;
+  await ref.read(settingsProvider.notifier).change((s) => t.applyTo(s, registry, unlockedOnly: unlockedOnly));
+  return true;
 }

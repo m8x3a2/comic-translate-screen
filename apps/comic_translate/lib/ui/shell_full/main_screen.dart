@@ -52,6 +52,7 @@ import '../common/phone_layout.dart';
 import '../common/plugin_strings.dart';
 import '../settings/settings_place.dart';
 import '../settings/settings_screen.dart';
+import '../settings/settings_sets.dart' show applySettingsTemplate, settingsTemplatesProvider;
 import '../settings/settings_search.dart';
 import 'batch_dialogs.dart';
 import 'exchange_dialog.dart';
@@ -1517,6 +1518,30 @@ class _TopBar extends ConsumerWidget {
                     ),
                 ],
                 child: Text(l.orientation),
+              ),
+            ],
+            // A settings template at hand ("for manga", "for a game"…).
+            if (ref.watch(settingsTemplatesProvider).value case final templates? when templates.isNotEmpty) ...[
+              const Divider(),
+              SubmenuButton(
+                key: const ValueKey('menu-templates'),
+                leadingIcon: const Icon(Icons.bookmarks_outlined),
+                menuChildren: [
+                  for (final t in templates)
+                    MenuItemButton(
+                      leadingIcon: const Icon(Icons.bookmark_outline),
+                      onPressed: running
+                          ? null
+                          : () async {
+                              if (await applySettingsTemplate(context, ref, t) && context.mounted) {
+                                ScaffoldMessenger.maybeOf(context)
+                                    ?.showSnackBar(SnackBar(content: Text(l.templateApplied(t.name))));
+                              }
+                            },
+                      child: Text(t.name),
+                    ),
+                ],
+                child: Text(l.templatesTitle),
               ),
             ],
             const Divider(),

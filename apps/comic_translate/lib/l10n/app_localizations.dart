@@ -13543,6 +13543,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Normally the networks of all steps (finding text, reading, translating, letter mask, cleaning) stay loaded together while pages are processed: the fastest, but their memory adds up. With this on, before each step the networks of the step before are unloaded, and the step loads its own. The memory needed is that of the biggest one, not of all together. Each page then loads its models anew, which takes seconds per step (more on a phone). Turn it on when the program closes by itself or the phone kills it for lack of memory.'**
   String get unloadBetweenStepsInfo;
+
+  /// No description provided for @transferPartTemplates.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings templates'**
+  String get transferPartTemplates;
+
+  /// No description provided for @transferPartTemplatesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Your saved templates (\"for manga\", \"for a game\"…): they join those on the other device; one of the same name is replaced.'**
+  String get transferPartTemplatesHelp;
 }
 
 class _AppLocalizationsDelegate
