@@ -8167,4 +8167,11 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get chatContinueSummaryRequest =>
       'Мы продолжим этот перевод в новом чате. Напиши для него короткую сводку: персонажи и как они обращаются друг к другу (на «ты» или на «вы», прозвища), имена и термины, о которых мы договорились, и что произошло в последних сценах. Не больше 15 строк.';
+
+  @override
+  String get offlineCheckTarget => 'Перевести на';
+
+  @override
+  String get offlineCheckAnySource =>
+      'С любого языка: нейросеть определит его сама.';
 }

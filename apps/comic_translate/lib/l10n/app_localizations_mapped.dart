@@ -6788,4 +6788,10 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String get chatContinueSummaryRequest => _s('chatContinueSummaryRequest', () => base.chatContinueSummaryRequest);
 
+  @override
+  String get offlineCheckTarget => _s('offlineCheckTarget', () => base.offlineCheckTarget);
+
+  @override
+  String get offlineCheckAnySource => _s('offlineCheckAnySource', () => base.offlineCheckAnySource);
+
 }

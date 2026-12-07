@@ -54,6 +54,10 @@ class OfflineTranslateCheck extends ConsumerStatefulWidget {
 class _OfflineTranslateCheckState extends ConsumerState<OfflineTranslateCheck> {
   final _text = TextEditingController();
   String _from = 'English';
+
+  /// The language the networks of "Medium" and up translate into (they read
+  /// any language; OPUS-MT of "Low" knows English and Russian only).
+  String _target = 'Russian';
   bool _busy = false;
   bool? _installed;
   double? _download;
@@ -92,6 +96,8 @@ class _OfflineTranslateCheckState extends ConsumerState<OfflineTranslateCheck> {
   void initState() {
     super.initState();
     _from = ref.read(settingsProvider).sourceLanguage == 'Russian' ? 'Russian' : 'English';
+    final target = ref.read(settingsProvider).targetLanguage;
+    _target = Languages.all.any((x) => x.name == target && x.target) ? target : 'Russian';
     _checkModel();
   }
 
@@ -149,7 +155,7 @@ class _OfflineTranslateCheckState extends ConsumerState<OfflineTranslateCheck> {
       } else if (await models.status(llm) != ModelStatus.installed) {
         result = null;
       } else {
-        final root = models.root.path, id = llm.id, target = from == 'English' ? 'Russian' : 'English';
+        final root = models.root.path, id = llm.id, target = _target;
         result = await _llmCheckInBackground(root, id, target, text);
       }
     } catch (e, st) {
@@ -188,7 +194,9 @@ class _OfflineTranslateCheckState extends ConsumerState<OfflineTranslateCheck> {
             Text(l.offlineCheckHelp, style: theme.textTheme.bodySmall),
             const SizedBox(height: 4),
             Text(
-              l.offlineCheckLevel(optionLabel(context, opusMtInfo, opusMtInfo.field('level')!, _settingsLevel, _settingsLevel)),
+              l.offlineCheckLevel(
+                optionLabel(context, opusMtInfo, opusMtInfo.field('level')!, _settingsLevel, _settingsLevel),
+              ),
               style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
@@ -215,24 +223,40 @@ class _OfflineTranslateCheckState extends ConsumerState<OfflineTranslateCheck> {
                     },
             ),
             const SizedBox(height: 12),
-            SegmentedButton<String>(
-              segments: [
-                ButtonSegment(value: 'English', label: Text(l.offlineCheckEnRu)),
-                ButtonSegment(value: 'Russian', label: Text(l.offlineCheckRuEn)),
-              ],
-              selected: {_from},
-              onSelectionChanged: _busy || _download != null
-                  ? null
-                  : (v) {
-                      setState(() {
-                        _from = v.first;
-                        _installed = null;
-                        _result = null;
-                        _time = null;
-                      });
-                      _checkModel();
-                    },
-            ),
+            if (_llm != null) ...[
+              DropdownButtonFormField<String>(
+                key: const ValueKey('offline-check-target'),
+                initialValue: _target,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: l.offlineCheckTarget),
+                items: [
+                  for (final lang in Languages.all)
+                    if (lang.target)
+                      DropdownMenuItem(value: lang.name, child: Text('${lang.nativeLabel} · ${lang.name}')),
+                ],
+                onChanged: _busy ? null : (v) => setState(() => _target = v ?? _target),
+              ),
+              const SizedBox(height: 4),
+              Text(l.offlineCheckAnySource, style: theme.textTheme.bodySmall),
+            ] else
+              SegmentedButton<String>(
+                segments: [
+                  ButtonSegment(value: 'English', label: Text(l.offlineCheckEnRu)),
+                  ButtonSegment(value: 'Russian', label: Text(l.offlineCheckRuEn)),
+                ],
+                selected: {_from},
+                onSelectionChanged: _busy || _download != null
+                    ? null
+                    : (v) {
+                        setState(() {
+                          _from = v.first;
+                          _installed = null;
+                          _result = null;
+                          _time = null;
+                        });
+                        _checkModel();
+                      },
+              ),
             const SizedBox(height: 12),
             TextField(
               controller: _text,

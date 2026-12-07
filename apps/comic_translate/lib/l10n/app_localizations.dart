@@ -13639,6 +13639,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'We will continue this translation in a new chat. Write a short summary for it: the characters and how they address each other (formal or familiar, nicknames), the names and terms we settled on, and what happened in the last scenes. No more than 15 lines.'**
   String get chatContinueSummaryRequest;
+
+  /// No description provided for @offlineCheckTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Into'**
+  String get offlineCheckTarget;
+
+  /// No description provided for @offlineCheckAnySource.
+  ///
+  /// In en, this message translates to:
+  /// **'From any language: the network recognises it itself.'**
+  String get offlineCheckAnySource;
 }
 
 class _AppLocalizationsDelegate

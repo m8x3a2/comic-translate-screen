@@ -8176,4 +8176,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get chatContinueSummaryRequest =>
       'We will continue this translation in a new chat. Write a short summary for it: the characters and how they address each other (formal or familiar, nicknames), the names and terms we settled on, and what happened in the last scenes. No more than 15 lines.';
+
+  @override
+  String get offlineCheckTarget => 'Into';
+
+  @override
+  String get offlineCheckAnySource =>
+      'From any language: the network recognises it itself.';
 }

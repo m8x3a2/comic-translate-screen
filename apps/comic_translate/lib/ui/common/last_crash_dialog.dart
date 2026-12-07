@@ -3,6 +3,8 @@
 /// (`windows/runner/crash_guard.cpp`) that were not shown yet.
 library;
 
+import 'dart:io';
+
 import 'package:ct_core/ct_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +12,7 @@ import 'package:intl/intl.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
+import '../shell_full/main_screen.dart' show showInExplorer;
 import 'labels.dart';
 
 /// What went wrong, in words: "access to memory that is not there".
@@ -106,5 +109,17 @@ Future<void> showLastCrash(BuildContext context, WidgetRef ref) async {
   if (report != true || !context.mounted) return;
   final zip = await services.buildBugReport();
   if (!context.mounted) return;
-  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.bugReportDone(zip.path))));
+  // With the way to the file, as everywhere else a report is made (it was
+  // missing here: the owner, 2026-12-07).
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(l.bugReportDone(zip.path)),
+      duration: const Duration(seconds: 12),
+      showCloseIcon: true,
+      action: SnackBarAction(
+        label: Platform.isAndroid ? l.saveCopy : l.showInFolder,
+        onPressed: () => showInExplorer(zip.path),
+      ),
+    ),
+  );
 }
