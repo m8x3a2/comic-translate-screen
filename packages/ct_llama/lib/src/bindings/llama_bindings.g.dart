@@ -16,10 +16,7 @@ external void llama_backend_init();
 
 @Deprecated('use llama_batch_ext_init and llama_batch_ext_add_token instead')
 @ffi.Native<llama_batch Function(ffi.Pointer<ffi.Int32>, ffi.Int32)>()
-external llama_batch llama_batch_get_one(
-  ffi.Pointer<ffi.Int32> tokens,
-  int n_tokens,
-);
+external llama_batch llama_batch_get_one(ffi.Pointer<ffi.Int32> tokens, int n_tokens);
 
 /// Apply chat template. Inspired by hf apply_chat_template() on python.
 ///
@@ -61,30 +58,16 @@ external int llama_decode(ffi.Pointer<llama_context> ctx, llama_batch batch);
 external void llama_free(ffi.Pointer<llama_context> ctx);
 
 @ffi.Native<ffi.Pointer<llama_memory_i> Function(ffi.Pointer<llama_context>)>()
-external ffi.Pointer<llama_memory_i> llama_get_memory(
-  ffi.Pointer<llama_context> ctx,
-);
+external ffi.Pointer<llama_memory_i> llama_get_memory(ffi.Pointer<llama_context> ctx);
 
-@ffi.Native<
-  ffi.Pointer<llama_context> Function(
-    ffi.Pointer<llama_model>,
-    llama_context_params,
-  )
->()
-external ffi.Pointer<llama_context> llama_init_from_model(
-  ffi.Pointer<llama_model> model,
-  llama_context_params params,
-);
+@ffi.Native<ffi.Pointer<llama_context> Function(ffi.Pointer<llama_model>, llama_context_params)>()
+external ffi.Pointer<llama_context> llama_init_from_model(ffi.Pointer<llama_model> model, llama_context_params params);
 
 @ffi.Native<
   ffi.Void Function(
     ffi.Pointer<
       ffi.NativeFunction<
-        ffi.Void Function(
-          ffi.UnsignedInt level,
-          ffi.Pointer<ffi.Char> text,
-          ffi.Pointer<ffi.Void> user_data,
-        )
+        ffi.Void Function(ffi.UnsignedInt level, ffi.Pointer<ffi.Char> text, ffi.Pointer<ffi.Void> user_data)
       >
     >,
     ffi.Pointer<ffi.Void>,
@@ -93,11 +76,7 @@ external ffi.Pointer<llama_context> llama_init_from_model(
 external void llama_log_set(
   ffi.Pointer<
     ffi.NativeFunction<
-      ffi.Void Function(
-        ffi.UnsignedInt level,
-        ffi.Pointer<ffi.Char> text,
-        ffi.Pointer<ffi.Void> user_data,
-      )
+      ffi.Void Function(ffi.UnsignedInt level, ffi.Pointer<ffi.Char> text, ffi.Pointer<ffi.Void> user_data)
     >
   >
   log_callback,
@@ -107,16 +86,8 @@ external void llama_log_set(
 @ffi.Native<ffi.Void Function(ffi.Pointer<llama_memory_i>, ffi.Bool)>()
 external void llama_memory_clear(ffi.Pointer<llama_memory_i> mem, bool data);
 
-@ffi.Native<
-  ffi.Pointer<ffi.Char> Function(
-    ffi.Pointer<llama_model>,
-    ffi.Pointer<ffi.Char>,
-  )
->()
-external ffi.Pointer<ffi.Char> llama_model_chat_template(
-  ffi.Pointer<llama_model> model,
-  ffi.Pointer<ffi.Char> name,
-);
+@ffi.Native<ffi.Pointer<ffi.Char> Function(ffi.Pointer<llama_model>, ffi.Pointer<ffi.Char>)>()
+external ffi.Pointer<ffi.Char> llama_model_chat_template(ffi.Pointer<llama_model> model, ffi.Pointer<ffi.Char> name);
 
 @ffi.Native<llama_model_params Function()>()
 external llama_model_params llama_model_default_params();
@@ -125,13 +96,9 @@ external llama_model_params llama_model_default_params();
 external void llama_model_free(ffi.Pointer<llama_model> model);
 
 @ffi.Native<ffi.Pointer<llama_vocab> Function(ffi.Pointer<llama_model>)>()
-external ffi.Pointer<llama_vocab> llama_model_get_vocab(
-  ffi.Pointer<llama_model> model,
-);
+external ffi.Pointer<llama_vocab> llama_model_get_vocab(ffi.Pointer<llama_model> model);
 
-@ffi.Native<
-  ffi.Pointer<llama_model> Function(ffi.Pointer<ffi.Char>, llama_model_params)
->()
+@ffi.Native<ffi.Pointer<llama_model> Function(ffi.Pointer<ffi.Char>, llama_model_params)>()
 external ffi.Pointer<llama_model> llama_model_load_from_file(
   ffi.Pointer<ffi.Char> path_model,
   llama_model_params params,
@@ -143,21 +110,14 @@ external int llama_n_ctx(ffi.Pointer<llama_context> ctx);
 @ffi.Native<ffi.Void Function(ffi.Pointer<llama_sampler>, ffi.Int32)>()
 external void llama_sampler_accept(ffi.Pointer<llama_sampler> smpl, int token);
 
-@ffi.Native<
-  ffi.Void Function(ffi.Pointer<llama_sampler>, ffi.Pointer<llama_sampler>)
->()
-external void llama_sampler_chain_add(
-  ffi.Pointer<llama_sampler> chain,
-  ffi.Pointer<llama_sampler> smpl,
-);
+@ffi.Native<ffi.Void Function(ffi.Pointer<llama_sampler>, ffi.Pointer<llama_sampler>)>()
+external void llama_sampler_chain_add(ffi.Pointer<llama_sampler> chain, ffi.Pointer<llama_sampler> smpl);
 
 @ffi.Native<llama_sampler_chain_params Function()>()
 external llama_sampler_chain_params llama_sampler_chain_default_params();
 
 @ffi.Native<ffi.Pointer<llama_sampler> Function(llama_sampler_chain_params)>()
-external ffi.Pointer<llama_sampler> llama_sampler_chain_init(
-  llama_sampler_chain_params params,
-);
+external ffi.Pointer<llama_sampler> llama_sampler_chain_init(llama_sampler_chain_params params);
 
 @ffi.Native<ffi.Void Function(ffi.Pointer<llama_sampler>)>()
 external void llama_sampler_free(ffi.Pointer<llama_sampler> smpl);
@@ -170,15 +130,7 @@ external ffi.Pointer<llama_sampler> llama_sampler_init_dist(int seed);
 external ffi.Pointer<llama_sampler> llama_sampler_init_greedy();
 
 /// NOTE: Avoid using on the full vocabulary as searching for repeated tokens can become slow. For example, apply top-k or top-p sampling first.
-@ffi.Native<
-  ffi.Pointer<llama_sampler> Function(
-    ffi.Int32,
-    ffi.Int32,
-    ffi.Float,
-    ffi.Float,
-    ffi.Float,
-  )
->()
+@ffi.Native<ffi.Pointer<llama_sampler> Function(ffi.Int32, ffi.Int32, ffi.Float, ffi.Float, ffi.Float)>()
 external ffi.Pointer<llama_sampler> llama_sampler_init_penalties(
   int n_vocab,
   int penalty_last_n,
@@ -198,36 +150,16 @@ external ffi.Pointer<llama_sampler> llama_sampler_init_top_k(int k);
 
 /// @details Nucleus sampling described in academic paper "The Curious Case of Neural Text Degeneration" https://arxiv.org/abs/1904.09751
 @ffi.Native<ffi.Pointer<llama_sampler> Function(ffi.Float, ffi.Size)>()
-external ffi.Pointer<llama_sampler> llama_sampler_init_top_p(
-  double p,
-  int min_keep,
-);
+external ffi.Pointer<llama_sampler> llama_sampler_init_top_p(double p, int min_keep);
 
 @ffi.Native<ffi.Void Function(ffi.Pointer<llama_sampler>)>()
 external void llama_sampler_reset(ffi.Pointer<llama_sampler> smpl);
 
-@ffi.Native<
-  ffi.Int32 Function(
-    ffi.Pointer<llama_sampler>,
-    ffi.Pointer<llama_context>,
-    ffi.Int32,
-  )
->()
-external int llama_sampler_sample(
-  ffi.Pointer<llama_sampler> smpl,
-  ffi.Pointer<llama_context> ctx,
-  int idx,
-);
+@ffi.Native<ffi.Int32 Function(ffi.Pointer<llama_sampler>, ffi.Pointer<llama_context>, ffi.Int32)>()
+external int llama_sampler_sample(ffi.Pointer<llama_sampler> smpl, ffi.Pointer<llama_context> ctx, int idx);
 
 @ffi.Native<
-  ffi.Int32 Function(
-    ffi.Pointer<llama_vocab>,
-    ffi.Int32,
-    ffi.Pointer<ffi.Char>,
-    ffi.Int32,
-    ffi.Int32,
-    ffi.Bool,
-  )
+  ffi.Int32 Function(ffi.Pointer<llama_vocab>, ffi.Int32, ffi.Pointer<ffi.Char>, ffi.Int32, ffi.Int32, ffi.Bool)
 >()
 external int llama_token_to_piece(
   ffi.Pointer<llama_vocab> vocab,
@@ -469,40 +401,32 @@ final class llama_context_params extends ffi.Struct {
   @ffi.UnsignedInt()
   external int ctx_typeAsInt;
 
-  llama_context_type get ctx_type =>
-      llama_context_type.fromValue(ctx_typeAsInt);
+  llama_context_type get ctx_type => llama_context_type.fromValue(ctx_typeAsInt);
   set ctx_type(llama_context_type value) => ctx_typeAsInt = value.value;
 
   @ffi.Int()
   external int rope_scaling_typeAsInt;
 
-  llama_rope_scaling_type get rope_scaling_type =>
-      llama_rope_scaling_type.fromValue(rope_scaling_typeAsInt);
-  set rope_scaling_type(llama_rope_scaling_type value) =>
-      rope_scaling_typeAsInt = value.value;
+  llama_rope_scaling_type get rope_scaling_type => llama_rope_scaling_type.fromValue(rope_scaling_typeAsInt);
+  set rope_scaling_type(llama_rope_scaling_type value) => rope_scaling_typeAsInt = value.value;
 
   @ffi.Int()
   external int pooling_typeAsInt;
 
-  llama_pooling_type get pooling_type =>
-      llama_pooling_type.fromValue(pooling_typeAsInt);
+  llama_pooling_type get pooling_type => llama_pooling_type.fromValue(pooling_typeAsInt);
   set pooling_type(llama_pooling_type value) => pooling_typeAsInt = value.value;
 
   @ffi.Int()
   external int attention_typeAsInt;
 
-  llama_attention_type get attention_type =>
-      llama_attention_type.fromValue(attention_typeAsInt);
-  set attention_type(llama_attention_type value) =>
-      attention_typeAsInt = value.value;
+  llama_attention_type get attention_type => llama_attention_type.fromValue(attention_typeAsInt);
+  set attention_type(llama_attention_type value) => attention_typeAsInt = value.value;
 
   @ffi.Int()
   external int flash_attn_typeAsInt;
 
-  llama_flash_attn_type get flash_attn_type =>
-      llama_flash_attn_type.fromValue(flash_attn_typeAsInt);
-  set flash_attn_type(llama_flash_attn_type value) =>
-      flash_attn_typeAsInt = value.value;
+  llama_flash_attn_type get flash_attn_type => llama_flash_attn_type.fromValue(flash_attn_typeAsInt);
+  set flash_attn_type(llama_flash_attn_type value) => flash_attn_typeAsInt = value.value;
 
   @ffi.Float()
   external double rope_freq_base;
@@ -526,13 +450,7 @@ final class llama_context_params extends ffi.Struct {
   external int yarn_orig_ctx;
 
   external ffi.Pointer<
-    ffi.NativeFunction<
-      ffi.Bool Function(
-        ffi.Pointer<ggml_tensor> t,
-        ffi.Bool ask,
-        ffi.Pointer<ffi.Void> user_data,
-      )
-    >
+    ffi.NativeFunction<ffi.Bool Function(ffi.Pointer<ggml_tensor> t, ffi.Bool ask, ffi.Pointer<ffi.Void> user_data)>
   >
   cb_eval;
 
@@ -556,10 +474,7 @@ final class llama_context_params extends ffi.Struct {
   @ffi.Float()
   external double moe_cache_cpu_share;
 
-  external ffi.Pointer<
-    ffi.NativeFunction<ffi.Bool Function(ffi.Pointer<ffi.Void> data)>
-  >
-  abort_callback;
+  external ffi.Pointer<ffi.NativeFunction<ffi.Bool Function(ffi.Pointer<ffi.Void> data)>> abort_callback;
 
   external ffi.Pointer<ffi.Void> abort_callback_data;
 
@@ -612,13 +527,7 @@ final class llama_context_params extends ffi.Struct {
     required double yarn_beta_slow,
     required int yarn_orig_ctx,
     required ffi.Pointer<
-      ffi.NativeFunction<
-        ffi.Bool Function(
-          ffi.Pointer<ggml_tensor> t,
-          ffi.Bool ask,
-          ffi.Pointer<ffi.Void> user_data,
-        )
-      >
+      ffi.NativeFunction<ffi.Bool Function(ffi.Pointer<ggml_tensor> t, ffi.Bool ask, ffi.Pointer<ffi.Void> user_data)>
     >
     cb_eval,
     required ffi.Pointer<ffi.Void> cb_eval_user_data,
@@ -626,10 +535,7 @@ final class llama_context_params extends ffi.Struct {
     required ggml_type type_v,
     required int moe_cache_size,
     required double moe_cache_cpu_share,
-    required ffi.Pointer<
-      ffi.NativeFunction<ffi.Bool Function(ffi.Pointer<ffi.Void> data)>
-    >
-    abort_callback,
+    required ffi.Pointer<ffi.NativeFunction<ffi.Bool Function(ffi.Pointer<ffi.Void> data)>> abort_callback,
     required ffi.Pointer<ffi.Void> abort_callback_data,
     required bool embeddings,
     required bool offload_kqv,
@@ -766,8 +672,7 @@ final class llama_model_params extends ffi.Struct {
   @ffi.UnsignedInt()
   external int split_modeAsInt;
 
-  llama_split_mode get split_mode =>
-      llama_split_mode.fromValue(split_modeAsInt);
+  llama_split_mode get split_mode => llama_split_mode.fromValue(split_modeAsInt);
   set split_mode(llama_split_mode value) => split_modeAsInt = value.value;
 
   @ffi.Int()
@@ -787,11 +692,7 @@ final class llama_model_params extends ffi.Struct {
 
   external ffi.Pointer<ffi.Float> tensor_split;
 
-  external ffi.Pointer<
-    ffi.NativeFunction<
-      ffi.Bool Function(ffi.Float progress, ffi.Pointer<ffi.Void> user_data)
-    >
-  >
+  external ffi.Pointer<ffi.NativeFunction<ffi.Bool Function(ffi.Float progress, ffi.Pointer<ffi.Void> user_data)>>
   progress_callback;
 
   external ffi.Pointer<ffi.Void> progress_callback_user_data;
@@ -819,19 +720,14 @@ final class llama_model_params extends ffi.Struct {
   static ffi.Pointer<llama_model_params> $allocate(
     ffi.Allocator $allocator, {
     required ffi.Pointer<ffi.Pointer<ggml_backend_device>> devices,
-    required ffi.Pointer<llama_model_tensor_buft_override>
-    tensor_buft_overrides,
+    required ffi.Pointer<llama_model_tensor_buft_override> tensor_buft_overrides,
     required int n_gpu_layers,
     required llama_split_mode split_mode,
     required llama_load_mode load_mode,
     required llama_lazy_mode lazy_mode,
     required int main_gpu,
     required ffi.Pointer<ffi.Float> tensor_split,
-    required ffi.Pointer<
-      ffi.NativeFunction<
-        ffi.Bool Function(ffi.Float progress, ffi.Pointer<ffi.Void> user_data)
-      >
-    >
+    required ffi.Pointer<ffi.NativeFunction<ffi.Bool Function(ffi.Float progress, ffi.Pointer<ffi.Void> user_data)>>
     progress_callback,
     required ffi.Pointer<ffi.Void> progress_callback_user_data,
     required ffi.Pointer<llama_model_kv_override> kv_overrides,
@@ -892,8 +788,7 @@ enum llama_rope_scaling_type {
   LLAMA_ROPE_SCALING_TYPE_YARN(2),
   LLAMA_ROPE_SCALING_TYPE_LONGROPE(3);
 
-  static const LLAMA_ROPE_SCALING_TYPE_MAX_VALUE =
-      LLAMA_ROPE_SCALING_TYPE_LONGROPE;
+  static const LLAMA_ROPE_SCALING_TYPE_MAX_VALUE = LLAMA_ROPE_SCALING_TYPE_LONGROPE;
 
   final int value;
   const llama_rope_scaling_type(this.value);
@@ -904,9 +799,7 @@ enum llama_rope_scaling_type {
     1 => LLAMA_ROPE_SCALING_TYPE_LINEAR,
     2 => LLAMA_ROPE_SCALING_TYPE_YARN,
     3 => LLAMA_ROPE_SCALING_TYPE_LONGROPE,
-    _ => throw ArgumentError(
-      'Unknown value for llama_rope_scaling_type: $value',
-    ),
+    _ => throw ArgumentError('Unknown value for llama_rope_scaling_type: $value'),
   };
 
   @override
@@ -923,10 +816,8 @@ final class llama_sampler_chain_params extends ffi.Struct {
   @ffi.Bool()
   external bool no_perf;
 
-  static ffi.Pointer<llama_sampler_chain_params> $allocate(
-    ffi.Allocator $allocator, {
-    required bool no_perf,
-  }) => $allocator<llama_sampler_chain_params>()..ref.no_perf = no_perf;
+  static ffi.Pointer<llama_sampler_chain_params> $allocate(ffi.Allocator $allocator, {required bool no_perf}) =>
+      $allocator<llama_sampler_chain_params>()..ref.no_perf = no_perf;
 }
 
 final class llama_sampler_seq_config extends ffi.Opaque {}

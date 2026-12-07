@@ -5,6 +5,7 @@
 /// follows notes (glossary, who speaks). New in this project.
 library;
 
+import 'dart:ffi' show Abi;
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -26,8 +27,11 @@ const offlineLevelModels = <String, ModelSpec?>{
 /// default comic settings peaked at 3.1 GB with OPUS-MT (2026-11-19).
 const offlineOtherStepsMb = 2700;
 
-/// The translation models run where llama.cpp is bundled (Windows for now).
-bool get offlineLlmAvailable => offlineLlmAvailableForTests ?? Platform.isWindows;
+/// The translation models run where llama.cpp is bundled: Windows, and
+/// Android on arm64 (the official build has no other; the owner's wish of
+/// 2026-12-07 for "Medium" and "High" on the phone).
+bool get offlineLlmAvailable =>
+    offlineLlmAvailableForTests ?? (Platform.isWindows || (Platform.isAndroid && Abi.current() == Abi.androidArm64));
 
 /// Tests on other systems: the levels resolve as on Windows (nothing is
 /// loaded by it).
@@ -44,7 +48,9 @@ final llamaModelIds = {
 /// The models of the catalogue this device can run.
 List<ModelSpec> get usableModels => [
   for (final m in ModelCatalog.all)
-    if (offlineLlmAvailable || !llamaModelIds.contains(m.id)) m,
+    // PaddleOCR-VL reads on Windows only (its plugin), llama.cpp or not.
+    if ((offlineLlmAvailable || !llamaModelIds.contains(m.id)) && (m.id != ModelCatalog.paddleOcrVl.id || Platform.isWindows))
+      m,
 ];
 
 /// The choices of setting [key] of plugin [pluginId] this device can use:
@@ -121,7 +127,8 @@ class OfflineLlmTranslator implements Translator {
     final made = _model;
     if (made != null) return made;
     final path = await _models.ensureFile(spec, spec.files.first.name);
-    final threads = math.max(1, math.min(8, Platform.numberOfProcessors));
+    // A phone: its big cores only (the small ones slow the others down).
+    final threads = math.max(1, math.min(Platform.isAndroid ? 4 : 8, Platform.numberOfProcessors));
     final sw = Stopwatch()..start();
     final model = TextModel.open(path, threads: threads, contextSize: 4096);
     log?.info('translator_session', {'model': spec.id, 'threads': threads, 'ms': sw.elapsedMilliseconds});

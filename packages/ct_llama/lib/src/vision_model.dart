@@ -81,7 +81,8 @@ class VisionModel {
   /// backends from the folder of ggml.dll.
   static void _init() {
     if (_ready) return;
-    omp_get_max_threads();
+    // OpenMP comes as a library of its own on Windows only.
+    if (Platform.isWindows) omp_get_max_threads();
     ggml_time_init();
     // The callback runs later on this isolate, when llama.cpp has freed the
     // line already: only the level is used.
@@ -107,7 +108,8 @@ class VisionModel {
     }
     if (ggml_backend_dev_count() == 0) throw LlamaException('no processor backend found next to ggml.dll');
     llama_log_set(sink.nativeFunction.cast(), ffi.nullptr);
-    mtmd_helper_log_set(sink.nativeFunction, ffi.nullptr);
+    // The picture reader's library is not bundled on Android.
+    if (!Platform.isAndroid) mtmd_helper_log_set(sink.nativeFunction, ffi.nullptr);
     llama_backend_init();
     _ready = true;
   }
@@ -115,6 +117,7 @@ class VisionModel {
   /// The folder of the loaded module [name] (after [load] loaded it).
   static String? _moduleDir(String name, void Function() load) {
     load();
+    if (Platform.isAndroid || Platform.isLinux) return _mappedDir('lib${name.replaceAll('.dll', '')}.so');
     if (!Platform.isWindows) return null;
     final kernel = ffi.DynamicLibrary.open('kernel32.dll');
     final getHandle = kernel
@@ -140,6 +143,22 @@ class VisionModel {
       malloc.free(n);
       malloc.free(buf);
     }
+  }
+
+  /// The folder of the shared library [file] this process mapped (Android
+  /// keeps an app's libraries in a folder of its own, found only this way).
+  static String? _mappedDir(String file) {
+    try {
+      for (final line in File('/proc/self/maps').readAsLinesSync()) {
+        final i = line.indexOf('/');
+        if (i < 0) continue;
+        final path = line.substring(i).trim();
+        if (path.endsWith('/$file')) return File(path).parent.path;
+      }
+    } on FileSystemException {
+      return null;
+    }
+    return null;
   }
 
   /// Opens [modelPath] with its picture encoder [mmprojPath].

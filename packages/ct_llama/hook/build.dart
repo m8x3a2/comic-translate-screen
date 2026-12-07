@@ -16,10 +16,13 @@ void main(List<String> args) async {
     if (!input.config.buildCodeAssets) return;
     final code = input.config.code;
 
-    if (code.targetOS != OS.windows) {
-      // Android arrives with the Android port.
+    if (code.targetOS == OS.android) {
+      // The official build is arm64 only: elsewhere (an x86_64 emulator)
+      // the program runs without the llama.cpp models.
+      if (code.targetArchitecture == Architecture.arm64) await _android(input, output);
       return;
     }
+    if (code.targetOS != OS.windows) return;
     if (code.targetArchitecture != Architecture.x64) {
       throw UnsupportedError('ct_llama: Windows ${code.targetArchitecture} is not supported yet');
     }
@@ -54,6 +57,40 @@ void main(List<String> args) async {
       );
     }
   });
+}
+
+/// The Android libraries: `libllama.so` and the rest, as code assets named
+/// without `lib` and `.so` (the names the bindings look up).
+Future<void> _android(BuildInput input, BuildOutputBuilder output) async {
+  final cacheDir = Directory.fromUri(input.outputDirectoryShared.resolve('llama-${LlamaNativeRelease.version}/'));
+  final tgz = File.fromUri(cacheDir.uri.resolve('llama-android-arm64.tar.gz'));
+  await _ensureDownloaded(Uri.parse(LlamaNativeRelease.androidUrl), tgz, LlamaNativeRelease.androidSha256);
+  final archive = TarDecoder().decodeBytes(GZipDecoder().decodeBytes(await tgz.readAsBytes()));
+  final wanted = [
+    for (final f in archive.files)
+      if (f.isFile &&
+          (LlamaNativeRelease.androidLibraries.contains(f.name.split('/').last) ||
+              LlamaNativeRelease.isAndroidCpuBackend(f.name.split('/').last)))
+        f,
+  ];
+  for (final name in LlamaNativeRelease.androidLibraries) {
+    if (!wanted.any((f) => f.name.split('/').last == name)) {
+      throw StateError('ct_llama: $name not found in ${tgz.path}');
+    }
+  }
+  for (final entry in wanted) {
+    final fileName = entry.name.split('/').last;
+    final outFile = File.fromUri(input.outputDirectory.resolve(fileName));
+    await outFile.writeAsBytes(entry.content, flush: true);
+    output.assets.code.add(
+      CodeAsset(
+        package: input.packageName,
+        name: fileName.substring(3, fileName.length - '.so'.length),
+        linkMode: DynamicLoadingBundled(),
+        file: outFile.uri,
+      ),
+    );
+  }
 }
 
 Future<void> _ensureDownloaded(Uri url, File target, String sha256Hex) async {
