@@ -167,13 +167,16 @@ class TranslatorSection extends ConsumerWidget {
               l.extraContextInfo,
             ),
             const SizedBox(height: 8),
-            settingsSwitch(
-              l.sendPageImage,
-              s.sendPageImage,
-              (v) => changeSettings(ref, (s) => s.sendPageImage = v),
-              help: l.sendPageImageHelp,
-              info: l.sendPageImageInfo,
-            ),
+            // Only the translators by key take the page's picture (the settings
+            // review of 2026-12-08).
+            if (const {'openai_compatible', 'openrouter'}.contains(s.translator))
+              settingsSwitch(
+                l.sendPageImage,
+                s.sendPageImage,
+                (v) => changeSettings(ref, (s) => s.sendPageImage = v),
+                help: l.sendPageImageHelp,
+                info: l.sendPageImageInfo,
+              ),
             SettingsDropdown<int>(
               label: l.rememberPages,
               value: const {0, 1, 2, 3, 5}.contains(s.rememberPages) ? s.rememberPages : 0,

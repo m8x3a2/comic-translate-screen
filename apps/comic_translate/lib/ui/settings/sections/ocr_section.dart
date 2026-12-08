@@ -98,6 +98,7 @@ class OcrSection extends ConsumerWidget {
       );
     }
 
+    final wholePage = services.registry.contains(s.ocr) && services.registry.readsWholePage(s.ocr);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -146,19 +147,23 @@ class OcrSection extends ConsumerWidget {
                 help: _levelAutoHelp(l, services.registry, s),
                 info: l.levelAutoInfo,
               ),
-            withInfo(
-              PluginPicker(
-                label: s.contentKind == ContentKind.screens ? l.textPrepScreens : l.textPrep,
-                kind: PluginKind.textPrep,
-                value: s.activeTextPrep,
-                onChanged: (v) => changeSettings(
-                  ref,
-                  (s) => s.contentKind == ContentKind.screens ? s.screenTextPrep = v : s.textPrep = v,
+            // A model that reads the whole page takes no prepared text and no
+            // check of lines (PagePipeline skips both): not shown then (the
+            // settings review of 2026-12-08).
+            if (!wholePage)
+              withInfo(
+                PluginPicker(
+                  label: s.contentKind == ContentKind.screens ? l.textPrepScreens : l.textPrep,
+                  kind: PluginKind.textPrep,
+                  value: s.activeTextPrep,
+                  onChanged: (v) => changeSettings(
+                    ref,
+                    (s) => s.contentKind == ContentKind.screens ? s.screenTextPrep = v : s.textPrep = v,
+                  ),
                 ),
+                l.textPrepInfo,
               ),
-              l.textPrepInfo,
-            ),
-            if (!const {textPrepOffId, plainX15Id, plainX2Id}.contains(s.activeTextPrep))
+            if (!wholePage && !const {textPrepOffId, plainX15Id, plainX2Id}.contains(s.activeTextPrep))
               SettingsDropdown<int>(
                 label: l.textPrepSeconds,
                 value: s.textPrepSeconds,
@@ -185,7 +190,7 @@ class OcrSection extends ConsumerWidget {
               (v) => changeSettings(ref, (s) => s.splitGluedWords = v),
               info: l.splitGluedWordsInfo,
             ),
-            if (s.contentKind == ContentKind.comics)
+            if (s.contentKind == ContentKind.comics && !wholePage)
               settingsSwitch(
                 l.checkLines,
                 s.checkLines,

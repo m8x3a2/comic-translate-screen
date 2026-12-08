@@ -63,13 +63,18 @@ class _ExchangeSectionState extends ConsumerState<ExchangeSection> {
               (v) => set((e) => e.copyWith(together: v)),
               help: l.chatTogetherHelp,
             ),
-            settingsSwitch(
-              l.chatOnlyTranslation,
-              e.onlyTranslation,
-              (v) => set((e) => e.copyWith(onlyTranslation: v)),
-              help: l.chatOnlyTranslationHelp,
-            ),
-            settingsSwitch(l.chatApart, e.apart, (v) => set((e) => e.copyWith(apart: v)), help: l.chatApartHelp),
+            // Only where they mean something (the settings review of 2026-12-08):
+            // both forms of the answer are of "one message", and two lists are
+            // of the original and the translation.
+            if (e.together)
+              settingsSwitch(
+                l.chatOnlyTranslation,
+                e.onlyTranslation,
+                (v) => set((e) => e.copyWith(onlyTranslation: v)),
+                help: l.chatOnlyTranslationHelp,
+              ),
+            if (e.together && !e.onlyTranslation)
+              settingsSwitch(l.chatApart, e.apart, (v) => set((e) => e.copyWith(apart: v)), help: l.chatApartHelp),
           ],
         ),
         SettingsGroup(
