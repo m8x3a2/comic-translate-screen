@@ -6983,4 +6983,43 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String durationSeconds(String s) => _s('durationSeconds', () => base.durationSeconds(s), {'s': s});
 
+  @override
+  String get modelsShare => _s('modelsShare', () => base.modelsShare);
+
+  @override
+  String get modelsShareHelp => _s('modelsShareHelp', () => base.modelsShareHelp);
+
+  @override
+  String modelsShareAsk(String path, String size) => _s('modelsShareAsk', () => base.modelsShareAsk(path, size), {'path': path, 'size': size});
+
+  @override
+  String get modelsBackToApp => _s('modelsBackToApp', () => base.modelsBackToApp);
+
+  @override
+  String modelsBackAsk(String size) => _s('modelsBackAsk', () => base.modelsBackAsk(size), {'size': size});
+
+  @override
+  String get modelsMove => _s('modelsMove', () => base.modelsMove);
+
+  @override
+  String get modelsShareAccess => _s('modelsShareAccess', () => base.modelsShareAccess);
+
+  @override
+  String get ready => _s('ready', () => base.ready);
+
+  @override
+  String get modelsShareNoAccess => _s('modelsShareNoAccess', () => base.modelsShareNoAccess);
+
+  @override
+  String modelsMoving(String done, String total) => _s('modelsMoving', () => base.modelsMoving(done, total), {'done': done, 'total': total});
+
+  @override
+  String modelsShareDone(String path) => _s('modelsShareDone', () => base.modelsShareDone(path), {'path': path});
+
+  @override
+  String get modelsBackDone => _s('modelsBackDone', () => base.modelsBackDone);
+
+  @override
+  String modelsMoveFailed(String error) => _s('modelsMoveFailed', () => base.modelsMoveFailed(error), {'error': error});
+
 }

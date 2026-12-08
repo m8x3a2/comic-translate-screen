@@ -8424,4 +8424,56 @@ class AppLocalizationsRu extends AppLocalizations {
   String durationSeconds(String s) {
     return '$s с';
   }
+
+  @override
+  String get modelsShare => 'Перенести в общую папку…';
+
+  @override
+  String get modelsShareHelp =>
+      'На телефоне модели лежат в собственной папке программы — её не открыть файловым менеджером. «Перенести в общую папку» кладёт их во внутреннюю память, в ComicTranslateScreen/models: видно в любом проводнике и с компьютера по USB, модель можно удалить или скопировать вручную. Нужен «Доступ ко всем файлам».';
+
+  @override
+  String modelsShareAsk(String path, String size) {
+    return 'Модели ($size) переедут в $path. Следующий экран попросит «Доступ ко всем файлам» — без него программа не прочитает модели оттуда. Перенос займёт какое-то время.';
+  }
+
+  @override
+  String get modelsBackToApp => 'Вернуть в программу';
+
+  @override
+  String modelsBackAsk(String size) {
+    return 'Модели ($size) вернутся в собственную папку программы (в проводнике её не видно).';
+  }
+
+  @override
+  String get modelsMove => 'Перенести';
+
+  @override
+  String get modelsShareAccess =>
+      'Включите «Доступ ко всем файлам» для Comic Translate Screen на открывшейся странице, вернитесь и нажмите «Готово».';
+
+  @override
+  String get ready => 'Готово';
+
+  @override
+  String get modelsShareNoAccess =>
+      'Доступа ко всем файлам нет — модели остались на месте.';
+
+  @override
+  String modelsMoving(String done, String total) {
+    return 'Перенесено файлов: $done из $total';
+  }
+
+  @override
+  String modelsShareDone(String path) {
+    return 'Модели теперь в $path.';
+  }
+
+  @override
+  String get modelsBackDone => 'Модели снова в папке программы.';
+
+  @override
+  String modelsMoveFailed(String error) {
+    return 'Не удалось перенести модели: $error';
+  }
 }

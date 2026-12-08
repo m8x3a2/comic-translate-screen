@@ -65,12 +65,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     super.dispose();
   }
 
-  /// Draws the translation of page [i] (and the next one) when it has none
-  /// yet.
+  /// Draws the translation of page [i] and of both its neighbours when they
+  /// have none yet: turning back met an undrawn page, shown as the original
+  /// and then swapped (the phone, 2026-12-08).
   Future<void> _draw(int i) async {
     final ws = ref.read(workspaceProvider);
     final ids = [
-      for (final j in [i, i + 1])
+      for (final j in [i, i + 1, i - 1])
         if (j >= 0 && j < ws.pages.length && !_drawing.contains(ws.pages[j].id)) ws.pages[j].id,
     ];
     if (ids.isEmpty) return;

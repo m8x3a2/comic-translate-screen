@@ -71,6 +71,28 @@ class MainActivity : FlutterActivity() {
                         result.error("share", e.toString(), null)
                     }
                 }
+                // Models in a folder of the shared storage (the owner, 2026-12-08:
+                // "a plain folder I can see in the file manager"): reading and
+                // writing there takes "All files access" (Android 11+).
+                "allFilesAccess" -> result.success(
+                    Build.VERSION.SDK_INT < Build.VERSION_CODES.R ||
+                        android.os.Environment.isExternalStorageManager()
+                )
+                "askAllFilesAccess" -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        val pkg = android.net.Uri.parse("package:$packageName")
+                        try {
+                            startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, pkg))
+                        } catch (e: Exception) {
+                            startActivity(Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+                        }
+                    }
+                    result.success(null)
+                }
+                "sharedStorage" -> {
+                    @Suppress("DEPRECATION")
+                    result.success(android.os.Environment.getExternalStorageDirectory().absolutePath)
+                }
                 else -> result.notImplemented()
             }
         }

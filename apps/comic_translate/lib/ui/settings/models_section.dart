@@ -2,6 +2,7 @@
 /// models are grouped: the main ones, one per source language, extras.
 library;
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:ct_core/ct_core.dart';
@@ -21,6 +22,7 @@ import '../common/info_hint.dart';
 import '../common/labels.dart';
 import '../shell_full/batch_dialogs.dart' show DialogBatchUi;
 import '../shell_full/main_screen.dart' show showInExplorer;
+import '../../services/models_move.dart';
 import 'download_rate.dart';
 import 'memory_panel.dart';
 import 'models_export_dialog.dart';
@@ -325,6 +327,96 @@ class _ModelsSectionState extends ConsumerState<ModelsSection> {
     if (import == true && mounted) await _import();
   }
 
+  /// The phone: the models into a folder of the shared storage ([shared]),
+  /// or back into the program's own (the owner's wish of 2026-12-08: a model
+  /// could not be found in the file manager to delete it by hand).
+  Future<void> _moveModels({required bool shared}) async {
+    final l = context.l10n;
+    final services = ref.read(servicesProvider);
+    final from = services.models.root;
+    final to = shared ? await sharedModelsDir() : services.paths.models.path;
+    if (!mounted) return;
+    var bytes = 0;
+    if (from.existsSync()) {
+      for (final f in from.listSync(recursive: true).whereType<File>()) {
+        bytes += f.lengthSync();
+      }
+    }
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(shared ? l.modelsShare : l.modelsBackToApp),
+        content: Text(shared ? l.modelsShareAsk(to, formatBytes(bytes)) : l.modelsBackAsk(formatBytes(bytes))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(l.modelsMove)),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    if (shared && !await hasAllFilesAccess()) {
+      await askAllFilesAccess();
+      if (!mounted) return;
+      // The system page is open; back from it, the user says so.
+      await showDialog<void>(
+        context: context,
+        builder: (c) => AlertDialog(
+          content: Text(l.modelsShareAccess),
+          actions: [FilledButton(onPressed: () => Navigator.pop(c), child: Text(l.ready))],
+        ),
+      );
+      if (!await hasAllFilesAccess()) {
+        if (mounted) _snack(l.modelsShareNoAccess);
+        return;
+      }
+    }
+    if (!mounted) return;
+    // Nothing may hold a model open while it moves (a network maps its file).
+    await services.registry.disposeInstances();
+    if (!mounted) return;
+    final progress = ValueNotifier<(int, int)>((0, 0));
+    final log = services.appLog;
+    log.info('models_move_start', {'shared': shared, 'bytes': bytes});
+    unawaited(
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (c) => PopScope(
+          canPop: false,
+          child: AlertDialog(
+            title: Text(shared ? l.modelsShare : l.modelsBackToApp),
+            content: ValueListenableBuilder(
+              valueListenable: progress,
+              builder: (_, v, _) => Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  LinearProgressIndicator(value: v.$2 == 0 ? null : v.$1 / v.$2),
+                  const SizedBox(height: 8),
+                  Text(l.modelsMoving('${v.$1}', '${v.$2}')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    try {
+      await moveModels(from, Directory(to), onFile: (d, t) => progress.value = (d, t));
+      await ref.read(settingsProvider.notifier).change((s) => s.modelsDir = shared ? to : '');
+      log.info('models_move_end', {'shared': shared});
+      if (mounted) _snack(shared ? l.modelsShareDone(to) : l.modelsBackDone);
+    } catch (e, st) {
+      log.error('models_move_failed', e, st);
+      if (mounted) _snack(l.modelsMoveFailed('$e'.split('\n').first));
+    } finally {
+      if (mounted) Navigator.of(context, rootNavigator: true).pop();
+      progress.dispose();
+      _ownRevision++;
+      await _refresh();
+    }
+  }
+
   Future<void> _changeFolder() async {
     final dir = await getDirectoryPath();
     if (dir == null) return;
@@ -356,7 +448,22 @@ class _ModelsSectionState extends ConsumerState<ModelsSection> {
                   OutlinedButton(onPressed: () => showInExplorer(root), child: Text(l.open)),
                   OutlinedButton(onPressed: _changeFolder, child: Text(l.changeFolder)),
                 ],
-                if (settings.modelsDir.isNotEmpty)
+                // The phone: a folder the file manager shows, or back.
+                if (Platform.isAndroid)
+                  settings.modelsDir.isEmpty
+                      ? OutlinedButton.icon(
+                          key: const ValueKey('models-share'),
+                          onPressed: _progress.isEmpty ? () => _moveModels(shared: true) : null,
+                          icon: const Icon(Icons.folder_shared_outlined, size: 18),
+                          label: Text(l.modelsShare),
+                        )
+                      : OutlinedButton.icon(
+                          key: const ValueKey('models-back'),
+                          onPressed: _progress.isEmpty ? () => _moveModels(shared: false) : null,
+                          icon: const Icon(Icons.folder_off_outlined, size: 18),
+                          label: Text(l.modelsBackToApp),
+                        ),
+                if (settings.modelsDir.isNotEmpty && !Platform.isAndroid)
                   TextButton(
                     onPressed: () async {
                       await ref.read(settingsProvider.notifier).change((s) => s.modelsDir = '');
@@ -367,7 +474,7 @@ class _ModelsSectionState extends ConsumerState<ModelsSection> {
               ],
             ),
             const SizedBox(height: 4),
-            Text(l.modelsFolderHelp, style: theme.textTheme.bodySmall),
+            Text(Platform.isAndroid ? l.modelsShareHelp : l.modelsFolderHelp, style: theme.textTheme.bodySmall),
           ],
         ),
         SettingsGroup(

@@ -8434,4 +8434,56 @@ class AppLocalizationsEn extends AppLocalizations {
   String durationSeconds(String s) {
     return '$s s';
   }
+
+  @override
+  String get modelsShare => 'Move to a shared folder…';
+
+  @override
+  String get modelsShareHelp =>
+      'On the phone the models are in the program\'s own folder, which file managers cannot open. \"Move to a shared folder\" puts them into ComicTranslateScreen/models in the internal storage: seen in any file manager and from a computer over USB, so a model can be deleted or copied by hand. It needs \"All files access\".';
+
+  @override
+  String modelsShareAsk(String path, String size) {
+    return 'The models ($size) go to $path. The next screen asks for \"All files access\": the program needs it to read models there. Moving takes a while.';
+  }
+
+  @override
+  String get modelsBackToApp => 'Back into the program';
+
+  @override
+  String modelsBackAsk(String size) {
+    return 'The models ($size) go back into the program\'s own folder (not seen in file managers).';
+  }
+
+  @override
+  String get modelsMove => 'Move';
+
+  @override
+  String get modelsShareAccess =>
+      'Turn on \"All files access\" for Comic Translate Screen on the page that opened, come back and press Ready.';
+
+  @override
+  String get ready => 'Ready';
+
+  @override
+  String get modelsShareNoAccess =>
+      'No access to all files: the models stay where they are.';
+
+  @override
+  String modelsMoving(String done, String total) {
+    return 'Files moved: $done of $total';
+  }
+
+  @override
+  String modelsShareDone(String path) {
+    return 'The models are in $path.';
+  }
+
+  @override
+  String get modelsBackDone => 'The models are back in the program\'s folder.';
+
+  @override
+  String modelsMoveFailed(String error) {
+    return 'Could not move the models: $error';
+  }
 }

@@ -14029,6 +14029,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{s} s'**
   String durationSeconds(String s);
+
+  /// No description provided for @modelsShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to a shared folder…'**
+  String get modelsShare;
+
+  /// No description provided for @modelsShareHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'On the phone the models are in the program\'s own folder, which file managers cannot open. \"Move to a shared folder\" puts them into ComicTranslateScreen/models in the internal storage: seen in any file manager and from a computer over USB, so a model can be deleted or copied by hand. It needs \"All files access\".'**
+  String get modelsShareHelp;
+
+  /// No description provided for @modelsShareAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'The models ({size}) go to {path}. The next screen asks for \"All files access\": the program needs it to read models there. Moving takes a while.'**
+  String modelsShareAsk(String path, String size);
+
+  /// No description provided for @modelsBackToApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Back into the program'**
+  String get modelsBackToApp;
+
+  /// No description provided for @modelsBackAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'The models ({size}) go back into the program\'s own folder (not seen in file managers).'**
+  String modelsBackAsk(String size);
+
+  /// No description provided for @modelsMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get modelsMove;
+
+  /// No description provided for @modelsShareAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on \"All files access\" for Comic Translate Screen on the page that opened, come back and press Ready.'**
+  String get modelsShareAccess;
+
+  /// No description provided for @ready.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get ready;
+
+  /// No description provided for @modelsShareNoAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'No access to all files: the models stay where they are.'**
+  String get modelsShareNoAccess;
+
+  /// No description provided for @modelsMoving.
+  ///
+  /// In en, this message translates to:
+  /// **'Files moved: {done} of {total}'**
+  String modelsMoving(String done, String total);
+
+  /// No description provided for @modelsShareDone.
+  ///
+  /// In en, this message translates to:
+  /// **'The models are in {path}.'**
+  String modelsShareDone(String path);
+
+  /// No description provided for @modelsBackDone.
+  ///
+  /// In en, this message translates to:
+  /// **'The models are back in the program\'s folder.'**
+  String get modelsBackDone;
+
+  /// No description provided for @modelsMoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not move the models: {error}'**
+  String modelsMoveFailed(String error);
 }
 
 class _AppLocalizationsDelegate
