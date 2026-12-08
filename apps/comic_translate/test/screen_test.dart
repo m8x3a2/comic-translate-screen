@@ -116,6 +116,11 @@ class _FakeScreen implements ScreenNative {
   @override
   Future<void> removeAllOverlays() async => overlays.clear();
 
+  bool translations = true;
+
+  @override
+  Future<void> setTranslationsVisible(bool v) async => translations = v;
+
   @override
   Future<void> setOverlaysVisible(bool v) async => visible = v;
 
@@ -672,10 +677,15 @@ void main() {
       expect(session.state.areas.single.translation, 'Привет: Bye!');
       expect(screen.overlays, hasLength(1));
 
+      // "Original" hides only the translations: the ball under a finger held
+      // on it stays (all our windows went before, the ball too, and its "up"
+      // never came, 2026-12-08).
       await session.showOriginal(true);
-      expect(screen.visible, isFalse);
+      expect(screen.translations, isFalse);
+      expect(screen.visible, isTrue, reason: 'the ball and the menu stay');
       expect(session.state.originalShown, isTrue);
       await session.showOriginal(false);
+      expect(screen.translations, isTrue);
       expect(screen.visible, isTrue);
 
       await screen.showOverlay(ballOverlayId, const ScreenRect(0, 0, 40, 40), Uint8List(40 * 40 * 4));
@@ -1212,7 +1222,7 @@ void main() {
       await adding;
       await original;
       expect(screen.endedHideIn, 1, reason: 'the ball and the menu back');
-      expect(screen.visible, isFalse, reason: 'the translations stay hidden');
+      expect(screen.translations, isFalse, reason: 'the translations stay hidden');
     });
   });
 

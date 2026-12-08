@@ -589,6 +589,11 @@ class _Screen implements ScreenNative {
   @override
   Future<void> removeAllOverlays() async {}
 
+  bool translations = true;
+
+  @override
+  Future<void> setTranslationsVisible(bool v) async => translations = v;
+
   @override
   Future<void> setOverlaysVisible(bool v) async {}
 

@@ -179,6 +179,11 @@ abstract interface class ScreenNative {
   Future<void> removeAllOverlays();
   Future<void> setOverlaysVisible(bool visible);
 
+  /// "Original": only the translations hidden (or shown again); the ball,
+  /// its menu and the frames' buttons stay, so a finger on the ball is not
+  /// left on a window taken away.
+  Future<void> setTranslationsVisible(bool visible);
+
   /// Hides only our windows over [rect] (shown again by
   /// [setOverlaysVisible] true or [endHideOverlaysIn]); the ids it hid, or
   /// null where that is not done (nothing is hidden then).
@@ -336,6 +341,12 @@ class ChannelScreenNative implements ScreenNative {
 
   @override
   Future<void> setOverlaysVisible(bool visible) => _channel.invokeMethod<void>('overlaysVisible', visible);
+
+  // Windows keeps the ball, the menu and the frames' buttons when its windows
+  // are hidden; Android has a call of its own for it.
+  @override
+  Future<void> setTranslationsVisible(bool visible) =>
+      _channel.invokeMethod<void>(Platform.isAndroid ? 'translationsVisible' : 'overlaysVisible', visible);
 
   @override
   Future<Set<int>?> hideOverlaysIn(ScreenRect rect) async {

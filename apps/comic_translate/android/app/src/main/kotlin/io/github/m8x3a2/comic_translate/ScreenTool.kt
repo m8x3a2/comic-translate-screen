@@ -212,6 +212,8 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
                 }
                 "removeAllOverlays" -> {
                     for (id in overlays.keys.toList()) remove(id)
+                    // A new start shows its translations.
+                    translationsHidden = false
                     result.success(null)
                 }
                 "overlaysHiddenIn" -> {
@@ -234,6 +236,19 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
                     zLog("hiddenInEnd start")
                     showBackInLayers()
                     zLog("hiddenInEnd done")
+                    changedAt = System.nanoTime()
+                    result.success(null)
+                }
+                "translationsVisible" -> {
+                    // "Original" (a menu item, or the ball held): only the
+                    // translations go; the ball, its menu and the frames'
+                    // buttons stay. Before, all our windows went — the ball
+                    // under the finger too, so its "up" never came and nothing
+                    // brought them back: the ball was gone while the program
+                    // said the translator was on (2026-12-08).
+                    translationsHidden = !(call.arguments as Boolean)
+                    zLog("translationsVisible ${!translationsHidden}")
+                    if (translationsHidden) for (o in overlays.values) applyVisibility(o, raise = false) else showBackInLayers()
                     changedAt = System.nanoTime()
                     result.success(null)
                 }
@@ -555,11 +570,15 @@ class ScreenTool(private val activity: Activity, private val channel: MethodChan
     /** While a part of the screen is pictured: our windows over it are hidden. */
     private var hiddenIn: Rect? = null
 
+    /** "Original": the translations (the lowest layer) are hidden. */
+    private var translationsHidden = false
+
     private fun applyVisibility(o: Overlay, raise: Boolean = true) {
         val over = hiddenIn
         // The whole screen's catcher (not seen) stays while the screen is
         // pictured: taken away and put back it would raise the ball anew.
-        val want = visible && o.shown && (over == null || o.id == CATCHER || !Rect.intersects(over, o.rect))
+        val want = visible && o.shown && !(translationsHidden && layerOf(o.id) == 0) &&
+            (over == null || o.id == CATCHER || !Rect.intersects(over, o.rect))
         val attached = o.view.isAttachedToWindow || o.view.parent != null
         if (want && !attached) {
             wm.addView(o.view, o.params)

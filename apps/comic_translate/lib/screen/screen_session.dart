@@ -486,7 +486,7 @@ class ScreenSession {
     final wasOriginal = _state.originalShown;
     _set(_with(areas: areas, originalShown: false));
     // While a picture is taken they stay hidden: the last one shows them.
-    if (wasOriginal && _hiding == 0) await native.setOverlaysVisible(true);
+    if (wasOriginal && _hiding == 0) await native.setTranslationsVisible(true);
     for (final id in ids) {
       if (_area(id)?.watch ?? false) {
         _watch[id] = WatchState();
@@ -627,7 +627,7 @@ class ScreenSession {
   /// Shows the original (hides the translations) or the translations again.
   Future<void> showOriginal(bool on) async {
     // While a picture is taken they stay hidden: the last one shows them.
-    if (on || _hiding == 0) await native.setOverlaysVisible(!on);
+    if (on || _hiding == 0) await native.setTranslationsVisible(!on);
     _set(_with(originalShown: on));
   }
 
@@ -651,6 +651,9 @@ class ScreenSession {
   /// [_picture] hid only the windows over its part ([ScreenNative.hideOverlaysIn]).
   bool _hidInArea = false;
 
+  /// [_picture] hid all our windows ([ScreenNative.setOverlaysVisible] false).
+  bool _hidAll = false;
+
   /// The ball was among them (told in the log, hidden and shown).
   bool _ballHidden = false;
 
@@ -659,9 +662,9 @@ class ScreenSession {
     // Notices and windows are ours too, with no translation shown yet.
     _hiding++;
     try {
-      if (_state.originalShown) {
-        _hidden ??= Future<void>.value();
-      } else if (_hiding == 1) {
+      // With the original shown too: the ball and the menu stay then (only
+      // the translations are hidden), so they are hidden over the part.
+      if (_hiding == 1) {
         // Only those over the part pictured (the ball elsewhere stays: no
         // blink), where the system can; else all of them.
         _hiddenFor = rect;
@@ -676,6 +679,7 @@ class ScreenSession {
             return;
           }
           _hiddenFor = null;
+          _hidAll = true;
           await native.setOverlaysVisible(false);
         }();
       } else if (_hiddenFor != rect) {
@@ -686,6 +690,7 @@ class ScreenSession {
           await before;
           if (_hiddenFor == null) return;
           _hiddenFor = null;
+          _hidAll = true;
           await native.setOverlaysVisible(false);
         }();
       }
@@ -697,10 +702,20 @@ class ScreenSession {
         _hidden = null;
         _hiddenFor = null;
         final inArea = _hidInArea;
+        final all = _hidAll;
         _hidInArea = false;
+        _hidAll = false;
         if (!_disposed) {
           if (!_state.originalShown) {
             await native.setOverlaysVisible(true);
+            // "Original" turned off while the part was pictured.
+            await native.setTranslationsVisible(true);
+          } else if (all) {
+            // All were hidden: all back, then the translations hidden again
+            // (on Android they never come: the hiding of translations is
+            // kept apart).
+            await native.setOverlaysVisible(true);
+            await native.setTranslationsVisible(false);
           } else if (inArea) {
             // "Original" turned on while the part was pictured: the ball and
             // the menu come back, the translations stay hidden (they never
@@ -1079,5 +1094,6 @@ class ScreenSession {
     // Hidden ("Original", a picture being taken) when it ended: the next
     // session's translations must not start hidden.
     if (_state.originalShown || _hiding > 0) await native.setOverlaysVisible(true);
+    if (_state.originalShown) await native.setTranslationsVisible(true);
   }
 }
