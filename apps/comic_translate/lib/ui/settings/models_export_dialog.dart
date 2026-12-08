@@ -92,7 +92,9 @@ class _ModelsExportDialogState extends ConsumerState<_ModelsExportDialog> {
       }
     } catch (e, st) {
       log.error('models_export_failed', e, st);
-      if (mounted) setState(() => _note = l.modelsExportFailed('$e'));
+      // The first line only: the rest is a trace for the log, not for the
+      // person (the phone showed a screenful of widget names, 2026-12-08).
+      if (mounted) setState(() => _note = l.modelsExportFailed('$e'.split('\n').first));
     } finally {
       if (mounted) setState(() => _done = null);
     }

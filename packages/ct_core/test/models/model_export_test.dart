@@ -1,5 +1,6 @@
 // "Export models": the ZIP made here is what "Import from disk" takes back.
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -37,7 +38,12 @@ void main() {
     expect(modelExportBytes(files), a.length + b.length);
     final zip = p.join(tmp.path, modelExportName([spec]));
     final done = <int>[];
-    await writeModelsZip(files, zip, onFile: done.add);
+    // The dialog's callback reaches widgets, which cannot go to an isolate (the
+    // phone's export failed so, 2026-12-08): a Completer stands for them.
+    final unsendable = Completer<void>();
+    await writeModelsZip(files, zip, onFile: (n) {
+      if (!unsendable.isCompleted) done.add(n);
+    });
     expect(done, [1, 2]);
     expect(File('$zip.part').existsSync(), isFalse);
 

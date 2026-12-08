@@ -28,27 +28,35 @@ Future<void> writeModelsZip(List<(String, String)> files, String out, {void Func
   final sub = progress.listen((m) {
     if (m is int) onFile?.call(m);
   });
-  final send = progress.sendPort;
   try {
-    await Isolate.run(() async {
-      final part = '$out.part';
-      final zip = ZipFileEncoder()..create(part, level: ZipFileEncoder.store);
-      try {
-        for (final (i, (path, name)) in files.indexed) {
-          await zip.addFile(File(path), name, ZipFileEncoder.store);
-          send.send(i + 1);
-        }
-      } finally {
-        await zip.close();
-      }
-      final target = File(out);
-      if (target.existsSync()) await target.delete();
-      await File(part).rename(out);
-    });
+    await _zipInIsolate(files, out, progress.sendPort);
   } finally {
     await sub.cancel();
     progress.close();
   }
+}
+
+// Kept apart from [writeModelsZip]: a closure sent to an isolate takes along
+// everything its function's scope holds, and there [onFile] reaches the
+// widgets (the phone's "object is unsendable", 2026-12-08). Here the closure
+// sees only plain data.
+Future<void> _zipInIsolate(List<(String, String)> files, String out, SendPort send) =>
+    Isolate.run(() => _zip(files, out, send));
+
+Future<void> _zip(List<(String, String)> files, String out, SendPort send) async {
+  final part = '$out.part';
+  final zip = ZipFileEncoder()..create(part, level: ZipFileEncoder.store);
+  try {
+    for (final (i, (path, name)) in files.indexed) {
+      await zip.addFile(File(path), name, ZipFileEncoder.store);
+      send.send(i + 1);
+    }
+  } finally {
+    await zip.close();
+  }
+  final target = File(out);
+  if (target.existsSync()) await target.delete();
+  await File(part).rename(out);
 }
 
 /// A file name for the export: `models-<ids>.zip` (shortened).
