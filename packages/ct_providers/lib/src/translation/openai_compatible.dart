@@ -69,6 +69,46 @@ const llmRequestOptionsSetting = TextSetting(
   advanced: true,
 );
 
+/// Whether the model "thinks" before it answers (2026-12-08: DeepSeek's
+/// deepseek-flash spent 3,400 of 3,500 answer tokens on hidden reasoning for
+/// a small screenshot, and a page of 8 bubbles ran past the length limit
+/// before any text). Translation hardly gains from it.
+const llmThinkingSetting = ChoiceSetting(
+  key: 'thinking',
+  label: 'Thinking (reasoning)',
+  help: 'Auto: off where the server lets it be turned off (DeepSeek), as the server decides elsewhere.',
+  info:
+      'Some models think in hidden text before answering. It is paid like the answer, counts against "Maximum '
+      'answer length" and makes the answer much slower; translation hardly gains from it. Off is sent as each '
+      'server expects it: DeepSeek, OpenRouter, OpenAI, Qwen (DashScope), and local servers (llama.cpp, vLLM: '
+      'chat_template_kwargs). A model that cannot answer without thinking may refuse Off: then choose "As the '
+      'server decides".',
+  options: {'auto': 'Auto', 'off': 'Off', 'server': 'As the server decides'},
+  defaultValue: 'auto',
+);
+
+/// The fields that set thinking per [mode] ([llmThinkingSetting]) on [host].
+Map<String, Object?> thinkingFields(String host, String mode) {
+  if (mode == 'server') return const {};
+  final h = host.toLowerCase();
+  if (h == 'deepseek.com' || h.endsWith('.deepseek.com')) {
+    return {
+      'thinking': {'type': 'disabled'},
+    };
+  }
+  if (mode != 'off') return const {};
+  if (h == 'openrouter.ai' || h.endsWith('.openrouter.ai')) {
+    return {
+      'reasoning': {'enabled': false},
+    };
+  }
+  if (h == 'api.openai.com') return {'reasoning_effort': 'none'};
+  if (h.endsWith('aliyuncs.com')) return {'enable_thinking': false};
+  return {
+    'chat_template_kwargs': {'enable_thinking': false},
+  };
+}
+
 /// How many pages go in one request ("Translate all" and the steps on
 /// several picked pages); read by the app, not by the translator.
 const llmPagesSetting = IntSetting(
@@ -127,6 +167,7 @@ const openAiCompatibleInfo = PluginInfo(
     llmStreamSetting,
     llmTemperatureSetting,
     llmMaxTokensSetting,
+    llmThinkingSetting,
     ChoiceSetting(
       key: 'token_limit_param',
       label: 'Length limit parameter',
@@ -166,6 +207,7 @@ final openAiCompatibleFactory = PluginFactory<Translator>(openAiCompatibleInfo, 
     timeout: Duration(seconds: config.value<int>('timeout')),
     chatPath: config.value<String>('chat_path'),
     requestOptions: config.value<String>('request_options'),
+    thinking: config.value<String>(llmThinkingSetting.key),
     comicPrompt: config.value<String>(llmPromptSetting.key),
     streamChat: config.value<bool>(llmStreamSetting.key),
     httpChat: httpRequestSpec(config, HttpOperation.chat),
@@ -244,6 +286,7 @@ class OpenAiCompatibleTranslator implements Translator {
     this.resendMissing = true,
     this.chatPath = '',
     this.requestOptions = '',
+    this.thinking = 'auto',
     this.comicPrompt = '',
     this.streamChat = false,
     this._httpChat,
@@ -255,6 +298,9 @@ class OpenAiCompatibleTranslator implements Translator {
   final String apiKey;
   final String chatPath;
   final String requestOptions;
+
+  /// [llmThinkingSetting].
+  final String thinking;
   final String comicPrompt;
   final bool streamChat;
   final HttpRequestSpec? _httpChat;
@@ -424,7 +470,10 @@ class OpenAiCompatibleTranslator implements Translator {
   static String _limitDiagnostic(String text) => text.length <= 24000 ? text : '${text.substring(0, 24000)}\n…';
 
   Map<String, Object?> _withRequestOptions(Map<String, Object?> payload) {
-    if (_customChat != null || requestOptions.trim().isEmpty) return payload;
+    if (_customChat != null) return payload;
+    // Thinking first: the additional fields may set it otherwise.
+    payload = {...payload, ...thinkingFields(Uri.tryParse(apiUrl)?.host ?? '', thinking)};
+    if (requestOptions.trim().isEmpty) return payload;
     final Map<String, Object?> extra;
     try {
       extra = RequestTemplate.parseRequestOptions(requestOptions);
@@ -808,8 +857,15 @@ class OpenAiCompatibleTranslator implements Translator {
       );
     }
     if (finish == 'length') {
+      final details = usage?['completion_tokens_details'];
+      final thought = message is Map && '${message['reasoning_content'] ?? message['reasoning'] ?? ''}'.trim().isNotEmpty;
+      final thinking = details is Map ? (details['reasoning_tokens'] as num?)?.toInt() ?? 0 : 0;
       throw TranslationException(
-        'the answer stopped at the length limit before any text (finish_reason: length)',
+        thought || thinking > 0
+            ? 'the model spent the whole answer length on thinking${thinking > 0 ? ' ($thinking tokens)' : ''} '
+                  'before writing any text: set "Thinking" to Off, or raise "Maximum answer length" '
+                  '(finish_reason: length)'
+            : 'the answer stopped at the length limit before any text (finish_reason: length)',
         kind: TranslationErrorKind.cutOff,
         reply: body.trim(),
       );

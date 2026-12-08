@@ -149,6 +149,75 @@ void main() {
     );
   });
 
+  // DeepSeek's deepseek-flash spent 3,400 of 3,500 answer tokens thinking on a
+  // small screenshot; a page ran past the limit before any text (2026-12-08).
+  test('thinking: off on DeepSeek by default, off as each server takes it, the server\'s own when asked', () {
+    expect(thinkingFields('api.deepseek.com', 'auto'), {
+      'thinking': {'type': 'disabled'},
+    });
+    expect(thinkingFields('api.deepseek.com', 'server'), isEmpty);
+    expect(thinkingFields('api.openai.com', 'auto'), isEmpty, reason: 'auto touches only servers known to allow it');
+    expect(thinkingFields('openrouter.ai', 'off'), {
+      'reasoning': {'enabled': false},
+    });
+    expect(thinkingFields('127.0.0.1', 'off'), {
+      'chat_template_kwargs': {'enable_thinking': false},
+    });
+  });
+
+  test('thinking off goes in the request, and the additional fields may set it otherwise', () async {
+    final sent = <Map>[];
+    server.handler = (body) {
+      sent.add(body);
+      return (200, chatReply('Привет'));
+    };
+    final messages = [
+      {'role': 'user', 'content': 'Hello'},
+    ];
+    await OpenAiCompatibleTranslator(
+      apiUrl: server.url,
+      model: 'm',
+      thinking: 'off',
+    ).testChat(messages, CancelToken(), EventLog.silent());
+    await OpenAiCompatibleTranslator(
+      apiUrl: server.url,
+      model: 'm',
+      thinking: 'off',
+      requestOptions: '{"chat_template_kwargs": null}',
+    ).testChat(messages, CancelToken(), EventLog.silent());
+    expect(sent.first['chat_template_kwargs'], {'enable_thinking': false});
+    expect(sent.last.containsKey('chat_template_kwargs'), isFalse);
+  });
+
+  test('an answer used up by thinking says so, with what to change', () async {
+    server.handler = (body) => (
+      200,
+      jsonEncode({
+        'choices': [
+          {
+            'message': {'content': '', 'reasoning_content': 'We need to read the picture...'},
+            'finish_reason': 'length',
+          },
+        ],
+        'usage': {
+          'completion_tokens': 4096,
+          'completion_tokens_details': {'reasoning_tokens': 4096},
+        },
+      }),
+    );
+    final translator = OpenAiCompatibleTranslator(apiUrl: server.url, model: 'm', resendMissing: false);
+    await expectLater(
+      translator.translate(request([block('Hello')]), PluginContext(log: EventLog.silent())),
+      throwsA(
+        isA<TranslationException>().having(
+          (e) => e.message,
+          'message',
+          allOf(contains('thinking (4096 tokens)'), contains('"Thinking" to Off')),
+        ),
+      ),
+    );
+  });
+
   test('test chat preserves image parts and hides a key echoed in an image error', () async {
     const key = 'sk-synthetic-vision-test';
     const content = [
@@ -945,6 +1014,7 @@ void main() {
       'timeout',
       'chat_path',
       'models_path',
+      llmThinkingSetting.key,
       'request_options',
       'comic_prompt',
       RequestTemplate.httpSettingKey,

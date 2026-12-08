@@ -24,15 +24,15 @@ const _resendInfo =
 
 const _ru = <String, String>{
   'rtdetr_v2': 'RT-DETR-v2 (текст и пузыри комиксов)',
-  'rtdetr_v2.desc': 'Находит пузыри и области с текстом; работает на компьютере.',
+  'rtdetr_v2.desc':
+      'Находит пузыри и области с текстом; работает на компьютере.',
   'rtdetr_v2.confidence': 'Порог уверенности',
   'rtdetr_v2.confidence.help': 'Находки с меньшей оценкой отбрасываются.',
   'rtdetr_v2.confidence.info':
       'Насколько программа должна быть уверена, что нашла текст (от 0,05 до 0,95). Меньше — найдёт больше, '
       'но может принять рисунок за текст. Больше — пропустит бледный или мелкий текст. Обычно 0,3.',
   'ppocr_lines': 'PP-OCR, строки текста (сайты, игры)',
-  'ppocr_lines.desc':
-      'Находит строки обычного текста, а не только пузыри: скриншоты, сайты, игры, новеллы. Работает на компьютере.',
+  'ppocr_lines.desc': 'Находит строки обычного текста, а не только пузыри: скриншоты, сайты, игры, новеллы. Работает на компьютере.',
   'ppocr_lines.box_threshold': 'Порог уверенности',
   'ppocr_lines.box_threshold.help': 'Строки с меньшей оценкой отбрасываются.',
   'ppocr_lines.box_threshold.info':
@@ -57,8 +57,7 @@ const _ru = <String, String>{
       'Пузыри читает языковая модель, которая видит картинки, через OpenRouter (openrouter.ai): туда уходят '
       'картинки пузырей каждой страницы. Ключ — тот же, что у переводчика OpenRouter.',
   'openrouter_ocr.model': 'Модель',
-  'openrouter_ocr.model.help':
-      'Модель, которая видит картинки (в списке они отмечены), например google/gemini-2.5-flash.',
+  'openrouter_ocr.model.help': 'Модель, которая видит картинки (в списке они отмечены), например google/gemini-2.5-flash.',
   'openrouter_ocr.api_key': 'Ключ API',
   'openrouter_ocr.api_key.help': 'Тот же ключ, что у переводчика OpenRouter: указали один раз — работает для обоих.',
   'openrouter_ocr.resend_missing': 'Досылать недостающее',
@@ -74,14 +73,11 @@ const _ru = <String, String>{
       'Вместе с «одним запросом»: модель пишет только перевод, без распознанного текста — ответ короче, '
       'токенов меньше. Оригинал пузыря тогда пустой (⋯): по нему не работают словарь и поиск.',
   'openrouter_ocr.page_pictures': 'Отправлять и всю страницу',
-  'openrouter_ocr.page_pictures.help':
-      'При «одним запросом»: картинка всей страницы показывает, что происходит и кто говорит (дороже).',
+  'openrouter_ocr.page_pictures.help': 'При «одним запросом»: картинка всей страницы показывает, что происходит и кто говорит (дороже).',
   'openrouter_ocr.max_blocks': 'Пузырей в одном запросе',
-  'openrouter_ocr.max_blocks.help':
-      'Страницы идут вместе, пока не наберётся столько пузырей; страница, где их больше, уходит частями.',
+  'openrouter_ocr.max_blocks.help': 'Страницы идут вместе, пока не наберётся столько пузырей; страница, где их больше, уходит частями.',
   'openrouter_ocr.max_pictures': 'Картинок в одном запросе',
-  'openrouter_ocr.max_pictures.help':
-      'Листы с пузырями (и целые страницы); если больше — часть уходит другим запросом.',
+  'openrouter_ocr.max_pictures.help': 'Листы с пузырями (и целые страницы); если больше — часть уходит другим запросом.',
   'openai_compatible_ocr': 'Нейросеть по ключу: свой сервер',
   'openai_compatible_ocr.desc':
       'Пузыри читает языковая модель, которая видит картинки, через любой OpenAI-совместимый сервер (локальный '
@@ -89,14 +85,15 @@ const _ru = <String, String>{
   'openai_compatible_ocr.api_url': 'Адрес API',
   'openai_compatible_ocr.api_url.help': 'Базовый адрес из документации сервера, например http://localhost:1234/v1.',
   'openai_compatible_ocr.model': 'Модель',
-  'openai_compatible_ocr.model.help': 'Модель, которая видит картинки, например qwen2.5-vl-7b-instruct.',
+  'openai_compatible_ocr.model.help':
+      'Модель, которая видит картинки, например qwen2.5-vl-7b-instruct.',
   'openai_compatible_ocr.api_key': 'Ключ API',
   'openai_compatible_ocr.api_key.help': 'Для локальных серверов обычно не нужен. В режиме отдельного адреса используется первый ключ исходного подключения.',
   'openai_compatible_ocr.resend_missing': 'Досылать недостающее',
-  'openai_compatible_ocr.resend_missing.help':
-      'Если в ответе нет текста части пузырей — один раз спросить только про них.',
+  'openai_compatible_ocr.resend_missing.help': 'Если в ответе нет текста части пузырей — один раз спросить только про них.',
   'openai_compatible_ocr.max_tokens': 'Наибольшая длина ответа (токены)',
-  'openai_compatible_ocr.max_tokens.help': 'Хватает на текст нескольких страниц.',
+  'openai_compatible_ocr.max_tokens.help':
+      'Хватает на текст нескольких страниц.',
   'openai_compatible_ocr.timeout': 'Время ожидания (секунды)',
   'openai_compatible_ocr.timeout.help': 'Сколько ждать ответа на один запрос.',
   'openai_compatible_ocr.together': 'Распознавать и переводить одним запросом',
@@ -106,14 +103,11 @@ const _ru = <String, String>{
       'Вместе с «одним запросом»: модель пишет только перевод, без распознанного текста — ответ короче, '
       'токенов меньше. Оригинал пузыря тогда пустой (⋯): по нему не работают словарь и поиск.',
   'openai_compatible_ocr.page_pictures': 'Отправлять и всю страницу',
-  'openai_compatible_ocr.page_pictures.help':
-      'При «одним запросом»: картинка всей страницы показывает, что происходит и кто говорит (дороже).',
+  'openai_compatible_ocr.page_pictures.help': 'При «одним запросом»: картинка всей страницы показывает, что происходит и кто говорит (дороже).',
   'openai_compatible_ocr.max_blocks': 'Пузырей в одном запросе',
-  'openai_compatible_ocr.max_blocks.help':
-      'Страницы идут вместе, пока не наберётся столько пузырей; страница, где их больше, уходит частями.',
+  'openai_compatible_ocr.max_blocks.help': 'Страницы идут вместе, пока не наберётся столько пузырей; страница, где их больше, уходит частями.',
   'openai_compatible_ocr.max_pictures': 'Картинок в одном запросе',
-  'openai_compatible_ocr.max_pictures.help':
-      'Листы с пузырями (и целые страницы); если больше — часть уходит другим запросом.',
+  'openai_compatible_ocr.max_pictures.help': 'Листы с пузырями (и целые страницы); если больше — часть уходит другим запросом.',
   'chat_ocr': 'Вручную через чат (ChatGPT, Gemini, Claude…)',
   'chat_ocr.desc':
       'Вы сами отправляете картинки с пузырями в чат и вставляете его ответ: «Перевести всё» и «Распознать» '
@@ -123,14 +117,15 @@ const _ru = <String, String>{
       'Вы сами отправляете текст (и, по желанию, картинки страниц) в чат и вставляете его ответ: «Перевести всё» '
       'и «Перевести» откроют окно обмена. Программа ничего не отправляет. Настройки — в разделе «Обмен с чатом».',
   'aot': 'AOT-GAN',
-  'aot.desc': 'Убирает текст и дорисовывает фон; быстро, работает на компьютере.',
+  'aot.desc':
+      'Убирает текст и дорисовывает фон; быстро, работает на компьютере.',
   'lama': 'LaMa (манга)',
-  'lama.desc':
-      'Убирает текст моделью побольше: лучше на сложном фоне, медленнее, скачивание 197 МБ. Работает на компьютере.',
+  'lama.desc': 'Убирает текст моделью побольше: лучше на сложном фоне, медленнее, скачивание 197 МБ. Работает на компьютере.',
   'text_prep_off': 'Без увеличения',
   'text_prep_off.desc': 'Мелкий текст распознаётся как есть.',
   'plain_x1_5': 'Обычное ×1,5 (без нейросети)',
-  'plain_x1_5.desc': 'Мгновенно. Лучше всего для сайтов и игр: у них буквы и так чёткие.',
+  'plain_x1_5.desc':
+      'Мгновенно. Лучше всего для сайтов и игр: у них буквы и так чёткие.',
   'plain_x2': 'Обычное ×2 (без нейросети)',
   'plain_x2.desc': 'Мгновенно. Для комиксов на медленном компьютере.',
   'waifu2x_cunet': 'Нейросеть «Простой»: waifu2x CUNet',
@@ -157,23 +152,17 @@ const _ru = <String, String>{
   'opus_mt.level.ultra': 'Ультра (Index-Translate-35B, около 23 ГБ памяти)',
   'opus_mt.level.custom': 'Своя модель (GGUF)',
   'opus_mt.custom_model': 'Своя модель',
-  'opus_mt.custom_model.help':
-      'Уровень «Своя модель»: файл GGUF, добавленный в «Моделях» («Импорт с диска»), или полный путь на компьютере.',
+  'opus_mt.custom_model.help': 'Уровень «Своя модель»: файл GGUF, добавленный в «Моделях» («Импорт с диска»), или полный путь на компьютере.',
   'opus_mt.system_prompt': 'Инструкция нейросети',
-  'opus_mt.system_prompt.help':
-      'Среднее и выше: что говорится нейросети перед каждым текстом (её «системное сообщение»). Пусто — ничего.',
+  'opus_mt.system_prompt.help': 'Среднее и выше: что говорится нейросети перед каждым текстом (её «системное сообщение»). Пусто — ничего.',
   'opus_mt.temperature': 'Температура',
-  'opus_mt.temperature.help':
-      '0 — каждый раз один и тот же, самый вероятный перевод. 0,2–0,4 — чуть живее. Выше — свободнее, может уходить в сторону.',
+  'opus_mt.temperature.help': '0 — каждый раз один и тот же, самый вероятный перевод. 0,2–0,4 — чуть живее. Выше — свободнее, может уходить в сторону.',
   'opus_mt.repeat_penalty': 'Штраф за повторы',
-  'opus_mt.repeat_penalty.help':
-      '1 — нет. 1,05–1,1 останавливает нейросеть, которая повторяет слово; больше может ломать окончания.',
+  'opus_mt.repeat_penalty.help': '1 — нет. 1,05–1,1 останавливает нейросеть, которая повторяет слово; больше может ломать окончания.',
   'opus_mt.threads': 'Потоки процессора',
-  'opus_mt.threads.help':
-      '0 — автоматически (на телефоне — 4 больших ядра). На телефоне 4 или 6 бывает быстрее, чем все 8.',
+  'opus_mt.threads.help': '0 — автоматически (на телефоне — 4 больших ядра). На телефоне 4 или 6 бывает быстрее, чем все 8.',
   'opus_mt.context': 'Контекст (токены)',
-  'opus_mt.context.help':
-      'Сколько текста нейросеть держит сразу: больше — больше памяти. 4096 хватает на пузырь с подсказками.',
+  'opus_mt.context.help': 'Сколько текста нейросеть держит сразу: больше — больше памяти. 4096 хватает на пузырь с подсказками.',
   'opus_mt.level.help': 'Автоматически — самый высокий уровень до «Высокого», который помещается в память этого устройства («Ультра» — только вручную).',
   'opus_mt.level.info':
       'Низкое: OPUS-MT tc-big (370 МБ на направление, около 1,3 ГБ памяти, меньше секунды на пузырь; только '
@@ -204,8 +193,7 @@ const _ru = <String, String>{
   'openrouter.api_key': 'Ключ API',
   'openrouter.api_key.help': 'Делается на openrouter.ai: «Получить ключ».',
   'openrouter.pages_per_request': 'Страниц в одном запросе',
-  'openrouter.pages_per_request.help':
-      'Больше 1 — соседние страницы уходят вместе: модель лучше держит имена и сюжет, запросов меньше.',
+  'openrouter.pages_per_request.help': 'Больше 1 — соседние страницы уходят вместе: модель лучше держит имена и сюжет, запросов меньше.',
   'openrouter.pages_per_request.info': _pagesInfo,
   'openrouter.resend_missing': 'Досылать недостающее',
   'openrouter.resend_missing.help': 'Если в ответе нет перевода части пузырей — один раз спросить только про них.',
@@ -225,20 +213,17 @@ const _ru = <String, String>{
       'Перевод большой языковой моделью через любой OpenAI-совместимый сервер, адрес которого вы укажете: '
       'локальный LM Studio / Ollama / llama.cpp, OpenAI, DeepSeek и другие. Для OpenRouter есть свой переводчик.',
   'openai_compatible.api_url': 'Адрес API',
-  'openai_compatible.api_url.help':
-      'Базовый адрес из документации сервера, например http://localhost:11434/v1 для Ollama.',
+  'openai_compatible.api_url.help': 'Базовый адрес из документации сервера, например http://localhost:11434/v1 для Ollama.',
   'openai_compatible.model': 'Модель',
-  'openai_compatible.model.help':
-      'Укажите идентификатор модели или оставьте поле пустым для модели по умолчанию на сервере.',
+  'openai_compatible.model.help': 'Укажите идентификатор модели или оставьте поле пустым для модели по умолчанию на сервере.',
   'openai_compatible.api_key': 'Ключ API',
-  'openai_compatible.api_key.help': 'Для большинства локальных серверов не нужен.',
+  'openai_compatible.api_key.help':
+      'Для большинства локальных серверов не нужен.',
   'openai_compatible.pages_per_request': 'Страниц в одном запросе',
-  'openai_compatible.pages_per_request.help':
-      'Больше 1 — соседние страницы уходят вместе: модель лучше держит имена и сюжет, запросов меньше.',
+  'openai_compatible.pages_per_request.help': 'Больше 1 — соседние страницы уходят вместе: модель лучше держит имена и сюжет, запросов меньше.',
   'openai_compatible.pages_per_request.info': _pagesInfo,
   'openai_compatible.resend_missing': 'Досылать недостающее',
-  'openai_compatible.resend_missing.help':
-      'Если в ответе нет перевода части пузырей — один раз спросить только про них.',
+  'openai_compatible.resend_missing.help': 'Если в ответе нет перевода части пузырей — один раз спросить только про них.',
   'openai_compatible.resend_missing.info': _resendInfo,
   'openai_compatible.temperature': 'Температура',
   'openai_compatible.temperature.info':
@@ -266,38 +251,72 @@ const _ru = <String, String>{
 
 const _sharedRequestFieldsRu = {
   'chat_path': 'Путь чата',
-  'chat_path.help': 'Добавляется к адресу API. Пустое поле означает chat/completions.',
+  'chat_path.help':
+      'Добавляется к адресу API. Пустое поле означает chat/completions.',
   'models_path': 'Путь списка моделей',
   'models_path.help': 'Добавляется к адресу API. Пустое поле означает models.',
   'request_options': 'Дополнительные поля запроса (JSON)',
   'request_options.help': 'Объект JSON, например {"top_p": 0.9}. Значение null убирает поле. Поля model, messages и stream формирует программа.',
+  'thinking': 'Размышления модели',
+  'thinking.help': 'Авто: выключены там, где сервер позволяет их выключить (DeepSeek); у остальных — как решит сервер.',
+  'thinking.info':
+      'Некоторые модели перед ответом «думают» скрытым текстом. Он оплачивается как ответ, входит в '
+      '«Наибольшую длину ответа» и сильно замедляет ответ, а переводу почти не помогает. «Выключены» '
+      'передаётся так, как ждёт каждый сервер: DeepSeek, OpenRouter, OpenAI, Qwen (DashScope) и локальные '
+      '(llama.cpp, vLLM: chat_template_kwargs). Если модель не умеет отвечать без размышлений и выдаёт ошибку — '
+      'выберите «Как решит сервер».',
+  'thinking.auto': 'Авто',
+  'thinking.off': 'Выключены',
+  'thinking.server': 'Как решит сервер',
 };
 
 String? _lookup(BuildContext context, String key) =>
     Localizations.localeOf(context).languageCode == 'ru' ? _ru[key] : null;
 
 String? _requestField(BuildContext context, String key) =>
-    Localizations.localeOf(context).languageCode == 'ru' ? _sharedRequestFieldsRu[key] : null;
+    Localizations.localeOf(context).languageCode == 'ru'
+    ? _sharedRequestFieldsRu[key]
+    : null;
 
-String pluginName(BuildContext context, PluginInfo info) => _lookup(context, info.id) ?? info.displayName;
+String pluginName(BuildContext context, PluginInfo info) =>
+    _lookup(context, info.id) ?? info.displayName;
 
 String pluginDescription(BuildContext context, PluginInfo info) =>
     _onPhone(context, _lookup(context, '${info.id}.desc') ?? info.description);
 
 /// On a phone: "device", "tap", no keys ([touchText]).
-String _onPhone(BuildContext context, String text) =>
-    touchFirst ? touchText(text, Localizations.localeOf(context).languageCode) : text;
+String _onPhone(BuildContext context, String text) => touchFirst
+    ? touchText(text, Localizations.localeOf(context).languageCode)
+    : text;
 
 String fieldLabel(BuildContext context, PluginInfo info, SettingField field) =>
-    _lookup(context, '${info.id}.${field.key}') ?? _requestField(context, field.key) ?? field.label;
+    _lookup(context, '${info.id}.${field.key}') ??
+    _requestField(context, field.key) ??
+    field.label;
 
-String fieldHelp(BuildContext context, PluginInfo info, SettingField field) => _onPhone(
-  context,
-  _lookup(context, '${info.id}.${field.key}.help') ?? _requestField(context, '${field.key}.help') ?? field.help,
-);
+String fieldHelp(BuildContext context, PluginInfo info, SettingField field) =>
+    _onPhone(
+      context,
+      _lookup(context, '${info.id}.${field.key}.help') ??
+          _requestField(context, '${field.key}.help') ??
+          field.help,
+    );
 
 String fieldInfo(BuildContext context, PluginInfo info, SettingField field) =>
-    _onPhone(context, _lookup(context, '${info.id}.${field.key}.info') ?? field.info);
+    _onPhone(
+      context,
+      _lookup(context, '${info.id}.${field.key}.info') ??
+          _requestField(context, '${field.key}.info') ??
+          field.info,
+    );
 
-String optionLabel(BuildContext context, PluginInfo info, SettingField field, String value, String label) =>
-    _lookup(context, '${info.id}.${field.key}.$value') ?? label;
+String optionLabel(
+  BuildContext context,
+  PluginInfo info,
+  SettingField field,
+  String value,
+  String label,
+) =>
+    _lookup(context, '${info.id}.${field.key}.$value') ??
+    _requestField(context, '${field.key}.$value') ??
+    label;
