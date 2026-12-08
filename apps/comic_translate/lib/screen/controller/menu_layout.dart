@@ -57,6 +57,21 @@ extension ScreenMenuLayout on ScreenController {
     );
     // The owner, 2026-12-08: what the session spent, near the menu.
     if (host.spendLine case final spend?) b.text(spend, dim: true, lines: 3);
+    // The owner, 2026-12-09: the key's balance from the menu (hidden in the
+    // settings); the answer stays in the row, a press asks again.
+    if (host.hasKeyStatus) {
+      final line = _keyChecking ? (text: l.keyStatusChecking, error: false) : _keyLine;
+      b.link(
+        PanelSpec(
+          'key',
+          line?.text ?? l.screenKeyStatus,
+          icon: Icons.account_balance_wallet_outlined,
+          help: l.screenKeyStatusHelp,
+          enabled: !_keyChecking,
+        ),
+        error: line?.error ?? false,
+      );
+    }
     // Chips: they wrap rather than cut a long label (another language, a
     // larger font). "As in the editor" the way is the editor's: the row
     // tells the profile instead and leads to the screen's own settings

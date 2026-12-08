@@ -14257,6 +14257,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Key details copied (without the key).'**
   String get keyStatusCopied;
+
+  /// No description provided for @reportThinking.
+  ///
+  /// In en, this message translates to:
+  /// **'The model spent {thinking} of its {all} answer tokens thinking: they are paid like the answer. Set \"Thinking\" to Off in the translator\'s settings to save them.'**
+  String reportThinking(String thinking, String all);
+
+  /// No description provided for @screenKeyStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Key details (balance)'**
+  String get screenKeyStatus;
+
+  /// No description provided for @screenKeyStatusHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Asks the service of the screen\'s model about its key: balance, limit. The answer stays here; press again to ask anew.'**
+  String get screenKeyStatusHelp;
+
+  /// No description provided for @screenKeyButton.
+  ///
+  /// In en, this message translates to:
+  /// **'\"Key details\" button on the ball\'s menu'**
+  String get screenKeyButton;
+
+  /// No description provided for @screenKeyButtonHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The balance of the key without opening the settings. Shown when the service of the screen\'s model can tell it (OpenRouter, DeepSeek).'**
+  String get screenKeyButtonHelp;
 }
 
 class _AppLocalizationsDelegate

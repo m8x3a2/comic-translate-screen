@@ -233,13 +233,8 @@ class DialogBatchUi implements BatchUi {
       ChatNoFramesException() => l.chatNoFrames,
       _ => l.runFailed(reasonLabel(l, skipReasonFor(error))),
     };
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(text),
-        showCloseIcon: true,
-        duration: const Duration(seconds: 10),
-      ),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(text), showCloseIcon: true, duration: const Duration(seconds: 10)));
   }
 }
 
@@ -359,6 +354,34 @@ class _ReportDialog extends ConsumerWidget {
               )
             else if (report.cancelled)
               Text(l.reportCancelled, style: TextStyle(color: theme.colorScheme.error)),
+            // The owner, 2026-12-09: the model's thinking, paid like the answer.
+            if (report.thinkingTokens > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(
+                  children: [
+                    Icon(Icons.psychology_alt_outlined, color: theme.colorScheme.error),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l.reportThinking('${report.thinkingTokens}', '${report.answerTokens}'),
+                        style: TextStyle(color: theme.colorScheme.error),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const SettingsScreen(initial: SettingsSection.translator),
+                          ),
+                        );
+                      },
+                      child: Text(l.openSettings),
+                    ),
+                  ],
+                ),
+              ),
             for (final dir in report.exportDirs)
               Padding(
                 padding: const EdgeInsets.only(top: 8),

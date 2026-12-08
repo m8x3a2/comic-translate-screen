@@ -338,6 +338,7 @@ class ScreenToolSettings {
     this.history = true,
     this.historyErrors = true,
     this.maxTokens = defaultMaxTokens,
+    this.keyButton = true,
     this.plateColour = darkPlate,
     this.textColour = lightText,
     this.quickPlate1 = darkPlate,
@@ -468,6 +469,10 @@ class ScreenToolSettings {
   final int maxTokens;
 
   static const defaultMaxTokens = 2000;
+
+  /// "Key details" on the ball's menu (the owner, 2026-12-09: the balance
+  /// without opening the settings; it can be hidden).
+  final bool keyButton;
 
   /// The choices of [maxTokens] (0: no limit of the screen's own).
   static const maxTokensChoices = [0, 500, 1000, 2000, 4000, 8000];
@@ -667,6 +672,7 @@ class ScreenToolSettings {
     bool? history,
     bool? historyErrors,
     int? maxTokens,
+    bool? keyButton,
     int? plateColour,
     int? textColour,
     int? quickPlate1,
@@ -722,6 +728,7 @@ class ScreenToolSettings {
     history: history ?? this.history,
     historyErrors: historyErrors ?? this.historyErrors,
     maxTokens: maxTokens ?? this.maxTokens,
+    keyButton: keyButton ?? this.keyButton,
     plateColour: plateColour ?? this.plateColour,
     textColour: textColour ?? this.textColour,
     quickPlate1: quickPlate1 ?? this.quickPlate1,
@@ -808,6 +815,7 @@ class ScreenToolSettings {
     if (!history) 'history': false,
     if (!historyErrors) 'history_errors': false,
     if (maxTokens != defaultMaxTokens) 'max_tokens': maxTokens,
+    if (!keyButton) 'key_button': false,
     if (sets.isNotEmpty) 'sets': [for (final s in sets) s.toJson()],
     'plate_colour': plateColour,
     'text_colour': textColour,
@@ -893,6 +901,7 @@ class ScreenToolSettings {
       sizeEach: json['size_each'] == true,
       history: json['history'] != false,
       historyErrors: json['history_errors'] != false,
+      keyButton: json['key_button'] != false,
       maxTokens: switch (json['max_tokens']) {
         final num n when n >= 0 => n.toInt(),
         _ => defaultMaxTokens,

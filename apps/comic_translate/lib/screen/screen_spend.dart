@@ -58,17 +58,8 @@ class ScreenSpend {
 class ScreenSpendNotifier extends Notifier<ScreenSpend> {
   @override
   ScreenSpend build() {
-    final live = ref.read(servicesProvider).live;
-    var seen = live.events.lastOrNull;
-    final sub = live.changes.listen((_) {
-      final events = live.events;
-      final from = seen == null ? 0 : events.lastIndexWhere((e) => identical(e, seen)) + 1;
-      seen = events.lastOrNull;
-      var next = state;
-      for (final e in events.skip(from)) {
-        if (e.event == 'service_usage' && e.data['worker'] == 'screen') next = next.add(e.data);
-      }
-      if (!identical(next, state)) state = next;
+    final sub = ref.read(servicesProvider).live.listen((e) {
+      if (e.event == 'service_usage' && e.data['worker'] == 'screen') state = state.add(e.data);
     });
     ref.onDispose(sub.cancel);
     ref.listen<bool>(screenModeProvider, (before, on) {

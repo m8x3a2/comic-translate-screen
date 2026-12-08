@@ -349,6 +349,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     _gpuFallbackSub.cancel();
     _lifecycle.dispose();
     WidgetsBinding.instance.removeObserver(_memory);
+    _memory.stop();
     super.dispose();
   }
 
@@ -359,6 +360,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     _gpuFallbackSub = gpuFallbacks.stream.listen(_onGpuFallback);
     _lifecycle;
     WidgetsBinding.instance.addObserver(_memory);
+    _memory.start();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       unawaited(
@@ -711,7 +713,11 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     final report = lastReport();
     // Not run (cancelled before starting): no report of an earlier run.
     if (report == null || identical(report, before)) return;
-    if (report.skipped.isNotEmpty || report.unread.isNotEmpty || report.cancelled || report.exportDirs.isNotEmpty) {
+    if (report.skipped.isNotEmpty ||
+        report.unread.isNotEmpty ||
+        report.cancelled ||
+        report.exportDirs.isNotEmpty ||
+        report.thinkingTokens > 0) {
       await showBatchReport(context, report);
     } else {
       _snack(l.reportSummary('${report.done}', '${report.total}', formatDuration(report.duration)));
@@ -2202,12 +2208,40 @@ class _PhonePanesState extends ConsumerState<_PhonePanes> {
   }
 }
 
-/// Tells [onPressure] when the system is short of memory.
+/// Tells [onPressure] when the system is short of memory: Android says so
+/// itself; Windows does not tell the program, so its free memory is looked
+/// at every 15 s (the owner, 2026-12-09: "the same for Windows").
 class _MemoryPressure with WidgetsBindingObserver {
   _MemoryPressure(this.onPressure);
 
   final Future<void> Function() onPressure;
+  Timer? _watch;
+
+  /// Told once until the memory is free again (no unloading over and over).
+  var _armed = true;
 
   @override
   void didHaveMemoryPressure() => unawaited(onPressure());
+
+  void start() {
+    if (!Platform.isWindows) return;
+    _watch = Timer.periodic(const Duration(seconds: 15), (_) {
+      final m = SystemMemory.read();
+      if (m == null) return;
+      if (memoryShortNow(m)) {
+        if (_armed) unawaited(onPressure());
+        _armed = false;
+      } else if (m.freeMb > memoryShortBelowMb(m) * 3 ~/ 2) {
+        _armed = true;
+      }
+    });
+  }
+
+  void stop() => _watch?.cancel();
 }
+
+/// Below this much free memory (10 % of all, at most 1 GB) the device is
+/// short: unused models are released at once.
+int memoryShortBelowMb(SystemMemory m) => math.min(m.totalMb ~/ 10, 1024);
+
+bool memoryShortNow(SystemMemory m) => m.freeMb < memoryShortBelowMb(m);

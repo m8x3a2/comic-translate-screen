@@ -22,6 +22,19 @@ class LiveLog implements LogSink {
   /// Told after each event (later, never while the event is written).
   Stream<void> get changes => _changes.stream;
 
+  /// [each] is told every event written from now on (none missed between
+  /// two tellings of [changes]), until the subscription is cancelled.
+  StreamSubscription<void> listen(void Function(LogEvent e) each) {
+    var seen = _events.lastOrNull;
+    return changes.listen((_) {
+      final from = seen == null ? 0 : _events.lastIndexWhere((e) => identical(e, seen)) + 1;
+      seen = _events.lastOrNull;
+      for (final e in _events.skip(from)) {
+        each(e);
+      }
+    });
+  }
+
   @override
   void write(LogEvent event) {
     if (event.level.index < LogLevel.info.index) return;

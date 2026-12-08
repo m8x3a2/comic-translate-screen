@@ -74,6 +74,12 @@ class ScreenKeysSection extends ConsumerWidget {
               help: l.screenShowInShotsHelp,
             ),
             settingsSwitch(l.screenBallRight, t.ballRight, (v) => tool((t) => t.copyWith(ballRight: v))),
+            settingsSwitch(
+              l.screenKeyButton,
+              t.keyButton,
+              (v) => tool((t) => t.copyWith(keyButton: v)),
+              help: l.screenKeyButtonHelp,
+            ),
           ],
         ),
         SettingsGroup(

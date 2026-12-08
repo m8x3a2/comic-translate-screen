@@ -4484,5 +4484,11 @@
   "keyStatusRawTitle": "The server's whole reply (the key hidden)",
   "keyStatusRawNone": "The server's reply was not kept.",
   "keyStatusCopy": "Copy all",
-  "keyStatusCopied": "Key details copied (without the key)."
+  "keyStatusCopied": "Key details copied (without the key).",
+  "reportThinking": "The model spent {thinking} of its {all} answer tokens thinking: they are paid like the answer. Set \"Thinking\" to Off in the translator's settings to save them.",
+  "@reportThinking": {"placeholders": {"thinking": {"type": "String"}, "all": {"type": "String"}}},
+  "screenKeyStatus": "Key details (balance)",
+  "screenKeyStatusHelp": "Asks the service of the screen's model about its key: balance, limit. The answer stays here; press again to ask anew.",
+  "screenKeyButton": "\"Key details\" button on the ball's menu",
+  "screenKeyButtonHelp": "The balance of the key without opening the settings. Shown when the service of the screen's model can tell it (OpenRouter, DeepSeek)."
 }

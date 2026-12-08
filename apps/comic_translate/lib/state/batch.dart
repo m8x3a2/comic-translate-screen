@@ -79,6 +79,8 @@ class BatchReport {
     this.stageMs = const {},
     this.untranslated = const [],
     this.unread = const [],
+    this.thinkingTokens = 0,
+    this.answerTokens = 0,
   });
 
   final int total;
@@ -104,6 +106,12 @@ class BatchReport {
   /// Pages read by a model by key with bubbles it left out (they have no
   /// text): page id, name and how many.
   final List<(String id, String name, int count)> unread;
+
+  /// Of the [answerTokens] the translator's model sent back in this run, how
+  /// many it spent thinking (the reply's `reasoning_tokens`): the owner,
+  /// 2026-12-09, warned after "Translate all" as on the screen.
+  final int thinkingTokens;
+  final int answerTokens;
 }
 
 sealed class BatchState {
@@ -256,6 +264,13 @@ class BatchNotifier extends Notifier<BatchState> {
     final unread = <(String, String, int)>[];
     final exportDirs = <String>{};
     final pool = ref.read(workerPoolProvider);
+    // What the editor's worker spends in this run (thinking included).
+    var thinkingTokens = 0, answerTokens = 0;
+    final spent = services.live.listen((e) {
+      if (e.event != 'service_usage' || e.data['worker'] != 'gui') return;
+      thinkingTokens += (e.data['thinking'] as num?)?.toInt() ?? 0;
+      answerTokens += (e.data['out'] as num?)?.toInt() ?? 0;
+    });
     PipelineWorker? worker;
     // "Allowed once": for this run, its pages included.
     final network = NetworkRun(ref.read(onceApprovalsProvider));
@@ -478,6 +493,9 @@ class BatchNotifier extends Notifier<BatchState> {
       ui.showError(e);
     } finally {
       network.close();
+      // The last events of the worker are told after a turn.
+      await Future<void>.delayed(Duration.zero);
+      await spent.cancel();
       final cancelled = cancel.isCancelled;
       if (worker != null) {
         pool.release(worker);
@@ -500,6 +518,8 @@ class BatchNotifier extends Notifier<BatchState> {
           stageMs: stageMs,
           untranslated: untranslated,
           unread: unread,
+          thinkingTokens: thinkingTokens,
+          answerTokens: answerTokens,
         );
         log.info('batch_end', {'done': done, 'skipped': skipped.length, 'cancelled': cancelled});
         state = BatchIdle(report);

@@ -7097,4 +7097,19 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String get keyStatusCopied => _s('keyStatusCopied', () => base.keyStatusCopied);
 
+  @override
+  String reportThinking(String thinking, String all) => _s('reportThinking', () => base.reportThinking(thinking, all), {'thinking': thinking, 'all': all});
+
+  @override
+  String get screenKeyStatus => _s('screenKeyStatus', () => base.screenKeyStatus);
+
+  @override
+  String get screenKeyStatusHelp => _s('screenKeyStatusHelp', () => base.screenKeyStatusHelp);
+
+  @override
+  String get screenKeyButton => _s('screenKeyButton', () => base.screenKeyButton);
+
+  @override
+  String get screenKeyButtonHelp => _s('screenKeyButtonHelp', () => base.screenKeyButtonHelp);
+
 }

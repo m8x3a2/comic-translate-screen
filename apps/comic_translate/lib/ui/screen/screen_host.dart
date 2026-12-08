@@ -28,7 +28,9 @@ import '../../screen/screen_session.dart';
 import '../../state/app_state.dart';
 import '../../state/translation_profiles.dart' as profiles_;
 import '../app.dart' show notifyUnexpectedError;
+import '../common/labels.dart' show translationErrorLabel;
 import '../common/plugin_strings.dart';
+import '../settings/usage_section.dart' show keyStatusShort;
 import '../shell_full/main_screen.dart' show showInExplorer;
 
 /// Errors of reading that are not the program's fault (the network, the
@@ -231,6 +233,48 @@ class _ScreenHostState extends ConsumerState<ScreenHostWidget> implements Screen
   String? get spendLine {
     final spend = ref.read(screenSpendProvider);
     return spend.isEmpty || !mounted ? null : screenSpendText(context, spend);
+  }
+
+  /// The screen's model by key whose service tells about its key: the
+  /// reading model when it translates too, else the translator. Not a
+  /// request of one's own (that one asks first, in the settings).
+  (String, PluginInfo)? _keyTarget() {
+    final app = ref.read(settingsProvider);
+    if (!app.screenTool.keyButton) return null;
+    final screen = screenSettings(app);
+    final registry = ref.read(servicesProvider).registry;
+    final id = ocrLabel.together ? screen.ocr : screen.translator;
+    if (!registry.contains(id)) return null;
+    final info = registry.info(id);
+    final query = info.keyStatus?.call(PluginConfig.resolve(info.settings, screen.pluginValues(id)));
+    return query == null || query.custom ? null : (id, info);
+  }
+
+  @override
+  bool get hasKeyStatus => _keyTarget() != null;
+
+  @override
+  Future<({String text, bool error})> keyStatusLine() async {
+    final l = _l;
+    final services = ref.read(servicesProvider);
+    final target = _keyTarget();
+    if (target == null) return (text: l.screenKeyStatus, error: false);
+    final (id, info) = target;
+    try {
+      final config = await services.pluginConfig(id, screenSettings(ref.read(settingsProvider)));
+      final query = info.keyStatus?.call(config);
+      if (query == null || !query.hasKey) return (text: l.keyStatusNeedsKey, error: true);
+      services.appLog.info('key_status_request', {'plugin': id, 'host': query.host, 'from': 'screen_menu'});
+      final status = await query.run();
+      if (!mounted) return (text: l.screenKeyStatus, error: false);
+      return (text: keyStatusShort(context, status), error: false);
+    } on TranslationException catch (e) {
+      services.appLog.warn('key_status_failed', {'kind': e.kind.name, 'error': e.message});
+      return (text: l.keyStatusFailed(translationErrorLabel(l, e.kind)), error: true);
+    } catch (error, stack) {
+      services.appLog.error('key_status_failed', error, stack);
+      return (text: l.keyStatusFailed(l.trErrOther), error: true);
+    }
   }
 
   /// [e] as the frame and the menu tell it, in the program's language.

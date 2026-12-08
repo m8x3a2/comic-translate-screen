@@ -8568,4 +8568,23 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get keyStatusCopied => 'Сведения о ключе скопированы (без ключа).';
+
+  @override
+  String reportThinking(String thinking, String all) {
+    return 'Модель потратила на размышления $thinking из $all токенов ответа: они оплачиваются как ответ. Выключите «Размышления модели» в настройках переводчика, чтобы их не тратить.';
+  }
+
+  @override
+  String get screenKeyStatus => 'Сведения о ключе (баланс)';
+
+  @override
+  String get screenKeyStatusHelp =>
+      'Спрашивает у сервиса модели экрана о её ключе: баланс, лимит. Ответ остаётся здесь; нажмите ещё раз, чтобы спросить заново.';
+
+  @override
+  String get screenKeyButton => 'Кнопка «Сведения о ключе» в меню шарика';
+
+  @override
+  String get screenKeyButtonHelp =>
+      'Баланс ключа, не открывая настройки. Видна, когда сервис модели экрана умеет его сообщать (OpenRouter, DeepSeek).';
 }

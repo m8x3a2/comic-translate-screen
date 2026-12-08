@@ -73,6 +73,11 @@ class ScreenController {
 
   // The ball.
   String? _ballKey;
+
+  /// "Key details" on the menu: the answer shown in its row, and whether it
+  /// is being asked.
+  ({String text, bool error})? _keyLine;
+  var _keyChecking = false;
   Offset? _ballDown;
   var _ballMoved = false;
   var _peeking = false;

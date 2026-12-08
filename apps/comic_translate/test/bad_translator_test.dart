@@ -255,6 +255,28 @@ void main() {
     expect(sw.elapsed, lessThan(const Duration(seconds: 60)));
   }, timeout: const Timeout(Duration(minutes: 2)));
 
+  // The owner, 2026-12-09: after "Translate all" too, a model's thinking is
+  // told (the reply's usage says how many answer tokens went to it).
+  test('a model that thinks: the report tells how many answer tokens went to thinking', () async {
+    respond = (n, req) async {
+      final body = jsonDecode(_chat(jsonEncode({'01-001': 'Привет', '02-001': 'Пока'}))) as Map<String, Object?>;
+      body['usage'] = {
+        'prompt_tokens': 100,
+        'completion_tokens': 900,
+        'completion_tokens_details': {'reasoning_tokens': 850},
+      };
+      req.response
+        ..headers.contentType = ContentType.json
+        ..write(jsonEncode(body));
+      await req.response.close();
+    };
+    await start(pages: 2, perRequest: 2);
+    final report = await translateAll();
+    expect(report.done, 2);
+    expect(report.thinkingTokens, 850);
+    expect(report.answerTokens, 900);
+  });
+
   test('the server does not answer in time: told, the run stops', () async {
     respond = (n, req) async {
       await Future<void>.delayed(const Duration(seconds: 7));

@@ -269,6 +269,17 @@ class _KeyStatusPanelState extends ConsumerState<KeyStatusPanel> {
   }
 }
 
+/// [s] in one short line (the ball's menu): the fields of the reply, or what
+/// is left of the limit / what is spent.
+String keyStatusShort(BuildContext context, KeyStatus s) {
+  final l = context.l10n;
+  String money(double v) => formatMoney(context, v);
+  if (s.fields case final fields?) return [for (final e in fields.entries) '${e.key}: ${e.value}'].join(' · ');
+  return s.limit != null
+      ? l.keyStatusLimit(money(s.limit!), money(s.used), money(s.remaining ?? s.limit! - s.used))
+      : l.keyStatusNoLimit(money(s.used));
+}
+
 /// The key's details over the whole screen: every line, then the server's
 /// whole reply (the key masked), all of it to copy.
 Future<void> showKeyStatusFull(

@@ -85,6 +85,16 @@ extension ScreenMenuActions on ScreenController {
       case 'ocr':
         await closeMenu();
         host.openSettings(ScreenSettingsPage.recognition);
+      case 'key':
+        if (_keyChecking) return;
+        _keyChecking = true;
+        _repaintMenu();
+        try {
+          _keyLine = await host.keyStatusLine();
+        } finally {
+          _keyChecking = false;
+          _repaintMenu();
+        }
       case 'details':
         await closeMenu();
         host.openSettings(ScreenSettingsPage.history);

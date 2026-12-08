@@ -8578,4 +8578,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get keyStatusCopied => 'Key details copied (without the key).';
+
+  @override
+  String reportThinking(String thinking, String all) {
+    return 'The model spent $thinking of its $all answer tokens thinking: they are paid like the answer. Set \"Thinking\" to Off in the translator\'s settings to save them.';
+  }
+
+  @override
+  String get screenKeyStatus => 'Key details (balance)';
+
+  @override
+  String get screenKeyStatusHelp =>
+      'Asks the service of the screen\'s model about its key: balance, limit. The answer stays here; press again to ask anew.';
+
+  @override
+  String get screenKeyButton => '\"Key details\" button on the ball\'s menu';
+
+  @override
+  String get screenKeyButtonHelp =>
+      'The balance of the key without opening the settings. Shown when the service of the screen\'s model can tell it (OpenRouter, DeepSeek).';
 }

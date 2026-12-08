@@ -36,6 +36,14 @@ abstract interface class ScreenHost {
   /// thinking); null while nothing is spent.
   String? get spendLine;
 
+  /// The service of the screen's model by key can tell about its key, and
+  /// the menu's button is on ([ScreenToolSettings.keyButton]).
+  bool get hasKeyStatus;
+
+  /// Asks the service about the key (balance, limit) and tells it in a line
+  /// (or why it could not); never throws.
+  Future<({String text, bool error})> keyStatusLine();
+
   /// Whether the screen's translator may send text now (allowed "always").
   Future<bool> translatorApproved();
 

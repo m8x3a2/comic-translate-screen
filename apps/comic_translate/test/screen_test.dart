@@ -296,6 +296,12 @@ class _FakeHost implements ScreenHost {
   String? spendLine;
 
   @override
+  bool hasKeyStatus = false;
+
+  @override
+  Future<({String text, bool error})> keyStatusLine() async => (text: 'Balance: 99.79 CNY', error: false);
+
+  @override
   ScreenOcrLabel get ocrLabel => ocr.byModel
       ? ScreenOcrLabel(
           'Own server',
@@ -429,7 +435,8 @@ void main() {
     // A fake font: every character 0.6 of the size wide, lines 1.2 of the size.
     double lineWidth(String text, double size, {String? family}) => text.length * size * 0.6;
     double measure(String text, double size, double width, {String? family}) =>
-        text.split('\n').length * size * 1.2 + (text.split('\n').any((l) => lineWidth(l, size) > width + 0.01) ? 1e9 : 0);
+        text.split('\n').length * size * 1.2 +
+        (text.split('\n').any((l) => lineWidth(l, size) > width + 0.01) ? 1e9 : 0);
 
     final block = TextBlock(xyxy: const BBox(10, 10, 70, 70), translation: 'Простите, вчетвером');
     final broken = layoutPlates([block], 400, 300, measure, lineWidth: lineWidth, style: const PlateStyle(minFont: 4));
@@ -466,11 +473,18 @@ void main() {
   test('A+ past the frame: larger text makes the plate wider, then taller (idea 25); A− gives the frame back', () {
     double lineWidth(String text, double size, {String? family}) => text.length * size * 0.6;
     double measure(String text, double size, double width, {String? family}) =>
-        text.split('\n').length * size * 1.2 + (text.split('\n').any((l) => lineWidth(l, size) > width + 0.01) ? 1e9 : 0);
+        text.split('\n').length * size * 1.2 +
+        (text.split('\n').any((l) => lineWidth(l, size) > width + 0.01) ? 1e9 : 0);
     final block = TextBlock(xyxy: const BBox(100, 100, 180, 130), translation: 'Привет, как дела')
       ..lines = [const TextLine.box(BBox(100, 100, 180, 130))];
-    List<ScreenPlate> at(double scale) =>
-        layoutPlates([block], 400, 300, measure, lineWidth: lineWidth, style: PlateStyle(fontScale: scale, minFont: 4));
+    List<ScreenPlate> at(double scale) => layoutPlates(
+      [block],
+      400,
+      300,
+      measure,
+      lineWidth: lineWidth,
+      style: PlateStyle(fontScale: scale, minFont: 4),
+    );
     final normal = at(1).single;
     expect(normal.box, const BBox(97, 97, 183, 133));
     final bigger = at(1.6).single;
@@ -535,7 +549,10 @@ void main() {
     expect(screenTextCase('ПРИВЕТ', ScreenTextCase.asIs), 'ПРИВЕТ');
     expect(screenTextCase('Привет, МИР', ScreenTextCase.lower), 'привет, мир');
     expect(screenTextCase('привет', ScreenTextCase.source, source: 'HELLO THERE'), 'ПРИВЕТ');
-    expect(screenTextCase('ПРИВЕТ. КАК ДЕЛА?', ScreenTextCase.source, source: 'Hello. How are you?'), 'Привет. Как дела?');
+    expect(
+      screenTextCase('ПРИВЕТ. КАК ДЕЛА?', ScreenTextCase.source, source: 'Hello. How are you?'),
+      'Привет. Как дела?',
+    );
     expect(screenTextCase('ПРИВЕТ', ScreenTextCase.source), 'ПРИВЕТ', reason: 'nothing read: as it came');
     final block = TextBlock(xyxy: const BBox(0, 0, 300, 40), translation: 'ГДЕ ТЫ?')
       ..lines = [const TextLine.box(BBox(0, 0, 300, 40))];
@@ -1946,6 +1963,28 @@ void main() {
       });
     });
 
+    // The owner, 2026-12-09: the key's balance from the ball's menu; a
+    // setting hides the button.
+    testWidgets('"Key details" on the menu: the answer stays in its row; hidden when the setting is off', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await start();
+        host.hasKeyStatus = true;
+        host.spendLine = 'За сеанс: запросов 2 · токенов 1 350';
+        await c.openMenu();
+        expect(c.menuLayout.byId('key')?.label, host.l.screenKeyStatus);
+        expect(c.menuLayout.items.any((i) => i.label == host.spendLine), isTrue, reason: 'the spend near the menu');
+        await tap('key');
+        await waitFor(() => c.menuLayout.byId('key')?.label == 'Balance: 99.79 CNY');
+        expect(c.menuOpen, isTrue, reason: 'it does not close the menu');
+        host.hasKeyStatus = false;
+        c.menuChanged();
+        await waitFor(() => c.menuLayout.byId('key') == null);
+        await c.dispose();
+      });
+    });
+
     testWidgets('one frame: the bar with Cancel over the chooser; Cancel or a chosen frame closes it', (tester) async {
       await tester.runAsync(() async {
         await start();
@@ -2438,7 +2477,11 @@ void main() {
         expect(c.menuLayout.items.where((i) => i.id?.startsWith('tprofile:') ?? false), isEmpty);
         await c.closeMenu();
         const key = TranslationProfile(name: 'Мой ключ', translator: 'openrouter', ocr: 'default');
-        const deepseek = TranslationProfile(name: 'DeepSeek', translator: 'openai_compatible', ocr: 'openai_compatible_ocr');
+        const deepseek = TranslationProfile(
+          name: 'DeepSeek',
+          translator: 'openai_compatible',
+          ocr: 'openai_compatible_ocr',
+        );
         host
           ..profileList = [key, deepseek]
           ..active = key;
