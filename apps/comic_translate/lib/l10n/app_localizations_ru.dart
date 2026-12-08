@@ -8483,4 +8483,28 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get panelZoom => 'кнопки вида';
+
+  @override
+  String get idleUnload => 'Выгружать неиспользуемые модели через';
+
+  @override
+  String get idleUnloadNever => 'Никогда';
+
+  @override
+  String idleUnloadMinutes(int n) {
+    return '$n мин';
+  }
+
+  @override
+  String idleUnloadDefault(String choice) {
+    return '$choice (по умолчанию здесь)';
+  }
+
+  @override
+  String get idleUnloadHelp =>
+      'Модели остаются в памяти между страницами и чтениями экрана, чтобы следующее началось сразу; после стольких минут без работы они выгружаются. Во время перевода — никогда.';
+
+  @override
+  String get idleUnloadInfo =>
+      'Любая работа (страница, чтение экрана) начинает отсчёт заново. Следующая работа после выгрузки ждёт, пока модели загрузятся снова (несколько секунд, у больших офлайн-моделей дольше). По умолчанию 3 минуты на телефоне и 10 на компьютере. «Никогда»: модели остаются, пока программа не закрыта или не нажата «Выгрузить модели».';
 }

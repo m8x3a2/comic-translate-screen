@@ -133,6 +133,14 @@ class ScreenTool {
   // full-screen browser or game made topmost later would hide them.
   void KeepOnTop();
 
+  // The ball, the menu, the bar and the frames' buttons (not translations,
+  // not the whole screen's catcher).
+  bool IsControl(HWND hwnd) const;
+
+  // Topmost: a control on top of all; a translation (or the catcher) right
+  // under the lowest control shown, never over the menu.
+  void Raise(HWND hwnd, UINT flags);
+
   // Puts an overlay below the chooser while frames are chosen (all but the
   // bar).
   void UnderChooser(int id, HWND hwnd);

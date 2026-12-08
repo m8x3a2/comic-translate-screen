@@ -562,12 +562,30 @@ bool ScreenTool::ShowOverlay(int id, const RECT& rect, const std::vector<uint8_t
       ShowWindow(hwnd, SW_HIDE);
       hidden_in_ids_.insert(id);
     } else {
-      SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0,
-                   SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+      Raise(hwnd, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
       UnderChooser(id, hwnd);
     }
   }
   return excluded_[id];
+}
+
+bool ScreenTool::IsControl(HWND hwnd) const {
+  auto it = widget_ids_.find(hwnd);
+  return it != widget_ids_.end() && !IsFrameTranslation(it->second) && it->second != kCatcherId;
+}
+
+void ScreenTool::Raise(HWND hwnd, UINT flags) {
+  HWND after = HWND_TOPMOST;
+  if (!IsControl(hwnd)) {
+    // Right under the lowest control shown: a translation sent to the very
+    // top covered the menu until the timer raised it again (the owner's video
+    // of 2026-12-08: the plate over the menu for a moment, then under it).
+    for (HWND w = GetTopWindow(nullptr); w != nullptr; w = GetWindow(w, GW_HWNDNEXT)) {
+      if ((GetWindowLongPtr(w, GWL_EXSTYLE) & WS_EX_TOPMOST) == 0) break;
+      if (w != hwnd && IsWindowVisible(w) && IsControl(w)) after = w;
+    }
+  }
+  SetWindowPos(hwnd, after, 0, 0, 0, 0, flags);
 }
 
 void ScreenTool::UnderChooser(int id, HWND hwnd) {
@@ -603,8 +621,7 @@ void ScreenTool::SetOverlayVisible(int id, bool visible) {
     hidden_in_ids_.insert(id);
     return;
   }
-  SetWindowPos(it->second, HWND_TOPMOST, 0, 0, 0, 0,
-               SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+  Raise(it->second, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
   UnderChooser(id, it->second);
 }
 
@@ -695,8 +712,7 @@ void ScreenTool::SetOverlaysVisible(bool visible) {
     for (const int id : hidden_in_ids_) {
       auto it = overlays_.find(id);
       if (it == overlays_.end() || !IsWindow(it->second) || hidden_[id]) continue;
-      SetWindowPos(it->second, HWND_TOPMOST, 0, 0, 0, 0,
-                   SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+      Raise(it->second, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
       UnderChooser(id, it->second);
     }
     hidden_in_ids_.clear();
@@ -743,7 +759,7 @@ void ScreenTool::EndHideOverlaysIn() {
     if (it == overlays_.end() || !IsWindow(it->second) || hidden_[id]) continue;
     const bool stays = widget_ids_.count(it->second) > 0 && !IsFrameTranslation(id);
     if (!overlays_visible_ && !stays) continue;
-    SetWindowPos(it->second, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    Raise(it->second, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
     UnderChooser(id, it->second);
   }
   hidden_in_ids_.clear();
@@ -1182,18 +1198,19 @@ bool ScreenTool::ChooserPress(POINT p) {
 
 void ScreenTool::KeepOnTop() {
   const UINT flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER;
-  for (auto& [id, hwnd] : overlays_) {
-    if (!IsWindow(hwnd) || !IsWindowVisible(hwnd)) continue;
-    if (!overlays_visible_ && (widget_ids_.count(hwnd) == 0 || IsFrameTranslation(id))) continue;
-    SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, flags);
-  }
-  if (drag_outline_) SetWindowPos(drag_outline_->outline, HWND_TOPMOST, 0, 0, 0, 0, flags);
-  // Keep the controls above the translations, including clickable plates
-  // (the whole screen's catcher stays below them).
+  // The controls first, then the translations (and the whole screen's
+  // catcher) right under them: no translation is ever above the menu, not
+  // even between two calls.
   for (auto& [hwnd, id] : widget_ids_) {
-    if (IsFrameTranslation(id) || id == kCatcherId) continue;
+    if (!IsControl(hwnd)) continue;
     if (IsWindow(hwnd) && IsWindowVisible(hwnd)) SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, flags);
   }
+  for (auto& [id, hwnd] : overlays_) {
+    if (!IsWindow(hwnd) || !IsWindowVisible(hwnd) || IsControl(hwnd)) continue;
+    if (!overlays_visible_ && (widget_ids_.count(hwnd) == 0 || IsFrameTranslation(id))) continue;
+    Raise(hwnd, flags);
+  }
+  if (drag_outline_) SetWindowPos(drag_outline_->outline, HWND_TOPMOST, 0, 0, 0, 0, flags);
   if (chooser_.hwnd != nullptr) {
     SetWindowPos(chooser_.hwnd, HWND_TOPMOST, 0, 0, 0, 0, flags);
     auto bar = overlays_.find(chooser_.bar);

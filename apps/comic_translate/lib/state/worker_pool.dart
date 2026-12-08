@@ -5,6 +5,7 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:ct_core/ct_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,11 +16,19 @@ import 'app_state.dart';
 import 'workspace.dart';
 
 class WorkerPool {
-  WorkerPool({this.idle = const Duration(minutes: 3), bool Function()? roomForSecond})
-    : _roomForSecond = roomForSecond ?? _enoughMemoryForTwo;
+  WorkerPool({Duration? Function()? idle, bool Function()? roomForSecond, this.log})
+    : _idle = idle ?? (() => const Duration(minutes: 3)),
+      _roomForSecond = roomForSecond ?? _enoughMemoryForTwo;
 
-  /// How long an unused worker keeps its models.
-  final Duration idle;
+  /// How long an unused worker keeps its models, asked each time one is let
+  /// go (the setting may change meanwhile); null: as long as the program
+  /// runs. The Screen Translator's worker too (before 2026-12-09 it kept its
+  /// models while the Screen Translator was on: on a phone, gigabytes for
+  /// hours).
+  final Duration? Function() _idle;
+
+  /// Where the unloading is told (the marks of "Memory in detail").
+  final EventLog? log;
 
   /// Whether a second worker may run beside one at work (another key: the
   /// Screen Translator while "Translate all" runs). Else the second waits.
@@ -118,32 +127,31 @@ class WorkerPool {
         : _slots.where((s) => identical(s.worker, worker)).firstOrNull;
     if (slot == null || slot.users == 0) return;
     slot.users--;
-    if (slot.users == 0 && !slot.kept) {
-      slot.timer?.cancel();
-      slot.timer = Timer(idle, () {
-        if (slot.users > 0) return;
-        _slots.remove(slot);
-        unawaited(slot.worker.dispose());
-      });
-    }
+    if (slot.users == 0) _idleTimer(slot);
     final freed = _freed;
     _freed = Completer<void>();
     freed.complete();
   }
 
-  /// [worker] stays loaded while nobody uses it ([keep] true: the Screen
-  /// Translator is on and reads again soon), until another key needs its
-  /// memory; false: it goes after [idle] as usual.
-  void keep(PipelineWorker worker, bool keep) {
-    final slot = _slots.where((s) => identical(s.worker, worker)).firstOrNull;
-    if (slot == null) return;
-    slot.kept = keep;
-    if (keep) {
-      slot.timer?.cancel();
-      slot.timer = null;
-    } else if (slot.users == 0) {
-      slot.users++;
-      release(worker);
+  /// [slot], unused now, goes after the idle time (never while used: a use
+  /// stops the timer, the next release starts it anew).
+  void _idleTimer(_Slot slot) {
+    slot.timer?.cancel();
+    slot.timer = null;
+    final idle = _idle();
+    if (idle == null) return;
+    slot.timer = Timer(idle, () {
+      if (slot.users > 0 || !_slots.contains(slot)) return;
+      _slots.remove(slot);
+      log?.info('models_unloaded', {'reason': 'idle', 'minutes': idle.inMinutes, 'worker': ?slot.label});
+      unawaited(slot.worker.dispose());
+    });
+  }
+
+  /// The idle time was changed: the unused workers count it from now.
+  void idleChanged() {
+    for (final s in _slots) {
+      if (s.users == 0) _idleTimer(s);
     }
   }
 
@@ -185,7 +193,6 @@ class _Slot {
   /// Whose it is: `screen` (the Screen Translator), `gui` (the editor).
   final String? label;
   var users = 0;
-  var kept = false;
   Timer? timer;
 
   void use() {
@@ -196,7 +203,13 @@ class _Slot {
 }
 
 final workerPoolProvider = Provider<WorkerPool>((ref) {
-  final pool = WorkerPool();
+  final pool = WorkerPool(
+    idle: () {
+      final minutes = ref.read(settingsProvider).idleUnloadOn(phone: Platform.isAndroid);
+      return minutes <= 0 ? null : Duration(minutes: minutes);
+    },
+    log: ref.read(servicesProvider).appLog,
+  );
   ref.onDispose(pool.kill);
   return pool;
 });

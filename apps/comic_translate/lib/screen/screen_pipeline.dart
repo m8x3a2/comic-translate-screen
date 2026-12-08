@@ -472,9 +472,7 @@ String screenTranslatorModel(PluginRegistry registry, AppSettings s) {
   if (id == 'opus_mt') {
     final chosen = config.value<String>('level');
     final level = resolveOfflineLevel(chosen);
-    final model =
-        offlineLevelModel(level)?.id ??
-        'opus-mt-tc-big${config.value<bool>('quick') ? ' · quick' : ''}';
+    final model = offlineLevelModel(level)?.id ?? 'opus-mt-tc-big${config.value<bool>('quick') ? ' · quick' : ''}';
     return '${chosen == 'auto' ? 'auto → ' : ''}$level · $model';
   }
   return registry.info(id).field('model') == null ? '' : config.value<String>('model').trim();
@@ -615,12 +613,9 @@ class ScreenPipeline {
       if (waited && --_waits == 0) onWait?.call(null);
     }
     if (!identical(worker, _worker)) {
-      final before = _worker;
-      if (before != null) pool.keep(before, false);
       workersStarted++;
       _worker = worker;
     }
-    pool.keep(worker, true);
     return (worker, settings, translations);
   }
 
@@ -1050,10 +1045,8 @@ class ScreenPipeline {
     _cacheKey = null;
   }
 
-  /// The models stay loaded a few minutes after, as for pages.
+  /// The models stay loaded the idle time after, as for pages.
   void dispose() {
-    final worker = _worker;
-    if (worker != null) _pool?.keep(worker, false);
     _pool = null;
     _worker = null;
   }

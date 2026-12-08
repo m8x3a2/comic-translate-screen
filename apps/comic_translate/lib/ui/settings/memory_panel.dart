@@ -15,7 +15,9 @@ import '../../state/worker_pool.dart';
 import '../common/info_hint.dart';
 import '../common/labels.dart';
 import '../common/memory_button.dart';
+import '../../l10n/app_localizations.dart';
 import 'memory_details.dart';
+import 'settings_controls.dart';
 
 /// The colour of [fit]: none when it fits, amber when tight, red when short.
 Color? memoryFitColor(MemoryFit fit, ThemeData theme) => switch (fit) {
@@ -23,6 +25,11 @@ Color? memoryFitColor(MemoryFit fit, ThemeData theme) => switch (fit) {
   MemoryFit.tight => Colors.amber.shade800,
   MemoryFit.short => theme.colorScheme.error,
 };
+
+String _idleLabel(AppLocalizations l, int minutes, bool isDefault) {
+  final choice = minutes == 0 ? l.idleUnloadNever : l.idleUnloadMinutes(minutes);
+  return isDefault ? l.idleUnloadDefault(choice) : choice;
+}
 
 class MemoryPanel extends ConsumerStatefulWidget {
   const MemoryPanel({super.key, this.live = false});
@@ -163,6 +170,24 @@ class _MemoryPanelState extends ConsumerState<MemoryPanel> {
             await ref.read(settingsProvider.notifier).change((s) => s.unloadBetweenSteps = v);
             // The worker running keeps its way of loading: it starts again.
             await ref.read(workerPoolProvider).unload();
+          },
+        ),
+        // The owner, 2026-12-08: models released after a few minutes unused
+        // (3 on a phone, 10 on a computer by default).
+        const SizedBox(height: 8),
+        SettingsDropdown<int>(
+          key: const ValueKey('idle-unload'),
+          label: l.idleUnload,
+          value: settings.idleUnloadOn(phone: Platform.isAndroid),
+          options: {
+            for (final m in AppSettings.idleUnloadChoices)
+              m: _idleLabel(l, m, m == AppSettings.defaultIdleUnloadMinutes(phone: Platform.isAndroid)),
+          },
+          help: l.idleUnloadHelp,
+          info: l.idleUnloadInfo,
+          onChanged: (v) async {
+            await ref.read(settingsProvider.notifier).change((s) => s.idleUnloadMinutes = v);
+            ref.read(workerPoolProvider).idleChanged();
           },
         ),
       ],

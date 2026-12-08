@@ -82,14 +82,14 @@ void main() {
   late ProviderContainer container;
   late WorkerPool pool;
 
-  Future<void> start({required bool roomForTwo, AppSettings? settings}) async {
+  Future<void> start({required bool roomForTwo, AppSettings? settings, Duration? idle}) async {
     dir = Directory.systemTemp.createTempSync('cts_worker_pool_');
     services = AppServices.create(
       dataDirOverride: dir.path,
       secretStore: MemorySecretStore(),
       registry: poolRegistry(),
     );
-    pool = WorkerPool(roomForSecond: () => roomForTwo);
+    pool = WorkerPool(roomForSecond: () => roomForTwo, idle: idle == null ? null : () => idle, log: services.appLog);
     container = ProviderContainer(
       overrides: [
         servicesProvider.overrideWithValue(services),
@@ -272,5 +272,68 @@ void main() {
     cancel.cancel();
     await expectLater(waiting, throwsA(isA<CancelledException>()));
     await editor;
+  });
+
+  // The owner, 2026-12-08: models unloaded after a few minutes unused, the
+  // Screen Translator's too (before, its worker kept them while it was on).
+  test(
+    'the screen worker unused for the idle time: its models are released, the next reading loads them again',
+    () async {
+      await start(roomForTwo: false, idle: const Duration(milliseconds: 400));
+      final events = <String>[];
+      await screenRead(events);
+      expect(pool.running, 1, reason: 'loaded right after the reading');
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      await screenRead(events);
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      expect(pool.running, 1, reason: 'the second reading started the count again');
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      expect(pool.running, 0, reason: 'unused for the idle time');
+      await services.appLog.flush();
+      expect(services.paths.appLog.readAsStringSync(), contains('"models_unloaded"'));
+      await screenRead(events);
+      expect(events, everyElement(startsWith('screen done')));
+      expect(events, hasLength(3));
+      expect(pool.running, 1, reason: 'loaded again for the next reading');
+    },
+  );
+
+  test('never while at work: a long job outlasts the idle time and keeps its worker', () async {
+    await start(roomForTwo: false, idle: const Duration(milliseconds: 100));
+    final events = <String>[];
+    final editor = editorJob(events);
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    expect(pool.running, 1);
+    expect((await editor).single.translation, 'медленно HELLO');
+  });
+
+  test('"Never": nothing unloads', () async {
+    await start(roomForTwo: false, idle: const Duration(days: 1));
+    await pool.close();
+    pool = WorkerPool(roomForSecond: () => false, idle: () => null);
+    container.dispose();
+    container = ProviderContainer(
+      overrides: [
+        servicesProvider.overrideWithValue(services),
+        initialSettingsProvider.overrideWithValue(poolSettings()),
+        workerRegistryProvider.overrideWithValue(poolRegistry),
+        workerPoolProvider.overrideWithValue(pool),
+      ],
+    );
+    await screenRead([]);
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(pool.running, 1);
+  });
+
+  test('the idle time is kept in the settings file; unknown values fall back to the device default', () {
+    final s = AppSettings()..idleUnloadMinutes = 5;
+    expect(AppSettings.fromJson(s.toJson()).idleUnloadMinutes, 5);
+    expect(AppSettings.fromJson(AppSettings().toJson()).idleUnloadMinutes, isNull);
+    final odd = AppSettings().toJson();
+    (odd['tools'] as Map)['idle_unload_min'] = 7;
+    expect(AppSettings.fromJson(odd).idleUnloadMinutes, isNull);
+    expect(AppSettings().idleUnloadOn(phone: true), 3);
+    expect(AppSettings().idleUnloadOn(phone: false), 10);
+    expect((AppSettings()..idleUnloadMinutes = 0).idleUnloadOn(phone: true), 0);
   });
 }

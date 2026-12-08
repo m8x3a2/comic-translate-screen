@@ -62,6 +62,7 @@ class AppSettings {
     this.colourLetters = true,
     this.useGpu = false,
     this.unloadBetweenSteps = false,
+    this.idleUnloadMinutes,
     this.textPrep = 'fatality_comix',
     this.screenTextPrep = 'plain_x1_5',
     this.readLevel = ReadLevel.medium,
@@ -178,6 +179,19 @@ class AppSettings {
   /// Slower (models load again for every page), the least memory. Off by
   /// default.
   bool unloadBetweenSteps;
+
+  /// Minutes unused after which the loaded models are released (the owner,
+  /// 2026-12-08); 0: never; null: the device's default
+  /// ([defaultIdleUnloadMinutes]: 3 on a phone, 10 on a computer).
+  int? idleUnloadMinutes;
+
+  /// The choices of [idleUnloadMinutes] (0: never).
+  static const idleUnloadChoices = [0, 1, 3, 5, 10, 30];
+
+  /// [idleUnloadMinutes] or the device's default.
+  int idleUnloadOn({required bool phone}) => idleUnloadMinutes ?? defaultIdleUnloadMinutes(phone: phone);
+
+  static int defaultIdleUnloadMinutes({required bool phone}) => phone ? 3 : 10;
 
   /// Models that failed on this computer's graphics card: model file name
   /// → why. With the GPU on they open on the processor right away. Cleared
@@ -633,6 +647,7 @@ class AppSettings {
       'colour_letters': colourLetters,
       'use_gpu': useGpu,
       'unload_between_steps': unloadBetweenSteps,
+      'idle_unload_min': ?idleUnloadMinutes,
       if (gpuCpuModels.isNotEmpty) 'gpu_cpu_models': gpuCpuModels,
       'text_prep': textPrep,
       'screen_text_prep': screenTextPrep,
@@ -782,6 +797,10 @@ class AppSettings {
       colourLetters: pick(tools, 'colour_letters', defaults.colourLetters),
       useGpu: pick(tools, 'use_gpu', defaults.useGpu),
       unloadBetweenSteps: pick(tools, 'unload_between_steps', defaults.unloadBetweenSteps),
+      idleUnloadMinutes: switch (tools['idle_unload_min']) {
+        final num n when AppSettings.idleUnloadChoices.contains(n.toInt()) => n.toInt(),
+        _ => null,
+      },
       gpuCpuModels: {
         for (final e in ((tools['gpu_cpu_models'] as Map?) ?? const {}).entries)
           if (e.key is String && e.value is String) e.key as String: e.value as String,

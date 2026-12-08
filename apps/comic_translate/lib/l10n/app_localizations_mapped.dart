@@ -7028,4 +7028,22 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String get panelZoom => _s('panelZoom', () => base.panelZoom);
 
+  @override
+  String get idleUnload => _s('idleUnload', () => base.idleUnload);
+
+  @override
+  String get idleUnloadNever => _s('idleUnloadNever', () => base.idleUnloadNever);
+
+  @override
+  String idleUnloadMinutes(int n) => _s('idleUnloadMinutes', () => base.idleUnloadMinutes(n), {'n': n});
+
+  @override
+  String idleUnloadDefault(String choice) => _s('idleUnloadDefault', () => base.idleUnloadDefault(choice), {'choice': choice});
+
+  @override
+  String get idleUnloadHelp => _s('idleUnloadHelp', () => base.idleUnloadHelp);
+
+  @override
+  String get idleUnloadInfo => _s('idleUnloadInfo', () => base.idleUnloadInfo);
+
 }

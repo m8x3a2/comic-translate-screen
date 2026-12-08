@@ -14119,6 +14119,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'the view buttons'**
   String get panelZoom;
+
+  /// No description provided for @idleUnload.
+  ///
+  /// In en, this message translates to:
+  /// **'Unload unused models after'**
+  String get idleUnload;
+
+  /// No description provided for @idleUnloadNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Never'**
+  String get idleUnloadNever;
+
+  /// No description provided for @idleUnloadMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} min'**
+  String idleUnloadMinutes(int n);
+
+  /// No description provided for @idleUnloadDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'{choice} (default here)'**
+  String idleUnloadDefault(String choice);
+
+  /// No description provided for @idleUnloadHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Models stay in memory between pages and readings of the screen so the next one starts at once; after this long without work they are released. Never while something is being translated.'**
+  String get idleUnloadHelp;
+
+  /// No description provided for @idleUnloadInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Any work (a page, a reading of the screen) starts the count again. The next work after an unload waits for the models to load again (a few seconds, longer for big offline models). By default 3 minutes on a phone and 10 on a computer. \"Never\": the models stay until the program closes or \"Unload models\" is pressed.'**
+  String get idleUnloadInfo;
 }
 
 class _AppLocalizationsDelegate

@@ -4456,5 +4456,13 @@
   "modelsMoveFailed": "Could not move the models: {error}",
   "@modelsMoveFailed": {"placeholders": {"error": {"type": "String"}}},
   "keyRequestEdit": "Write my own requests (model list, key details)…",
-  "panelZoom": "the view buttons"
+  "panelZoom": "the view buttons",
+  "idleUnload": "Unload unused models after",
+  "idleUnloadNever": "Never",
+  "idleUnloadMinutes": "{n} min",
+  "@idleUnloadMinutes": {"placeholders": {"n": {"type": "int"}}},
+  "idleUnloadDefault": "{choice} (default here)",
+  "@idleUnloadDefault": {"placeholders": {"choice": {"type": "String"}}},
+  "idleUnloadHelp": "Models stay in memory between pages and readings of the screen so the next one starts at once; after this long without work they are released. Never while something is being translated.",
+  "idleUnloadInfo": "Any work (a page, a reading of the screen) starts the count again. The next work after an unload waits for the models to load again (a few seconds, longer for big offline models). By default 3 minutes on a phone and 10 on a computer. \"Never\": the models stay until the program closes or \"Unload models\" is pressed."
 }
