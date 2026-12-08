@@ -349,7 +349,12 @@ class ModelOcr with ReadingInParts implements PageOcr {
         if (cut) 'cut': true,
         if (used.cost != null) 'cost': used.cost,
       });
-      await keep('', [if (cut) 'the answer stopped at the length limit (finish_reason: length)']);
+      final thought = thinkingWarning(usage);
+      if (thought != null) log.warn('model_ocr_thinking', {'warning': thought});
+      await keep('', [
+        if (cut) 'the answer stopped at the length limit (finish_reason: length)',
+        ?thought,
+      ]);
       return (missing, cut);
     } on TranslationException catch (e) {
       if (e.reply case final raw? when reply.isEmpty) reply = raw;

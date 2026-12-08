@@ -195,6 +195,17 @@ void main() {
     });
   });
 
+  test('an answer partly spent on thinking is told, with how many tokens', () {
+    expect(thinkingWarning(null), isNull);
+    expect(thinkingWarning({'completion_tokens': 142}), isNull);
+    expect(
+      thinkingWarning({
+        'completion_tokens': 3542,
+        'completion_tokens_details': {'reasoning_tokens': 3385},
+      }),
+      allOf(contains('3385 of 3542'), contains('"Thinking" to Off')),
+    );
+  });
   test('thinking off goes in the request, and the additional fields may set it otherwise', () async {
     final sent = <Map>[];
     server.handler = (body) {

@@ -87,6 +87,18 @@ const llmThinkingSetting = ChoiceSetting(
   defaultValue: 'auto',
 );
 
+/// Told with a request whose answer went partly to thinking (the owner,
+/// 2026-12-08: a waste of tokens that will be common, so the user is
+/// warned): how many of the answer's tokens, and what to do. Null when none.
+String? thinkingWarning(Map<String, Object?>? usage) {
+  final details = usage?['completion_tokens_details'];
+  final thinking = details is Map ? (details['reasoning_tokens'] as num?)?.toInt() ?? 0 : 0;
+  if (thinking <= 0) return null;
+  final all = (usage?['completion_tokens'] as num?)?.toInt();
+  return 'the model spent $thinking${all == null ? '' : ' of $all'} answer tokens on thinking: they are paid like '
+      'the answer and slow it down; set "Thinking" to Off in the server settings to save them';
+}
+
 /// The fields that set thinking per [mode] ([llmThinkingSetting]) on [host].
 Map<String, Object?> thinkingFields(String host, String mode) {
   if (mode == 'server') return const {};
@@ -609,6 +621,7 @@ class OpenAiCompatibleTranslator implements Translator {
           kind: TranslationErrorKind.cutOff,
         );
       }
+      if (thinkingWarning(usage) case final w?) warnings = [...warnings, w];
       for (final w in warnings) {
         log.warn('translate_reply_warning', {'warning': w});
       }
