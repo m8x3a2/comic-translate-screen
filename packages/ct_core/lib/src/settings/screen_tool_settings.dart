@@ -395,7 +395,11 @@ class ScreenToolSettings {
 
   /// The bounds of [fontScale], [fontSize] and [minFont].
   static const minScale = 0.5;
-  static const maxScale = 3.0;
+
+  /// 500 % (the owner, 2026-12-08: 300 % was right for very small text, and
+  /// smaller still may come); the text stays within its frame anyway (it is
+  /// drawn on a picture of the frame's size).
+  static const maxScale = 5.0;
   static const smallestFont = 8;
   static const largestFont = 96;
 
