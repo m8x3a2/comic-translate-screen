@@ -445,8 +445,28 @@ Let me know if you need anything else.''';
         targetLanguage: 'Russian',
       );
       expect(apart, contains('Then a line with only ==='));
-      expect(const ExchangeSettings(apart: true).promptKind(ExchangeMode.both), ExchangePrompt.bothApart);
-      expect(const ExchangeSettings(apart: true).promptKind(ExchangeMode.translate), ExchangePrompt.translate);
+      const apartSettings = ExchangeSettings(apart: true, onlyTranslation: false);
+      expect(apartSettings.promptKind(ExchangeMode.both), ExchangePrompt.bothApart);
+      expect(apartSettings.promptKind(ExchangeMode.translate), ExchangePrompt.translate);
+    });
+
+    // The owner, 2026-12-08: one reads the translation, not the original's
+    // letters; the chat need not write them (fewer tokens). On by default.
+    test('"translation only": the chat writes the translation alone, read as the translation', () {
+      const s = ExchangeSettings();
+      expect(s.onlyTranslation, isTrue);
+      expect(s.promptKind(ExchangeMode.both), ExchangePrompt.pictureTranslation);
+      expect(s.promptKind(ExchangeMode.recognize), ExchangePrompt.recognize);
+      expect(s.twoLists(ExchangeMode.both), isFalse);
+      expect(ExchangeSettings.fromJson(s.copyWith(onlyTranslation: false).toJson()).onlyTranslation, isFalse);
+      final answer = parseExchangeAnswer("[01-001] Я ОПОЗДАЛ!\n[01-002] I'M LATE! --> Я ОПОЗДАЛА!", s.answerMode(ExchangeMode.both));
+      expect([for (final r in answer.replies.values) (r.original, r.translation, r.missingArrow)], [
+        (null, 'Я ОПОЗДАЛ!', false),
+        (null, 'Я ОПОЗДАЛА!', false),
+      ]);
+      final block = TextBlock(xyxy: const BBox(0, 0, 10, 10), text: "I'M LATE!");
+      applyExchangeReply(block, answer.replies.values.first, ExchangeMode.both);
+      expect((block.text, block.translation), ("I'M LATE!", 'Я ОПОЗДАЛ!'), reason: 'the text it had stays');
     });
   });
 }

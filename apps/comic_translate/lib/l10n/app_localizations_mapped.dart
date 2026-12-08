@@ -6962,4 +6962,10 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String get offlineParamsChanged => _s('offlineParamsChanged', () => base.offlineParamsChanged);
 
+  @override
+  String get chatOnlyTranslation => _s('chatOnlyTranslation', () => base.chatOnlyTranslation);
+
+  @override
+  String get chatOnlyTranslationHelp => _s('chatOnlyTranslationHelp', () => base.chatOnlyTranslationHelp);
+
 }

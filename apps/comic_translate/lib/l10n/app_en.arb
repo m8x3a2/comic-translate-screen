@@ -4425,5 +4425,7 @@
   "screenHistoryErrorsHelp": "A reading that failed is kept with its error, to look at later.",
   "ownModelPick": "Choose a model",
   "ownModelBrowse": "Choose a file on the disk…",
-  "offlineParamsChanged": "Saved. The next translation uses it (the network loads again with the new settings)."
+  "offlineParamsChanged": "Saved. The next translation uses it (the network loads again with the new settings).",
+  "chatOnlyTranslation": "Translation only",
+  "chatOnlyTranslationHelp": "Reading and translating in one message: the chat writes only the translation of each piece, without the original before it. A shorter answer, fewer tokens; the pieces keep the text they had."
 }

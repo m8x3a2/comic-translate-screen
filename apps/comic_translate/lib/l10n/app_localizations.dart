@@ -13987,6 +13987,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved. The next translation uses it (the network loads again with the new settings).'**
   String get offlineParamsChanged;
+
+  /// No description provided for @chatOnlyTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation only'**
+  String get chatOnlyTranslation;
+
+  /// No description provided for @chatOnlyTranslationHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading and translating in one message: the chat writes only the translation of each piece, without the original before it. A shorter answer, fewer tokens; the pieces keep the text they had.'**
+  String get chatOnlyTranslationHelp;
 }
 
 class _AppLocalizationsDelegate

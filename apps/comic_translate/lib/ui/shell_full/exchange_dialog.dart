@@ -185,7 +185,7 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
   ExchangeSettings get _options => ref.read(settingsProvider).exchange;
 
   /// Two answer fields: reading and translating in one message, as two lists.
-  bool get _twoFields => _mode == ExchangeMode.both && _options.apart;
+  bool get _twoFields => _options.twoLists(_mode);
 
   String get _separator => widget.existing?.separator ?? _options.separator;
 
@@ -610,11 +610,11 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
     } else {
       answer = _answer.text.trim().isEmpty
           ? null
-          : parseExchangeAnswer(_answer.text, export.mode, separator: sep, marks: marks);
+          : parseExchangeAnswer(_answer.text, _options.answerMode(export.mode), separator: sep, marks: marks);
     }
     setState(() {
       _fromFiles = null;
-      _match = answer == null ? null : matchExchangeAnswer(_items, answer, export.mode);
+      _match = answer == null ? null : matchExchangeAnswer(_items, answer, _options.answerMode(export.mode));
       _suggest('${_answer.text}\n${_answer2.text}');
     });
     _checkFitSoon();
@@ -743,13 +743,13 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
     final sep = _separator, marks = _options.answerMarks;
     final lists = splitExchangeLists(text);
     final answer = lists == null
-        ? parseExchangeAnswer(text, export.mode, separator: sep, marks: marks)
+        ? parseExchangeAnswer(text, _options.answerMode(export.mode), separator: sep, marks: marks)
         : mergeExchangeAnswers(
             parseExchangeAnswer(lists.$1, ExchangeMode.recognize, separator: sep, marks: marks),
             parseExchangeAnswer(lists.$2, ExchangeMode.translate, separator: sep, marks: marks),
           );
     // Lines still as they were sent (the text to translate) are no answer.
-    final found = matchExchangeAnswer(_items, answer, export.mode, ignoreUnchanged: true).replies.length;
+    final found = matchExchangeAnswer(_items, answer, _options.answerMode(export.mode), ignoreUnchanged: true).replies.length;
     setState(() {
       _offer = found == 0 ? null : text;
       _offerFound = found;
@@ -1745,7 +1745,7 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
     final acceptedOf = _parts.isNotEmpty ? _items.length : total;
     final warn = TextStyle(color: theme.colorScheme.error);
     final s = ref.watch(settingsProvider.select((s) => s.exchange));
-    final two = _mode == ExchangeMode.both && s.apart;
+    final two = s.twoLists(_mode);
     final sep = _separator;
     TextField field(TextEditingController c, String hint, {String? label}) => TextField(
       controller: c,
@@ -1760,20 +1760,46 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            // The form of the answer goes under the title when they do not fit
+            // side by side (three choices since "Translation only").
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              alignment: WrapAlignment.spaceBetween,
               children: [
-                Expanded(child: Text(l.chatStep2, style: theme.textTheme.titleMedium)),
+                Text(l.chatStep2, style: theme.textTheme.titleMedium),
+                // "Translation only" (fewer tokens), one field, or two lists.
                 if (_mode == ExchangeMode.both && widget.existing == null)
-                  SegmentedButton<bool>(
+                  SegmentedButton<int>(
+                    key: const ValueKey('chat-answer-form'),
                     showSelectedIcon: false,
                     segments: [
-                      ButtonSegment(value: false, label: Text(l.chatOneField)),
-                      ButtonSegment(value: true, label: Text(l.chatTwoFields)),
+                      ButtonSegment(value: 0, label: Text(l.chatOnlyTranslation), tooltip: l.chatOnlyTranslationHelp),
+                      ButtonSegment(value: 1, label: Text(l.chatOneField)),
+                      ButtonSegment(value: 2, label: Text(l.chatTwoFields)),
                     ],
-                    selected: {s.apart},
+                    selected: {
+                      s.onlyTranslation
+                          ? 0
+                          : s.apart
+                          ? 2
+                          : 1,
+                    },
                     onSelectionChanged: (v) {
                       setState(_resetPrompt);
-                      unawaited(_changeOptions((e) => e.copyWith(apart: v.first)).then((_) => _parse()));
+                      unawaited(
+                        _changeOptions(
+                          (e) => e.copyWith(
+                            onlyTranslation: v.first == 0,
+                            apart: switch (v.first) {
+                              1 => false,
+                              2 => true,
+                              _ => e.apart,
+                            },
+                          ),
+                        ).then((_) => _parse()),
+                      );
                     },
                   ),
               ],
@@ -1911,7 +1937,12 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
                 ],
               )
             else
-              field(_answer, _mode == ExchangeMode.both ? "[01-003] I'M LATE! $sep Я ОПОЗДАЛ!" : l.chatAnswerHint),
+              field(
+                _answer,
+                _mode == ExchangeMode.both
+                    ? (s.onlyTranslation ? '[01-003] Я ОПОЗДАЛ!' : "[01-003] I'M LATE! $sep Я ОПОЗДАЛ!")
+                    : l.chatAnswerHint,
+              ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,

@@ -89,6 +89,7 @@ class ExchangeSettings {
   const ExchangeSettings({
     this.together = true,
     this.apart = false,
+    this.onlyTranslation = true,
     this.grouping = SheetGrouping.size,
     this.perSheet = 8,
     this.sheetMaxPx = 1600,
@@ -125,6 +126,13 @@ class ExchangeSettings {
   /// and the translations as two lists (two answer fields) instead of
   /// `original --> translation` on each line.
   final bool apart;
+
+  /// Reading and translating in one message: the chat writes only the
+  /// translation of each piece (`[01-003] translation`), not the original
+  /// before it; a shorter answer, fewer tokens (the owner's wish of
+  /// 2026-12-08, on by default: one reads the translation, not the
+  /// original's letters). The pieces keep the text they had.
+  final bool onlyTranslation;
   final SheetGrouping grouping;
   final int perSheet;
 
@@ -205,7 +213,16 @@ class ExchangeSettings {
   ];
 
   /// The instructions [mode] uses with these settings.
-  ExchangePrompt promptKind(ExchangeMode mode) => ExchangePrompt.of(mode, apart: apart);
+  ExchangePrompt promptKind(ExchangeMode mode) =>
+      ExchangePrompt.of(mode, apart: apart, onlyTranslation: onlyTranslation);
+
+  /// How an answer of [mode] is read: with [onlyTranslation] each line of
+  /// "both" is the translation alone.
+  ExchangeMode answerMode(ExchangeMode mode) =>
+      mode == ExchangeMode.both && onlyTranslation ? ExchangeMode.translate : mode;
+
+  /// The originals and the translations as two lists (two answer fields).
+  bool twoLists(ExchangeMode mode) => mode == ExchangeMode.both && apart && !onlyTranslation;
 
   /// The user's own instructions for [kind] ('' = the built-in ones).
   String promptFor(ExchangePrompt kind) => prompts[kind] ?? '';
@@ -249,6 +266,7 @@ class ExchangeSettings {
   ExchangeSettings copyWith({
     bool? together,
     bool? apart,
+    bool? onlyTranslation,
     SheetGrouping? grouping,
     int? perSheet,
     int? sheetMaxPx,
@@ -275,6 +293,7 @@ class ExchangeSettings {
   }) => ExchangeSettings(
     together: together ?? this.together,
     apart: apart ?? this.apart,
+    onlyTranslation: onlyTranslation ?? this.onlyTranslation,
     grouping: grouping ?? this.grouping,
     perSheet: perSheet ?? this.perSheet,
     sheetMaxPx: sheetMaxPx ?? this.sheetMaxPx,
@@ -313,6 +332,7 @@ class ExchangeSettings {
   Map<String, Object?> toJson() => {
     'together': together,
     'apart': apart,
+    'only_translation': onlyTranslation,
     'grouping': grouping.name,
     'per_sheet': perSheet,
     'sheet_max_px': sheetMaxPx,
@@ -353,6 +373,7 @@ class ExchangeSettings {
     return ExchangeSettings(
       together: flag('together', d.together),
       apart: flag('apart', d.apart),
+    onlyTranslation: flag('only_translation', d.onlyTranslation),
       grouping: SheetGrouping.parse(json['grouping'] as String?),
       perSheet: number('per_sheet', d.perSheet, 1, 200),
       sheetMaxPx: number('sheet_max_px', d.sheetMaxPx, minSheetPx, maxSheetPx),
@@ -429,9 +450,10 @@ enum ExchangePrompt {
   /// Its key in the settings.
   final String key;
 
-  static ExchangePrompt of(ExchangeMode mode, {bool apart = false}) => switch (mode) {
-    ExchangeMode.recognize => recognize,
-    ExchangeMode.translate => translate,
-    ExchangeMode.both => apart ? bothApart : both,
-  };
+  static ExchangePrompt of(ExchangeMode mode, {bool apart = false, bool onlyTranslation = false}) =>
+      switch (mode) {
+        ExchangeMode.recognize => recognize,
+        ExchangeMode.translate => translate,
+        ExchangeMode.both => onlyTranslation ? pictureTranslation : (apart ? bothApart : both),
+      };
 }

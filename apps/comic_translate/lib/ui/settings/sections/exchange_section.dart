@@ -63,6 +63,12 @@ class _ExchangeSectionState extends ConsumerState<ExchangeSection> {
               (v) => set((e) => e.copyWith(together: v)),
               help: l.chatTogetherHelp,
             ),
+            settingsSwitch(
+              l.chatOnlyTranslation,
+              e.onlyTranslation,
+              (v) => set((e) => e.copyWith(onlyTranslation: v)),
+              help: l.chatOnlyTranslationHelp,
+            ),
             settingsSwitch(l.chatApart, e.apart, (v) => set((e) => e.copyWith(apart: v)), help: l.chatApartHelp),
           ],
         ),

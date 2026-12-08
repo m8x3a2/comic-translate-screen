@@ -8393,4 +8393,11 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get offlineParamsChanged =>
       'Сохранено. Действует со следующего перевода (нейросеть загрузится заново с новыми настройками).';
+
+  @override
+  String get chatOnlyTranslation => 'Только перевод';
+
+  @override
+  String get chatOnlyTranslationHelp =>
+      'Распознавание и перевод одним сообщением: чат пишет только перевод каждого кусочка, без оригинала перед ним. Ответ короче, токенов меньше; у кусочков остаётся текст, который у них был.';
 }

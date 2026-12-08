@@ -269,6 +269,9 @@ Settings → Exchange with a chat AI:
 
 - **"Read and translate in one message"**: when both go through the chat (on). Off: reading first, then a second
   round with the text.
+- **"Translation only"** (on): in one message the chat writes only the translation, `[01-003] I'M LATE!`,
+  without the original before it. A shorter answer, fewer tokens. In the exchange window it is the first of the three
+  forms of the answer.
 - **"Original and translation as two lists"**: the chat writes all originals, then `===`, then all translations.
 - **"Pictures"**: sheets, a picture for each bubble, or both; the sheet size; pictures in a folder.
 - **"Text files"**: `ALL.txt`, a file for each page, or both.

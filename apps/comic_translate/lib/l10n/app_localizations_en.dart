@@ -8403,4 +8403,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get offlineParamsChanged =>
       'Saved. The next translation uses it (the network loads again with the new settings).';
+
+  @override
+  String get chatOnlyTranslation => 'Translation only';
+
+  @override
+  String get chatOnlyTranslationHelp =>
+      'Reading and translating in one message: the chat writes only the translation of each piece, without the original before it. A shorter answer, fewer tokens; the pieces keep the text they had.';
 }

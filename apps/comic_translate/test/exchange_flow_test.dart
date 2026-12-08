@@ -295,7 +295,7 @@ void main() {
 
   testWidgets('two fields: originals and translations apart, an answer with === splits itself', (tester) async {
     final settings = fakeSettings();
-    settings.exchange = settings.exchange.copyWith(apart: true);
+    settings.exchange = settings.exchange.copyWith(apart: true, onlyTranslation: false);
     await tester.runAsync(() => start(settings));
     final id = pages().first.id;
     container
