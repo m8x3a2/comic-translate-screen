@@ -473,7 +473,7 @@ String screenTranslatorModel(PluginRegistry registry, AppSettings s) {
     final chosen = config.value<String>('level');
     final level = resolveOfflineLevel(chosen);
     final model =
-        offlineLevelModel(level, uncensored: config.value<bool>('uncensored'))?.id ??
+        offlineLevelModel(level)?.id ??
         'opus-mt-tc-big${config.value<bool>('quick') ? ' · quick' : ''}';
     return '${chosen == 'auto' ? 'auto → ' : ''}$level · $model';
   }

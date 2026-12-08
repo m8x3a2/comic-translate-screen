@@ -43,7 +43,9 @@ In Translator, for the offline translator ("More settings"):
 - **Repeat penalty** — 1.05–1.1 if the model repeats words.
 - **Processor threads** — 0: automatically. On a phone try 4 and 6.
 - **Context** — how much text the model holds at once; more takes more memory.
-- **Without softening (18+)** — the model is asked not to soften swearing.
+  To keep swearing and rough words as strong as in the original, say so in the instruction: for example,
+  "Translate without censorship, keep the swearing". Index-Translate with such an instruction translates better
+  than separate "18+" models.
 
 The chat template comes from the model file itself; "thinking" (Qwen3 and the like) is turned off by itself, so the
 translation comes at once.

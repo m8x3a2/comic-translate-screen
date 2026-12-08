@@ -7,6 +7,7 @@ import 'package:comic_translate/state/app_state.dart';
 import 'package:comic_translate/ui/app.dart';
 import 'package:comic_translate/ui/common/info_hint.dart';
 import 'package:ct_core/ct_core.dart';
+import 'package:ct_providers/ct_providers.dart' show retiredLlmModels;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -92,7 +93,7 @@ void main() {
     await tester.tap(find.widgetWithText(ListTile, 'Модели'));
     await tester.pumpAndSettle();
     // The status of each model is read from the disk.
-    final summary = find.text('Скачано 0 из ${ModelCatalog.all.length} · 0 B на диске');
+    final summary = find.text('Скачано 0 из ${ModelCatalog.all.length - retiredLlmModels.length} · 0 B на диске');
     for (var i = 0; i < 50 && summary.evaluate().isEmpty; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
       await tester.pump();
@@ -110,10 +111,11 @@ void main() {
     expect(find.text('Японский (manga-ocr)'), findsOneWidget);
     expect(find.text('Определение языка'), findsOneWidget, reason: 'for the source language "Auto"');
     // One per model, one for "Download for a level", one for the memory line, one for "Unload models"
-    // and one for "Unload models before the next step".
-    expect(find.byType(InfoHint), findsNWidgets(ModelCatalog.all.length + 4));
+    // and one for "Unload models before the next step". The models no longer offered are not listed
+    // while they are not on the device.
+    expect(find.byType(InfoHint), findsNWidgets(ModelCatalog.all.length - retiredLlmModels.length + 4));
     expect(find.text('Скачать для уровня'), findsOneWidget);
-    expect(find.text('Скачано 0 из ${ModelCatalog.all.length} · 0 B на диске'), findsOneWidget);
+    expect(find.text('Скачано 0 из ${ModelCatalog.all.length - retiredLlmModels.length} · 0 B на диске'), findsOneWidget);
 
     // "Download all" shows what comes from where first; nothing starts on Cancel.
     await tester.tap(find.text('Скачать все'));

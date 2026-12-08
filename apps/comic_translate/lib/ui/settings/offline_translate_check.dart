@@ -17,18 +17,26 @@ import '../common/plugin_strings.dart';
 
 // Top level: in a method of the dialog the closure would share its captured
 // variables with the dialog's other closures, `this` included.
-Future<String> _llmCheckInBackground(String root, String specId, String target, String text, bool uncensored) =>
-    Isolate.run(() => _llmCheck(root, specId, target, text, uncensored));
+Future<String> _llmCheckInBackground(String root, String specId, String target, String text, _Tuning tuning) =>
+    Isolate.run(() => _llmCheck(root, specId, target, text, tuning));
+
+/// The network's settings as the translator takes them: the check used none
+/// of them before (the owner: "are the parameters applied?", 2026-12-08).
+typedef _Tuning = ({String systemPrompt, double temperature, double repeatPenalty, int threads, int context});
 
 /// [text] translated into [target] by the network [specId] (a level above
 /// "Low"), in its own isolate: plain data only.
-Future<String> _llmCheck(String root, String specId, String target, String text, bool uncensored) async {
+Future<String> _llmCheck(String root, String specId, String target, String text, _Tuning tuning) async {
   final translator = OfflineLlmTranslator(
     ModelManager(Directory(root)),
     ModelCatalog.byId(specId)!,
     info: opusMtInfo,
     followNotes: false,
-    uncensored: uncensored,
+    systemPrompt: tuning.systemPrompt,
+    temperature: tuning.temperature,
+    repeatPenalty: tuning.repeatPenalty,
+    threads: tuning.threads,
+    contextSize: tuning.context,
   );
   try {
     final block = TextBlock(xyxy: const BBox(0, 0, 1, 1), text: text);
@@ -90,13 +98,18 @@ class _OfflineTranslateCheckState extends ConsumerState<OfflineTranslateCheck> {
   }
 
   /// The network of the level; null for "Low" (OPUS-MT).
-  ModelSpec? get _llm => offlineLevelModel(
-    _level,
-    uncensored: PluginConfig.resolve(
-      opusMtInfo.settings,
-      ref.read(settingsProvider).pluginValues(opusMtInfo.id),
-    ).value<bool>('uncensored'),
-  );
+  ModelSpec? get _llm => offlineLevelModel(_level);
+
+  _Tuning get _tuning {
+    final c = PluginConfig.resolve(opusMtInfo.settings, ref.read(settingsProvider).pluginValues(opusMtInfo.id));
+    return (
+      systemPrompt: c.value<String>('system_prompt'),
+      temperature: c.value<double>('temperature'),
+      repeatPenalty: c.value<double>('repeat_penalty'),
+      threads: c.value<int>('threads'),
+      context: c.value<int>('context'),
+    );
+  }
 
   ModelSpec get _spec => _llm ?? opusMtBigModels[_from]!.$1;
 
@@ -164,7 +177,7 @@ class _OfflineTranslateCheckState extends ConsumerState<OfflineTranslateCheck> {
         result = null;
       } else {
         final root = models.root.path, id = llm.id, target = _target;
-        result = await _llmCheckInBackground(root, id, target, text, llm.id != offlineLevelModels[_level]?.id);
+        result = await _llmCheckInBackground(root, id, target, text, _tuning);
       }
     } catch (e, st) {
       // Into the log too: a failure here left no trace in the bug report.

@@ -13969,6 +13969,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A reading that failed is kept with its error, to look at later.'**
   String get screenHistoryErrorsHelp;
+
+  /// No description provided for @ownModelPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a model'**
+  String get ownModelPick;
+
+  /// No description provided for @ownModelBrowse.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file on the disk…'**
+  String get ownModelBrowse;
 }
 
 class _AppLocalizationsDelegate

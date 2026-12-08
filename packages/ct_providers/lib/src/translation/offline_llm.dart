@@ -32,22 +32,15 @@ const customLevel = 'custom';
 File customModelFile(ModelManager models, String name) =>
     p.isAbsolute(name) ? File(name) : File(p.join(models.customDir.path, name));
 
-/// "Without softening (18+)": the model of each level instead of
-/// Index-Translate (no such model for Ultra: it keeps its own).
-const uncensoredLevelModels = <String, ModelSpec>{
-  'medium': ModelCatalog.uncensoredMedium,
-  'high': ModelCatalog.uncensoredHigh,
-};
+/// The models of "Without softening (18+)" (2026-12-08, Qwen3.5 abliterated),
+/// taken back the same day: the owner found them translating worse than
+/// Index-Translate, whose own instruction keeps the swearing. Not offered any
+/// more; one already downloaded is still listed (to delete it) and can be
+/// chosen as an own model.
+const retiredLlmModels = [ModelCatalog.uncensoredMedium, ModelCatalog.uncensoredHigh];
 
-/// The model of [level] (already resolved), "without softening" or not;
-/// null for "Low" (OPUS-MT).
-ModelSpec? offlineLevelModel(String level, {bool uncensored = false}) =>
-    (uncensored ? uncensoredLevelModels[level] : null) ?? offlineLevelModels[level];
-
-/// Asked of the model "without softening": the swearing and rough words stay.
-const uncensoredInstruction =
-    'Keep all swearing, slang, insults and explicit words with the same force as in the original: '
-    'do not soften, censor or leave them out.';
+/// The model of [level] (already resolved); null for "Low" (OPUS-MT).
+ModelSpec? offlineLevelModel(String level) => offlineLevelModels[level];
 
 /// Memory left to the app and the other steps (finding text, reading,
 /// cleaning) when "auto" picks the translator's level: a full run of the
@@ -69,7 +62,7 @@ bool? offlineLlmAvailableForTests;
 final llamaModelIds = {
   for (final m in offlineLevelModels.values)
     if (m != null) m.id,
-  for (final m in uncensoredLevelModels.values) m.id,
+  for (final m in retiredLlmModels) m.id,
   ModelCatalog.paddleOcrVl.id,
 };
 
@@ -113,13 +106,12 @@ String resolveOfflineLevel(String level, {int? budgetMb}) {
 /// The request to the model for one bubble: Index-Translate's own prompt,
 /// with the notes of the comic (glossary, who speaks, the story) when they
 /// are to be followed.
-String offlineLlmPrompt(String text, String target, {String notes = '', String? key, bool uncensored = false}) {
-  final keep = uncensored ? ' $uncensoredInstruction' : '';
+String offlineLlmPrompt(String text, String target, {String notes = '', String? key}) {
   if (notes.isEmpty) {
-    return 'Translate the following text into $target. Output the translation directly, without any explanation.$keep'
+    return 'Translate the following text into $target. Output the translation directly, without any explanation.'
         '\n\n$text';
   }
-  return 'Translate the text below into $target. Output the translation directly, without any explanation.$keep '
+  return 'Translate the text below into $target. Output the translation directly, without any explanation. '
       'Follow these notes about the comic (names and terms, who speaks${key == null ? '' : '; this text is $key'}):'
       '\n$notes\n\nText:\n$text';
 }
@@ -147,7 +139,6 @@ class OfflineLlmTranslator implements Translator {
     this.spec, {
     required this.info,
     this.followNotes = true,
-    this.uncensored = false,
     this.customPath,
     this.systemPrompt = '',
     this.temperature = 0,
@@ -171,9 +162,6 @@ class OfflineLlmTranslator implements Translator {
   /// 0: chosen by the device (a phone: its big cores).
   final int threads;
   final int contextSize;
-
-  /// "Without softening (18+)": the model is asked to keep swearing as it is.
-  final bool uncensored;
 
   final ModelManager _models;
   final ModelSpec spec;
@@ -199,7 +187,11 @@ class OfflineLlmTranslator implements Translator {
         : math.max(1, math.min(Platform.isAndroid ? 4 : 8, Platform.numberOfProcessors));
     final sw = Stopwatch()..start();
     final model = TextModel.open(path, threads: threads, contextSize: contextSize);
-    log?.info('translator_session', {'model': spec.id, 'threads': threads, 'ms': sw.elapsedMilliseconds});
+    log?.info('translator_session', {
+      'model': custom == null ? spec.id : p.basename(custom),
+      'threads': threads,
+      'ms': sw.elapsedMilliseconds,
+    });
     return _model = model;
   }
 
@@ -227,7 +219,7 @@ class OfflineLlmTranslator implements Translator {
         if (systemPrompt.trim().isNotEmpty) ('system', systemPrompt.trim()),
         (
           'user',
-          offlineLlmPrompt(source, request.targetLanguage, notes: notes, key: request.keyOf(i), uncensored: uncensored),
+          offlineLlmPrompt(source, request.targetLanguage, notes: notes, key: request.keyOf(i)),
         ),
       ]);
       final reply = await model.generate(

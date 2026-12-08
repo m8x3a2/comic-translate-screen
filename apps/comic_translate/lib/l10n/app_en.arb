@@ -4422,5 +4422,7 @@
   "@ownModelDeleteAsk": {"placeholders": {"name": {"type": "String"}}},
   "ownModelsRefresh": "Refresh the list",
   "screenHistoryErrors": "Errors too",
-  "screenHistoryErrorsHelp": "A reading that failed is kept with its error, to look at later."
+  "screenHistoryErrorsHelp": "A reading that failed is kept with its error, to look at later.",
+  "ownModelPick": "Choose a model",
+  "ownModelBrowse": "Choose a file on the disk…"
 }

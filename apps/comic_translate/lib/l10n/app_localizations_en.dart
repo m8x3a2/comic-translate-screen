@@ -8393,4 +8393,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get screenHistoryErrorsHelp =>
       'A reading that failed is kept with its error, to look at later.';
+
+  @override
+  String get ownModelPick => 'Choose a model';
+
+  @override
+  String get ownModelBrowse => 'Choose a file on the disk…';
 }

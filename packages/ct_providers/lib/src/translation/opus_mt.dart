@@ -54,18 +54,14 @@ const opusMtInfo = PluginInfo(
       help: 'Medium and up: the glossary, who speaks and the notes of the comic go to the model.',
       defaultValue: true,
     ),
-    BoolSetting(
-      key: 'uncensored',
-      label: 'Without softening (18+)',
-      help:
-          'Medium and High: models with the refusals taken out (Qwen3.5 abliterated) keep swearing, insults and '
-          'rough scenes as strong as in the original, where Index-Translate softens them. Separate downloads.',
-      defaultValue: false,
-    ),
     TextSetting(
       key: 'custom_model',
       label: 'Own model',
       help: 'Level "Own model": a GGUF file imported in Models (Import from disk), or a full path on a computer.',
+      info:
+          'Any model of llama.cpp in the GGUF format: one imported in Models ("Import from disk"), one of the '
+          'catalogue already downloaded, or on a computer a file anywhere. The instruction, temperature, repeat '
+          'penalty, threads and context below apply to it too.',
       placeholder: 'Model.Q4_K_M.gguf',
     ),
     TextSetting(
@@ -126,7 +122,6 @@ const opusMtInfo = PluginInfo(
 );
 
 final opusMtFactory = PluginFactory<Translator>(opusMtInfo, (config, env) async {
-  final uncensored = config.value<bool>('uncensored');
   final level = resolveOfflineLevel(config.value<String>('level'));
   if (level == customLevel) {
     final name = config.value<String>('custom_model').trim();
@@ -136,7 +131,6 @@ final opusMtFactory = PluginFactory<Translator>(opusMtInfo, (config, env) async 
       ModelCatalog.indexTranslate2b,
       info: opusMtInfo,
       followNotes: config.value<bool>('follow_notes'),
-      uncensored: uncensored,
       customPath: customModelFile(env.models, name).path,
       systemPrompt: config.value<String>('system_prompt'),
       temperature: config.value<double>('temperature'),
@@ -146,7 +140,7 @@ final opusMtFactory = PluginFactory<Translator>(opusMtInfo, (config, env) async 
       log: env.log,
     );
   }
-  final spec = offlineLevelModel(level, uncensored: uncensored);
+  final spec = offlineLevelModel(level);
   if (spec == null) {
     return OpusMtTranslator(env.models, big: true, beams: config.value<bool>('quick') ? 1 : 4, log: env.log);
   }
@@ -155,7 +149,6 @@ final opusMtFactory = PluginFactory<Translator>(opusMtInfo, (config, env) async 
     spec,
     info: opusMtInfo,
     followNotes: config.value<bool>('follow_notes'),
-    uncensored: uncensored,
     systemPrompt: config.value<String>('system_prompt'),
     temperature: config.value<double>('temperature'),
     repeatPenalty: config.value<double>('repeat_penalty'),
@@ -170,7 +163,7 @@ List<String> offlineModelsForConfig(String sourceLanguage, PluginConfig config) 
   final level = resolveOfflineLevel(config.value<String>('level'));
   // An own model is the user's file: nothing to download.
   if (level == customLevel) return const [];
-  final spec = offlineLevelModel(level, uncensored: config.value<bool>('uncensored'));
+  final spec = offlineLevelModel(level);
   return spec == null ? opusMtModelsFor(sourceLanguage) : [spec.id];
 }
 

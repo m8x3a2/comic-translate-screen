@@ -5,7 +5,7 @@ library;
 import 'dart:io';
 
 import 'package:ct_core/ct_core.dart';
-import 'package:ct_providers/ct_providers.dart' show usableModels;
+import 'package:ct_providers/ct_providers.dart' show retiredLlmModels, usableModels;
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -63,8 +63,12 @@ class _ModelsSectionState extends ConsumerState<ModelsSection> {
   /// Several models are being downloaded or checked one after another.
   var _bulk = false;
 
-  /// The models this device can run (no llama.cpp ones on the phone).
-  static List<ModelSpec> get _shown => usableModels;
+  /// The models this device can run (no llama.cpp ones on the phone); one no
+  /// longer offered only while it is on the device (to delete it).
+  List<ModelSpec> get _shown => [
+    for (final m in usableModels)
+      if (!retiredLlmModels.contains(m) || (_status[m.id] ?? ModelStatus.missing) != ModelStatus.missing) m,
+  ];
 
   /// "Search models": the words typed (each must be found), and "downloaded
   /// only".

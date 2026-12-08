@@ -96,14 +96,14 @@ void main() {
     expect(usableOptions('opus_mt', 'level', options), options);
   });
 
-  test('"Without softening (18+)": Medium and High take the abliterated Qwen3.5, Ultra and Low stay', () {
+  // Taken back the same day (2026-12-08): Index-Translate with an instruction
+  // translates better. A setting kept from then changes nothing; the models
+  // stay known to llama.cpp (one downloaded can be used as an own model).
+  test('"Without softening (18+)" is gone: a stored switch keeps Index-Translate', () {
     PluginConfig with18(String level) => PluginConfig.resolve(opusMtInfo.settings, {'level': level, 'uncensored': true});
-    expect(opusMtInfo.requiredModels('English', with18('medium')), [ModelCatalog.uncensoredMedium.id]);
-    expect(opusMtInfo.requiredModels('Japanese', with18('high')), [ModelCatalog.uncensoredHigh.id]);
-    expect(opusMtInfo.requiredModels('English', with18('ultra')), [ModelCatalog.indexTranslate35b.id]);
+    expect(opusMtInfo.field('uncensored'), isNull);
+    expect(opusMtInfo.requiredModels('English', with18('medium')), [ModelCatalog.indexTranslate2b.id]);
     expect(opusMtInfo.requiredModels('English', with18('low')), [ModelCatalog.opusMtBigEnRu.id]);
-    expect(offlineLlmPrompt('Damn it', 'Russian', uncensored: true), contains('do not soften'));
     expect(offlineLlmPrompt('Damn it', 'Russian'), isNot(contains('soften')));
-    expect(llamaModelIds, containsAll([ModelCatalog.uncensoredMedium.id, ModelCatalog.uncensoredHigh.id]));
-  });
-}
+    expect(llamaModelIds, containsAll([for (final m in retiredLlmModels) m.id]));
+  });}

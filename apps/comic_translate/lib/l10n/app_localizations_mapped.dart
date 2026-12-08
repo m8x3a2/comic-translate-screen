@@ -6953,4 +6953,10 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String get screenHistoryErrorsHelp => _s('screenHistoryErrorsHelp', () => base.screenHistoryErrorsHelp);
 
+  @override
+  String get ownModelPick => _s('ownModelPick', () => base.ownModelPick);
+
+  @override
+  String get ownModelBrowse => _s('ownModelBrowse', () => base.ownModelBrowse);
+
 }

@@ -5,12 +5,13 @@ library;
 import 'dart:async';
 
 import 'package:ct_core/ct_core.dart';
-import 'package:ct_providers/ct_providers.dart' show usableOptions;
+import 'package:ct_providers/ct_providers.dart' show customLevel, usableOptions;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../state/app_state.dart';
+import '../settings/own_models.dart' show OwnModelPicker;
 import '../settings/own_server_key_field.dart';
 import 'info_hint.dart';
 import 'labels.dart';
@@ -100,6 +101,19 @@ class PluginSettingsForm extends ConsumerWidget {
     SecretSetting() when (info.id == 'openrouter' || info.id == 'openrouter_ocr') && field.key == 'api_key' =>
       OwnServerKeyField(info, field, AppSettings.openRouterKeysId),
     SecretSetting() => PluginSecretField(info, field, field.storeKey(storageId)),
+    // "Own model": the files on this device, shown with that level only.
+    TextSetting() when info.id == 'opus_mt' && field.key == 'custom_model' =>
+      config.value<String>('level') != customLevel
+          ? const SizedBox.shrink()
+          : withInfo(
+              OwnModelPicker(
+                value: config.value<String>(field.key),
+                label: fieldLabel(context, info, field),
+                help: _helpText(context, field),
+                onChanged: (v) => set(field.key, v),
+              ),
+              fieldInfo(context, info, field),
+            ),
     BoolSetting() => SwitchListTile(
       contentPadding: EdgeInsets.zero,
       title: titleWithInfo(fieldLabel(context, info, field), fieldInfo(context, info, field)),

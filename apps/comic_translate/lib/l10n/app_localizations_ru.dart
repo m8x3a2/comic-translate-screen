@@ -8383,4 +8383,10 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get screenHistoryErrorsHelp =>
       'Неудачное распознавание тоже попадает в историю — с текстом ошибки, чтобы потом посмотреть.';
+
+  @override
+  String get ownModelPick => 'Выберите модель';
+
+  @override
+  String get ownModelBrowse => 'Выбрать файл на диске…';
 }
