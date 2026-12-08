@@ -14005,6 +14005,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Key details (balance, limit): the program knows how to ask OpenRouter and DeepSeek. For another server, add a request of your own in \"Request template\" above: the address of its key page and the fields of the answer to show.'**
   String get keyStatusHowTo;
+
+  /// No description provided for @modelTimeLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} left'**
+  String modelTimeLeft(String time);
+
+  /// No description provided for @durationHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{h} h {m} min'**
+  String durationHours(String h, String m);
+
+  /// No description provided for @durationMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{m} min'**
+  String durationMinutes(String m);
+
+  /// No description provided for @durationSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{s} s'**
+  String durationSeconds(String s);
 }
 
 class _AppLocalizationsDelegate

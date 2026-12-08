@@ -8414,4 +8414,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get keyStatusHowTo =>
       'Key details (balance, limit): the program knows how to ask OpenRouter and DeepSeek. For another server, add a request of your own in \"Request template\" above: the address of its key page and the fields of the answer to show.';
+
+  @override
+  String modelTimeLeft(String time) {
+    return '$time left';
+  }
+
+  @override
+  String durationHours(String h, String m) {
+    return '$h h $m min';
+  }
+
+  @override
+  String durationMinutes(String m) {
+    return '$m min';
+  }
+
+  @override
+  String durationSeconds(String s) {
+    return '$s s';
+  }
 }

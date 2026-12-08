@@ -21,6 +21,7 @@ import '../common/info_hint.dart';
 import '../common/labels.dart';
 import '../shell_full/batch_dialogs.dart' show DialogBatchUi;
 import '../shell_full/main_screen.dart' show showInExplorer;
+import 'download_rate.dart';
 import 'memory_panel.dart';
 import 'models_export_dialog.dart';
 import 'own_models.dart';
@@ -55,6 +56,10 @@ class _ModelsSectionState extends ConsumerState<ModelsSection> {
 
   /// Model id → download progress (0…1) while downloading.
   final Map<String, double> _progress = {};
+
+  /// Speed and time left of each download.
+  final Map<String, DownloadRate> _rates = {};
+  final _clock = Stopwatch()..start();
   final Map<String, CancelToken> _cancels = {};
 
   /// Read the own models again (after an import).
@@ -119,12 +124,14 @@ class _ModelsSectionState extends ConsumerState<ModelsSection> {
   Future<bool> _download(ModelSpec spec) async {
     final cancel = _cancels[spec.id] = CancelToken();
     final total = spec.files.fold<int>(0, (a, f) => a + f.size);
+    final rate = _rates[spec.id] = DownloadRate();
     setState(() => _progress[spec.id] = 0);
     try {
       await _models.download(
         spec,
         cancel: cancel,
         onProgress: (d) {
+          rate.add(_clock.elapsed, d.received);
           if (mounted) setState(() => _progress[spec.id] = d.received / total);
         },
       );
@@ -143,6 +150,7 @@ class _ModelsSectionState extends ConsumerState<ModelsSection> {
       return false;
     } finally {
       _cancels.remove(spec.id);
+      _rates.remove(spec.id);
       if (mounted) setState(() => _progress.remove(spec.id));
       await _refresh();
     }
@@ -528,6 +536,14 @@ class _ModelsSectionState extends ConsumerState<ModelsSection> {
     );
   }
 
+  /// [d] as "2 min" or "45 s".
+  String _duration(Duration d) {
+    final l = context.l10n;
+    if (d.inMinutes >= 60) return l.durationHours('${d.inHours}', '${d.inMinutes % 60}');
+    if (d.inSeconds >= 60) return l.durationMinutes('${(d.inSeconds / 60).ceil()}');
+    return l.durationSeconds('${d.inSeconds}');
+  }
+
   Widget _tile(ModelSpec spec, ThemeData theme) {
     final status = _status[spec.id];
     final progress = _progress[spec.id];
@@ -570,11 +586,16 @@ class _ModelsSectionState extends ConsumerState<ModelsSection> {
               const SizedBox(height: 2),
               // In numbers too (the owner, 2026-12-07).
               Text(
-                context.l10n.modelProgress(
-                  (progress * 100).floor().toString(),
-                  formatBytes((progress * spec.totalSize).round()),
-                  size,
-                ),
+                [
+                  context.l10n.modelProgress(
+                    (progress * 100).floor().toString(),
+                    formatBytes((progress * spec.totalSize).round()),
+                    size,
+                  ),
+                  // Speed and time left (the owner's wish of 2026-12-08).
+                  if (_rates[spec.id]?.bytesPerSecond case final speed?) '${formatBytes(speed.round())}/s',
+                  if (_rates[spec.id]?.left(spec.totalSize) case final left?) context.l10n.modelTimeLeft(_duration(left)),
+                ].join(' · '),
                 key: ValueKey('model-progress-${spec.id}'),
                 style: theme.textTheme.bodySmall,
               ),

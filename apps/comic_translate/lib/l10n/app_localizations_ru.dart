@@ -8404,4 +8404,24 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get keyStatusHowTo =>
       'Сведения о ключе (баланс, лимит): программа умеет спрашивать OpenRouter и DeepSeek. Для другого сервера добавьте свой запрос в «Шаблон запросов» выше: адрес его страницы ключа и какие поля ответа показать.';
+
+  @override
+  String modelTimeLeft(String time) {
+    return 'осталось $time';
+  }
+
+  @override
+  String durationHours(String h, String m) {
+    return '$h ч $m мин';
+  }
+
+  @override
+  String durationMinutes(String m) {
+    return '$m мин';
+  }
+
+  @override
+  String durationSeconds(String s) {
+    return '$s с';
+  }
 }

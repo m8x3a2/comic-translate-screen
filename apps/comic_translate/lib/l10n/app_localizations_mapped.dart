@@ -6971,4 +6971,16 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String get keyStatusHowTo => _s('keyStatusHowTo', () => base.keyStatusHowTo);
 
+  @override
+  String modelTimeLeft(String time) => _s('modelTimeLeft', () => base.modelTimeLeft(time), {'time': time});
+
+  @override
+  String durationHours(String h, String m) => _s('durationHours', () => base.durationHours(h, m), {'h': h, 'm': m});
+
+  @override
+  String durationMinutes(String m) => _s('durationMinutes', () => base.durationMinutes(m), {'m': m});
+
+  @override
+  String durationSeconds(String s) => _s('durationSeconds', () => base.durationSeconds(s), {'s': s});
+
 }
