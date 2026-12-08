@@ -69,6 +69,10 @@ Draw a frame by hand or translate the whole screen.
 Builds are published in [Releases](https://github.com/m8x3a2/comic-translate-screen/releases): a `.zip` for Windows and an
 `.apk` for Android. The program offers to download the models on first start (or in Settings → Models).
 
+If Windows says "Bad Image" about some `.dll` on start (error 0xc0e90002), Smart App Control or SmartScreen does not
+trust the files of a downloaded archive (the build is not signed yet). Before unpacking, open the `.zip`'s properties,
+tick "Unblock", and unpack again. It usually passes by itself too once Windows has checked the file.
+
 ## Getting started
 
 1. Open pictures, a folder, a comic archive (CBZ, ZIP, EPUB, CBR, CB7), PDF or PSD — with the button or by
