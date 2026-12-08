@@ -16,6 +16,10 @@ abstract final class Panels {
   static const pages = 'pages';
   static const tools = 'tools';
   static const text = 'text';
+
+  /// The view's buttons in the page's corner (zoom, mini view, shelf,
+  /// reader): folded into one button (the owner's wish).
+  static const zoom = 'zoom';
 }
 
 /// On a phone held upright the tools over the page are folded until opened

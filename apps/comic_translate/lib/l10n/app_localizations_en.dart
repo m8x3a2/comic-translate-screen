@@ -8490,4 +8490,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get keyRequestEdit =>
       'Write my own requests (model list, key details)…';
+
+  @override
+  String get panelZoom => 'the view buttons';
 }

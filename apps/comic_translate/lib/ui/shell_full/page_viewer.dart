@@ -312,75 +312,91 @@ class _PageViewerState extends ConsumerState<PageViewer> {
                       Positioned(
                         right: 12,
                         bottom: 12,
-                        child: Card(
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const _EnlargedBadge(),
-                              IconButton(
-                                tooltip: l.shelfToggle('${ref.watch(shelfProvider).length}'),
-                                isSelected: ref.watch(shelfOpenProvider),
-                                onPressed: () => ref.read(shelfOpenProvider.notifier).toggle(),
-                                icon: Badge(
-                                  isLabelVisible: ref.watch(shelfProvider).isNotEmpty,
-                                  label: Text('${ref.watch(shelfProvider).length}'),
-                                  child: const Icon(Icons.inventory_2_outlined),
+                        child: panelHidden(ref, Panels.zoom)
+                            // Folded: one button brings the bar back.
+                            ? Card(
+                                child: IconButton(
+                                  key: const ValueKey('zoom-bar-show'),
+                                  tooltip: l.panelShow(l.panelZoom),
+                                  onPressed: () => togglePanel(ref, Panels.zoom),
+                                  icon: const Icon(Icons.zoom_in_map),
+                                ),
+                              )
+                            : Card(
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    IconButton(
+                                      key: const ValueKey('zoom-bar-hide'),
+                                      tooltip: l.panelHide(l.panelZoom),
+                                      onPressed: () => togglePanel(ref, Panels.zoom),
+                                      icon: const Icon(Icons.chevron_right),
+                                    ),
+                                    const _EnlargedBadge(),
+                                    IconButton(
+                                      tooltip: l.shelfToggle('${ref.watch(shelfProvider).length}'),
+                                      isSelected: ref.watch(shelfOpenProvider),
+                                      onPressed: () => ref.read(shelfOpenProvider.notifier).toggle(),
+                                      icon: Badge(
+                                        isLabelVisible: ref.watch(shelfProvider).isNotEmpty,
+                                        label: Text('${ref.watch(shelfProvider).length}'),
+                                        child: const Icon(Icons.inventory_2_outlined),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: l.navigatorToggle(
+                                        KeyBindings.of(ref.read(settingsProvider)).labelOf(ShortcutAction.navigator),
+                                      ),
+                                      isSelected: showNavigator,
+                                      onPressed: () => ref
+                                          .read(settingsProvider.notifier)
+                                          .change((s) => s.showNavigator = !s.showNavigator),
+                                      icon: const Icon(Icons.picture_in_picture_outlined),
+                                      selectedIcon: const Icon(Icons.picture_in_picture),
+                                    ),
+                                    IconButton(
+                                      tooltip: l.zoomOut,
+                                      onPressed: () => _zoom(1 / 1.25),
+                                      icon: const Icon(Icons.zoom_out),
+                                    ),
+                                    // The strip zooms and scrolls on its own: follow it.
+                                    ListenableBuilder(
+                                      listenable: _transform,
+                                      builder: (context, _) => SizedBox(
+                                        width: 48,
+                                        child: Text(
+                                          '${_percent(MediaQuery.devicePixelRatioOf(context)).round()}%',
+                                          textAlign: TextAlign.center,
+                                        ),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: l.zoomIn,
+                                      onPressed: () => _zoom(1.25),
+                                      icon: const Icon(Icons.zoom_in),
+                                    ),
+                                    IconButton(
+                                      tooltip: l.zoomFit,
+                                      onPressed: _fit,
+                                      icon: const Icon(Icons.fit_screen_outlined),
+                                    ),
+                                    IconButton(
+                                      tooltip: l.zoomActual,
+                                      onPressed: _actualSize,
+                                      icon: const Icon(Icons.crop_original),
+                                    ),
+                                    // The chapter on the whole screen, to read (the owner's wish,
+                                    // 2026-12-07); here, by the view's own buttons, it fits a phone
+                                    // on its side too.
+                                    IconButton(
+                                      key: const ValueKey('open-reader'),
+                                      tooltip: l.readerOpen,
+                                      onPressed: () => openReader(context, ref.read(workspaceProvider).current),
+                                      icon: const Icon(Icons.chrome_reader_mode_outlined),
+                                    ),
+                                  ],
                                 ),
                               ),
-                              IconButton(
-                                tooltip: l.navigatorToggle(
-                                  KeyBindings.of(ref.read(settingsProvider)).labelOf(ShortcutAction.navigator),
-                                ),
-                                isSelected: showNavigator,
-                                onPressed: () => ref
-                                    .read(settingsProvider.notifier)
-                                    .change((s) => s.showNavigator = !s.showNavigator),
-                                icon: const Icon(Icons.picture_in_picture_outlined),
-                                selectedIcon: const Icon(Icons.picture_in_picture),
-                              ),
-                              IconButton(
-                                tooltip: l.zoomOut,
-                                onPressed: () => _zoom(1 / 1.25),
-                                icon: const Icon(Icons.zoom_out),
-                              ),
-                              // The strip zooms and scrolls on its own: follow it.
-                              ListenableBuilder(
-                                listenable: _transform,
-                                builder: (context, _) => SizedBox(
-                                  width: 48,
-                                  child: Text(
-                                    '${_percent(MediaQuery.devicePixelRatioOf(context)).round()}%',
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: l.zoomIn,
-                                onPressed: () => _zoom(1.25),
-                                icon: const Icon(Icons.zoom_in),
-                              ),
-                              IconButton(
-                                tooltip: l.zoomFit,
-                                onPressed: _fit,
-                                icon: const Icon(Icons.fit_screen_outlined),
-                              ),
-                              IconButton(
-                                tooltip: l.zoomActual,
-                                onPressed: _actualSize,
-                                icon: const Icon(Icons.crop_original),
-                              ),
-                              // The chapter on the whole screen, to read (the owner's wish,
-                              // 2026-12-07); here, by the view's own buttons, it fits a phone
-                              // on its side too.
-                              IconButton(
-                                key: const ValueKey('open-reader'),
-                                tooltip: l.readerOpen,
-                                onPressed: () => openReader(context, ref.read(workspaceProvider).current),
-                                icon: const Icon(Icons.chrome_reader_mode_outlined),
-                              ),
-                            ],
-                          ),
-                        ),
                       ),
                       if (ref.watch(shelfOpenProvider))
                         Positioned(right: 12, bottom: 76, child: ShelfCard(readOnly: readOnly)),

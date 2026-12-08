@@ -8480,4 +8480,7 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get keyRequestEdit =>
       'Написать свои запросы (список моделей, сведения о ключе)…';
+
+  @override
+  String get panelZoom => 'кнопки вида';
 }

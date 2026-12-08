@@ -7025,4 +7025,7 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String get keyRequestEdit => _s('keyRequestEdit', () => base.keyRequestEdit);
 
+  @override
+  String get panelZoom => _s('panelZoom', () => base.panelZoom);
+
 }

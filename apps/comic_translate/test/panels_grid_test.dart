@@ -96,6 +96,19 @@ void main() {
     expect(container.read(settingsProvider).hiddenPanels, isEmpty);
   });
 
+  // The owner's wish: the view's buttons in the page's corner fold away.
+  testWidgets('the view buttons fold into one and come back', (tester) async {
+    final container = await openPages(tester, 1);
+    expect(find.byKey(const ValueKey('open-reader')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('zoom-bar-hide')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('open-reader')), findsNothing);
+    expect(container.read(settingsProvider).hiddenPanels, {Panels.zoom});
+    await tester.tap(find.byKey(const ValueKey('zoom-bar-show')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('open-reader')), findsOneWidget);
+    expect(container.read(settingsProvider).hiddenPanels, isEmpty);
+  });
   testWidgets('the grid of pages ticks pages without Ctrl and opens one', (tester) async {
     final container = await openPages(tester, 3);
     await tester.tap(find.byTooltip('Все страницы на всё окно'));

@@ -4455,5 +4455,6 @@
   "modelsBackDone": "The models are back in the program's folder.",
   "modelsMoveFailed": "Could not move the models: {error}",
   "@modelsMoveFailed": {"placeholders": {"error": {"type": "String"}}},
-  "keyRequestEdit": "Write my own requests (model list, key details)…"
+  "keyRequestEdit": "Write my own requests (model list, key details)…",
+  "panelZoom": "the view buttons"
 }

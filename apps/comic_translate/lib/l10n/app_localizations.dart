@@ -14113,6 +14113,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Write my own requests (model list, key details)…'**
   String get keyRequestEdit;
+
+  /// No description provided for @panelZoom.
+  ///
+  /// In en, this message translates to:
+  /// **'the view buttons'**
+  String get panelZoom;
 }
 
 class _AppLocalizationsDelegate
