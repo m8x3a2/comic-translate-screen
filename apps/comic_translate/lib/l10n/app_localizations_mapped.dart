@@ -6959,4 +6959,7 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String get ownModelBrowse => _s('ownModelBrowse', () => base.ownModelBrowse);
 
+  @override
+  String get offlineParamsChanged => _s('offlineParamsChanged', () => base.offlineParamsChanged);
+
 }

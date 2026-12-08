@@ -13981,6 +13981,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose a file on the disk…'**
   String get ownModelBrowse;
+
+  /// No description provided for @offlineParamsChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. The next translation uses it (the network loads again with the new settings).'**
+  String get offlineParamsChanged;
 }
 
 class _AppLocalizationsDelegate

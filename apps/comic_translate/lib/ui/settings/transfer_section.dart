@@ -74,6 +74,17 @@ class _TransferSectionState extends ConsumerState<TransferSection> {
       _message = text;
       _error = error;
     });
+    // A notice too: the line under the buttons was missed when the section
+    // was scrolled (the owner, 2026-12-08: "show that it was imported").
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(text),
+          showCloseIcon: true,
+          backgroundColor: error ? Theme.of(context).colorScheme.error : null,
+        ),
+      );
   }
 
   /// [work] alone, with the buttons locked from the start (the file picker

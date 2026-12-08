@@ -8399,4 +8399,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ownModelBrowse => 'Choose a file on the disk…';
+
+  @override
+  String get offlineParamsChanged =>
+      'Saved. The next translation uses it (the network loads again with the new settings).';
 }

@@ -4424,5 +4424,6 @@
   "screenHistoryErrors": "Errors too",
   "screenHistoryErrorsHelp": "A reading that failed is kept with its error, to look at later.",
   "ownModelPick": "Choose a model",
-  "ownModelBrowse": "Choose a file on the disk…"
+  "ownModelBrowse": "Choose a file on the disk…",
+  "offlineParamsChanged": "Saved. The next translation uses it (the network loads again with the new settings)."
 }

@@ -42,6 +42,9 @@ class PluginSettingsForm extends ConsumerWidget {
   /// settings of the plugin).
   final void Function(AppSettings s, String key, Object? value)? write;
 
+  /// The offline translator's settings of the network itself.
+  static const _networkKeys = {'level', 'custom_model', 'system_prompt', 'temperature', 'repeat_penalty', 'threads', 'context'};
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final storageId = selectAppSettings(ref)((s) => ownServerStorageId ?? s.pluginStorageId(info.id));
@@ -56,9 +59,19 @@ class PluginSettingsForm extends ConsumerWidget {
     final config = PluginConfig.resolve(info.settings, values);
     final notifier = settingsChanger(ref);
     final writer = write;
-    void set(String key, Object? value) => notifier.change(
-      (s) => writer != null ? writer(s, key, value) : s.plugins[storageId] = {...?s.plugins[storageId], key: value},
-    );
+    void set(String key, Object? value) {
+      notifier.change(
+        (s) => writer != null ? writer(s, key, value) : s.plugins[storageId] = {...?s.plugins[storageId], key: value},
+      );
+      // The network's settings: said when they take effect (the owner,
+      // 2026-12-08: "show a notice, and are they applied?"). A changed value
+      // makes a new translator (PluginRegistry keys them by their values).
+      if (info.id == 'opus_mt' && _networkKeys.contains(key)) {
+        ScaffoldMessenger.maybeOf(context)
+          ?..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(context.l10n.offlineParamsChanged), showCloseIcon: true));
+      }
+    }
     final hiddenFields = this.hiddenFields;
     Widget row(SettingField field) =>
         Padding(padding: const EdgeInsets.only(bottom: 12), child: _field(context, ref, config, field, set, storageId));

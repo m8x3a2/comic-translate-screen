@@ -8389,4 +8389,8 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get ownModelBrowse => 'Выбрать файл на диске…';
+
+  @override
+  String get offlineParamsChanged =>
+      'Сохранено. Действует со следующего перевода (нейросеть загрузится заново с новыми настройками).';
 }
