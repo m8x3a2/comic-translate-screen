@@ -169,7 +169,10 @@ class TranslatorSection extends ConsumerWidget {
             const SizedBox(height: 8),
             // Only the translators by key take the page's picture (the settings
             // review of 2026-12-08).
-            if (const {'openai_compatible', 'openrouter'}.contains(s.translator))
+            // What only pages have is not shown for the screen (the settings
+            // review of 2026-12-09): it never sends the picture to the
+            // translator, has no chapter and no frames without text.
+            if (!forScreen && const {'openai_compatible', 'openrouter'}.contains(s.translator))
               settingsSwitch(
                 l.sendPageImage,
                 s.sendPageImage,
@@ -177,41 +180,46 @@ class TranslatorSection extends ConsumerWidget {
                 help: l.sendPageImageHelp,
                 info: l.sendPageImageInfo,
               ),
-            SettingsDropdown<int>(
-              label: l.rememberPages,
-              value: const {0, 1, 2, 3, 5}.contains(s.rememberPages) ? s.rememberPages : 0,
-              options: {0: l.rememberPagesOff, 1: '1', 2: '2', 3: '3', 5: '5'},
-              onChanged: (v) => changeSettings(ref, (s) => s.rememberPages = v),
-              info: l.rememberPagesInfo,
-            ),
+            if (!forScreen)
+              SettingsDropdown<int>(
+                label: l.rememberPages,
+                value: const {0, 1, 2, 3, 5}.contains(s.rememberPages) ? s.rememberPages : 0,
+                options: {0: l.rememberPagesOff, 1: '1', 2: '2', 3: '3', 5: '5'},
+                onChanged: (v) => changeSettings(ref, (s) => s.rememberPages = v),
+                info: l.rememberPagesInfo,
+              ),
             const SizedBox(height: 8),
-            SettingsDropdown(
-              // A choice remembered in the question shows here.
-              key: ValueKey('empty_frames.${s.emptyFrames.name}'),
-              label: l.emptyFrames,
-              value: s.emptyFrames,
-              options: {
-                EmptyFrames.ask: l.emptyFramesAsk,
-                EmptyFrames.read: l.emptyFramesAlwaysRead,
-                EmptyFrames.skip: l.emptyFramesAlwaysSkip,
-              },
-              help: l.emptyFramesHelp,
-              onChanged: (v) => changeSettings(ref, (s) => s.emptyFrames = v),
-            ),
+            if (!forScreen)
+              SettingsDropdown(
+                // A choice remembered in the question shows here.
+                key: ValueKey('empty_frames.${s.emptyFrames.name}'),
+                label: l.emptyFrames,
+                value: s.emptyFrames,
+                options: {
+                  EmptyFrames.ask: l.emptyFramesAsk,
+                  EmptyFrames.read: l.emptyFramesAlwaysRead,
+                  EmptyFrames.skip: l.emptyFramesAlwaysSkip,
+                },
+                help: l.emptyFramesHelp,
+                onChanged: (v) => changeSettings(ref, (s) => s.emptyFrames = v),
+              ),
           ],
         ),
-        SettingsGroup(
-          title: l.dictTitle,
-          children: [
-            settingsSwitch(
-              l.dictShowEnglish,
-              s.dictShowEnglish,
-              (v) => changeSettings(ref, (s) => s.dictShowEnglish = v),
-              help: l.dictShowEnglishHelp,
-              info: l.dictInfo,
-            ),
-          ],
-        ),
+        // The editor's dictionary; the servers allowed are the same list for
+        // both (shown once, with the comics).
+        if (!forScreen)
+          SettingsGroup(
+            title: l.dictTitle,
+            children: [
+              settingsSwitch(
+                l.dictShowEnglish,
+                s.dictShowEnglish,
+                (v) => changeSettings(ref, (s) => s.dictShowEnglish = v),
+                help: l.dictShowEnglishHelp,
+                info: l.dictInfo,
+              ),
+            ],
+          ),
         SettingsGroup(
           title: l.usageTitle,
           children: [
@@ -226,29 +234,30 @@ class TranslatorSection extends ConsumerWidget {
             ),
           ],
         ),
-        SettingsGroup(
-          title: l.approvals,
-          children: [
-            if (s.approvedNetworkPlugins.isEmpty) Text(l.approvalsNone, style: Theme.of(context).textTheme.bodySmall),
-            for (final key in s.approvedNetworkPlugins.toList()..sort())
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.cloud_done_outlined),
-                title: Text(key.split('@').last),
-                subtitle: Text(key.split('@').first),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    InfoHint(l.revokeNetworkInfo),
-                    TextButton(
-                      onPressed: () => changeSettings(ref, (s) => s.approvedNetworkPlugins.remove(key)),
-                      child: Text(l.revoke),
-                    ),
-                  ],
+        if (!forScreen)
+          SettingsGroup(
+            title: l.approvals,
+            children: [
+              if (s.approvedNetworkPlugins.isEmpty) Text(l.approvalsNone, style: Theme.of(context).textTheme.bodySmall),
+              for (final key in s.approvedNetworkPlugins.toList()..sort())
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.cloud_done_outlined),
+                  title: Text(key.split('@').last),
+                  subtitle: Text(key.split('@').first),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      InfoHint(l.revokeNetworkInfo),
+                      TextButton(
+                        onPressed: () => changeSettings(ref, (s) => s.approvedNetworkPlugins.remove(key)),
+                        child: Text(l.revoke),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-          ],
-        ),
+            ],
+          ),
         if (info?.id == 'openai_compatible')
           SettingsGroup(
             children: [

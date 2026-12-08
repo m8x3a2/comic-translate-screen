@@ -24,6 +24,7 @@ import '../shell_full/batch_dialogs.dart' show DialogBatchUi;
 import '../shell_full/main_screen.dart' show showInExplorer;
 import '../../services/models_move.dart';
 import 'download_rate.dart';
+import 'gpu_section.dart';
 import 'memory_panel.dart';
 import 'models_export_dialog.dart';
 import 'own_models.dart';
@@ -587,6 +588,8 @@ class _ModelsSectionState extends ConsumerState<ModelsSection> {
         ),
         const SizedBox(height: 4),
         const MemoryPanel(),
+        // How the models run: with the memory (in "General" before 2026-12-09).
+        const GpuSwitch(),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -707,7 +710,8 @@ class _ModelsSectionState extends ConsumerState<ModelsSection> {
                   ),
                   // Speed and time left (the owner's wish of 2026-12-08).
                   if (_rates[spec.id]?.bytesPerSecond case final speed?) '${formatBytes(speed.round())}/s',
-                  if (_rates[spec.id]?.left(spec.totalSize) case final left?) context.l10n.modelTimeLeft(_duration(left)),
+                  if (_rates[spec.id]?.left(spec.totalSize) case final left?)
+                    context.l10n.modelTimeLeft(_duration(left)),
                 ].join(' · '),
                 key: ValueKey('model-progress-${spec.id}'),
                 style: theme.textTheme.bodySmall,

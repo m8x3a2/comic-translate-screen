@@ -15,7 +15,6 @@ import '../../common/onboarding_guide.dart';
 import '../../shell_full/main_screen.dart' show saveCopyOf, showInExplorer;
 import '../app_icon_section.dart';
 import '../data_cleanup.dart';
-import '../gpu_section.dart';
 import '../settings_controls.dart';
 import '../../common/help_dialog.dart';
 import '../../common/phone_layout.dart';
@@ -49,6 +48,7 @@ class GeneralSection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SettingsGroup(
+          title: l.settingsInterface,
           children: [
             // English, Russian or a language of the user's own (2026-12-06).
             const LanguageChoice(),
@@ -110,37 +110,12 @@ class GeneralSection extends ConsumerWidget {
                 help: l.phoneUiHelp,
                 onChanged: (v) => changeSettings(ref, (s) => s.phoneUi = v),
               ),
-            const GpuSwitch(),
-          ],
-        ),
-        if (Platform.isWindows) SettingsGroup(title: l.appIcon, children: const [AppIconChoice()]),
-        SettingsGroup(
-          title: l.cleanupTitle,
-          children: [
-            Text(l.cleanupHelp2, style: Theme.of(context).textTheme.bodySmall),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: () => showDataCleanup(context, ref),
-                  icon: const Icon(Icons.cleaning_services_outlined),
-                  label: Text(l.cleanupOpen),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => showModelsCleanup(context, ref),
-                  icon: const Icon(Icons.layers_clear_outlined),
-                  label: Text(l.modelsCleanupOpen),
-                ),
-                if (Platform.isWindows || Platform.isAndroid)
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
-                    onPressed: () => showUninstall(context, ref),
-                    icon: const Icon(Icons.delete_forever_outlined),
-                    label: Text(l.uninstallOpen),
-                  ),
-              ],
+            // Not a test setting (it was under "Test mode" before 2026-12-09).
+            settingsSwitch(
+              l.allowAccessibility,
+              s.allowAccessibility,
+              (v) => changeSettings(ref, (s) => s.allowAccessibility = v),
+              help: l.allowAccessibilityHelp,
             ),
           ],
         ),
@@ -174,7 +149,7 @@ class GeneralSection extends ConsumerWidget {
           ],
         ),
         SettingsGroup(
-          title: l.testMode,
+          title: l.settingsDiagnostics,
           children: [
             settingsSwitch(
               l.testMode,
@@ -188,12 +163,6 @@ class GeneralSection extends ConsumerWidget {
               if (!v && !await _confirmAutoBugReportOff(context)) return;
               changeSettings(ref, (s) => s.autoBugReport = v);
             }, help: l.autoBugReportHelp),
-            settingsSwitch(
-              l.allowAccessibility,
-              s.allowAccessibility,
-              (v) => changeSettings(ref, (s) => s.allowAccessibility = v),
-              help: l.allowAccessibilityHelp,
-            ),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -240,6 +209,37 @@ class GeneralSection extends ConsumerWidget {
                 Icon(Icons.lock_outline, size: 18, color: Theme.of(context).colorScheme.onSurfaceVariant),
                 const SizedBox(width: 8),
                 Expanded(child: Text(l.reportsPrivacyNote, style: Theme.of(context).textTheme.bodySmall)),
+              ],
+            ),
+          ],
+        ),
+        if (Platform.isWindows) SettingsGroup(title: l.appIcon, children: const [AppIconChoice()]),
+        SettingsGroup(
+          title: l.cleanupTitle,
+          children: [
+            Text(l.cleanupHelp2, style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () => showDataCleanup(context, ref),
+                  icon: const Icon(Icons.cleaning_services_outlined),
+                  label: Text(l.cleanupOpen),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => showModelsCleanup(context, ref),
+                  icon: const Icon(Icons.layers_clear_outlined),
+                  label: Text(l.modelsCleanupOpen),
+                ),
+                if (Platform.isWindows || Platform.isAndroid)
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
+                    onPressed: () => showUninstall(context, ref),
+                    icon: const Icon(Icons.delete_forever_outlined),
+                    label: Text(l.uninstallOpen),
+                  ),
               ],
             ),
           ],

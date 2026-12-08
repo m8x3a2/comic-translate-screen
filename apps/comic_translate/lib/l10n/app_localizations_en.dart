@@ -8517,4 +8517,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get idleUnloadInfo =>
       'Any work (a page, a reading of the screen) starts the count again. The next work after an unload waits for the models to load again (a few seconds, longer for big offline models). By default 3 minutes on a phone and 10 on a computer. \"Never\": the models stay until the program closes or \"Unload models\" is pressed.';
+
+  @override
+  String get settingsInterface => 'Interface';
+
+  @override
+  String get settingsDiagnostics => 'Diagnostics and bug reports';
 }

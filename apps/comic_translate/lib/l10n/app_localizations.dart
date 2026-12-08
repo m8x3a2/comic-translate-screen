@@ -14155,6 +14155,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Any work (a page, a reading of the screen) starts the count again. The next work after an unload waits for the models to load again (a few seconds, longer for big offline models). By default 3 minutes on a phone and 10 on a computer. \"Never\": the models stay until the program closes or \"Unload models\" is pressed.'**
   String get idleUnloadInfo;
+
+  /// No description provided for @settingsInterface.
+  ///
+  /// In en, this message translates to:
+  /// **'Interface'**
+  String get settingsInterface;
+
+  /// No description provided for @settingsDiagnostics.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics and bug reports'**
+  String get settingsDiagnostics;
 }
 
 class _AppLocalizationsDelegate

@@ -110,10 +110,10 @@ void main() {
     }
     expect(find.text('Японский (manga-ocr)'), findsOneWidget);
     expect(find.text('Определение языка'), findsOneWidget, reason: 'for the source language "Auto"');
-    // One per model, one for "Download for a level", one for the memory line, one for "Unload models"
-    // and one for "Unload models before the next step". The models no longer offered are not listed
-    // while they are not on the device.
-    expect(find.byType(InfoHint), findsNWidgets(ModelCatalog.all.length - retiredLlmModels.length + 4));
+    // One per model, one for "Download for a level", one for the memory line, one for "Unload models",
+    // one for "Unload models before the next step", one for the idle time and one for the graphics card
+    // (here since 2026-12-09). The models no longer offered are not listed while they are not on the device.
+    expect(find.byType(InfoHint), findsNWidgets(ModelCatalog.all.length - retiredLlmModels.length + 6));
     expect(find.text('Скачать для уровня'), findsOneWidget);
     expect(find.text('Скачано 0 из ${ModelCatalog.all.length - retiredLlmModels.length} · 0 B на диске'), findsOneWidget);
 

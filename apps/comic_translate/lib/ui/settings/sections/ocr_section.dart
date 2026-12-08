@@ -178,18 +178,22 @@ class OcrSection extends ConsumerWidget {
                 onChanged: (v) => changeSettings(ref, (s) => s.textPrepSeconds = v),
                 info: l.textPrepSecondsInfo,
               ),
-            settingsSwitch(
-              l.fixCyrillic,
-              s.fixCyrillicLookalikes,
-              (v) => changeSettings(ref, (s) => s.fixCyrillicLookalikes = v),
-              help: l.fixCyrillicHelp,
-            ),
-            settingsSwitch(
-              l.splitGluedWords,
-              s.splitGluedWords,
-              (v) => changeSettings(ref, (s) => s.splitGluedWords = v),
-              info: l.splitGluedWordsInfo,
-            ),
+            // Only where they can change something (the settings review of
+            // 2026-12-09): Cyrillic text, English text, or "Auto".
+            if (_cyrillicSource(s.sourceLanguage))
+              settingsSwitch(
+                l.fixCyrillic,
+                s.fixCyrillicLookalikes,
+                (v) => changeSettings(ref, (s) => s.fixCyrillicLookalikes = v),
+                help: l.fixCyrillicHelp,
+              ),
+            if (s.sourceLanguage == Languages.auto || s.sourceLanguage == 'English')
+              settingsSwitch(
+                l.splitGluedWords,
+                s.splitGluedWords,
+                (v) => changeSettings(ref, (s) => s.splitGluedWords = v),
+                info: l.splitGluedWordsInfo,
+              ),
             if (s.contentKind == ContentKind.comics && !wholePage)
               settingsSwitch(
                 l.checkLines,
@@ -241,3 +245,7 @@ class SharedOcrConnection extends ConsumerWidget {
     );
   }
 }
+
+/// [source] may be in Cyrillic letters: the Latin look-alikes are fixed.
+bool _cyrillicSource(String source) =>
+    source == Languages.auto || cyrillicLanguageCodes.contains(Languages.byName(source)?.code.toLowerCase());

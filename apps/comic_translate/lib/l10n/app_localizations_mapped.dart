@@ -7046,4 +7046,10 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String get idleUnloadInfo => _s('idleUnloadInfo', () => base.idleUnloadInfo);
 
+  @override
+  String get settingsInterface => _s('settingsInterface', () => base.settingsInterface);
+
+  @override
+  String get settingsDiagnostics => _s('settingsDiagnostics', () => base.settingsDiagnostics);
+
 }
