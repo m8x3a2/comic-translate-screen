@@ -957,7 +957,9 @@ void main() {
     PluginConfig config(String url, {String? key}) =>
         PluginConfig.resolve(openAiCompatibleInfo.settings, {'api_url': url}, secrets: {'api_key': ?key});
     expect(openAiCompatibleInfo.keyStatus!(config('http://localhost:11434/v1')), isNull);
-    expect(openAiCompatibleInfo.keyStatus!(config('https://api.deepseek.com/v1')), isNull);
+    expect(openAiCompatibleInfo.keyStatus!(config('http://localhost:11434/v1')), isNull);
+    // DeepSeek has its own (its balance).
+    expect(openAiCompatibleInfo.keyStatus!(config('https://api.deepseek.com/v1'))?.host, 'api.deepseek.com');
     final query = openAiCompatibleInfo.keyStatus!(config('https://openrouter.ai/api/v1/', key: 'sk-or-1'))!;
     expect((query.host, query.hasKey), ('openrouter.ai', true));
     expect(openAiCompatibleInfo.keyStatus!(config('https://openrouter.ai/api/v1'))!.hasKey, isFalse);
