@@ -408,6 +408,12 @@ class _ModelsSectionState extends ConsumerState<ModelsSection> {
       if (mounted) _snack(shared ? l.modelsShareDone(to) : l.modelsBackDone);
     } catch (e, st) {
       log.error('models_move_failed', e, st);
+      // What went already goes back: the settings still name the old folder.
+      try {
+        await moveModels(Directory(to), from);
+      } catch (e2, st2) {
+        log.error('models_move_back_failed', e2, st2);
+      }
       if (mounted) _snack(l.modelsMoveFailed('$e'.split('\n').first));
     } finally {
       if (mounted) Navigator.of(context, rootNavigator: true).pop();
