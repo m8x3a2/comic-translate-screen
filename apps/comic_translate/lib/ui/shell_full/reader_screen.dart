@@ -1,5 +1,5 @@
 /// "Read" (the owner's wish, 2026-12-07): the chapter on the whole screen,
-/// without panels — the pages turned by a swipe, the arrow keys or the
+/// without panels вЂ” the pages turned by a swipe, the arrow keys or the
 /// wheel; a tap shows the bar (page number, original or translation, close);
 /// Esc goes back to editing. A page with a translation is drawn first (the
 /// same picture export makes), so what is read is what is exported.
@@ -53,6 +53,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _focus.requestFocus();
+      _precache(_index);
       _draw(_index);
     });
   }
@@ -77,7 +78,36 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     try {
       await drawMissingPages(ref.read, ids);
     } finally {
-      if (mounted) setState(() => _drawing.removeAll(ids));
+      if (mounted) {
+        setState(() => _drawing.removeAll(ids));
+        _precache(_index);
+      }
+    }
+  }
+
+  /// The picture of [path], decoded at most at twice the screen (a page is
+  /// read whole; a 6000 px scan would not fit the image cache and be decoded
+  /// on every turn).
+  ImageProvider _picture(String path) {
+    final size = MediaQuery.sizeOf(context) * MediaQuery.devicePixelRatioOf(context) * 2;
+    return ResizeImage(
+      FileImage(File(path)),
+      width: size.width.round(),
+      height: size.height.round(),
+      policy: ResizeImagePolicy.fit,
+      allowUpscaling: false,
+    );
+  }
+
+  String _pathOf(PageEntry page) => _original ? page.path : (page.translatedPath ?? page.path);
+
+  /// Decodes the pages next to [i] ahead, so a turn shows them at once (the
+  /// owner: the reader "flickered, as if loading", 2026-12-08 вЂ” the next
+  /// page was decoded only when it came into view).
+  void _precache(int i) {
+    final pages = ref.read(workspaceProvider).pages;
+    for (final j in [i - 1, i + 1, i]) {
+      if (j >= 0 && j < pages.length) precacheImage(_picture(_pathOf(pages[j])), context);
     }
   }
 
@@ -100,6 +130,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       _go(-1);
     } else if (k == LogicalKeyboardKey.keyO) {
       setState(() => _original = !_original);
+      _precache(_index);
     } else {
       return KeyEventResult.ignored;
     }
@@ -125,23 +156,29 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               },
               child: PageView.builder(
                 controller: _pages,
+                // The page beyond is built (and laid out) before it slides in.
+                allowImplicitScrolling: true,
                 itemCount: pages.length,
                 onPageChanged: (i) {
                   setState(() => _index = i);
+                  _precache(i);
                   _draw(i);
                 },
                 itemBuilder: (context, i) {
                   final page = pages[i];
-                  final path = _original ? page.path : (page.translatedPath ?? page.path);
+
                   return GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () => setState(() => _bar = !_bar),
                     child: InteractiveViewer(
                       maxScale: 6,
                       child: Center(
-                        child: Image.file(
-                          File(path),
-                          key: ValueKey(path),
+                        // Keyed by the page, not the file: when its translation
+                        // is drawn, the page keeps showing the old picture
+                        // until the new one is decoded (gaplessPlayback).
+                        child: Image(
+                          image: _picture(_pathOf(page)),
+                          key: ValueKey(page.id),
                           fit: BoxFit.contain,
                           filterQuality: FilterQuality.medium,
                           gaplessPlayback: true,
@@ -196,7 +233,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                             ButtonSegment(value: false, label: Text(l.viewTranslated)),
                           ],
                           selected: {_original},
-                          onSelectionChanged: (v) => setState(() => _original = v.first),
+                          onSelectionChanged: (v) {
+                            setState(() => _original = v.first);
+                            _precache(_index);
+                          },
                         ),
                       ],
                     ),
