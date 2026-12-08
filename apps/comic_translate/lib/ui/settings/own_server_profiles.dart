@@ -8,6 +8,33 @@ import '../common/settings_target.dart';
 
 String _normalized(String name) => name.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
+/// The reading by model switched to the connection [id] (null: the address
+/// typed for reading). The model of reading is one for all connections, so
+/// after a switch the old server's model went to the new one (the owner's
+/// "the chosen model is not kept": DeepSeek was asked for gpt-5.6-terra of
+/// another server, 2026-12-08). Now each connection keeps the model last used
+/// with it, and it comes back with the connection.
+void selectOcrConnection(AppSettings s, String? id) {
+  const ocr = 'openai_compatible_ocr';
+  const kept = 'ocr_model';
+  const manual = 'manual_model';
+  final values = {...?s.plugins[ocr]};
+  final model = values['model'];
+  final old = s.ownServerOcrProfile;
+  if (model is String && model.trim().isNotEmpty) {
+    if (old == null) {
+      values[manual] = model;
+    } else {
+      final storage = AppSettings.ownServerStorageId(old);
+      s.plugins[storage] = {...?s.plugins[storage], kept: model};
+    }
+  }
+  s.ownServerOcrProfile = id;
+  final back = id == null ? values[manual] : s.plugins[AppSettings.ownServerStorageId(id)]?[kept];
+  if (back is String && back.trim().isNotEmpty) values['model'] = back;
+  s.plugins[ocr] = values;
+}
+
 typedef _Connection = ({String? id, String name, String sortName, int order, String address, String model});
 
 class OwnServerProfiles extends ConsumerWidget {
@@ -18,7 +45,7 @@ class OwnServerProfiles extends ConsumerWidget {
 
   void _select(AppSettings settings, String? id) {
     if (forOcr) {
-      settings.ownServerOcrProfile = id;
+      selectOcrConnection(settings, id);
     } else {
       settings.ownServerProfile = id ?? '';
     }

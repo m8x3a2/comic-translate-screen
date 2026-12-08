@@ -153,25 +153,28 @@ class ScreenMainSection extends ConsumerWidget {
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Text(l.screenTranslatorByModel, style: theme.textTheme.bodySmall),
                   ),
-                SettingsDropdown<String>(
-                  label: l.screenTranslatorLabel,
-                  value: t.translator,
-                  options: {
-                    ScreenToolSettings.sameTranslator: l.screenTranslatorSame(programName()),
-                    for (final p in translators)
-                      if (p.id == 'openai_compatible')
-                        for (final c in connections) '${ScreenToolSettings.ownServerPrefix}$c': own(c)
-                      else
-                        p.id: name(p.id),
-                    if (t.translator != ScreenToolSettings.sameTranslator &&
-                        t.ownServerProfile == null &&
-                        !translators.any((p) => p.id == t.translator))
-                      t.translator: name(t.translator),
-                    if (t.ownServerProfile case final p? when !connections.contains(p)) t.translator: own(''),
-                  },
-                  onChanged: (v) => tool((t) => t.copyWith(translator: v)),
-                  help: l.screenTranslatorHelp,
-                ),
+                // Not called while the reading model translates (the owner, 2026-12-08:
+                // "why choose it here"): shown again with "OCR + translation".
+                if (!together)
+                  SettingsDropdown<String>(
+                    label: l.screenTranslatorLabel,
+                    value: t.translator,
+                    options: {
+                      ScreenToolSettings.sameTranslator: l.screenTranslatorSame(programName()),
+                      for (final p in translators)
+                        if (p.id == 'openai_compatible')
+                          for (final c in connections) '${ScreenToolSettings.ownServerPrefix}$c': own(c)
+                        else
+                          p.id: name(p.id),
+                      if (t.translator != ScreenToolSettings.sameTranslator &&
+                          t.ownServerProfile == null &&
+                          !translators.any((p) => p.id == t.translator))
+                        t.translator: name(t.translator),
+                      if (t.ownServerProfile case final p? when !connections.contains(p)) t.translator: own(''),
+                    },
+                    onChanged: (v) => tool((t) => t.copyWith(translator: v)),
+                    help: l.screenTranslatorHelp,
+                  ),
                 // The offline translator chosen for the screen: its own level
                 // and "quicker" (the program's stay as they are).
                 if (!together && t.translator == 'opus_mt' && registry.contains('opus_mt'))
