@@ -8587,4 +8587,27 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get screenKeyButtonHelp =>
       'Баланс ключа, не открывая настройки. Видна, когда сервис модели экрана умеет его сообщать (OpenRouter, DeepSeek).';
+
+  @override
+  String get keepSentPictures => 'Сохранять картинки, отправленные моделям';
+
+  @override
+  String get keepSentPicturesHelp =>
+      'В истории запросов: ровно то, что получила модель (рамка, лист с пузырями, страница), — чтобы разобраться, почему перевод вышел неправильным. По умолчанию выключено.';
+
+  @override
+  String get keepSentPicturesInfo =>
+      'Картинки хранятся на этом устройстве такими, какими ушли (обрезанными, уменьшенными, сжатыми), рядом с историей запросов, и удаляются вместе со своими запросами (хранятся последние 100). В отчёт об ошибке не попадают никогда. «Очистить историю» и «Очистить данные…» удаляют и их. При включении модели загружаются заново.';
+
+  @override
+  String historyPictures(int count) {
+    return 'Отправленные картинки ($count)';
+  }
+
+  @override
+  String get historyPictureGone => 'Картинка уже не хранится';
+
+  @override
+  String get cleanupSentPictures =>
+      'Картинки, отправленные моделям (история запросов)';
 }

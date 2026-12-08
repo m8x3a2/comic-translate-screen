@@ -4490,5 +4490,12 @@
   "screenKeyStatus": "Key details (balance)",
   "screenKeyStatusHelp": "Asks the service of the screen's model about its key: balance, limit. The answer stays here; press again to ask anew.",
   "screenKeyButton": "\"Key details\" button on the ball's menu",
-  "screenKeyButtonHelp": "The balance of the key without opening the settings. Shown when the service of the screen's model can tell it (OpenRouter, DeepSeek)."
+  "screenKeyButtonHelp": "The balance of the key without opening the settings. Shown when the service of the screen's model can tell it (OpenRouter, DeepSeek).",
+  "keepSentPictures": "Keep the pictures sent to models",
+  "keepSentPicturesHelp": "In the history of requests: exactly what the model got (the frame, the sheet of bubbles, the page) — to see why a translation went wrong. Off by default.",
+  "keepSentPicturesInfo": "The pictures are kept on this device as they went (cut, shrunk, compressed), beside the history of requests, and go away with their requests (the last 100). They are never put into a bug report. \"Clear history\" and \"Clear data…\" delete them too. Turning it on starts the models' worker anew.",
+  "historyPictures": "Pictures sent ({count})",
+  "@historyPictures": {"placeholders": {"count": {"type": "int"}}},
+  "historyPictureGone": "The picture is no longer kept",
+  "cleanupSentPictures": "Pictures sent to models (history of requests)"
 }

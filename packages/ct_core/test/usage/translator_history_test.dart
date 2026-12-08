@@ -88,6 +88,52 @@ void main() {
     await PluginContext(log: EventLog.silent(), onHistory: kept.add).forPage('p1').reportHistory(entry(2));
     expect(kept.single.page, 'p2.png');
   });
+
+  // The owner's idea of 2026-12-09: the pictures that went, to see why a
+  // translation is wrong; off by default, gone with their requests.
+  group('pictures sent', () {
+    HistoryEntry withPicture(int n) => HistoryEntry(
+      time: DateTime(2026, 12, 9, 12, 0, n % 60),
+      plugin: 'openai_compatible_ocr',
+      host: 'api.deepseek.com',
+      model: 'm',
+      page: 'screen$n',
+      image: true,
+      takePictures: () => [
+        (bytes: [n, 1, 2, 3], extension: 'png'),
+      ],
+    );
+
+    test('kept only when asked; the entry names its files', () async {
+      final off = TranslatorHistory(File(p.join(tmp.path, 'off', 'h.json')));
+      await off.record(withPicture(1));
+      expect(off.picturesDir.existsSync(), isFalse);
+      expect((await off.read()).single.pictures, isEmpty);
+
+      final on = TranslatorHistory(File(p.join(tmp.path, 'on', 'h.json')), keepPictures: true);
+      await on.record(withPicture(2));
+      final names = (await on.read()).single.pictures;
+      expect(names, hasLength(1));
+      expect(names.single, endsWith('-1.png'));
+      expect(File(p.join(on.picturesDir.path, names.single)).readAsBytesSync(), [2, 1, 2, 3]);
+    });
+
+    test('the pictures of requests no longer kept go; "Clear" takes them all', () async {
+      final h = TranslatorHistory(File(p.join(tmp.path, 'h.json')), keepPictures: true);
+      await h.record(withPicture(0));
+      final first = File(p.join(h.picturesDir.path, (await h.read()).single.pictures.single));
+      // Written long ago: another writer's newest are left for a minute.
+      first.setLastModifiedSync(DateTime.now().subtract(const Duration(minutes: 5)));
+      for (var n = 1; n <= TranslatorHistory.keep; n++) {
+        await h.record(withPicture(n));
+      }
+      expect(first.existsSync(), isFalse, reason: 'its request is no longer kept');
+      expect(h.picturesDir.listSync(), hasLength(TranslatorHistory.keep));
+      await h.clear();
+      expect(h.picturesDir.existsSync(), isFalse);
+    });
+  });
+
 }
 
 void unawaited(Future<void> _) {}

@@ -332,6 +332,7 @@ class ModelOcr with ReadingInParts implements PageOcr {
         inputTokens: used?.inputTokens ?? 0,
         outputTokens: used?.outputTokens ?? 0,
         cost: used?.cost,
+        takePictures: () => OpenAiCompatibleTranslator.sentPictures(payload),
       ),
     );
     try {
@@ -351,10 +352,7 @@ class ModelOcr with ReadingInParts implements PageOcr {
       });
       final thought = thinkingWarning(usage);
       if (thought != null) log.warn('model_ocr_thinking', {'warning': thought});
-      await keep('', [
-        if (cut) 'the answer stopped at the length limit (finish_reason: length)',
-        ?thought,
-      ]);
+      await keep('', [if (cut) 'the answer stopped at the length limit (finish_reason: length)', ?thought]);
       return (missing, cut);
     } on TranslationException catch (e) {
       if (e.reply case final raw? when reply.isEmpty) reply = raw;

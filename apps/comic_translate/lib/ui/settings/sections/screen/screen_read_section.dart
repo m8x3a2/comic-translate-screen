@@ -81,6 +81,15 @@ class ScreenReadSection extends ConsumerWidget {
             ),
           ],
         ),
+        // The same switch as in Translator (one history for both): here
+        // where a wrong reading of the screen is looked into.
+        settingsSwitch(
+          l.keepSentPictures,
+          s.keepSentPictures,
+          (v) => changeSettings(ref, (s) => s.keepSentPictures = v),
+          help: l.keepSentPicturesHelp,
+          info: l.keepSentPicturesInfo,
+        ),
       ],
     );
     if (editor) {

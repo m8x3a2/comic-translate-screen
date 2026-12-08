@@ -93,6 +93,7 @@ Future<void> showDataCleanup(BuildContext context, WidgetRef ref) async {
   await addPath(l.cleanupCache, paths.cache);
   await addPath(l.cleanupScreenHistory, paths.screenHistoryFile);
   await addPath(l.cleanupTranslatorHistory, paths.historyFile);
+  await addPath(l.cleanupSentPictures, TranslatorHistory.picturesDirOf(paths.historyFile));
   await addPath(l.cleanupUsage, paths.usageFile);
   await addPath(l.cleanupTemplates, paths.settingsTemplates, important: true);
   await addPath(l.cleanupFonts, paths.fonts);

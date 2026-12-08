@@ -109,6 +109,55 @@ void main() {
     expect(find.byKey(const ValueKey('open-reader')), findsOneWidget);
     expect(container.read(settingsProvider).hiddenPanels, isEmpty);
   });
+
+  // The owner, 2026-12-09: zoomed with the magnifier, the view buttons folded
+  // and back: the page went back to its fitted size.
+  testWidgets('a zoom of one’s own stays when the view buttons fold and come back', (tester) async {
+    await openPages(tester, 1);
+    double zoom() => tester
+        .widget<InteractiveViewer>(find.byType(InteractiveViewer).first)
+        .transformationController!
+        .value
+        .entry(0, 0);
+    Future<void> settle() async {
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+    }
+
+    // The page's picture is read for real (its size: what the fit goes by).
+    for (var i = 0; i < 10 && zoom() == 1; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await settle();
+    }
+    final fitted = zoom();
+    expect(fitted, isNot(1), reason: 'fitted into the window');
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.byIcon(Icons.zoom_in));
+      await tester.pump();
+    }
+    final zoomed = zoom();
+    expect(zoomed, closeTo(fitted * 1.25 * 1.25 * 1.25, 0.001));
+    await tester.tap(find.byKey(const ValueKey('zoom-bar-hide')));
+    await settle();
+    await tester.tap(find.byKey(const ValueKey('zoom-bar-show')));
+    await settle();
+    expect(zoom(), closeTo(zoomed, 0.001), reason: 'the zoom chosen stays');
+    // A side panel folded: the room changes; the zoom chosen stays too.
+    await tester.tap(toggle('Скрыть: Страницы'));
+    await settle();
+    expect(zoom(), closeTo(zoomed, 0.001));
+    await tester.tap(toggle('Показать: Страницы'));
+    await settle();
+    // Fitted again ("fit" button): then a panel folded fits the new room.
+    await tester.tap(find.byIcon(Icons.fit_screen_outlined));
+    await settle();
+    final refitted = zoom();
+    await tester.tap(toggle('Скрыть: Страницы'));
+    await settle();
+    expect(zoom(), isNot(closeTo(refitted, 0.0001)), reason: 'a fitted page follows the room');
+  });
+
   testWidgets('the grid of pages ticks pages without Ctrl and opens one', (tester) async {
     final container = await openPages(tester, 3);
     await tester.tap(find.byTooltip('Все страницы на всё окно'));

@@ -14287,6 +14287,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The balance of the key without opening the settings. Shown when the service of the screen\'s model can tell it (OpenRouter, DeepSeek).'**
   String get screenKeyButtonHelp;
+
+  /// No description provided for @keepSentPictures.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the pictures sent to models'**
+  String get keepSentPictures;
+
+  /// No description provided for @keepSentPicturesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'In the history of requests: exactly what the model got (the frame, the sheet of bubbles, the page) — to see why a translation went wrong. Off by default.'**
+  String get keepSentPicturesHelp;
+
+  /// No description provided for @keepSentPicturesInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'The pictures are kept on this device as they went (cut, shrunk, compressed), beside the history of requests, and go away with their requests (the last 100). They are never put into a bug report. \"Clear history\" and \"Clear data…\" delete them too. Turning it on starts the models\' worker anew.'**
+  String get keepSentPicturesInfo;
+
+  /// No description provided for @historyPictures.
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures sent ({count})'**
+  String historyPictures(int count);
+
+  /// No description provided for @historyPictureGone.
+  ///
+  /// In en, this message translates to:
+  /// **'The picture is no longer kept'**
+  String get historyPictureGone;
+
+  /// No description provided for @cleanupSentPictures.
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures sent to models (history of requests)'**
+  String get cleanupSentPictures;
 }
 
 class _AppLocalizationsDelegate

@@ -7112,4 +7112,22 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String get screenKeyButtonHelp => _s('screenKeyButtonHelp', () => base.screenKeyButtonHelp);
 
+  @override
+  String get keepSentPictures => _s('keepSentPictures', () => base.keepSentPictures);
+
+  @override
+  String get keepSentPicturesHelp => _s('keepSentPicturesHelp', () => base.keepSentPicturesHelp);
+
+  @override
+  String get keepSentPicturesInfo => _s('keepSentPicturesInfo', () => base.keepSentPicturesInfo);
+
+  @override
+  String historyPictures(int count) => _s('historyPictures', () => base.historyPictures(count), {'count': count});
+
+  @override
+  String get historyPictureGone => _s('historyPictureGone', () => base.historyPictureGone);
+
+  @override
+  String get cleanupSentPictures => _s('cleanupSentPictures', () => base.cleanupSentPictures);
+
 }

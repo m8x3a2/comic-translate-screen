@@ -8597,4 +8597,27 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get screenKeyButtonHelp =>
       'The balance of the key without opening the settings. Shown when the service of the screen\'s model can tell it (OpenRouter, DeepSeek).';
+
+  @override
+  String get keepSentPictures => 'Keep the pictures sent to models';
+
+  @override
+  String get keepSentPicturesHelp =>
+      'In the history of requests: exactly what the model got (the frame, the sheet of bubbles, the page) — to see why a translation went wrong. Off by default.';
+
+  @override
+  String get keepSentPicturesInfo =>
+      'The pictures are kept on this device as they went (cut, shrunk, compressed), beside the history of requests, and go away with their requests (the last 100). They are never put into a bug report. \"Clear history\" and \"Clear data…\" delete them too. Turning it on starts the models\' worker anew.';
+
+  @override
+  String historyPictures(int count) {
+    return 'Pictures sent ($count)';
+  }
+
+  @override
+  String get historyPictureGone => 'The picture is no longer kept';
+
+  @override
+  String get cleanupSentPictures =>
+      'Pictures sent to models (history of requests)';
 }

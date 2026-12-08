@@ -1,7 +1,11 @@
 /// The last requests to translators over the network, as they went and came
 /// back (the owner's idea): to see how the model really answers. Kept in
 /// `translator_history.json` in the data folder, the last [TranslatorHistory.keep]
-/// requests; never the key, never the pictures. Not in the original.
+/// requests; never the key. The pictures sent only when the user keeps them
+/// ([TranslatorHistory.keepPictures], the owner's idea of 2026-12-09: to see
+/// which part of the picture the model got when a translation is wrong), in
+/// `sent_pictures` beside the file, as long as their requests are kept. Not
+/// in the original.
 library;
 
 import 'dart:async';
@@ -29,6 +33,8 @@ class HistoryEntry {
     this.inputTokens = 0,
     this.outputTokens = 0,
     this.cost,
+    this.pictures = const [],
+    this.takePictures,
   });
 
   final DateTime time;
@@ -68,6 +74,14 @@ class HistoryEntry {
   /// What the service charged (US dollars on OpenRouter); null: not said.
   final double? cost;
 
+  /// The pictures sent, as kept: file names in [TranslatorHistory.picturesDir],
+  /// in the order they went.
+  final List<String> pictures;
+
+  /// The pictures of the request as they went (bytes and file extension),
+  /// asked only when they are kept; not written to the file.
+  final List<({List<int> bytes, String extension})> Function()? takePictures;
+
   bool get failed => error.isNotEmpty;
 
   Map<String, Object?> toJson() => {
@@ -87,6 +101,7 @@ class HistoryEntry {
     if (inputTokens > 0) 'input_tokens': inputTokens,
     if (outputTokens > 0) 'output_tokens': outputTokens,
     if (cost != null) 'cost': cost,
+    if (pictures.isNotEmpty) 'pictures': pictures,
   };
 
   static HistoryEntry? fromJson(Object? json) {
@@ -112,6 +127,7 @@ class HistoryEntry {
       inputTokens: number('input_tokens'),
       outputTokens: number('output_tokens'),
       cost: (json['cost'] as num?)?.toDouble(),
+      pictures: [...?(json['pictures'] as List?)?.whereType<String>()],
     );
   }
 }
@@ -121,11 +137,21 @@ typedef HistorySink = FutureOr<void> Function(HistoryEntry entry);
 
 /// The history in a JSON file: the newest [keep] requests.
 class TranslatorHistory {
-  TranslatorHistory(this.file, {this.redactor});
+  TranslatorHistory(this.file, {this.redactor, this.keepPictures = false});
 
   static const keep = 100;
 
   final File file;
+
+  /// The pictures sent are kept too ([AppSettings.keepSentPictures]).
+  final bool keepPictures;
+
+  /// Where the pictures of the history of [file] are kept.
+  static Directory picturesDirOf(File file) => Directory('${file.parent.path}${Platform.pathSeparator}sent_pictures');
+
+  Directory get picturesDir => picturesDirOf(file);
+
+  static var _counter = 0;
 
   /// Masks keys in what is kept: a server may put the key into its answer
   /// or error message.
@@ -136,7 +162,10 @@ class TranslatorHistory {
   /// cannot be written must not fail a translation.
   Future<void> record(HistoryEntry entry) => _queue = _queue.then((_) async {
     try {
-      final entries = [..._load().map((e) => e.toJson()), _masked(entry.toJson())];
+      final pictures = keepPictures ? _savePictures(entry) : const <String>[];
+      final json = _masked(entry.toJson());
+      if (pictures.isNotEmpty) json['pictures'] = pictures;
+      final entries = [..._load().map((e) => e.toJson()), json];
       final kept = entries.length > keep ? entries.sublist(entries.length - keep) : entries;
       await file.parent.create(recursive: true);
       // Written next to the file and renamed over it: a reader never sees half
@@ -149,10 +178,44 @@ class TranslatorHistory {
         if (file.existsSync()) await file.delete();
         await tmp.rename(file.path);
       }
+      _dropPictures(kept);
     } on Object {
       // Best effort.
     }
   });
+
+  /// Writes the pictures of [entry]; their names.
+  List<String> _savePictures(HistoryEntry entry) {
+    final take = entry.takePictures;
+    if (take == null) return const [];
+    final dir = picturesDir..createSync(recursive: true);
+    final stamp = entry.time.toIso8601String().replaceAll(RegExp(r'[^0-9]'), '').substring(0, 17);
+    final names = <String>[];
+    for (final (i, p) in take().indexed) {
+      final name = '$stamp-$pid-${_counter++}-${i + 1}.${p.extension}';
+      File('${dir.path}${Platform.pathSeparator}$name').writeAsBytesSync(p.bytes, flush: true);
+      names.add(name);
+    }
+    return names;
+  }
+
+  /// The pictures of requests no longer kept go (not those of the last
+  /// minute: another writer's entry may not be in the file yet).
+  void _dropPictures(List<Map<String, Object?>> kept) {
+    final dir = picturesDir;
+    if (!dir.existsSync()) return;
+    final used = {for (final e in kept) ...?(e['pictures'] as List?)?.whereType<String>()};
+    final old = DateTime.now().subtract(const Duration(minutes: 1));
+    for (final f in dir.listSync().whereType<File>()) {
+      final name = f.uri.pathSegments.last;
+      if (used.contains(name)) continue;
+      try {
+        if (f.lastModifiedSync().isBefore(old)) f.deleteSync();
+      } on FileSystemException {
+        // Open elsewhere: next time.
+      }
+    }
+  }
 
   /// [json] of an entry with what came from the server masked (what was sent
   /// never holds the key: it goes in a header).
@@ -177,6 +240,7 @@ class TranslatorHistory {
 
   Future<void> clear() => _queue = _queue.then((_) {
     if (file.existsSync()) file.deleteSync();
+    if (picturesDir.existsSync()) picturesDir.deleteSync(recursive: true);
   });
 
   /// Oldest first; a missing or unreadable file is empty.

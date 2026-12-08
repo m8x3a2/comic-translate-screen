@@ -128,7 +128,8 @@ class _PageViewerState extends ConsumerState<PageViewer> {
   }
 
   void _zoom(double factor) {
-    _logZoom('button', 1, factor);
+    final before = _transform.value.entry(0, 0);
+    _logZoom('button', before, before * factor);
     _fitted = false;
     final c = _viewport.center(Offset.zero);
     _transform.value = Matrix4.identity()
@@ -204,14 +205,20 @@ class _PageViewerState extends ConsumerState<PageViewer> {
     });
     // A panel folded or opened, the settings panel among them: the page
     // fitted into the new room (after the next layout, which measures it).
+    // A zoom of the user's own stays (the owner, 2026-12-09: the view buttons
+    // folded brought the page back to its fitted size).
     void refit(Object? _, Object? _) {
-      if (ref.read(workspaceProvider).webtoon) return;
+      if (ref.read(workspaceProvider).webtoon || !_fitted) return;
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => WidgetsBinding.instance.addPostFrameCallback((_) => _fit('panels')),
       );
     }
 
-    ref.listen(settingsProvider.select((s) => (List.of(s.hiddenPanels)..sort()).join(',')), refit);
+    // The view buttons lie over the page: folding them changes no room.
+    ref.listen(
+      settingsProvider.select((s) => (s.hiddenPanels.where((p) => p != Panels.zoom).toList()..sort()).join(',')),
+      refit,
+    );
     ref.listen(settingsPanelProvider.select((s) => s != null), refit);
     if (!ws.webtoon) _watchImage(page.path);
     final editor = ref.watch(editorProvider);

@@ -232,6 +232,17 @@ class TranslatorSection extends ConsumerWidget {
                 label: Text(l.historyOpen),
               ),
             ),
+            // The owner's idea of 2026-12-09: which part of the picture the
+            // model got, to see why a translation went wrong. Shared with the
+            // screen (one history).
+            if (!forScreen)
+              settingsSwitch(
+                l.keepSentPictures,
+                s.keepSentPictures,
+                (v) => changeSettings(ref, (s) => s.keepSentPictures = v),
+                help: l.keepSentPicturesHelp,
+                info: l.keepSentPicturesInfo,
+              ),
           ],
         ),
         if (!forScreen)

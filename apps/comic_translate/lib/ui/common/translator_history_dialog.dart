@@ -4,11 +4,14 @@
 /// (only its requests). Not in the original.
 library;
 
+import 'dart:io';
+
 import 'package:ct_core/ct_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:path/path.dart' as p;
 
 import '../../state/app_state.dart';
 import '../settings/usage_section.dart' show formatMoney;
@@ -21,6 +24,57 @@ Future<void> showTranslatorHistory(BuildContext context, {String? page}) => show
   context: context,
   builder: (_) => _HistoryDialog(page: page),
 );
+
+/// A picture sent with a request: small, a press shows it whole.
+class _SentPicture extends StatelessWidget {
+  const _SentPicture(this.dir, this.name);
+
+  final Directory dir;
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final file = File(p.join(dir.path, name));
+    if (!file.existsSync()) {
+      return Tooltip(message: l.historyPictureGone, child: const Icon(Icons.broken_image_outlined, size: 48));
+    }
+    return InkWell(
+      key: ValueKey('sent-picture/$name'),
+      onTap: () => showDialog<void>(
+        context: context,
+        builder: (dialog) => Dialog.fullscreen(
+          child: Scaffold(
+            appBar: AppBar(
+              title: Text(name),
+              leading: IconButton(
+                icon: const Icon(Icons.close),
+                tooltip: l.close,
+                onPressed: () => Navigator.pop(dialog),
+              ),
+              actions: [
+                if (Platform.isWindows)
+                  TextButton.icon(
+                    onPressed: () => Process.run('explorer.exe', ['/select,', file.path]),
+                    icon: const Icon(Icons.folder_outlined),
+                    label: Text(l.showInFolder),
+                  ),
+              ],
+            ),
+            body: InteractiveViewer(
+              maxScale: 8,
+              child: Center(child: Image.file(file, filterQuality: FilterQuality.medium)),
+            ),
+          ),
+        ),
+      ),
+      child: Container(
+        decoration: BoxDecoration(border: Border.all(color: Theme.of(context).colorScheme.outlineVariant)),
+        child: Image.file(file, height: 120, cacheHeight: 240, fit: BoxFit.contain),
+      ),
+    );
+  }
+}
 
 class _HistoryDialog extends ConsumerStatefulWidget {
   const _HistoryDialog({this.page});
@@ -74,6 +128,8 @@ class _HistoryDialogState extends ConsumerState<_HistoryDialog> {
     await Clipboard.setData(ClipboardData(text: text));
     if (mounted) setState(() => _note = context.l10n.historyCopied);
   }
+
+  Directory get _picturesDir => ref.read(servicesProvider).history.picturesDir;
 
   @override
   Widget build(BuildContext context) {
@@ -201,6 +257,18 @@ class _HistoryDialogState extends ConsumerState<_HistoryDialog> {
                               if (e.warnings.isNotEmpty) ...[
                                 const SizedBox(height: 6),
                                 Text(l.historyWarnings(e.warnings.join('; ')), style: theme.textTheme.bodySmall),
+                              ],
+                              // The pictures as the model got them (kept when
+                              // the user asked: Settings → Translator).
+                              if (e.pictures.isNotEmpty) ...[
+                                const SizedBox(height: 8),
+                                Text(l.historyPictures(e.pictures.length), style: theme.textTheme.titleSmall),
+                                const SizedBox(height: 4),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: [for (final name in e.pictures) _SentPicture(_picturesDir, name)],
+                                ),
                               ],
                               const SizedBox(height: 8),
                               block(l.historySent, e.sent, ''),

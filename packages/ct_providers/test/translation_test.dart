@@ -1144,4 +1144,33 @@ void main() {
     expect(gpt.completionPrice, closeTo(1.6, 1e-9));
     expect((auto.promptPrice, auto.free, auto.vision), (null, false, false));
   });
+
+  test('the pictures of a request as they went, for the history', () {
+    final payload = {
+      'messages': [
+        {'role': 'system', 'content': 'translate'},
+        {
+          'role': 'user',
+          'content': [
+            {'type': 'text', 'text': 'read'},
+            {
+              'type': 'image_url',
+              'image_url': {'url': 'data:image/jpeg;base64,${base64Encode([1, 2, 3])}'},
+            },
+            {
+              'type': 'image_url',
+              'image_url': {'url': 'data:image/png;base64,${base64Encode([4, 5])}'},
+            },
+            {
+              'type': 'image_url',
+              'image_url': {'url': 'https://example.com/a.png'},
+            },
+          ],
+        },
+      ],
+    };
+    final pictures = OpenAiCompatibleTranslator.sentPictures(payload);
+    expect([for (final p in pictures) p.extension], ['jpg', 'png']);
+    expect(pictures.first.bytes, [1, 2, 3]);
+  });
 }

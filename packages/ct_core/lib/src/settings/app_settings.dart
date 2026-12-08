@@ -63,6 +63,7 @@ class AppSettings {
     this.useGpu = false,
     this.unloadBetweenSteps = false,
     this.idleUnloadMinutes,
+    this.keepSentPictures = false,
     this.textPrep = 'fatality_comix',
     this.screenTextPrep = 'plain_x1_5',
     this.readLevel = ReadLevel.medium,
@@ -184,6 +185,12 @@ class AppSettings {
   /// 2026-12-08); 0: never; null: the device's default
   /// ([defaultIdleUnloadMinutes]: 3 on a phone, 10 on a computer).
   int? idleUnloadMinutes;
+
+  /// The history of requests keeps the pictures sent to the models too (the
+  /// owner's idea of 2026-12-09: which part of the picture went, when a
+  /// translation is wrong). Off by default: they take disk space and show
+  /// what was on the screen.
+  bool keepSentPictures;
 
   /// The choices of [idleUnloadMinutes] (0: never).
   static const idleUnloadChoices = [0, 1, 3, 5, 10, 30];
@@ -648,6 +655,7 @@ class AppSettings {
       'use_gpu': useGpu,
       'unload_between_steps': unloadBetweenSteps,
       'idle_unload_min': ?idleUnloadMinutes,
+      if (keepSentPictures) 'keep_sent_pictures': true,
       if (gpuCpuModels.isNotEmpty) 'gpu_cpu_models': gpuCpuModels,
       'text_prep': textPrep,
       'screen_text_prep': screenTextPrep,
@@ -797,6 +805,7 @@ class AppSettings {
       colourLetters: pick(tools, 'colour_letters', defaults.colourLetters),
       useGpu: pick(tools, 'use_gpu', defaults.useGpu),
       unloadBetweenSteps: pick(tools, 'unload_between_steps', defaults.unloadBetweenSteps),
+      keepSentPictures: tools['keep_sent_pictures'] == true,
       idleUnloadMinutes: switch (tools['idle_unload_min']) {
         final num n when AppSettings.idleUnloadChoices.contains(n.toInt()) => n.toInt(),
         _ => null,

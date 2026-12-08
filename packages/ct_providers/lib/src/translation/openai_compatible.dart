@@ -582,6 +582,7 @@ class OpenAiCompatibleTranslator implements Translator {
         inputTokens: used?.inputTokens ?? 0,
         outputTokens: used?.outputTokens ?? 0,
         cost: used?.cost,
+        takePictures: () => sentPictures(payload),
       ),
     );
     try {
@@ -655,6 +656,25 @@ class OpenAiCompatibleTranslator implements Translator {
         _ => '',
       }}',
   ].join('\n\n');
+
+  /// The pictures of [payload] as they went (`data:` addresses of its
+  /// messages): bytes and file extension, for the history when the user
+  /// keeps them.
+  static List<({List<int> bytes, String extension})> sentPictures(Map<String, Object?> payload) => [
+    for (final m in (payload['messages'] as List? ?? const []).whereType<Map>())
+      if (m['content'] case final List parts)
+        for (final part in parts.whereType<Map>())
+          if (part['image_url'] case {'url': final String url})
+            if (RegExp(r'^data:image/([a-z0-9.+-]+);base64,(.*)$', caseSensitive: false, dotAll: true).firstMatch(url)
+                case final match?)
+              (
+                bytes: base64Decode(match[2]!),
+                extension: switch (match[1]!.toLowerCase()) {
+                  'jpeg' || 'jpg' => 'jpg',
+                  final other => other,
+                },
+              ),
+  ];
 
   /// One chat request of [payload] to [uri], sent again after temporary
   /// failures: the answer's text, its `usage` and why it ended. For other

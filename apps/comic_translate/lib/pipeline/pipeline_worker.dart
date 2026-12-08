@@ -703,7 +703,13 @@ Future<void> _workerMain((SendPort, WorkerSetup) args) async {
   final registry = setup.registry();
   final settings = setup.spec.settings;
   final usage = setup.usageFile == null ? null : UsageLog(File(setup.usageFile!));
-  final history = setup.historyFile == null ? null : TranslatorHistory(File(setup.historyFile!), redactor: redactor);
+  final history = setup.historyFile == null
+      ? null
+      : TranslatorHistory(
+          File(setup.historyFile!),
+          redactor: redactor,
+          keepPictures: setup.spec.settings.keepSentPictures,
+        );
   RunRecorder? recorder;
   late final EventLog log;
   late final LazyPlugins plugins;
