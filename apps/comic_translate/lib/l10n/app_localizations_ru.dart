@@ -8548,4 +8548,24 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get screenMaxTokensInfo =>
       'Действует на модели по ключу, которые использует экран (модель распознавания и переводчик); если в их собственных настройках предел ниже, остаётся он. Токен — примерно 3–4 буквы английского текста или 2–3 русского. Уже идущие запросы заканчиваются как начались.';
+
+  @override
+  String get keyStatusFull => 'Все подробности на весь экран';
+
+  @override
+  String keyStatusFullTitle(String host) {
+    return 'Сведения о ключе · $host';
+  }
+
+  @override
+  String get keyStatusRawTitle => 'Ответ сервера целиком (ключ скрыт)';
+
+  @override
+  String get keyStatusRawNone => 'Ответ сервера не сохранён.';
+
+  @override
+  String get keyStatusCopy => 'Копировать всё';
+
+  @override
+  String get keyStatusCopied => 'Сведения о ключе скопированы (без ключа).';
 }

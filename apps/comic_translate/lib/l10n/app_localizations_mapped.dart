@@ -7079,4 +7079,22 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String get screenMaxTokensInfo => _s('screenMaxTokensInfo', () => base.screenMaxTokensInfo);
 
+  @override
+  String get keyStatusFull => _s('keyStatusFull', () => base.keyStatusFull);
+
+  @override
+  String keyStatusFullTitle(String host) => _s('keyStatusFullTitle', () => base.keyStatusFullTitle(host), {'host': host});
+
+  @override
+  String get keyStatusRawTitle => _s('keyStatusRawTitle', () => base.keyStatusRawTitle);
+
+  @override
+  String get keyStatusRawNone => _s('keyStatusRawNone', () => base.keyStatusRawNone);
+
+  @override
+  String get keyStatusCopy => _s('keyStatusCopy', () => base.keyStatusCopy);
+
+  @override
+  String get keyStatusCopied => _s('keyStatusCopied', () => base.keyStatusCopied);
+
 }

@@ -355,7 +355,7 @@ class EditableHttpRequest {
           if (value is num || value is bool) values[entry.key] = '$value';
         }
         if (values.isEmpty) throw _missing(fields.values.join(', '));
-        result = KeyStatus(fields: values);
+        result = KeyStatus(fields: values, raw: keyStatusRaw(response, apiKey));
     }
     return result;
   }
@@ -501,6 +501,13 @@ class PreparedHttpRequest {
       client.close(force: true);
     }
   }
+}
+
+/// [json], a reply about a key, as the full view shows it: indented, the
+/// key masked, at most 20000 characters.
+String keyStatusRaw(Object? json, String apiKey) {
+  final text = redactHttpText(const JsonEncoder.withIndent('  ').convert(json), apiKey);
+  return text.length > 20000 ? '${text.substring(0, 20000)}…' : text;
 }
 
 String redactHttpText(String text, String apiKey) {

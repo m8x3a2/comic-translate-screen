@@ -993,7 +993,7 @@ Future<KeyStatus> _fetchTemplateKeyStatus(Uri uri, String key, String fieldsJson
   if (values.isEmpty) {
     throw TranslationException('no matching fields in the key status response', kind: TranslationErrorKind.badReply);
   }
-  return KeyStatus(fields: Map.unmodifiable(values));
+  return KeyStatus(fields: Map.unmodifiable(values), raw: keyStatusRaw(json, key));
 }
 
 /// The value at [path] of a JSON reply: names and list positions by dots
@@ -1032,7 +1032,7 @@ KeyStatusQuery deepSeekKeyQuery(String base, String key) {
         timeout: const Duration(seconds: 20),
         unwrapData: false,
       );
-      return deepSeekKeyStatus(json);
+      return deepSeekKeyStatus(json).withRaw(keyStatusRaw(json, key));
     },
   );
 }
@@ -1084,7 +1084,7 @@ Future<KeyStatus> fetchOpenRouterKeyStatus(
       kind: TranslationErrorKind.badReply,
     );
   }
-  return parseOpenRouterKeyStatus(data.cast<String, Object?>());
+  return parseOpenRouterKeyStatus(data.cast<String, Object?>()).withRaw(keyStatusRaw(data, apiKey));
 }
 
 /// Uses the same endpoint and credentials as the configured profile.

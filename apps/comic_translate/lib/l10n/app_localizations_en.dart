@@ -8558,4 +8558,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get screenMaxTokensInfo =>
       'Applies to the models by key the screen uses (the reading model and the translator); a lower limit of their own settings stays. A token is about 3–4 letters of English, 2–3 of Russian. Requests already under way finish as they began.';
+
+  @override
+  String get keyStatusFull => 'All details, full screen';
+
+  @override
+  String keyStatusFullTitle(String host) {
+    return 'Key details · $host';
+  }
+
+  @override
+  String get keyStatusRawTitle => 'The server\'s whole reply (the key hidden)';
+
+  @override
+  String get keyStatusRawNone => 'The server\'s reply was not kept.';
+
+  @override
+  String get keyStatusCopy => 'Copy all';
+
+  @override
+  String get keyStatusCopied => 'Key details copied (without the key).';
 }

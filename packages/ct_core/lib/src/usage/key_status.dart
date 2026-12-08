@@ -19,7 +19,25 @@ class KeyStatus {
     this.label = '',
     this.freeTier,
     this.fields,
+    this.raw,
   });
+
+  /// This status with the service's whole reply [raw].
+  KeyStatus withRaw(String? raw) => KeyStatus(
+    limit: limit,
+    remaining: remaining,
+    used: used,
+    usedToday: usedToday,
+    usedThisMonth: usedThisMonth,
+    limitReset: limitReset,
+    freeRequestsToday: freeRequestsToday,
+    freeRequestsLimit: freeRequestsLimit,
+    freeRequestsLeft: freeRequestsLeft,
+    label: label,
+    freeTier: freeTier,
+    fields: fields,
+    raw: raw,
+  );
 
   /// The key's name as the service shows it (OpenRouter: the name given to
   /// it, or its start and end).
@@ -50,6 +68,11 @@ class KeyStatus {
 
   /// Selected fields of a custom reply, with the provider's values and units.
   final Map<String, String>? fields;
+
+  /// The service's whole reply as it came (JSON, indented; the key masked),
+  /// for the full view of the key's details (the owner, 2026-12-08: "all
+  /// the details"); null when not kept.
+  final String? raw;
 }
 
 /// How to ask a service about the key of a configuration

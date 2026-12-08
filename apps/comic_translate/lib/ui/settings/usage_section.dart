@@ -4,6 +4,7 @@ library;
 
 import 'package:ct_core/ct_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -246,11 +247,99 @@ class _KeyStatusPanelState extends ConsumerState<KeyStatusPanel> {
                 ],
               ),
             ),
+          // The owner, 2026-12-08: the key's details over the whole screen,
+          // all of them, with the server's reply as it came.
+          if (s != null)
+            TextButton.icon(
+              key: const ValueKey('key-status-full'),
+              onPressed: () => showKeyStatusFull(
+                context,
+                host: widget.preview.host,
+                lines: lines,
+                main: main,
+                raw: s.raw,
+                refresh: _checking ? null : _check,
+              ),
+              icon: const Icon(Icons.open_in_full, size: 18),
+              label: Text(l.keyStatusFull),
+            ),
         ],
       ),
     );
   }
 }
+
+/// The key's details over the whole screen: every line, then the server's
+/// whole reply (the key masked), all of it to copy.
+Future<void> showKeyStatusFull(
+  BuildContext context, {
+  required String host,
+  required List<String> lines,
+  String? main,
+  String? raw,
+  Future<void> Function()? refresh,
+}) => showDialog<void>(
+  context: context,
+  builder: (dialog) {
+    final l = dialog.l10n;
+    final theme = Theme.of(dialog);
+    final all = [
+      ...lines,
+      if (raw != null) ...['', l.keyStatusRawTitle, raw],
+    ].join('\n');
+    return Dialog.fullscreen(
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(l.keyStatusFullTitle(host)),
+          leading: IconButton(icon: const Icon(Icons.close), tooltip: l.close, onPressed: () => Navigator.pop(dialog)),
+          actions: [
+            if (refresh != null)
+              IconButton(
+                icon: const Icon(Icons.refresh),
+                tooltip: l.keyStatusRefresh,
+                onPressed: () async {
+                  Navigator.pop(dialog);
+                  await refresh();
+                },
+              ),
+            TextButton.icon(
+              key: const ValueKey('key-status-copy'),
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: all));
+                if (dialog.mounted) {
+                  ScaffoldMessenger.of(dialog).showSnackBar(SnackBar(content: Text(l.keyStatusCopied)));
+                }
+              },
+              icon: const Icon(Icons.copy_outlined),
+              label: Text(l.keyStatusCopy),
+            ),
+          ],
+        ),
+        body: SelectionArea(
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              for (final line in lines)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(line, style: line == main ? theme.textTheme.headlineSmall : theme.textTheme.bodyLarge),
+                ),
+              const Divider(height: 32),
+              Text(l.keyStatusRawTitle, style: theme.textTheme.titleMedium),
+              const SizedBox(height: 8),
+              Text(
+                raw ?? l.keyStatusRawNone,
+                style: raw == null
+                    ? theme.textTheme.bodyMedium
+                    : const TextStyle(fontFamily: 'monospace', fontSize: 13),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  },
+);
 
 /// The usage counted on this computer, per model: today and in total.
 class UsagePanel extends ConsumerWidget {

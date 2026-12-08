@@ -4477,5 +4477,12 @@
   "screenMaxTokens": "Longest answer to one reading (tokens)",
   "screenMaxTokensOff": "As in the model's settings",
   "screenMaxTokensHelp": "Holds what one reading of the screen may cost. About 2000 is enough for a screen of text; a model that thinks stops here instead of spending thousands. Translations cut short: raise it.",
-  "screenMaxTokensInfo": "Applies to the models by key the screen uses (the reading model and the translator); a lower limit of their own settings stays. A token is about 3–4 letters of English, 2–3 of Russian. Requests already under way finish as they began."
+  "screenMaxTokensInfo": "Applies to the models by key the screen uses (the reading model and the translator); a lower limit of their own settings stays. A token is about 3–4 letters of English, 2–3 of Russian. Requests already under way finish as they began.",
+  "keyStatusFull": "All details, full screen",
+  "keyStatusFullTitle": "Key details · {host}",
+  "@keyStatusFullTitle": {"placeholders": {"host": {"type": "String"}}},
+  "keyStatusRawTitle": "The server's whole reply (the key hidden)",
+  "keyStatusRawNone": "The server's reply was not kept.",
+  "keyStatusCopy": "Copy all",
+  "keyStatusCopied": "Key details copied (without the key)."
 }

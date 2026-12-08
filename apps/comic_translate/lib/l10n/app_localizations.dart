@@ -14221,6 +14221,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Applies to the models by key the screen uses (the reading model and the translator); a lower limit of their own settings stays. A token is about 3–4 letters of English, 2–3 of Russian. Requests already under way finish as they began.'**
   String get screenMaxTokensInfo;
+
+  /// No description provided for @keyStatusFull.
+  ///
+  /// In en, this message translates to:
+  /// **'All details, full screen'**
+  String get keyStatusFull;
+
+  /// No description provided for @keyStatusFullTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Key details · {host}'**
+  String keyStatusFullTitle(String host);
+
+  /// No description provided for @keyStatusRawTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The server\'s whole reply (the key hidden)'**
+  String get keyStatusRawTitle;
+
+  /// No description provided for @keyStatusRawNone.
+  ///
+  /// In en, this message translates to:
+  /// **'The server\'s reply was not kept.'**
+  String get keyStatusRawNone;
+
+  /// No description provided for @keyStatusCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy all'**
+  String get keyStatusCopy;
+
+  /// No description provided for @keyStatusCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Key details copied (without the key).'**
+  String get keyStatusCopied;
 }
 
 class _AppLocalizationsDelegate
