@@ -73,10 +73,15 @@ class _ScreenHistorySectionState extends ConsumerState<ScreenHistorySection> {
     final l = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final keep = ref.watch(settingsProvider.select((s) => s.screenTool.history));
+    final keepErrors = ref.watch(settingsProvider.select((s) => s.screenTool.historyErrors));
     final q = _query.trim().toLowerCase();
     final entries = [
       for (final e in _entries ?? const <ScreenHistoryEntry>[])
-        if (q.isEmpty || e.text.toLowerCase().contains(q) || e.translation.toLowerCase().contains(q)) e,
+        if (q.isEmpty ||
+            e.text.toLowerCase().contains(q) ||
+            e.translation.toLowerCase().contains(q) ||
+            e.error.toLowerCase().contains(q))
+          e,
     ];
     final when = DateFormat('dd.MM HH:mm');
     return Column(
@@ -89,6 +94,18 @@ class _ScreenHistorySectionState extends ConsumerState<ScreenHistorySection> {
           value: keep,
           onChanged: (v) =>
               ref.read(settingsProvider.notifier).change((s) => s.screenTool = s.screenTool.copyWith(history: v)),
+        ),
+        SwitchListTile(
+          key: const ValueKey('screen-history-errors'),
+          contentPadding: EdgeInsets.zero,
+          title: Text(l.screenHistoryErrors),
+          subtitle: Text(l.screenHistoryErrorsHelp),
+          value: keepErrors,
+          onChanged: keep
+              ? (v) => ref
+                    .read(settingsProvider.notifier)
+                    .change((s) => s.screenTool = s.screenTool.copyWith(historyErrors: v))
+              : null,
         ),
         Row(
           children: [
@@ -174,7 +191,18 @@ class _ScreenHistorySectionState extends ConsumerState<ScreenHistorySection> {
                         Text(when.format(e.time), style: theme.textTheme.labelSmall),
                         if (e.text.isNotEmpty)
                           SelectableText(e.text, style: theme.textTheme.bodySmall?.copyWith(color: theme.hintColor)),
-                        SelectableText(e.translation),
+                        if (e.translation.isNotEmpty) SelectableText(e.translation),
+                        if (e.error.isNotEmpty)
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(Icons.error_outline, size: 16, color: theme.colorScheme.error),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: SelectableText(e.error, style: TextStyle(color: theme.colorScheme.error)),
+                              ),
+                            ],
+                          ),
                       ],
                     ),
                   ),
@@ -182,7 +210,13 @@ class _ScreenHistorySectionState extends ConsumerState<ScreenHistorySection> {
                     tooltip: l.screenHistoryCopy,
                     onPressed: () async {
                       await Clipboard.setData(
-                        ClipboardData(text: [if (e.text.isNotEmpty) e.text, e.translation].join('\n')),
+                        ClipboardData(
+                          text: [
+                            if (e.text.isNotEmpty) e.text,
+                            if (e.translation.isNotEmpty) e.translation,
+                            if (e.error.isNotEmpty) e.error,
+                          ].join('\n'),
+                        ),
                       );
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.screenHistoryCopied)));

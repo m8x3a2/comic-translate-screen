@@ -353,6 +353,16 @@ void main() {
       expect(file.readAsLinesSync().length, lessThanOrEqualTo(ScreenHistory.maxEntries + ScreenHistory.slack));
     });
 
+    test('a failed reading is kept with its error (the owner\'s wish, 2026-12-08); old lines still read', () async {
+      final history = ScreenHistory(file);
+      await history.add(entry(1));
+      await history.add(ScreenHistoryEntry(DateTime(2026, 12, 8), '', '', error: 'reading failed: HTTP 503'));
+      // Nothing at all is not kept.
+      await history.add(ScreenHistoryEntry(DateTime(2026, 12, 8), '', ''));
+      final all = await ScreenHistory(file).read();
+      expect([for (final e in all) (e.translation, e.error)], [('п1', ''), ('', 'reading failed: HTTP 503')]);
+    });
+
     test('a clearing while readings are added is not undone', () async {
       await file.parent.create(recursive: true);
       await file.writeAsString(

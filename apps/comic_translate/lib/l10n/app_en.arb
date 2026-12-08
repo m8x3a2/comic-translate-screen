@@ -4420,5 +4420,7 @@
   "@ownModelUsed": {"placeholders": {"name": {"type": "String"}}},
   "ownModelDeleteAsk": "Delete {name} from this device?",
   "@ownModelDeleteAsk": {"placeholders": {"name": {"type": "String"}}},
-  "ownModelsRefresh": "Refresh the list"
+  "ownModelsRefresh": "Refresh the list",
+  "screenHistoryErrors": "Errors too",
+  "screenHistoryErrorsHelp": "A reading that failed is kept with its error, to look at later."
 }

@@ -6947,4 +6947,10 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String get ownModelsRefresh => _s('ownModelsRefresh', () => base.ownModelsRefresh);
 
+  @override
+  String get screenHistoryErrors => _s('screenHistoryErrors', () => base.screenHistoryErrors);
+
+  @override
+  String get screenHistoryErrorsHelp => _s('screenHistoryErrorsHelp', () => base.screenHistoryErrorsHelp);
+
 }

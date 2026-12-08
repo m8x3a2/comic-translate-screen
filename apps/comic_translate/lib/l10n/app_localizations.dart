@@ -13957,6 +13957,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Refresh the list'**
   String get ownModelsRefresh;
+
+  /// No description provided for @screenHistoryErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'Errors too'**
+  String get screenHistoryErrors;
+
+  /// No description provided for @screenHistoryErrorsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A reading that failed is kept with its error, to look at later.'**
+  String get screenHistoryErrorsHelp;
 }
 
 class _AppLocalizationsDelegate

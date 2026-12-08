@@ -8376,4 +8376,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get ownModelsRefresh => 'Обновить список';
+
+  @override
+  String get screenHistoryErrors => 'Записывать и ошибки';
+
+  @override
+  String get screenHistoryErrorsHelp =>
+      'Неудачное распознавание тоже попадает в историю — с текстом ошибки, чтобы потом посмотреть.';
 }

@@ -2308,5 +2308,7 @@
   "ownModelUse": "Использовать для перевода",
   "ownModelUsed": "Офлайн-переводчик теперь использует {name}.",
   "ownModelDeleteAsk": "Удалить {name} с этого устройства?",
-  "ownModelsRefresh": "Обновить список"
+  "ownModelsRefresh": "Обновить список",
+  "screenHistoryErrors": "Записывать и ошибки",
+  "screenHistoryErrorsHelp": "Неудачное распознавание тоже попадает в историю — с текстом ошибки, чтобы потом посмотреть."
 }

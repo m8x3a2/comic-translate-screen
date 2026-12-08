@@ -266,6 +266,12 @@ class _ScreenHostState extends ConsumerState<ScreenHostWidget> implements Screen
       onError: (e, st) {
         final expected = expectedScreenError(e);
         log.error('screen_error', e, st, {'expected': expected});
+        // In the history too (the owner's wish, 2026-12-08), as the screen
+        // shows it.
+        if (mounted && settings.history && settings.historyErrors) {
+          final history = ScreenHistory(services.paths.screenHistoryFile);
+          unawaited(history.add(ScreenHistoryEntry(DateTime.now(), '', '', error: describeError(e))));
+        }
         // An unexpected one builds a bug report (once for each kind).
         if (expected || !_reported.add('${e.runtimeType}: $e')) return;
         notifyUnexpectedError(services);

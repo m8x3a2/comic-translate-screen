@@ -336,6 +336,7 @@ class ScreenToolSettings {
     this.sets = const [],
     this.sizeEach = false,
     this.history = true,
+    this.historyErrors = true,
     this.plateColour = darkPlate,
     this.textColour = lightText,
     this.quickPlate1 = darkPlate,
@@ -450,6 +451,10 @@ class ScreenToolSettings {
   /// What is read and translated is kept on this computer (Settings → Screen
   /// → History).
   final bool history;
+
+  /// Failed readings go to the history too, with the error (the owner's
+  /// wish of 2026-12-08; on by default).
+  final bool historyErrors;
 
   /// The colours of [ScreenLook.plate] (ARGB; the plate's alpha comes from
   /// [plateOpacity]) and of its text.
@@ -644,6 +649,7 @@ class ScreenToolSettings {
     List<ScreenFrameSet>? sets,
     bool? sizeEach,
     bool? history,
+    bool? historyErrors,
     int? plateColour,
     int? textColour,
     int? quickPlate1,
@@ -697,6 +703,7 @@ class ScreenToolSettings {
     sets: sets ?? this.sets,
     sizeEach: sizeEach ?? this.sizeEach,
     history: history ?? this.history,
+    historyErrors: historyErrors ?? this.historyErrors,
     plateColour: plateColour ?? this.plateColour,
     textColour: textColour ?? this.textColour,
     quickPlate1: quickPlate1 ?? this.quickPlate1,
@@ -781,6 +788,7 @@ class ScreenToolSettings {
     'whole': whole,
     if (sizeEach) 'size_each': true,
     if (!history) 'history': false,
+    if (!historyErrors) 'history_errors': false,
     if (sets.isNotEmpty) 'sets': [for (final s in sets) s.toJson()],
     'plate_colour': plateColour,
     'text_colour': textColour,
@@ -865,6 +873,7 @@ class ScreenToolSettings {
       whole: json['whole'] == true,
       sizeEach: json['size_each'] == true,
       history: json['history'] != false,
+      historyErrors: json['history_errors'] != false,
       sets: [for (final s in (json['sets'] as List?) ?? const []) ?ScreenFrameSet.fromJson(s)],
       plateColour: colour('plate_colour', d.plateColour),
       textColour: colour('text_colour', d.textColour),

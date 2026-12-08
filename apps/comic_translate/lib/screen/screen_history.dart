@@ -8,7 +8,7 @@ import 'dart:convert';
 import 'dart:io';
 
 class ScreenHistoryEntry {
-  const ScreenHistoryEntry(this.time, this.text, this.translation);
+  const ScreenHistoryEntry(this.time, this.text, this.translation, {this.error = ''});
 
   final DateTime time;
 
@@ -16,14 +16,28 @@ class ScreenHistoryEntry {
   final String text;
   final String translation;
 
-  Map<String, Object?> toJson() => {'t': time.toIso8601String(), 'text': text, 'tr': translation};
+  /// What went wrong, for a reading that failed (no translation then).
+  final String error;
+
+  Map<String, Object?> toJson() => {
+    't': time.toIso8601String(),
+    'text': text,
+    'tr': translation,
+    if (error.isNotEmpty) 'err': error,
+  };
 
   static ScreenHistoryEntry? fromJson(Object? json) {
     if (json is! Map) return null;
     final time = DateTime.tryParse('${json['t']}');
     final tr = json['tr'];
-    if (time == null || tr is! String) return null;
-    return ScreenHistoryEntry(time, json['text'] is String ? json['text'] as String : '', tr);
+    final err = json['err'] is String ? json['err'] as String : '';
+    if (time == null || (tr is! String && err.isEmpty)) return null;
+    return ScreenHistoryEntry(
+      time,
+      json['text'] is String ? json['text'] as String : '',
+      tr is String ? tr : '',
+      error: err,
+    );
   }
 }
 
@@ -59,7 +73,7 @@ class ScreenHistory {
 
   /// Adds a reading (the same translation as the last one is not repeated).
   Future<void> add(ScreenHistoryEntry entry) {
-    if (entry.translation.trim().isEmpty) return Future.value();
+    if (entry.translation.trim().isEmpty && entry.error.trim().isEmpty) return Future.value();
     return _locked(() async {
       final key = file.absolute.path;
       final exists = await file.exists();
@@ -70,7 +84,10 @@ class ScreenHistory {
         known = (lines: all.length, last: all.isEmpty ? null : all.last, length: length);
       }
       final last = known.last;
-      if (last != null && last.translation == entry.translation && last.text == entry.text) {
+      if (last != null &&
+          last.translation == entry.translation &&
+          last.text == entry.text &&
+          last.error == entry.error) {
         _known[key] = known;
         return;
       }

@@ -8386,4 +8386,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ownModelsRefresh => 'Refresh the list';
+
+  @override
+  String get screenHistoryErrors => 'Errors too';
+
+  @override
+  String get screenHistoryErrorsHelp =>
+      'A reading that failed is kept with its error, to look at later.';
 }
