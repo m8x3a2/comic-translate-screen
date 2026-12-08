@@ -41,19 +41,8 @@ class UpscaleSection extends ConsumerWidget {
             u.targetWidth,
             (v) => set((u) => u.copyWith(targetWidth: v.toInt().clamp(256, 8192))),
           ),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: DropdownButtonFormField<String>(
-            initialValue: 'fast',
-            decoration: InputDecoration(labelText: l.upscaleMethod),
-            items: [
-              DropdownMenuItem(value: 'fast', child: Text(l.upscaleFast)),
-              DropdownMenuItem(value: 'good', enabled: false, child: Text(l.upscaleGood)),
-              DropdownMenuItem(value: 'best', enabled: false, child: Text(l.upscaleBest)),
-            ],
-            onChanged: (_) {},
-          ),
-        ),
+        // "Method" is gone: one choice worked (Lanczos), the two networks were
+        // greyed out as "later" (the settings review of 2026-12-08).
       ],
     );
   }
