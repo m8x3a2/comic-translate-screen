@@ -13999,6 +13999,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reading and translating in one message: the chat writes only the translation of each piece, without the original before it. A shorter answer, fewer tokens; the pieces keep the text they had.'**
   String get chatOnlyTranslationHelp;
+
+  /// No description provided for @keyStatusHowTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Key details (balance, limit): the program knows how to ask OpenRouter and DeepSeek. For another server, add a request of your own in \"Request template\" above: the address of its key page and the fields of the answer to show.'**
+  String get keyStatusHowTo;
 }
 
 class _AppLocalizationsDelegate

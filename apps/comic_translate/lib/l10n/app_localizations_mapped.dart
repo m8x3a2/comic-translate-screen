@@ -6968,4 +6968,7 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String get chatOnlyTranslationHelp => _s('chatOnlyTranslationHelp', () => base.chatOnlyTranslationHelp);
 
+  @override
+  String get keyStatusHowTo => _s('keyStatusHowTo', () => base.keyStatusHowTo);
+
 }

@@ -123,6 +123,10 @@ class TranslatorSection extends ConsumerWidget {
             if (info?.field(llmPromptSetting.key) != null) ModelPromptButton(pluginId: info!.id, storageId: storageId),
             if (info != null && info.privacy.sendsData && info.field('model') != null)
               PriceHint(info.id, '${s.pluginValues(info.id)['model'] ?? ''}'),
+            // A server the program does not know how to ask about the key: where
+            // a request of one's own goes (the owner, 2026-12-08: "no key details").
+            if (info?.id == 'openai_compatible' && keyStatus == null)
+              Text(l.keyStatusHowTo, style: Theme.of(context).textTheme.bodySmall),
             if (info != null && keyStatus != null)
               KeyStatusPanel(
                 info,

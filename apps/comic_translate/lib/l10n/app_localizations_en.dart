@@ -8410,4 +8410,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get chatOnlyTranslationHelp =>
       'Reading and translating in one message: the chat writes only the translation of each piece, without the original before it. A shorter answer, fewer tokens; the pieces keep the text they had.';
+
+  @override
+  String get keyStatusHowTo =>
+      'Key details (balance, limit): the program knows how to ask OpenRouter and DeepSeek. For another server, add a request of your own in \"Request template\" above: the address of its key page and the fields of the answer to show.';
 }

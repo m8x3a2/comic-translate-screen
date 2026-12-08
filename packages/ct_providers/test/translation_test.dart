@@ -149,6 +149,36 @@ void main() {
     );
   });
 
+  // The owner, 2026-12-08: "Key details" for an own key. DeepSeek's reply
+  // as it came for the test key.
+  test('DeepSeek: key details without setting up a request; list positions in field paths', () async {
+    const reply = {
+      'is_available': true,
+      'balance_infos': [
+        {'currency': 'CNY', 'total_balance': '99.79', 'granted_balance': '0.00', 'topped_up_balance': '99.79'},
+        {'currency': 'USD', 'total_balance': '-0.00', 'granted_balance': '0.00', 'topped_up_balance': '-0.00'},
+      ],
+    };
+    expect(deepSeekKeyStatus(reply).fields, {'Can be used': 'yes', 'Balance': '99.79 CNY'});
+    expect(keyStatusValue(reply, 'balance_infos.1.currency'), 'USD');
+    expect(keyStatusValue(reply, 'balance_infos.5.currency'), isNull);
+    final config = PluginConfig.resolve(
+      openAiCompatibleInfo.settings,
+      {'api_url': 'https://api.deepseek.com', 'model': 'deepseek-flash'},
+      secrets: {'api_key': 'sk-x'},
+    );
+    final query = openAiCompatibleKeyStatus(config)!;
+    expect((query.host, query.hasKey), ('api.deepseek.com', true));
+    expect(openAiCompatibleKeyStatus(PluginConfig.resolve(openAiCompatibleInfo.settings, {'api_url': 'http://localhost:1234/v1'})), isNull);
+    // A real key in CTS_DEEPSEEK_KEY: the real service.
+    final key = Platform.environment['CTS_DEEPSEEK_KEY'];
+    if (key == null) return;
+    final live = PluginConfig.resolve(openAiCompatibleInfo.settings, {'api_url': 'https://api.deepseek.com/v1'}, secrets: {'api_key': key});
+    final status = await openAiCompatibleKeyStatus(live)!.run();
+    // ignore: avoid_print
+    print('DeepSeek live: ${status.fields}');
+    expect(status.fields!['Can be used'], 'yes');
+  });
   // DeepSeek's deepseek-flash spent 3,400 of 3,500 answer tokens thinking on a
   // small screenshot; a page ran past the limit before any text (2026-12-08).
   test('thinking: off on DeepSeek by default, off as each server takes it, the server\'s own when asked', () {

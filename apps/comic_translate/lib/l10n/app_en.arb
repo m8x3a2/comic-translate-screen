@@ -4427,5 +4427,6 @@
   "ownModelBrowse": "Choose a file on the disk…",
   "offlineParamsChanged": "Saved. The next translation uses it (the network loads again with the new settings).",
   "chatOnlyTranslation": "Translation only",
-  "chatOnlyTranslationHelp": "Reading and translating in one message: the chat writes only the translation of each piece, without the original before it. A shorter answer, fewer tokens; the pieces keep the text they had."
+  "chatOnlyTranslationHelp": "Reading and translating in one message: the chat writes only the translation of each piece, without the original before it. A shorter answer, fewer tokens; the pieces keep the text they had.",
+  "keyStatusHowTo": "Key details (balance, limit): the program knows how to ask OpenRouter and DeepSeek. For another server, add a request of your own in \"Request template\" above: the address of its key page and the fields of the answer to show."
 }

@@ -933,7 +933,11 @@ KeyStatusQuery? openAiCompatibleKeyStatus(PluginConfig config, {String? baseUrl}
     );
   }
   final path = config.values[RequestTemplate.keyStatusPathKey] as String? ?? '';
-  if (path.isEmpty) return isOpenRouterUrl(base) ? openRouterKeyQuery(base, key) : null;
+  if (path.isEmpty) {
+    if (isOpenRouterUrl(base)) return openRouterKeyQuery(base, key);
+    if (isDeepSeekUrl(base)) return deepSeekKeyQuery(base, key);
+    return null;
+  }
   final uri = openAiCompatibleUri(base, path, path);
   if (uri == null) return null;
   return KeyStatusQuery(
@@ -958,10 +962,7 @@ Future<KeyStatus> _fetchTemplateKeyStatus(Uri uri, String key, String fieldsJson
 
   final values = <String, String>{};
   for (final entry in fields.entries) {
-    Object? value = json;
-    for (final part in entry.value.split('.')) {
-      value = value is Map ? value[part] : null;
-    }
+    final value = keyStatusValue(json, entry.value);
     if (value is String) {
       values[safe(entry.key)] = safe(value);
     } else if (value is num || value is bool) {
@@ -972,6 +973,63 @@ Future<KeyStatus> _fetchTemplateKeyStatus(Uri uri, String key, String fieldsJson
     throw TranslationException('no matching fields in the key status response', kind: TranslationErrorKind.badReply);
   }
   return KeyStatus(fields: Map.unmodifiable(values));
+}
+
+/// The value at [path] of a JSON reply: names and list positions by dots
+/// (`balance_infos.0.total_balance`).
+Object? keyStatusValue(Object? json, String path) {
+  Object? value = json;
+  for (final part in path.split('.')) {
+    final index = int.tryParse(part);
+    value = switch (value) {
+      Map() => value[part],
+      List() when index != null && index >= 0 && index < value.length => value[index],
+      _ => null,
+    };
+  }
+  return value;
+}
+
+/// The API of DeepSeek at [base].
+bool isDeepSeekUrl(String base) {
+  final host = Uri.tryParse(base)?.host.toLowerCase() ?? '';
+  return host == 'deepseek.com' || host.endsWith('.deepseek.com');
+}
+
+/// Asking DeepSeek about [key]: `GET /user/balance` (the owner's wish of
+/// 2026-12-08: "Key details" for an own key too). Without it the button was
+/// there only with a request written in the advanced settings.
+KeyStatusQuery deepSeekKeyQuery(String base, String key) {
+  final uri = Uri.parse(base).replace(path: '/user/balance', query: null);
+  return KeyStatusQuery(
+    host: uri.host,
+    hasKey: key.isNotEmpty,
+    run: () async {
+      final json = await _openAiCompatibleGet(uri, apiKey: key, timeout: const Duration(seconds: 20), unwrapData: false);
+      return deepSeekKeyStatus(json);
+    },
+  );
+}
+
+/// [json] of DeepSeek's `/user/balance`: whether the key can be used and the
+/// balance in each currency that has one (`99.79 CNY`).
+KeyStatus deepSeekKeyStatus(Object? json) {
+  final infos = keyStatusValue(json, 'balance_infos');
+  final balances = [
+    if (infos is List)
+      for (final b in infos.whereType<Map>())
+        if (double.tryParse('${b['total_balance']}') case final v? when v != 0) '${b['total_balance']} ${b['currency']}',
+  ];
+  final available = keyStatusValue(json, 'is_available');
+  if (available == null && infos == null) {
+    throw TranslationException('no balance in the reply of DeepSeek', kind: TranslationErrorKind.badReply);
+  }
+  return KeyStatus(
+    fields: {
+      if (available is bool) 'Can be used': available ? 'yes' : 'no',
+      'Balance': balances.isEmpty ? '0' : balances.join(', '),
+    },
+  );
 }
 
 /// The API of OpenRouter at [base] (`https://openrouter.ai/api/v1`).
