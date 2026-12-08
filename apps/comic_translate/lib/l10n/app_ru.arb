@@ -2333,5 +2333,6 @@
   "modelsMoving": "Перенесено файлов: {done} из {total}",
   "modelsShareDone": "Модели теперь в {path}.",
   "modelsBackDone": "Модели снова в папке программы.",
-  "modelsMoveFailed": "Не удалось перенести модели: {error}"
+  "modelsMoveFailed": "Не удалось перенести модели: {error}",
+  "keyRequestEdit": "Написать свои запросы (список моделей, сведения о ключе)…"
 }

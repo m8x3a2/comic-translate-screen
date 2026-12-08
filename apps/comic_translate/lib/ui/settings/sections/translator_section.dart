@@ -125,8 +125,19 @@ class TranslatorSection extends ConsumerWidget {
               PriceHint(info.id, '${s.pluginValues(info.id)['model'] ?? ''}'),
             // A server the program does not know how to ask about the key: where
             // a request of one's own goes (the owner, 2026-12-08: "no key details").
-            if (info?.id == 'openai_compatible' && keyStatus == null)
-              Text(l.keyStatusHowTo, style: Theme.of(context).textTheme.bodySmall),
+            // Always: a service may change its requests (the owner, 2026-12-08).
+            if (info?.id == 'openai_compatible') ...[
+              if (keyStatus == null) Text(l.keyStatusHowTo, style: Theme.of(context).textTheme.bodySmall),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: const ValueKey('key-request-edit'),
+                  onPressed: () => editRequestTemplate(context, ref, storageId),
+                  icon: const Icon(Icons.edit_note, size: 18),
+                  label: Text(l.keyRequestEdit),
+                ),
+              ),
+            ],
             if (info != null && keyStatus != null)
               KeyStatusPanel(
                 info,

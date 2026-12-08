@@ -16,6 +16,16 @@ String _normalized(String name) => name.trim().toLowerCase().replaceAll(RegExp(r
 
 /// Selects a shared template for a single connection. Editing a template
 /// applies to every connection using its ID.
+/// Opens the editor of the request template chosen for [storageId] (a new
+/// one when none is chosen): from the hint under "Key details" too (the
+/// owner, 2026-12-08, did not find it).
+Future<void> editRequestTemplate(BuildContext context, WidgetRef ref, String storageId) {
+  final s = readAppSettings(ref);
+  final id = s.plugins[storageId]?[RequestTemplate.selectionKey] as String?;
+  final template = id == null ? null : s.requestTemplates[id];
+  return RequestTemplates(storageId: storageId)._edit(context, ref, id: template == null ? null : id, template: template);
+}
+
 class RequestTemplates extends ConsumerWidget {
   const RequestTemplates({super.key, required this.storageId, this.forOcr = false});
 

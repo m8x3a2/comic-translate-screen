@@ -8486,4 +8486,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String modelsMoveFailed(String error) {
     return 'Could not move the models: $error';
   }
+
+  @override
+  String get keyRequestEdit =>
+      'Write my own requests (model list, key details)…';
 }

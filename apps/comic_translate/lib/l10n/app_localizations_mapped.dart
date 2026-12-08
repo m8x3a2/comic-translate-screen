@@ -7022,4 +7022,7 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String modelsMoveFailed(String error) => _s('modelsMoveFailed', () => base.modelsMoveFailed(error), {'error': error});
 
+  @override
+  String get keyRequestEdit => _s('keyRequestEdit', () => base.keyRequestEdit);
+
 }

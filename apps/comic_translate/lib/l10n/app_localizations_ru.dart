@@ -8476,4 +8476,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String modelsMoveFailed(String error) {
     return 'Не удалось перенести модели: $error';
   }
+
+  @override
+  String get keyRequestEdit =>
+      'Написать свои запросы (список моделей, сведения о ключе)…';
 }

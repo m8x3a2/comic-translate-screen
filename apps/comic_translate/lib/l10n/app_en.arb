@@ -4454,5 +4454,6 @@
   "@modelsShareDone": {"placeholders": {"path": {"type": "String"}}},
   "modelsBackDone": "The models are back in the program's folder.",
   "modelsMoveFailed": "Could not move the models: {error}",
-  "@modelsMoveFailed": {"placeholders": {"error": {"type": "String"}}}
+  "@modelsMoveFailed": {"placeholders": {"error": {"type": "String"}}},
+  "keyRequestEdit": "Write my own requests (model list, key details)…"
 }

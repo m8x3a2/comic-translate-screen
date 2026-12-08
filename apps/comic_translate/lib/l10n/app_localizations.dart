@@ -14107,6 +14107,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not move the models: {error}'**
   String modelsMoveFailed(String error);
+
+  /// No description provided for @keyRequestEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Write my own requests (model list, key details)…'**
+  String get keyRequestEdit;
 }
 
 class _AppLocalizationsDelegate
