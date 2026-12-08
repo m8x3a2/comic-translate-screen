@@ -4466,5 +4466,16 @@
   "idleUnloadHelp": "Models stay in memory between pages and readings of the screen so the next one starts at once; after this long without work they are released. Never while something is being translated.",
   "idleUnloadInfo": "Any work (a page, a reading of the screen) starts the count again. The next work after an unload waits for the models to load again (a few seconds, longer for big offline models). By default 3 minutes on a phone and 10 on a computer. \"Never\": the models stay until the program closes or \"Unload models\" is pressed.",
   "settingsInterface": "Interface",
-  "settingsDiagnostics": "Diagnostics and bug reports"
+  "settingsDiagnostics": "Diagnostics and bug reports",
+  "screenSpendTitle": "Spend of the screen",
+  "screenSpendLine": "This session: {requests} requests · {tokens} tokens",
+  "@screenSpendLine": {"placeholders": {"requests": {"type": "String"}, "tokens": {"type": "String"}}},
+  "screenSpendThinking": "{thinking} of them went to the model's thinking: set \"Thinking\" to Off in the server's settings to save them.",
+  "@screenSpendThinking": {"placeholders": {"thinking": {"type": "String"}}},
+  "screenSpendNone": "Nothing spent since the Screen Translator was turned on.",
+  "screenSpendOff": "The spend of a session is counted while the Screen Translator is on.",
+  "screenMaxTokens": "Longest answer to one reading (tokens)",
+  "screenMaxTokensOff": "As in the model's settings",
+  "screenMaxTokensHelp": "Holds what one reading of the screen may cost. About 2000 is enough for a screen of text; a model that thinks stops here instead of spending thousands. Translations cut short: raise it.",
+  "screenMaxTokensInfo": "Applies to the models by key the screen uses (the reading model and the translator); a lower limit of their own settings stays. A token is about 3–4 letters of English, 2–3 of Russian. Requests already under way finish as they began."
 }

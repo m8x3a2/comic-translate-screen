@@ -8523,4 +8523,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsDiagnostics => 'Diagnostics and bug reports';
+
+  @override
+  String get screenSpendTitle => 'Spend of the screen';
+
+  @override
+  String screenSpendLine(String requests, String tokens) {
+    return 'This session: $requests requests · $tokens tokens';
+  }
+
+  @override
+  String screenSpendThinking(String thinking) {
+    return '$thinking of them went to the model\'s thinking: set \"Thinking\" to Off in the server\'s settings to save them.';
+  }
+
+  @override
+  String get screenSpendNone =>
+      'Nothing spent since the Screen Translator was turned on.';
+
+  @override
+  String get screenSpendOff =>
+      'The spend of a session is counted while the Screen Translator is on.';
+
+  @override
+  String get screenMaxTokens => 'Longest answer to one reading (tokens)';
+
+  @override
+  String get screenMaxTokensOff => 'As in the model\'s settings';
+
+  @override
+  String get screenMaxTokensHelp =>
+      'Holds what one reading of the screen may cost. About 2000 is enough for a screen of text; a model that thinks stops here instead of spending thousands. Translations cut short: raise it.';
+
+  @override
+  String get screenMaxTokensInfo =>
+      'Applies to the models by key the screen uses (the reading model and the translator); a lower limit of their own settings stays. A token is about 3–4 letters of English, 2–3 of Russian. Requests already under way finish as they began.';
 }

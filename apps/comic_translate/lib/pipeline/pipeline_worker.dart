@@ -801,7 +801,7 @@ Future<void> _workerMain((SendPort, WorkerSetup) args) async {
           cancel: token,
           recorder: recorder,
           page: m.page,
-          onUsage: settings.countUsageTo(usage?.record),
+          onUsage: _toldUsage(settings.countUsageTo(usage?.record), log, setup.runLabel),
           onHistory: history?.record,
         ),
         sourceLanguage: m.source,
@@ -837,7 +837,7 @@ Future<void> _workerMain((SendPort, WorkerSetup) args) async {
           cancel: token,
           recorder: recorder,
           page: m.page,
-          onUsage: settings.countUsageTo(usage?.record),
+          onUsage: _toldUsage(settings.countUsageTo(usage?.record), log, setup.runLabel),
           onHistory: history?.record,
         ),
       );
@@ -862,7 +862,7 @@ Future<void> _workerMain((SendPort, WorkerSetup) args) async {
       cancel: token,
       recorder: recorder,
       page: m.page,
-      onUsage: settings.countUsageTo(usage?.record),
+      onUsage: _toldUsage(settings.countUsageTo(usage?.record), log, setup.runLabel),
       onHistory: history?.record,
     );
     final blocks = m.blocks ?? const <TextBlock>[];
@@ -1019,3 +1019,21 @@ String _extension(String path) {
   final dot = path.lastIndexOf('.');
   return dot < 0 ? '.png' : path.substring(dot).toLowerCase();
 }
+
+/// [sink] with each request also told in the log as `service_usage` (with
+/// whose worker it was: the Screen Translator adds up its session's spend
+/// from these, see `screen_spend.dart`).
+UsageSink _toldUsage(UsageSink? sink, EventLog log, String? worker) => (usage) {
+  log.info('service_usage', {
+    'worker': ?worker,
+    'plugin': usage.plugin,
+    'model': usage.model,
+    'requests': usage.requests,
+    'in': usage.inputTokens,
+    'out': usage.outputTokens,
+    if (usage.thinkingTokens > 0) 'thinking': usage.thinkingTokens,
+    'cost': ?usage.cost,
+    if (usage.estimated) 'estimated': true,
+  });
+  return sink?.call(usage);
+};

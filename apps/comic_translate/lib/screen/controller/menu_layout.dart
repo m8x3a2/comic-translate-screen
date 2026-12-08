@@ -55,6 +55,8 @@ extension ScreenMenuLayout on ScreenController {
       ),
       error: ocr.problem != null,
     );
+    // The owner, 2026-12-08: what the session spent, near the menu.
+    if (host.spendLine case final spend?) b.text(spend, dim: true, lines: 3);
     // Chips: they wrap rather than cut a long label (another language, a
     // larger font). "As in the editor" the way is the editor's: the row
     // tells the profile instead and leads to the screen's own settings

@@ -7052,4 +7052,31 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String get settingsDiagnostics => _s('settingsDiagnostics', () => base.settingsDiagnostics);
 
+  @override
+  String get screenSpendTitle => _s('screenSpendTitle', () => base.screenSpendTitle);
+
+  @override
+  String screenSpendLine(String requests, String tokens) => _s('screenSpendLine', () => base.screenSpendLine(requests, tokens), {'requests': requests, 'tokens': tokens});
+
+  @override
+  String screenSpendThinking(String thinking) => _s('screenSpendThinking', () => base.screenSpendThinking(thinking), {'thinking': thinking});
+
+  @override
+  String get screenSpendNone => _s('screenSpendNone', () => base.screenSpendNone);
+
+  @override
+  String get screenSpendOff => _s('screenSpendOff', () => base.screenSpendOff);
+
+  @override
+  String get screenMaxTokens => _s('screenMaxTokens', () => base.screenMaxTokens);
+
+  @override
+  String get screenMaxTokensOff => _s('screenMaxTokensOff', () => base.screenMaxTokensOff);
+
+  @override
+  String get screenMaxTokensHelp => _s('screenMaxTokensHelp', () => base.screenMaxTokensHelp);
+
+  @override
+  String get screenMaxTokensInfo => _s('screenMaxTokensInfo', () => base.screenMaxTokensInfo);
+
 }

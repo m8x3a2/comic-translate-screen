@@ -538,11 +538,15 @@ class ScreenPipeline {
     // The worker has no use for the screen's own settings (the ball, the
     // windows, the look): they change often and must not restart it.
     final forWorker = AppSettings.fromJson(screen.toJson())..screenTool = const ScreenToolSettings();
-    final spec = await PipelineSpec.resolve(
-      services,
-      forWorker,
-      sourceLanguage: screen.sourceLanguage,
-      targetLanguage: screen.targetLanguage,
+    final spec = screenTokenCap(
+      services.registry,
+      await PipelineSpec.resolve(
+        services,
+        forWorker,
+        sourceLanguage: screen.sourceLanguage,
+        targetLanguage: screen.targetLanguage,
+      ),
+      app.screenTool.maxTokens,
     );
     final workerKey = 'screen|${spec.fingerprint}|${services.models.root.path}';
     final cacheKey = sha256
@@ -1050,4 +1054,27 @@ class ScreenPipeline {
     _pool = null;
     _worker = null;
   }
+}
+
+/// [spec] with the answers of its models by key held to [cap] tokens
+/// ([ScreenToolSettings.maxTokens]; 0: as they are): a plugin's own lower
+/// limit stays. Part of the worker's key: a new cap starts a new worker.
+PipelineSpec screenTokenCap(PluginRegistry registry, PipelineSpec spec, int cap) {
+  if (cap <= 0) return spec;
+  final configs = {
+    for (final MapEntry(key: id, value: config) in spec.configs.entries)
+      id: switch (config.values['max_tokens']) {
+        final int now when now > cap && registry.contains(id) && registry.info(id).field('max_tokens') != null =>
+          PluginConfig(values: {...config.values, 'max_tokens': cap}, secrets: config.secrets),
+        _ => config,
+      },
+  };
+  return PipelineSpec(
+    settings: spec.settings,
+    sourceLanguage: spec.sourceLanguage,
+    targetLanguage: spec.targetLanguage,
+    translatorId: spec.translatorId,
+    useGpu: spec.useGpu,
+    configs: configs,
+  );
 }

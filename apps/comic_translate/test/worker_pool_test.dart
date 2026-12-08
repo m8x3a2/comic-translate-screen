@@ -13,6 +13,7 @@ import 'package:comic_translate/pipeline/page_pipeline.dart';
 import 'package:comic_translate/pipeline/pipeline_worker.dart';
 import 'package:comic_translate/screen/screen_mode.dart';
 import 'package:comic_translate/screen/screen_session.dart' show ScreenWait;
+import 'package:comic_translate/screen/screen_spend.dart';
 import 'package:comic_translate/state/app_state.dart';
 import 'package:comic_translate/state/worker_pool.dart';
 import 'package:ct_core/ct_core.dart';
@@ -47,6 +48,16 @@ class _CountingTranslator implements Translator {
   @override
   Future<void> translate(TranslationRequest request, PluginContext context) async {
     context.log.info('count_tr_ran', {'blocks': request.blocks.length});
+    await context.reportUsage(
+      const ServiceUsage(
+        plugin: 'count_tr',
+        host: 'h',
+        model: 'm',
+        inputTokens: 10,
+        outputTokens: 30,
+        thinkingTokens: 20,
+      ),
+    );
     for (final b in request.blocks) {
       b.translation = 'перевод ${b.text}';
     }
@@ -335,5 +346,15 @@ void main() {
     expect(AppSettings().idleUnloadOn(phone: true), 3);
     expect(AppSettings().idleUnloadOn(phone: false), 10);
     expect((AppSettings()..idleUnloadMinutes = 0).idleUnloadOn(phone: true), 0);
+  });
+
+  test('what the screen’s worker spends reaches the session’s count (the menu and the settings)', () async {
+    await start(roomForTwo: false, settings: counting());
+    final spend = container.listen(screenSpendProvider, (_, _) {});
+    await screenRead([]);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(spend.read().requests, 1);
+    expect(spend.read().tokens, 40);
+    expect(spend.read().thinking, 20);
   });
 }

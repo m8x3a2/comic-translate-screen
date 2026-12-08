@@ -8513,4 +8513,39 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get settingsDiagnostics => 'Диагностика и отчёты об ошибках';
+
+  @override
+  String get screenSpendTitle => 'Расход экрана';
+
+  @override
+  String screenSpendLine(String requests, String tokens) {
+    return 'За сеанс: запросов $requests · токенов $tokens';
+  }
+
+  @override
+  String screenSpendThinking(String thinking) {
+    return 'Из них $thinking ушло на размышления модели: выключите «Размышления модели» в настройках сервера, чтобы их не тратить.';
+  }
+
+  @override
+  String get screenSpendNone =>
+      'С включения экранного переводчика ничего не потрачено.';
+
+  @override
+  String get screenSpendOff =>
+      'Расход сеанса считается, пока экранный переводчик включён.';
+
+  @override
+  String get screenMaxTokens => 'Длина ответа на одно чтение (токенов)';
+
+  @override
+  String get screenMaxTokensOff => 'Как в настройках модели';
+
+  @override
+  String get screenMaxTokensHelp =>
+      'Ограничивает, сколько может стоить одно чтение экрана. Около 2000 хватает на экран текста; думающая модель остановится здесь, а не потратит тысячи. Если переводы обрываются — увеличьте.';
+
+  @override
+  String get screenMaxTokensInfo =>
+      'Действует на модели по ключу, которые использует экран (модель распознавания и переводчик); если в их собственных настройках предел ниже, остаётся он. Токен — примерно 3–4 буквы английского текста или 2–3 русского. Уже идущие запросы заканчиваются как начались.';
 }

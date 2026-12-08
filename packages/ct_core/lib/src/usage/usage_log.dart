@@ -20,6 +20,7 @@ class ServiceUsage {
     this.cost,
     this.estimated = false,
     this.key,
+    this.thinkingTokens = 0,
   });
 
   final String plugin;
@@ -39,6 +40,7 @@ class ServiceUsage {
         cost: cost,
         estimated: estimated,
         key: key,
+        thinkingTokens: thinkingTokens,
       );
 
   /// Server the request went to, e.g. `openrouter.ai`.
@@ -55,6 +57,11 @@ class ServiceUsage {
   /// The token counts are guessed from the text length (the server sent
   /// none).
   final bool estimated;
+
+  /// Of [outputTokens], how many the model spent thinking (its
+  /// `reasoning_tokens`; 0 when it does not say). Told for the Screen
+  /// Translator's spend of the session; not kept in the counter.
+  final int thinkingTokens;
 
   Map<String, Object?> toJson() => {
         'plugin': plugin,

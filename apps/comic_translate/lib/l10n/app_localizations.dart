@@ -14167,6 +14167,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Diagnostics and bug reports'**
   String get settingsDiagnostics;
+
+  /// No description provided for @screenSpendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Spend of the screen'**
+  String get screenSpendTitle;
+
+  /// No description provided for @screenSpendLine.
+  ///
+  /// In en, this message translates to:
+  /// **'This session: {requests} requests · {tokens} tokens'**
+  String screenSpendLine(String requests, String tokens);
+
+  /// No description provided for @screenSpendThinking.
+  ///
+  /// In en, this message translates to:
+  /// **'{thinking} of them went to the model\'s thinking: set \"Thinking\" to Off in the server\'s settings to save them.'**
+  String screenSpendThinking(String thinking);
+
+  /// No description provided for @screenSpendNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing spent since the Screen Translator was turned on.'**
+  String get screenSpendNone;
+
+  /// No description provided for @screenSpendOff.
+  ///
+  /// In en, this message translates to:
+  /// **'The spend of a session is counted while the Screen Translator is on.'**
+  String get screenSpendOff;
+
+  /// No description provided for @screenMaxTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest answer to one reading (tokens)'**
+  String get screenMaxTokens;
+
+  /// No description provided for @screenMaxTokensOff.
+  ///
+  /// In en, this message translates to:
+  /// **'As in the model\'s settings'**
+  String get screenMaxTokensOff;
+
+  /// No description provided for @screenMaxTokensHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Holds what one reading of the screen may cost. About 2000 is enough for a screen of text; a model that thinks stops here instead of spending thousands. Translations cut short: raise it.'**
+  String get screenMaxTokensHelp;
+
+  /// No description provided for @screenMaxTokensInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to the models by key the screen uses (the reading model and the translator); a lower limit of their own settings stays. A token is about 3–4 letters of English, 2–3 of Russian. Requests already under way finish as they began.'**
+  String get screenMaxTokensInfo;
 }
 
 class _AppLocalizationsDelegate

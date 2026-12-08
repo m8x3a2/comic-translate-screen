@@ -91,12 +91,18 @@ const llmThinkingSetting = ChoiceSetting(
 /// 2026-12-08: a waste of tokens that will be common, so the user is
 /// warned): how many of the answer's tokens, and what to do. Null when none.
 String? thinkingWarning(Map<String, Object?>? usage) {
-  final details = usage?['completion_tokens_details'];
-  final thinking = details is Map ? (details['reasoning_tokens'] as num?)?.toInt() ?? 0 : 0;
+  final thinking = thinkingTokensOf(usage);
   if (thinking <= 0) return null;
   final all = (usage?['completion_tokens'] as num?)?.toInt();
   return 'the model spent $thinking${all == null ? '' : ' of $all'} answer tokens on thinking: they are paid like '
       'the answer and slow it down; set "Thinking" to Off in the server settings to save them';
+}
+
+/// How many of the answer's tokens went to thinking (`reasoning_tokens` of
+/// the reply's usage; 0 when the server does not say).
+int thinkingTokensOf(Map<String, Object?>? usage) {
+  final details = usage?['completion_tokens_details'];
+  return details is Map ? (details['reasoning_tokens'] as num?)?.toInt() ?? 0 : 0;
 }
 
 /// The fields that set thinking per [mode] ([llmThinkingSetting]) on [host].
@@ -808,6 +814,7 @@ class OpenAiCompatibleTranslator implements Translator {
         inputTokens: input,
         outputTokens: output,
         cost: cost,
+        thinkingTokens: thinkingTokensOf(usage),
       );
     }
     var chars = 0;
@@ -871,7 +878,8 @@ class OpenAiCompatibleTranslator implements Translator {
     }
     if (finish == 'length') {
       final details = usage?['completion_tokens_details'];
-      final thought = message is Map && '${message['reasoning_content'] ?? message['reasoning'] ?? ''}'.trim().isNotEmpty;
+      final thought =
+          message is Map && '${message['reasoning_content'] ?? message['reasoning'] ?? ''}'.trim().isNotEmpty;
       final thinking = details is Map ? (details['reasoning_tokens'] as num?)?.toInt() ?? 0 : 0;
       throw TranslationException(
         thought || thinking > 0
@@ -1018,7 +1026,12 @@ KeyStatusQuery deepSeekKeyQuery(String base, String key) {
     host: uri.host,
     hasKey: key.isNotEmpty,
     run: () async {
-      final json = await _openAiCompatibleGet(uri, apiKey: key, timeout: const Duration(seconds: 20), unwrapData: false);
+      final json = await _openAiCompatibleGet(
+        uri,
+        apiKey: key,
+        timeout: const Duration(seconds: 20),
+        unwrapData: false,
+      );
       return deepSeekKeyStatus(json);
     },
   );
@@ -1031,7 +1044,8 @@ KeyStatus deepSeekKeyStatus(Object? json) {
   final balances = [
     if (infos is List)
       for (final b in infos.whereType<Map>())
-        if (double.tryParse('${b['total_balance']}') case final v? when v != 0) '${b['total_balance']} ${b['currency']}',
+        if (double.tryParse('${b['total_balance']}') case final v? when v != 0)
+          '${b['total_balance']} ${b['currency']}',
   ];
   final available = keyStatusValue(json, 'is_available');
   if (available == null && infos == null) {

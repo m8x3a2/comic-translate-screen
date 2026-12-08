@@ -337,6 +337,7 @@ class ScreenToolSettings {
     this.sizeEach = false,
     this.history = true,
     this.historyErrors = true,
+    this.maxTokens = defaultMaxTokens,
     this.plateColour = darkPlate,
     this.textColour = lightText,
     this.quickPlate1 = darkPlate,
@@ -459,6 +460,17 @@ class ScreenToolSettings {
   /// Failed readings go to the history too, with the error (the owner's
   /// wish of 2026-12-08; on by default).
   final bool historyErrors;
+
+  /// The longest answer a model may give to one reading of the screen
+  /// (tokens; 0: as in the model's own settings). The owner, 2026-12-08:
+  /// about 2000, so one reading never costs much (a model that thinks
+  /// stops at it instead of spending thousands).
+  final int maxTokens;
+
+  static const defaultMaxTokens = 2000;
+
+  /// The choices of [maxTokens] (0: no limit of the screen's own).
+  static const maxTokensChoices = [0, 500, 1000, 2000, 4000, 8000];
 
   /// The colours of [ScreenLook.plate] (ARGB; the plate's alpha comes from
   /// [plateOpacity]) and of its text.
@@ -654,6 +666,7 @@ class ScreenToolSettings {
     bool? sizeEach,
     bool? history,
     bool? historyErrors,
+    int? maxTokens,
     int? plateColour,
     int? textColour,
     int? quickPlate1,
@@ -708,6 +721,7 @@ class ScreenToolSettings {
     sizeEach: sizeEach ?? this.sizeEach,
     history: history ?? this.history,
     historyErrors: historyErrors ?? this.historyErrors,
+    maxTokens: maxTokens ?? this.maxTokens,
     plateColour: plateColour ?? this.plateColour,
     textColour: textColour ?? this.textColour,
     quickPlate1: quickPlate1 ?? this.quickPlate1,
@@ -793,6 +807,7 @@ class ScreenToolSettings {
     if (sizeEach) 'size_each': true,
     if (!history) 'history': false,
     if (!historyErrors) 'history_errors': false,
+    if (maxTokens != defaultMaxTokens) 'max_tokens': maxTokens,
     if (sets.isNotEmpty) 'sets': [for (final s in sets) s.toJson()],
     'plate_colour': plateColour,
     'text_colour': textColour,
@@ -878,6 +893,10 @@ class ScreenToolSettings {
       sizeEach: json['size_each'] == true,
       history: json['history'] != false,
       historyErrors: json['history_errors'] != false,
+      maxTokens: switch (json['max_tokens']) {
+        final num n when n >= 0 => n.toInt(),
+        _ => defaultMaxTokens,
+      },
       sets: [for (final s in (json['sets'] as List?) ?? const []) ?ScreenFrameSet.fromJson(s)],
       plateColour: colour('plate_colour', d.plateColour),
       textColour: colour('text_colour', d.textColour),

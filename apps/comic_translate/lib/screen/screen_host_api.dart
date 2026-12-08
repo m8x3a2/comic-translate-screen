@@ -32,6 +32,10 @@ abstract interface class ScreenHost {
   /// What reads the screen, as the menu tells it.
   ScreenOcrLabel get ocrLabel;
 
+  /// The spend of this session as the menu tells it (requests, tokens,
+  /// thinking); null while nothing is spent.
+  String? get spendLine;
+
   /// Whether the screen's translator may send text now (allowed "always").
   Future<bool> translatorApproved();
 
@@ -61,7 +65,6 @@ abstract interface class ScreenHost {
   /// The keys Windows refused (taken by another program): the settings say
   /// so.
   void keysRefused(List<ScreenKeyAction> actions);
-
 
   /// That window shown as it is: what the site shows now.
 

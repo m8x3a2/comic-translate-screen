@@ -43,7 +43,6 @@ part 'controller/overlays.dart';
 part 'controller/frame_sets.dart';
 part 'controller/whole_screen.dart';
 
-
 /// The ball's menu keeps its rows (dim when they cannot be used) so its
 /// height does not change: on a phone the menu stands at the bottom of the
 /// screen, and the rows that came with the first translation pushed every
@@ -388,6 +387,9 @@ class ScreenController {
     _session?.readingChanged();
     _repaintMenu();
   }
+
+  /// What the menu tells changed (the spend of the session).
+  void menuChanged() => _repaintMenu();
 
   /// The screen's own settings of reading besides its recognition: the
   /// profile, how text is found, the translator's own level.

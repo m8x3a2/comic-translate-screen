@@ -293,6 +293,9 @@ class _FakeHost implements ScreenHost {
   ScreenOcrSettings get ocr => tool.ocr ?? const ScreenOcrSettings();
 
   @override
+  String? spendLine;
+
+  @override
   ScreenOcrLabel get ocrLabel => ocr.byModel
       ? ScreenOcrLabel(
           'Own server',

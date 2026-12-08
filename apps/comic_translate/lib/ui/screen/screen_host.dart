@@ -14,6 +14,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import '../../screen/screen_spend.dart';
+import '../settings/sections/screen/screen_translator_section.dart' show screenSpendText;
 import '../../l10n/app_localizations.dart';
 import '../../screen/overlay_painter.dart';
 import '../../screen/screen_controller.dart';
@@ -70,6 +72,8 @@ class _ScreenHostState extends ConsumerState<ScreenHostWidget> implements Screen
       _allowedOcr = settings.ocr;
       _allowedTranslator = settings.translator;
       unawaited(_controller.start(forceShowInShots: Platform.environment['CTS_SCREEN_SHOW_IN_SHOTS'] == '1'));
+      // What the session spends: told on the menu as it changes.
+      ref.listenManual(screenSpendProvider, (_, _) => _controller.menuChanged());
       // Turned off from anywhere: the windows go at once, frame or not.
       ref.listenManual(screenModeProvider, (_, on) {
         if (!on) unawaited(_controller.dispose());
@@ -221,6 +225,12 @@ class _ScreenHostState extends ConsumerState<ScreenHostWidget> implements Screen
         return info == null || field == null || !mounted ? value : optionLabel(context, info, field, value, value);
       },
     );
+  }
+
+  @override
+  String? get spendLine {
+    final spend = ref.read(screenSpendProvider);
+    return spend.isEmpty || !mounted ? null : screenSpendText(context, spend);
   }
 
   /// [e] as the frame and the menu tell it, in the program's language.
