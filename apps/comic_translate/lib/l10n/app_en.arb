@@ -4551,5 +4551,22 @@
   "chatProfileAdd": "Add a chat",
   "chatProfilesReady": "Bring back the ready ones",
   "chatProfileLabel": "{name} (up to {count} pictures)",
-  "@chatProfileLabel": {"placeholders": {"name": {"type": "String"}, "count": {"type": "int"}}}
+  "@chatProfileLabel": {"placeholders": {"name": {"type": "String"}, "count": {"type": "int"}}},
+  "proofreadMenu": "Proofread with a chat…",
+  "proofreadTitle": "Proofread with a chat",
+  "proofreadHelp": "Copy the instructions to another chat: it gets the originals and the translation and answers only with corrections by label. Paste its answer here and take the corrections you agree with, one by one. The picked pages go (all of them when fewer than two are picked).",
+  "proofreadNothing": "No translated bubbles on these pages yet.",
+  "proofreadLines": "Lines: {count}",
+  "@proofreadLines": {"placeholders": {"count": {"type": "int"}}},
+  "proofreadCopied": "Copied: paste it into the chat.",
+  "proofreadAnswer": "The chat's answer",
+  "proofreadFound": "Corrections: {count}",
+  "@proofreadFound": {"placeholders": {"count": {"type": "int"}}},
+  "proofreadWas": "Was: {text}",
+  "@proofreadWas": {"placeholders": {"text": {"type": "String"}}},
+  "proofreadApply": "Take ({count})",
+  "@proofreadApply": {"placeholders": {"count": {"type": "int"}}},
+  "proofreadApplied": "Corrections taken: {count}",
+  "@proofreadApplied": {"placeholders": {"count": {"type": "int"}}},
+  "needsArchiveToolPhone": "a real RAR or 7z archive does not open on a phone: unpack it into a folder with any archiver app and add the pictures, or pack them into a ZIP (CBZ)"
 }

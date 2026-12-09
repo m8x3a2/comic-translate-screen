@@ -7265,4 +7265,40 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String chatProfileLabel(String name, int count) => _s('chatProfileLabel', () => base.chatProfileLabel(name, count), {'name': name, 'count': count});
 
+  @override
+  String get proofreadMenu => _s('proofreadMenu', () => base.proofreadMenu);
+
+  @override
+  String get proofreadTitle => _s('proofreadTitle', () => base.proofreadTitle);
+
+  @override
+  String get proofreadHelp => _s('proofreadHelp', () => base.proofreadHelp);
+
+  @override
+  String get proofreadNothing => _s('proofreadNothing', () => base.proofreadNothing);
+
+  @override
+  String proofreadLines(int count) => _s('proofreadLines', () => base.proofreadLines(count), {'count': count});
+
+  @override
+  String get proofreadCopied => _s('proofreadCopied', () => base.proofreadCopied);
+
+  @override
+  String get proofreadAnswer => _s('proofreadAnswer', () => base.proofreadAnswer);
+
+  @override
+  String proofreadFound(int count) => _s('proofreadFound', () => base.proofreadFound(count), {'count': count});
+
+  @override
+  String proofreadWas(String text) => _s('proofreadWas', () => base.proofreadWas(text), {'text': text});
+
+  @override
+  String proofreadApply(int count) => _s('proofreadApply', () => base.proofreadApply(count), {'count': count});
+
+  @override
+  String proofreadApplied(int count) => _s('proofreadApplied', () => base.proofreadApplied(count), {'count': count});
+
+  @override
+  String get needsArchiveToolPhone => _s('needsArchiveToolPhone', () => base.needsArchiveToolPhone);
+
 }

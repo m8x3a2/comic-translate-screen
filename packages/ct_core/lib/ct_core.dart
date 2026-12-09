@@ -32,6 +32,7 @@ export 'src/exchange/exchange_checks.dart';
 export 'src/exchange/exchange_draft.dart';
 export 'src/exchange/exchange_files.dart';
 export 'src/exchange/glossary.dart';
+export 'src/exchange/proofread.dart';
 export 'src/exchange/exchange_prompt.dart';
 export 'src/exchange/exchange_settings.dart';
 export 'src/exchange/exchange_sheets.dart';

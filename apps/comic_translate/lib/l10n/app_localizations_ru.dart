@@ -8772,4 +8772,53 @@ class AppLocalizationsRu extends AppLocalizations {
   String chatProfileLabel(String name, int count) {
     return '$name (до $count картинок)';
   }
+
+  @override
+  String get proofreadMenu => 'Вычитка перевода чатом…';
+
+  @override
+  String get proofreadTitle => 'Вычитка перевода чатом';
+
+  @override
+  String get proofreadHelp =>
+      'Скопируйте инструкцию в другой чат: он получит оригиналы и перевод и ответит только исправлениями по меткам. Вставьте ответ сюда и примите те исправления, с которыми согласны, по одному. Идут выбранные страницы (все, если выбрано меньше двух).';
+
+  @override
+  String get proofreadNothing =>
+      'На этих страницах пока нет переведённых пузырей.';
+
+  @override
+  String proofreadLines(int count) {
+    return 'Реплик: $count';
+  }
+
+  @override
+  String get proofreadCopied => 'Скопировано: вставьте в чат.';
+
+  @override
+  String get proofreadAnswer => 'Ответ чата';
+
+  @override
+  String proofreadFound(int count) {
+    return 'Исправлений: $count';
+  }
+
+  @override
+  String proofreadWas(String text) {
+    return 'Было: $text';
+  }
+
+  @override
+  String proofreadApply(int count) {
+    return 'Принять ($count)';
+  }
+
+  @override
+  String proofreadApplied(int count) {
+    return 'Принято исправлений: $count';
+  }
+
+  @override
+  String get needsArchiveToolPhone =>
+      'настоящий архив RAR или 7z на телефоне не открывается: распакуйте его в папку любым приложением-архиватором и добавьте картинки или упакуйте их в ZIP (CBZ)';
 }

@@ -41,6 +41,19 @@ void main() {
     expect(pages.map((e) => e.name), ['Page1.png', 'page2.png', 'page10.png']);
   });
 
+  // Many .cbr and .cb7 files are ZIPs renamed: they open without 7-Zip or
+  // WinRAR, which a phone does not have (the review of 2026-12-09).
+  test('a ZIP named .cbr or .cb7 opens by what it is; a real RAR needs the tool', () async {
+    for (final name in ['book.cbr', 'book.cb7']) {
+      final f = File(p.join(dir.path, name))..writeAsBytesSync(ZipEncoder().encode(sample()));
+      expect(archiveKindOf(f.path), ArchiveKind.zip);
+      final pages = await importPages([f.path], cacheDir: Directory(p.join(dir.path, 'cache_$name')));
+      expect(pages.map((e) => e.name), ['Page1.png', 'page2.png', 'page10.png'], reason: name);
+    }
+    final rar = File(p.join(dir.path, 'real.cbr'))..writeAsBytesSync([0x52, 0x61, 0x72, 0x21, 0x1A, 0x07, 0x01, 0x00]);
+    expect(archiveKindOf(rar.path), ArchiveKind.rar);
+  });
+
   test('folders, images and archives keep the given order; other files are listed as skipped', () async {
     final folder = Directory(p.join(dir.path, 'scans'))..createSync();
     File(p.join(folder.path, 'b.jpg')).writeAsBytesSync(png);

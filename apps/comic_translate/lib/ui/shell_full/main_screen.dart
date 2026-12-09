@@ -58,6 +58,7 @@ import 'batch_dialogs.dart';
 import 'exchange_dialog.dart';
 import 'dictionary_dialog.dart';
 import 'glossary_dialog.dart';
+import 'proofread_dialog.dart';
 import 'export_dialog.dart';
 import 'home_view.dart';
 import 'page_grid.dart';
@@ -483,7 +484,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     if (outcome.repeatsLeft > 0) _snack(l.repeatsLeft('${outcome.repeatsLeft}'));
     for (final e in outcome.errors.entries) {
       final why = switch (e.value) {
-        ArchiveToolMissingException() => l.needsArchiveTool,
+        ArchiveToolMissingException() => Platform.isAndroid ? l.needsArchiveToolPhone : l.needsArchiveTool,
         ArchivePasswordException() => l.archivePassword,
         final other => '$other',
       };
@@ -1421,6 +1422,13 @@ class _TopBar extends ConsumerWidget {
             leadingIcon: const Icon(Icons.g_translate_outlined),
             onPressed: chatEnabled ? () => onChat(ExchangeMode.translate) : null,
             child: Text(l.chatMenuTranslate),
+          ),
+          // The owner's idea of 2026-12-09: a second chat checks the translation.
+          MenuItemButton(
+            key: const ValueKey('menu-proofread'),
+            leadingIcon: const Icon(Icons.spellcheck),
+            onPressed: chatEnabled ? () => showProofreadDialog(context) : null,
+            child: Text(l.proofreadMenu),
           ),
           const Divider(),
           MenuItemButton(

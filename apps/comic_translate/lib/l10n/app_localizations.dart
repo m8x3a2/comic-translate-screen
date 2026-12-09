@@ -14593,6 +14593,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} (up to {count} pictures)'**
   String chatProfileLabel(String name, int count);
+
+  /// No description provided for @proofreadMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Proofread with a chat…'**
+  String get proofreadMenu;
+
+  /// No description provided for @proofreadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Proofread with a chat'**
+  String get proofreadTitle;
+
+  /// No description provided for @proofreadHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the instructions to another chat: it gets the originals and the translation and answers only with corrections by label. Paste its answer here and take the corrections you agree with, one by one. The picked pages go (all of them when fewer than two are picked).'**
+  String get proofreadHelp;
+
+  /// No description provided for @proofreadNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No translated bubbles on these pages yet.'**
+  String get proofreadNothing;
+
+  /// No description provided for @proofreadLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines: {count}'**
+  String proofreadLines(int count);
+
+  /// No description provided for @proofreadCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied: paste it into the chat.'**
+  String get proofreadCopied;
+
+  /// No description provided for @proofreadAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'The chat\'s answer'**
+  String get proofreadAnswer;
+
+  /// No description provided for @proofreadFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Corrections: {count}'**
+  String proofreadFound(int count);
+
+  /// No description provided for @proofreadWas.
+  ///
+  /// In en, this message translates to:
+  /// **'Was: {text}'**
+  String proofreadWas(String text);
+
+  /// No description provided for @proofreadApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Take ({count})'**
+  String proofreadApply(int count);
+
+  /// No description provided for @proofreadApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Corrections taken: {count}'**
+  String proofreadApplied(int count);
+
+  /// No description provided for @needsArchiveToolPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'a real RAR or 7z archive does not open on a phone: unpack it into a folder with any archiver app and add the pictures, or pack them into a ZIP (CBZ)'**
+  String get needsArchiveToolPhone;
 }
 
 class _AppLocalizationsDelegate

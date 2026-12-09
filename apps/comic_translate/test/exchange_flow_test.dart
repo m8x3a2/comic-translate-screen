@@ -13,6 +13,7 @@ import 'package:comic_translate/state/steps.dart';
 import 'package:comic_translate/state/workspace.dart';
 import 'package:comic_translate/state/worker_pool.dart';
 import 'package:comic_translate/ui/shell_full/exchange_dialog.dart';
+import 'package:comic_translate/ui/shell_full/proofread_dialog.dart';
 import 'package:comic_translate/ui/shell_full/text_export_dialog.dart';
 import 'package:ct_core/ct_core.dart';
 import 'package:ct_providers/ct_providers.dart';
@@ -1167,6 +1168,70 @@ void main() {
       ['Hello'],
     );
     expect(find.byType(SegmentedButton<ExchangeMode>), findsNothing);
+  });
+
+  // The owner's idea of 2026-12-09: a second chat proofreads; its
+  // corrections are taken one by one.
+  testWidgets('proofreading: the instructions copied, a correction taken, another left', (tester) async {
+    String? clipboard;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') clipboard = (call.arguments as Map)['text'] as String?;
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    tester.view
+      ..physicalSize = const Size(1600, 1000)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() => start(fakeSettings()));
+    final page = pages().first;
+    container
+        .read(workspaceProvider.notifier)
+        .edit(
+          page.id,
+          (p) => p.copyWith(
+            blocks: [
+              TextBlock(xyxy: const BBox(10, 5, 50, 25), text: 'She is tired.')..translation = 'Он устал.',
+              TextBlock(xyxy: const BBox(10, 30, 50, 50), text: 'Bye')..translation = 'Пока',
+            ],
+          ),
+        );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('ru'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) =>
+                  TextButton(onPressed: () => showProofreadDialog(context), child: const Text('open')),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('proofread-copy')));
+    await tester.pump();
+    expect(clipboard, contains('[01-001] She is tired. --> Он устал.'));
+    await tester.enterText(
+      find.byKey(const ValueKey('proofread-answer')),
+      '[01-001] Она устала. // wrong gender\n[01-002] До свидания',
+    );
+    await tester.pump();
+    expect(find.text('Исправлений: 2'), findsOneWidget);
+    // The second is left as it was.
+    await tester.tap(find.byKey(const ValueKey('proofread-fix-01-002')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('proofread-apply')));
+    for (var i = 0; i < 40 && find.byKey(const ValueKey('proofread-apply')).evaluate().isNotEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+    }
+    expect([for (final b in pages().first.blocks) b.translation], ['Она устала.', 'Пока']);
   });
 
   testWidgets('the glossary and the styles go into the instructions; words the chat suggests are added', (

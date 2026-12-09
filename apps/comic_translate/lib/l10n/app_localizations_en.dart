@@ -8782,4 +8782,52 @@ class AppLocalizationsEn extends AppLocalizations {
   String chatProfileLabel(String name, int count) {
     return '$name (up to $count pictures)';
   }
+
+  @override
+  String get proofreadMenu => 'Proofread with a chat…';
+
+  @override
+  String get proofreadTitle => 'Proofread with a chat';
+
+  @override
+  String get proofreadHelp =>
+      'Copy the instructions to another chat: it gets the originals and the translation and answers only with corrections by label. Paste its answer here and take the corrections you agree with, one by one. The picked pages go (all of them when fewer than two are picked).';
+
+  @override
+  String get proofreadNothing => 'No translated bubbles on these pages yet.';
+
+  @override
+  String proofreadLines(int count) {
+    return 'Lines: $count';
+  }
+
+  @override
+  String get proofreadCopied => 'Copied: paste it into the chat.';
+
+  @override
+  String get proofreadAnswer => 'The chat\'s answer';
+
+  @override
+  String proofreadFound(int count) {
+    return 'Corrections: $count';
+  }
+
+  @override
+  String proofreadWas(String text) {
+    return 'Was: $text';
+  }
+
+  @override
+  String proofreadApply(int count) {
+    return 'Take ($count)';
+  }
+
+  @override
+  String proofreadApplied(int count) {
+    return 'Corrections taken: $count';
+  }
+
+  @override
+  String get needsArchiveToolPhone =>
+      'a real RAR or 7z archive does not open on a phone: unpack it into a folder with any archiver app and add the pictures, or pack them into a ZIP (CBZ)';
 }

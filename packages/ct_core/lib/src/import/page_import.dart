@@ -202,21 +202,48 @@ Future<List<ImportedPage>> extractArchiveImages(String path, Directory outDir, {
   final token = cancel ?? CancelToken.none;
   final ext = _ext(path);
   await outDir.create(recursive: true);
-  if (zipExtensions.contains(ext) || tarExtensions.contains(ext)) return _extractWithDart(path, outDir, token);
+  // By what the file is, not its name: many .cbr and .cb7 files are ZIPs
+  // renamed, which then open without 7-Zip or WinRAR (and on a phone, which
+  // has neither).
+  final kind = archiveKindOf(path) ?? (zipExtensions.contains(ext) ? ArchiveKind.zip : null);
+  if (kind == ArchiveKind.zip || kind == ArchiveKind.tar) return _extractWithDart(path, outDir, token, kind!);
+  if (kind == null && tarExtensions.contains(ext)) return _extractWithDart(path, outDir, token, ArchiveKind.tar);
   return _extractWithTool(path, outDir, token);
+}
+
+enum ArchiveKind { zip, tar, rar, sevenZip }
+
+/// What archive [path] really is, by its first bytes; null: none of these.
+ArchiveKind? archiveKindOf(String path) {
+  final RandomAccessFile f;
+  try {
+    f = File(path).openSync();
+  } on FileSystemException {
+    return null;
+  }
+  try {
+    final head = f.readSync(262);
+    bool starts(List<int> sig, [int at = 0]) =>
+        head.length >= at + sig.length && [for (var i = 0; i < sig.length; i++) head[at + i] == sig[i]].every((v) => v);
+    if (starts(const [0x50, 0x4B, 0x03, 0x04]) || starts(const [0x50, 0x4B, 0x05, 0x06])) return ArchiveKind.zip;
+    if (starts(const [0x52, 0x61, 0x72, 0x21, 0x1A, 0x07])) return ArchiveKind.rar;
+    if (starts(const [0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C])) return ArchiveKind.sevenZip;
+    if (starts('ustar'.codeUnits, 257)) return ArchiveKind.tar;
+    return null;
+  } finally {
+    f.closeSync();
+  }
 }
 
 String _numbered(int index, int count, String ext) =>
     '${(index + 1).toString().padLeft(count.toString().length.clamp(3, 9), '0')}$ext';
 
-Future<List<ImportedPage>> _extractWithDart(String path, Directory outDir, CancelToken token) async {
+Future<List<ImportedPage>> _extractWithDart(String path, Directory outDir, CancelToken token, ArchiveKind kind) async {
   final input = InputFileStream(path);
   try {
     final Archive archive;
     try {
-      archive = zipExtensions.contains(_ext(path))
-          ? ZipDecoder().decodeStream(input)
-          : TarDecoder().decodeStream(input);
+      archive = kind == ArchiveKind.zip ? ZipDecoder().decodeStream(input) : TarDecoder().decodeStream(input);
     } catch (e) {
       throw PageImportException('${p.basename(path)} is not a readable ${_ext(path).substring(1)} archive: $e');
     }

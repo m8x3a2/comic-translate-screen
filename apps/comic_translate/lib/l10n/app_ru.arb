@@ -2414,5 +2414,17 @@
   "chatProfileDelete": "Удалить",
   "chatProfileAdd": "Добавить чат",
   "chatProfilesReady": "Вернуть готовые",
-  "chatProfileLabel": "{name} (до {count} картинок)"
+  "chatProfileLabel": "{name} (до {count} картинок)",
+  "proofreadMenu": "Вычитка перевода чатом…",
+  "proofreadTitle": "Вычитка перевода чатом",
+  "proofreadHelp": "Скопируйте инструкцию в другой чат: он получит оригиналы и перевод и ответит только исправлениями по меткам. Вставьте ответ сюда и примите те исправления, с которыми согласны, по одному. Идут выбранные страницы (все, если выбрано меньше двух).",
+  "proofreadNothing": "На этих страницах пока нет переведённых пузырей.",
+  "proofreadLines": "Реплик: {count}",
+  "proofreadCopied": "Скопировано: вставьте в чат.",
+  "proofreadAnswer": "Ответ чата",
+  "proofreadFound": "Исправлений: {count}",
+  "proofreadWas": "Было: {text}",
+  "proofreadApply": "Принять ({count})",
+  "proofreadApplied": "Принято исправлений: {count}",
+  "needsArchiveToolPhone": "настоящий архив RAR или 7z на телефоне не открывается: распакуйте его в папку любым приложением-архиватором и добавьте картинки или упакуйте их в ZIP (CBZ)"
 }
