@@ -16,7 +16,8 @@ import java.io.FileNotFoundException
  * Files of the app given to another app for a moment, read only: "Send to
  * the chat" of the exchange window shares the instructions and the pictures
  * with a chat app through the system's share sheet (the phone has no
- * clipboard of files). Only files inside the app's own folders are served.
+ * clipboard of files). Only files inside the app's own folders (and its
+ * folder of the shared storage) are served.
  * A provider of its own: no androidx dependency for one class.
  */
 class SharedFiles : ContentProvider() {
@@ -26,7 +27,11 @@ class SharedFiles : ContentProvider() {
         val path = uri.path ?: throw FileNotFoundException("no path")
         val file = File(path).canonicalFile
         val ctx = context ?: throw FileNotFoundException("no context")
-        val roots = listOfNotNull(ctx.filesDir, ctx.cacheDir, ctx.getExternalFilesDir(null)).map { it.canonicalPath }
+        // The program's folder in the shared storage too: its data may be
+        // there (Settings → About), the exchange's pictures with them.
+        @Suppress("DEPRECATION")
+        val shared = File(android.os.Environment.getExternalStorageDirectory(), SHARED_FOLDER)
+        val roots = listOfNotNull(ctx.filesDir, ctx.cacheDir, ctx.getExternalFilesDir(null), shared).map { it.canonicalPath }
         if (roots.none { file.path == it || file.path.startsWith(it + File.separator) } || !file.isFile) {
             throw FileNotFoundException("not shared: $path")
         }
@@ -62,6 +67,9 @@ class SharedFiles : ContentProvider() {
     override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?) = 0
 
     companion object {
+        /** The program's folder in the shared storage (`services/models_move.dart`). */
+        const val SHARED_FOLDER = "ComicTranslateScreen"
+
         fun authority(context: Context) = "${context.packageName}.shared"
 
         fun mimeOf(name: String): String = when (name.substringAfterLast('.', "").lowercase()) {

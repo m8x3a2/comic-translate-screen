@@ -54,24 +54,26 @@ DataFolderProblem? checkDataFolder(String from, String to) {
   return null;
 }
 
-/// The program's entries of [dir] (as [programDataEntries] names them).
-List<String> programEntriesOf(Directory dir) => [
+/// The program's entries of [dir] (as [programDataEntries] names them),
+/// but those that are or hold a folder of [keep] (the models folder in use,
+/// set apart from the data: it stays where it is).
+List<String> programEntriesOf(Directory dir, {List<String> keep = const []}) => [
   if (dir.existsSync())
     for (final e in dir.listSync(followLinks: false))
-      if (isProgramEntry(p.basename(e.path))) e.path,
+      if (isProgramEntry(p.basename(e.path)) && !keep.any((k) => p.equals(k, e.path) || p.isWithin(e.path, k))) e.path,
 ];
 
 /// What moving the data of [from] to [to] copies.
 /// [standard]'s note may name [to] as the folder still to be emptied (data
 /// moved away and back before it was): then its data are old, and copied
 /// over.
-DataFolderPlan planDataFolderMove(String from, String to, {String? standard}) {
+DataFolderPlan planDataFolderMove(String from, String to, {String? standard, List<String> keep = const []}) {
   final old = standard == null ? null : AppPaths.readLocation(standard).previous;
   final stale = old != null && p.equals(old, to);
   if (!stale && File(p.join(to, 'settings.json')).existsSync()) {
     return const DataFolderPlan(entries: [], bytes: 0, existing: true);
   }
-  final entries = programEntriesOf(Directory(from));
+  final entries = programEntriesOf(Directory(from), keep: keep);
   var bytes = 0;
   for (final e in entries) {
     bytes += _sizeOf(e);
@@ -98,9 +100,10 @@ Future<void> moveDataFolder({
   required String from,
   required String to,
   required String standard,
+  List<String> keep = const [],
   void Function(int copied)? progress,
 }) async {
-  final plan = planDataFolderMove(from, to, standard: standard);
+  final plan = planDataFolderMove(from, to, standard: standard, keep: keep);
   if (!plan.existing) {
     var copied = 0;
     for (final entry in plan.entries) {
@@ -126,10 +129,15 @@ Future<void> moveDataFolder({
 }
 
 /// At start: empties the folder the data were moved from (its program
-/// entries; the standard folder keeps the note), then forgets it. What
-/// cannot go yet (a file still open) is tried again next start. Returns the
-/// entries removed.
-Future<int> finishDataFolderMove(AppPaths paths, {required String standard, EventLog? log}) async {
+/// entries but the folders of [keep]; the standard folder keeps the note),
+/// then forgets it. What cannot go yet (a file still open) is tried again
+/// next start. Returns the entries removed.
+Future<int> finishDataFolderMove(
+  AppPaths paths, {
+  required String standard,
+  List<String> keep = const [],
+  EventLog? log,
+}) async {
   final note = AppPaths.readLocation(standard);
   final previous = note.previous;
   if (previous == null) return 0;
@@ -139,7 +147,7 @@ Future<int> finishDataFolderMove(AppPaths paths, {required String standard, Even
     return 0;
   }
   var removed = 0, left = 0;
-  for (final entry in programEntriesOf(Directory(previous))) {
+  for (final entry in programEntriesOf(Directory(previous), keep: keep)) {
     try {
       await FileSystemEntity.isDirectory(entry) ? Directory(entry).delete(recursive: true) : File(entry).delete();
       removed++;

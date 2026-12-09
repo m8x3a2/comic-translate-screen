@@ -231,7 +231,7 @@ Future<void> uninstallOnWindows({
     list: listEntries,
   );
   // A folder the user chose: the standard one holds only its note.
-  if (paths.chosen) targets.add(AppPaths.standardRoot());
+  if (paths.chosen) targets.add(paths.standard);
   final emptyDirs = <String>[if (!targets.contains(root)) root];
   // Models in a folder of the user's choice: only their own folders.
   final outside = !p.isWithin(root, modelsRoot.path) && !p.equals(root, modelsRoot.path);

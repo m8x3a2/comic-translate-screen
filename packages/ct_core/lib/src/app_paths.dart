@@ -5,13 +5,16 @@ import 'package:path/path.dart' as p;
 
 /// Locations of everything the app writes. GUI and CLI share one data dir.
 class AppPaths {
-  AppPaths(String root, {this.chosen = false}) : root = Directory(p.normalize(p.absolute(root)));
+  AppPaths(String root, {this.chosen = false, String? standard, this.unreachable})
+    : root = Directory(p.normalize(p.absolute(root))),
+      _standard = standard;
 
   /// A Windows path as it is (tests on another system: not made absolute
   /// against this one's working folder).
-  AppPaths._windows(String root)
+  AppPaths._windows(String root, {this.unreachable})
     : root = Directory(Platform.isWindows ? p.normalize(p.absolute(root)) : root),
-      chosen = false;
+      chosen = false,
+      _standard = root;
 
   static const dataDirEnv = 'CTS_DATA_DIR';
   static const windowsFolderName = 'ComicTranslateScreen';
@@ -27,6 +30,18 @@ class AppPaths {
   /// program's own like the standard one (its keys stay), but a folder of
   /// the user's that is never deleted whole.
   final bool chosen;
+
+  final String? _standard;
+
+  /// The program's standard folder, which keeps the note of the chosen one:
+  /// `%LOCALAPPDATA%\ComicTranslateScreen` on Windows, the app's private
+  /// folder on Android ([resolve]'s `standard`).
+  String get standard => _standard ?? standardRoot();
+
+  /// The folder the note names that could not be used (Android: no "All
+  /// files access" any more, after the app was installed again): the data
+  /// are in [standard] meanwhile.
+  final String? unreachable;
 
   Directory get logs => _dir('logs');
   Directory get runs => _dir('runs');
@@ -69,20 +84,40 @@ class AppPaths {
   Directory _dir(String name) => Directory(p.join(root.path, name));
 
   /// Resolution order: explicit [override] (CLI `--data-dir`), the
-  /// `CTS_DATA_DIR` environment variable, then the platform default.
+  /// `CTS_DATA_DIR` environment variable, then the folder the user chose (the
+  /// note in the standard folder) when [usable], else the standard folder.
   ///
-  /// On Windows the default is `%LOCALAPPDATA%\ComicTranslateScreen`: local,
-  /// not roaming, because models are hundreds of megabytes. Mobile platforms
-  /// pass an override obtained from path_provider.
-  static AppPaths resolve({String? override, Map<String, String>? environment, bool? windows}) {
+  /// The standard folder is [standard] when given (Android: the app's private
+  /// folder from path_provider), else [standardRoot]: on Windows
+  /// `%LOCALAPPDATA%\ComicTranslateScreen`, local, not roaming, because
+  /// models are hundreds of megabytes.
+  static AppPaths resolve({
+    String? override,
+    Map<String, String>? environment,
+    bool? windows,
+    String? standard,
+    bool Function(String root)? usable,
+  }) {
     final env = environment ?? Platform.environment;
-    if (override != null && override.isNotEmpty) return AppPaths(override);
+    if (override != null && override.isNotEmpty) return AppPaths(override, standard: override);
     final fromEnv = env[dataDirEnv];
-    if (fromEnv != null && fromEnv.isNotEmpty) return AppPaths(fromEnv);
-    final standard = standardRoot(environment: env, windows: windows);
-    final chosen = readLocation(standard).root;
-    if (chosen != null) return AppPaths(chosen, chosen: true);
-    return (windows ?? Platform.isWindows) ? AppPaths._windows(standard) : AppPaths(standard);
+    if (fromEnv != null && fromEnv.isNotEmpty) return AppPaths(fromEnv, standard: fromEnv);
+    final home = standard ?? standardRoot(environment: env, windows: windows);
+    final chosen = readLocation(home).root;
+    if (chosen != null && (usable?.call(chosen) ?? true)) return AppPaths(chosen, chosen: true, standard: home);
+    if (standard == null && (windows ?? Platform.isWindows)) return AppPaths._windows(home, unreachable: chosen);
+    return AppPaths(home, standard: home, unreachable: chosen);
+  }
+
+  /// Whether files can be written in [root] (a probe file made and removed).
+  static bool canWrite(String root) {
+    try {
+      final probe = File(p.join(root, '.cts_write_probe'))..writeAsStringSync('ok', flush: true);
+      probe.deleteSync();
+      return true;
+    } on FileSystemException {
+      return false;
+    }
   }
 
   /// The platform's own data folder: `%LOCALAPPDATA%\ComicTranslateScreen`

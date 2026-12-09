@@ -65,9 +65,10 @@ void main() {
       label: 'page 01.png',
     );
     await run.writeArtifact('01_detect', 'overlay.png', [1, 2, 3], page: 'page 01.png');
-    await run.writeJsonArtifact('03_translate', 'request.json',
-        {'headers': {'Authorization': 'Bearer $secret'}, 'body': 'text $plainSecret'},
-        page: 'page 01.png');
+    await run.writeJsonArtifact('03_translate', 'request.json', {
+      'headers': {'Authorization': 'Bearer $secret'},
+      'body': 'text $plainSecret',
+    }, page: 'page 01.png');
     run.recordTiming('01_detect', const Duration(milliseconds: 42), page: 'page 01.png');
     run.log.info('note', {'k': plainSecret});
     await run.finish(success: true);
@@ -88,8 +89,7 @@ void main() {
   });
 
   test('RunRecorder without artifacts writes only logs', () async {
-    final run = await RunRecorder.start(
-        runsDir: paths.runs, redactor: redactor, environment: {}, saveArtifacts: false);
+    final run = await RunRecorder.start(runsDir: paths.runs, redactor: redactor, environment: {}, saveArtifacts: false);
     expect(await run.writeArtifact('s', 'a.png', [1]), isNull);
     await run.finish(success: false);
     expect(Directory(p.join(run.dir.path, 'pages')).existsSync(), isFalse);
@@ -97,9 +97,11 @@ void main() {
 
   test('bug report contains logs and run, never secrets; images only on request', () async {
     await paths.settingsFile.parent.create(recursive: true);
-    await paths.settingsFile.writeAsString(jsonEncode({
-      'translator': {'id': 'openai_compatible', 'api_key': secret, 'url': 'http://localhost:1234'},
-    }));
+    await paths.settingsFile.writeAsString(
+      jsonEncode({
+        'translator': {'id': 'openai_compatible', 'api_key': secret, 'url': 'http://localhost:1234'},
+      }),
+    );
     final appLog = JsonlFileSink(paths.appLog, redactor);
     EventLog([appLog]).info('started', {'secret_in_text': plainSecret});
     await appLog.close();
@@ -123,7 +125,10 @@ void main() {
     }
 
     final zipWithImages = await builder.build(
-        environment: {}, includeImages: true, output: File(p.join(tmp.path, 'with.zip')));
+      environment: {},
+      includeImages: true,
+      output: File(p.join(tmp.path, 'with.zip')),
+    );
     final names2 = ZipDecoder().decodeBytes(zipWithImages.readAsBytesSync()).files.map((f) => f.name);
     expect(names2, contains('run/pages/p/05_inpaint/after.png'));
   });
@@ -155,5 +160,24 @@ void main() {
 
     AppPaths.writeLocation(standard);
     expect(File(p.join(standard, AppPaths.locationFileName)).existsSync(), isFalse);
+  });
+
+  test('Android: the private folder is the standard one; a chosen folder it cannot write to is left', () {
+    final private = Directory(p.join(tmp.path, 'files'))..createSync();
+    final shared = Directory(p.join(tmp.path, 'ComicTranslateScreen'))..createSync();
+    AppPaths.writeLocation(private.path, root: shared.path);
+    final ok = AppPaths.resolve(environment: const {}, standard: private.path, usable: AppPaths.canWrite);
+    expect(
+      (ok.root.path, ok.chosen, ok.standard, ok.unreachable),
+      (p.normalize(shared.path), true, private.path, null),
+    );
+
+    // "All files access" gone after the app was installed again.
+    final cut = AppPaths.resolve(environment: const {}, standard: private.path, usable: (_) => false);
+    expect((cut.root.path, cut.chosen, cut.unreachable), (p.normalize(private.path), false, shared.path));
+    expect(cut.standard, private.path);
+
+    // An override (CLI --data-dir) is its own standard folder: no note elsewhere.
+    expect(AppPaths.resolve(override: shared.path).standard, shared.path);
   });
 }

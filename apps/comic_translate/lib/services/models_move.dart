@@ -18,10 +18,19 @@ Future<bool> hasAllFilesAccess() async => await _app.invokeMethod<bool>('allFile
 /// Opens the system page where "All files access" is given.
 Future<void> askAllFilesAccess() => _app.invokeMethod<void>('askAllFilesAccess');
 
+/// The program's folder in the shared storage:
+/// `<internal storage>/ComicTranslateScreen` (the data may move there,
+/// Settings → About).
+Future<String> sharedDataDir() async =>
+    p.join(await _app.invokeMethod<String>('sharedStorage') ?? '/storage/emulated/0', 'ComicTranslateScreen');
+
 /// The folder for the models in the shared storage:
 /// `<internal storage>/ComicTranslateScreen/models`.
-Future<String> sharedModelsDir() async =>
-    p.join(await _app.invokeMethod<String>('sharedStorage') ?? '/storage/emulated/0', 'ComicTranslateScreen', 'models');
+Future<String> sharedModelsDir() async => p.join(await sharedDataDir(), 'models');
+
+/// The program again from the start (the data folder moved), this process
+/// ended.
+Future<void> restartApp() => _app.invokeMethod<void>('restart');
 
 /// Moves every file under [from] into [to] (the same places inside), one at
 /// a time: a file is copied, then deleted, so only one file needs room

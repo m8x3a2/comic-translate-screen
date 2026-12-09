@@ -16,9 +16,10 @@ import '../ui/app.dart';
 Future<void> guiMain(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   // Android has no home folder for the program: its own one, which the
-  // system gives it (removed with the app).
+  // system gives it (removed with the app), is the standard folder; the
+  // data may be moved to the shared storage from there (Settings → About).
   final services = AppServices.create(
-    dataDirOverride: Platform.isAndroid ? (await getApplicationSupportDirectory()).path : null,
+    standardDir: Platform.isAndroid ? (await getApplicationSupportDirectory()).path : null,
   );
   await services.init();
   final log = services.appLog.child(stage: 'gui');

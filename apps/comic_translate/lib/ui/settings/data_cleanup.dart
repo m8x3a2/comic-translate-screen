@@ -284,7 +284,11 @@ Future<void> showModelsCleanup(BuildContext context, WidgetRef ref) async {
 /// "Delete the program…": with the models or keeping them (see
 /// `services/uninstall.dart`).
 Future<void> showUninstall(BuildContext context, WidgetRef ref) async {
-  final keep = await showDialog<bool>(context: context, builder: (c) => const _UninstallDialog());
+  final paths = ref.read(servicesProvider).paths;
+  final keep = await showDialog<bool>(
+    context: context,
+    builder: (c) => _UninstallDialog(chosenRoot: paths.chosen ? paths.root.path : null),
+  );
   if (keep == null || !context.mounted) return;
   // Everything goes: the warning, and a copy of the settings offered first.
   if (!await offerBackup(context, ref, uninstall: true) || !context.mounted) return;
@@ -311,7 +315,10 @@ Future<void> showUninstall(BuildContext context, WidgetRef ref) async {
 }
 
 class _UninstallDialog extends StatefulWidget {
-  const _UninstallDialog();
+  const _UninstallDialog({this.chosenRoot});
+
+  /// The data folder the user chose, when it is one.
+  final String? chosenRoot;
 
   @override
   State<_UninstallDialog> createState() => _UninstallDialogState();
@@ -364,6 +371,11 @@ class _UninstallDialogState extends State<_UninstallDialog> {
                   ],
                 ],
                 if (Platform.isAndroid && !_keep) Text(l.uninstallAndroidPlain, style: small),
+                // Data in the shared storage: the system's uninstall leaves them.
+                if (Platform.isAndroid && widget.chosenRoot != null) ...[
+                  const SizedBox(height: 4),
+                  Text(l.uninstallChosenStays(widget.chosenRoot!), style: small),
+                ],
                 if (Platform.isAndroid && _keep) ...[
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,

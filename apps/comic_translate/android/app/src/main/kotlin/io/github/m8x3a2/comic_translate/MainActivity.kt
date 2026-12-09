@@ -93,6 +93,20 @@ class MainActivity : FlutterActivity() {
                     @Suppress("DEPRECATION")
                     result.success(android.os.Environment.getExternalStorageDirectory().absolutePath)
                 }
+                // The data folder moved (Settings → About): the program starts
+                // again from the new one. A fresh task of the launcher's
+                // activity, then this process ends.
+                "restart" -> {
+                    val launch = packageManager.getLaunchIntentForPackage(packageName)
+                    val component = launch?.component
+                    if (component == null) {
+                        result.error("restart", "no launch activity", null)
+                    } else {
+                        result.success(null)
+                        startActivity(Intent.makeRestartActivityTask(component))
+                        Runtime.getRuntime().exit(0)
+                    }
+                }
                 else -> result.notImplemented()
             }
         }

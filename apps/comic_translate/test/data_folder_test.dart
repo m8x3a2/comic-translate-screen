@@ -77,4 +77,30 @@ void main() {
     expect(await finishDataFolderMove(AppPaths(other, chosen: true), standard: standard), 0);
     expect(File(p.join(standard, 'projects', 'a.ctsproj')).existsSync(), isTrue);
   });
+
+  test('the models folder set apart is neither copied nor deleted with the data', () async {
+    // The models were moved to the shared folder before (Android), the data follow.
+    final shared = p.join(tmp.path, 'ComicTranslateScreen');
+    final models = p.join(shared, 'models');
+    File(p.join(models, 'paddleocr_vl', 'model.gguf'))
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(List.filled(500, 2));
+    await moveDataFolder(from: standard, to: shared, standard: standard, keep: [models]);
+    expect(
+      File(p.join(shared, 'models', 'lama', 'model.onnx')).existsSync(),
+      isTrue,
+      reason: 'the private ones join them',
+    );
+    await finishDataFolderMove(AppPaths(shared, chosen: true), standard: standard, keep: [models]);
+
+    // And back: the models stay in the shared folder.
+    final plan = planDataFolderMove(shared, standard, standard: standard, keep: [models]);
+    expect(plan.entries.map(p.basename), isNot(contains('models')));
+    await moveDataFolder(from: shared, to: standard, standard: standard, keep: [models]);
+    await finishDataFolderMove(AppPaths(standard), standard: standard, keep: [models]);
+    expect(File(p.join(models, 'paddleocr_vl', 'model.gguf')).lengthSync(), 500);
+    expect(File(p.join(models, 'lama', 'model.onnx')).existsSync(), isTrue);
+    expect(Directory(shared).listSync().map((e) => p.basename(e.path)), ['models']);
+    expect(File(p.join(standard, 'projects', 'a.ctsproj')).readAsStringSync(), 'project');
+  });
 }
