@@ -7184,4 +7184,28 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String get levelBiggerThanDevice => _s('levelBiggerThanDevice', () => base.levelBiggerThanDevice);
 
+  @override
+  String get settingsHistory => _s('settingsHistory', () => base.settingsHistory);
+
+  @override
+  String get historyRequestsTitle => _s('historyRequestsTitle', () => base.historyRequestsTitle);
+
+  @override
+  String historyRequestsCount(String count) => _s('historyRequestsCount', () => base.historyRequestsCount(count), {'count': count});
+
+  @override
+  String historyPicturesKept(String count, String size) => _s('historyPicturesKept', () => base.historyPicturesKept(count, size), {'count': count, 'size': size});
+
+  @override
+  String get historyScreenTitle => _s('historyScreenTitle', () => base.historyScreenTitle);
+
+  @override
+  String get historyScreenHelp => _s('historyScreenHelp', () => base.historyScreenHelp);
+
+  @override
+  String get historyScreenOpen => _s('historyScreenOpen', () => base.historyScreenOpen);
+
+  @override
+  String get historyLinkHelp => _s('historyLinkHelp', () => base.historyLinkHelp);
+
 }

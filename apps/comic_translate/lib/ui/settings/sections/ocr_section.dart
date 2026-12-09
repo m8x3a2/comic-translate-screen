@@ -16,6 +16,7 @@ import '../../common/plugin_form.dart';
 import '../model_prompt.dart';
 import '../own_server_profiles.dart';
 import '../request_templates.dart';
+import '../history_section.dart';
 import '../settings_controls.dart';
 import '../usage_section.dart';
 import '../../common/settings_target.dart';
@@ -94,6 +95,9 @@ class OcrSection extends ConsumerWidget {
             ModelPromptButton(pluginId: info!.id, storageId: info.id, reader: true),
           if (info != null && info.privacy.sendsData && info.field('model') != null)
             PriceHint(info.id, '${s.pluginValues(info.id)['model'] ?? ''}'),
+          // A model over the network reads (and often translates): what it
+          // got and answered is in History.
+          if (kind == PluginKind.ocr && info != null && info.privacy.sendsData) RequestHistoryLink(screen: forScreen),
         ],
       );
     }

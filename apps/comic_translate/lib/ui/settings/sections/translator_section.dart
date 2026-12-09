@@ -14,7 +14,7 @@ import '../../common/info_hint.dart';
 import '../../common/labels.dart';
 import '../../common/plugin_form.dart';
 import '../../common/plugin_strings.dart';
-import '../../common/translator_history_dialog.dart';
+import '../history_section.dart';
 import '../model_prompt.dart';
 import '../offline_translate_check.dart';
 import '../own_server_profiles.dart';
@@ -224,25 +224,8 @@ class TranslatorSection extends ConsumerWidget {
           title: l.usageTitle,
           children: [
             const UsagePanel(),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                onPressed: () => showTranslatorHistory(context),
-                icon: const Icon(Icons.history),
-                label: Text(l.historyOpen),
-              ),
-            ),
-            // The owner's idea of 2026-12-09: which part of the picture the
-            // model got, to see why a translation went wrong. Shared with the
-            // screen (one history).
-            if (!forScreen)
-              settingsSwitch(
-                l.keepSentPictures,
-                s.keepSentPictures,
-                (v) => changeSettings(ref, (s) => s.keepSentPictures = v),
-                help: l.keepSentPicturesHelp,
-                info: l.keepSentPicturesInfo,
-              ),
+            // The requests and the pictures kept: Settings → History.
+            RequestHistoryLink(screen: forScreen),
           ],
         ),
         if (!forScreen)

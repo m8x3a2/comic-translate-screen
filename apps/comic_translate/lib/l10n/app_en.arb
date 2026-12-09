@@ -1422,7 +1422,7 @@
   "historyOpen": "Request history",
   "historyPage": "What the translator answered",
   "historyTitle": "Translator history",
-  "historyHelp": "The last {keep} requests to translators over the network (OpenRouter, own server): what went and what came back as it came. Kept only on this computer; the key never goes in, nor the pictures.",
+  "historyHelp": "The last {keep} requests over the network, from comic pages and from the Screen Translator: what went to the model and what came back, as it came. Kept only on this device; the key never goes in. Pictures only when “Keep the pictures sent to models” is on.",
   "@historyHelp": {
     "placeholders": {
       "keep": {
@@ -4518,5 +4518,15 @@
   "@shelfShort": {"placeholders": {"count": {"type": "String"}}},
   "navigatorShort": "Mini view",
   "readerShort": "Read",
-  "levelBiggerThanDevice": "more than this device's memory"
+  "levelBiggerThanDevice": "more than this device's memory",
+  "settingsHistory": "History",
+  "historyRequestsTitle": "Requests to translators and models",
+  "historyRequestsCount": "In the history: {count} requests",
+  "@historyRequestsCount": {"placeholders": {"count": {"type": "String"}}},
+  "historyPicturesKept": "Kept pictures: {count}, {size}",
+  "@historyPicturesKept": {"placeholders": {"count": {"type": "String"}, "size": {"type": "String"}}},
+  "historyScreenTitle": "Screen Translator",
+  "historyScreenHelp": "What the Screen Translator read and translated, with search, is on the Screen side of the settings.",
+  "historyScreenOpen": "Screen history",
+  "historyLinkHelp": "The requests, the kept pictures and their clearing are in the History section."
 }

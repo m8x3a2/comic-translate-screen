@@ -16,6 +16,7 @@ enum SettingsSection {
   keys,
   models,
   profiles,
+  history,
   transfer,
   about,
   screen,

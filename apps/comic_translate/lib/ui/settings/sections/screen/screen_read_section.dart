@@ -11,7 +11,7 @@ import '../../../../screen/screen_pipeline.dart' show screenSettings;
 import '../../../../state/app_state.dart';
 import '../../../common/labels.dart';
 import '../../../common/plugin_strings.dart';
-import '../../../common/translator_history_dialog.dart';
+import '../../history_section.dart';
 import '../../settings_controls.dart';
 import '../../settings_section.dart';
 import '../ocr_section.dart';
@@ -69,26 +69,13 @@ class ScreenReadSection extends ConsumerWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            OutlinedButton.icon(
-              onPressed: () => showTranslatorHistory(context),
-              icon: const Icon(Icons.history),
-              label: Text(l.historyOpen),
-            ),
+            const RequestHistoryLink(screen: true),
             OutlinedButton.icon(
               onPressed: () => SettingsJump.to(context, SettingsSection.screenHistory, l.screenLastEmpty),
               icon: const Icon(Icons.image_search_outlined),
               label: Text(l.screenHistory),
             ),
           ],
-        ),
-        // The same switch as in Translator (one history for both): here
-        // where a wrong reading of the screen is looked into.
-        settingsSwitch(
-          l.keepSentPictures,
-          s.keepSentPictures,
-          (v) => changeSettings(ref, (s) => s.keepSentPictures = v),
-          help: l.keepSentPicturesHelp,
-          info: l.keepSentPicturesInfo,
         ),
       ],
     );

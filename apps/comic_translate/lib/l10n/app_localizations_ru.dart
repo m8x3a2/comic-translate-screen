@@ -2503,7 +2503,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String historyHelp(String keep) {
-    return 'Последние $keep запросов к переводчикам через сеть (OpenRouter, свой сервер): что ушло и что пришло — как есть. Хранится только на этом компьютере; ключ и картинки сюда не попадают.';
+    return 'Последние $keep запросов по сети — от страниц комиксов и от экранного переводчика: что ушло модели и что она ответила, как есть. Хранится только на этом устройстве; ключ сюда не попадает. Картинки — только если включено «Сохранять картинки, отправленные моделям».';
   }
 
   @override
@@ -8672,4 +8672,34 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get levelBiggerThanDevice => 'больше памяти устройства';
+
+  @override
+  String get settingsHistory => 'История';
+
+  @override
+  String get historyRequestsTitle => 'Запросы к переводчикам и моделям';
+
+  @override
+  String historyRequestsCount(String count) {
+    return 'Запросов в истории: $count';
+  }
+
+  @override
+  String historyPicturesKept(String count, String size) {
+    return 'Сохранённых картинок: $count, $size';
+  }
+
+  @override
+  String get historyScreenTitle => 'Экранный переводчик';
+
+  @override
+  String get historyScreenHelp =>
+      'Что экранный переводчик прочитал и перевёл (с поиском) — на стороне «Экран» в настройках.';
+
+  @override
+  String get historyScreenOpen => 'История экрана';
+
+  @override
+  String get historyLinkHelp =>
+      'Запросы, сохранённые картинки и их очистка — в разделе «История».';
 }

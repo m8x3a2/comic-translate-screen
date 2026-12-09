@@ -2504,7 +2504,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String historyHelp(String keep) {
-    return 'The last $keep requests to translators over the network (OpenRouter, own server): what went and what came back as it came. Kept only on this computer; the key never goes in, nor the pictures.';
+    return 'The last $keep requests over the network, from comic pages and from the Screen Translator: what went to the model and what came back, as it came. Kept only on this device; the key never goes in. Pictures only when “Keep the pictures sent to models” is on.';
   }
 
   @override
@@ -8682,4 +8682,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get levelBiggerThanDevice => 'more than this device\'s memory';
+
+  @override
+  String get settingsHistory => 'History';
+
+  @override
+  String get historyRequestsTitle => 'Requests to translators and models';
+
+  @override
+  String historyRequestsCount(String count) {
+    return 'In the history: $count requests';
+  }
+
+  @override
+  String historyPicturesKept(String count, String size) {
+    return 'Kept pictures: $count, $size';
+  }
+
+  @override
+  String get historyScreenTitle => 'Screen Translator';
+
+  @override
+  String get historyScreenHelp =>
+      'What the Screen Translator read and translated, with search, is on the Screen side of the settings.';
+
+  @override
+  String get historyScreenOpen => 'Screen history';
+
+  @override
+  String get historyLinkHelp =>
+      'The requests, the kept pictures and their clearing are in the History section.';
 }

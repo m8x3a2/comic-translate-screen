@@ -15,6 +15,7 @@ import '../../l10n/app_localizations.dart';
 import '../../screen/screen_history.dart';
 import '../../state/work_log.dart';
 import '../common/work_log_view.dart';
+import 'history_section.dart';
 import '../../screen/screen_mode.dart' show screenDetailsText, screenPipelineProvider;
 import '../common/plugin_strings.dart' show pluginName;
 import '../../state/app_state.dart';
@@ -87,6 +88,10 @@ class _ScreenHistorySectionState extends ConsumerState<ScreenHistorySection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // The requests to models: one history for the comics and the screen
+        // (Settings → History on the comics' side shows the same).
+        const RequestHistoryGroup(),
+        Text(l.historyScreenTitle, style: theme.textTheme.titleMedium),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(l.screenHistoryKeep),

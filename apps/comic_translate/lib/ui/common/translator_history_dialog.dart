@@ -1,7 +1,7 @@
 /// "Translator history" (the owner's idea): the last requests to translators
 /// over the network, what went and what came back, to see how the model
-/// really answers. Opened from the translator settings and from the page
-/// (only its requests). Not in the original.
+/// really answers. Opened from Settings → History and from the page (only its
+/// requests). Not in the original.
 library;
 
 import 'dart:io';
@@ -24,6 +24,25 @@ Future<void> showTranslatorHistory(BuildContext context, {String? page}) => show
   context: context,
   builder: (_) => _HistoryDialog(page: page),
 );
+
+/// Asks, then clears the history of requests (and the pictures kept with
+/// them). True when cleared.
+Future<bool> clearTranslatorHistory(BuildContext context, WidgetRef ref) async {
+  final l = context.l10n;
+  final sure = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      content: Text(l.historyClearAsk),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
+        FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l.historyClear)),
+      ],
+    ),
+  );
+  if (sure != true) return false;
+  await ref.read(servicesProvider).history.clear();
+  return true;
+}
 
 /// A picture sent with a request: small, a press shows it whole.
 class _SentPicture extends StatelessWidget {
@@ -102,20 +121,7 @@ class _HistoryDialogState extends ConsumerState<_HistoryDialog> {
   }
 
   Future<void> _clear() async {
-    final l = context.l10n;
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        content: Text(l.historyClearAsk),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l.historyClear)),
-        ],
-      ),
-    );
-    if (sure != true) return;
-    await ref.read(servicesProvider).history.clear();
-    await _load();
+    if (await clearTranslatorHistory(context, ref)) await _load();
   }
 
   /// The translator's name as the settings show it.

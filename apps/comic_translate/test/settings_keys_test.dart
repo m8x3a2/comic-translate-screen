@@ -691,9 +691,14 @@ void main() {
       );
     });
     await openTranslatorSettings(tester, fakeSettings()..translator = 'openrouter');
-    await tester.ensureVisible(find.text('История запросов'));
+    // Translator leads to Settings → History, which opens it.
+    await tester.ensureVisible(find.byKey(const ValueKey('history-link')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('История запросов'));
+    await tester.tap(find.byKey(const ValueKey('history-link')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('history-open')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('history-open')));
     for (var i = 0; i < 20 && find.textContaining('Показано').evaluate().isEmpty; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pump();
@@ -706,7 +711,8 @@ void main() {
     expect(find.text('{"block_0": "Привет"}'), findsOneWidget);
     expect(find.text('[user]\n{"block_0": "Hello"}'), findsOneWidget);
 
-    await tester.tap(find.text('Очистить историю'));
+    // The dialog's button (the section under it has one too).
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Очистить историю')));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Очистить историю'));
     for (var i = 0; i < 20 && find.text('Показано: 0 из 0').evaluate().isEmpty; i++) {

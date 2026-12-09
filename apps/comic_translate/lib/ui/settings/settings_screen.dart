@@ -12,6 +12,7 @@ import '../../state/app_state.dart';
 import '../../state/settings_reset.dart';
 import '../common/labels.dart';
 import '../common/phone_layout.dart';
+import 'history_section.dart';
 import 'keys_section.dart';
 import 'models_section.dart';
 import 'profiles_section.dart';
@@ -173,6 +174,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     SettingsSection.keys => const KeysSection(),
     SettingsSection.models => const ModelsSection(),
     SettingsSection.profiles => ProfilesSection(screen: _screenSide),
+    SettingsSection.history => const HistorySection(),
     SettingsSection.transfer => const TransferSection(),
     SettingsSection.about => const AboutSection(),
   };
@@ -396,6 +398,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     SettingsSection.keys => SettingsPart.keys,
     SettingsSection.models => SettingsPart.models,
     SettingsSection.profiles => null,
+    SettingsSection.history => null,
     SettingsSection.transfer => null,
     SettingsSection.about => null,
   };
@@ -425,6 +428,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       SettingsSection.keys: (Icons.keyboard_outlined, l.settingsKeys),
       SettingsSection.models: (Icons.memory, l.settingsModels),
       SettingsSection.profiles: (Icons.bookmarks_outlined, l.settingsProfiles),
+      SettingsSection.history: (Icons.history, l.settingsHistory),
       SettingsSection.transfer: (Icons.import_export, l.settingsTransfer),
       SettingsSection.about: (Icons.info_outline, l.settingsAbout),
     };

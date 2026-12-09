@@ -4391,7 +4391,7 @@ abstract class AppLocalizations {
   /// No description provided for @historyHelp.
   ///
   /// In en, this message translates to:
-  /// **'The last {keep} requests to translators over the network (OpenRouter, own server): what went and what came back as it came. Kept only on this computer; the key never goes in, nor the pictures.'**
+  /// **'The last {keep} requests over the network, from comic pages and from the Screen Translator: what went to the model and what came back, as it came. Kept only on this device; the key never goes in. Pictures only when “Keep the pictures sent to models” is on.'**
   String historyHelp(String keep);
 
   /// No description provided for @historyOnlyPage.
@@ -14431,6 +14431,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'more than this device\'s memory'**
   String get levelBiggerThanDevice;
+
+  /// No description provided for @settingsHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get settingsHistory;
+
+  /// No description provided for @historyRequestsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests to translators and models'**
+  String get historyRequestsTitle;
+
+  /// No description provided for @historyRequestsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'In the history: {count} requests'**
+  String historyRequestsCount(String count);
+
+  /// No description provided for @historyPicturesKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept pictures: {count}, {size}'**
+  String historyPicturesKept(String count, String size);
+
+  /// No description provided for @historyScreenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen Translator'**
+  String get historyScreenTitle;
+
+  /// No description provided for @historyScreenHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'What the Screen Translator read and translated, with search, is on the Screen side of the settings.'**
+  String get historyScreenHelp;
+
+  /// No description provided for @historyScreenOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen history'**
+  String get historyScreenOpen;
+
+  /// No description provided for @historyLinkHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The requests, the kept pictures and their clearing are in the History section.'**
+  String get historyLinkHelp;
 }
 
 class _AppLocalizationsDelegate
