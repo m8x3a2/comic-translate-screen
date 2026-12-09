@@ -236,6 +236,31 @@ void main() {
     expect(c.read(projectProvider).dirty, isTrue, reason: 'a change of the shelf is a change of the project');
   });
 
+  // The owner (2026-12-09): «Читать» opens where reading stopped. The place
+  // is kept in the settings: reading does not make the project unsaved.
+  test('where reading stopped: the project opens there, a save takes it over', () async {
+    final c = start();
+    await openPages(c);
+    final pages = c.read(workspaceProvider).pages;
+    expect(pages.length, greaterThan(1));
+    final path = p.join(dir.path, 'out', 'read.ctsproj');
+    expect(await c.read(projectProvider.notifier).save(to: path), isTrue);
+    await c.read(settingsProvider.notifier).change((s) => s.putReadingPlace(path, pages.last.id));
+    c.read(workspaceProvider.notifier).clear();
+    await c.read(projectProvider.notifier).open(path);
+    expect(c.read(workspaceProvider).current, pages.length - 1);
+    expect(c.read(projectProvider).dirty, isFalse);
+    translate(c, pages.first.id, 'Да');
+    expect(await c.read(projectProvider.notifier).save(), isTrue);
+    expect(c.read(settingsProvider).readingPlaces, isNot(contains(path)), reason: 'the file keeps the page now');
+    c.read(workspaceProvider.notifier).clear();
+    await c.read(projectProvider.notifier).open(path);
+    expect(c.read(workspaceProvider).current, pages.length - 1);
+    // A place of a project gone from the recent ones is not kept.
+    await c.read(settingsProvider.notifier).change((s) => s.putReadingPlace(p.join(dir.path, 'other.ctsproj'), '0'));
+    expect(c.read(settingsProvider).readingPlaces, isEmpty);
+  });
+
   test('autosave can be turned off; Ctrl+S still saves', () async {
     final c = start();
     await c.read(settingsProvider.notifier).change((s) => s.projectAutosave = false);
@@ -264,10 +289,7 @@ void main() {
     translate(c, c.read(workspaceProvider).pages.first.id, 'В проект');
     await notifier.keepNow();
     expect(c.read(projectProvider).dirty, isFalse);
-    expect(
-      ProjectFile.load(path, Directory(p.join(dir.path, 'k1'))).pages.first.blocks.single.translation,
-      'В проект',
-    );
+    expect(ProjectFile.load(path, Directory(p.join(dir.path, 'k1'))).pages.first.blocks.single.translation, 'В проект');
   });
 
   test('unsaved work is copied for recovery; the next run can restore it', () async {

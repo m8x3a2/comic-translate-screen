@@ -8,7 +8,9 @@
 ///
 /// 2026-12-09, the owner: a double tap zooms in and back; a page zoomed in
 /// is moved by a swipe instead of turning (it turned by accident); right to
-/// left for manga and one long strip for manhwa, as Mihon has them.
+/// left for manga and one long strip for manhwa, as Mihon has them. Where
+/// reading stopped is kept: the editor opens that page when the reader
+/// closes, and the project opens there next time.
 library;
 
 import 'dart:io';
@@ -20,6 +22,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../state/app_state.dart';
 import '../../state/page_render.dart';
+import '../../state/project.dart';
 import '../../state/workspace.dart';
 import '../common/labels.dart';
 
@@ -342,6 +345,20 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
     _precache(_index);
   }
 
+  /// The reader closes: the editor shows the page reading stopped at, and
+  /// the project remembers it (without becoming unsaved).
+  void _leave() {
+    final ws = ref.read(workspaceProvider);
+    if (_index < 0 || _index >= ws.pages.length) return;
+    ref.read(workspaceProvider.notifier).focusPage(_index);
+    final path = ref.read(projectProvider).path;
+    final id = ws.pages[_index].id;
+    final settings = ref.read(settingsProvider.notifier);
+    if (path != null && ref.read(settingsProvider).readingPlaces[path] != id) {
+      settings.change((s) => s.putReadingPlace(path, id));
+    }
+  }
+
   Future<void> _thumbnails() async {
     final pages = ref.read(workspaceProvider).pages;
     final picked = await showDialog<int>(
@@ -355,17 +372,22 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
   Widget build(BuildContext context) {
     final ws = ref.watch(workspaceProvider);
     final pages = ws.pages;
-    return Focus(
-      focusNode: _focus,
-      onKeyEvent: _key,
-      child: Scaffold(
-        backgroundColor: Colors.black,
-        body: Stack(
-          children: [
-            if (_mode == ReaderMode.strip) _stripView(pages) else _pagesView(pages),
-            if (_bar) Positioned(left: 0, right: 0, top: 0, child: _topBar(pages)),
-            if (_bar && pages.length > 1) Positioned(left: 0, right: 0, bottom: 0, child: _bottomBar(pages)),
-          ],
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _leave();
+      },
+      child: Focus(
+        focusNode: _focus,
+        onKeyEvent: _key,
+        child: Scaffold(
+          backgroundColor: Colors.black,
+          body: Stack(
+            children: [
+              if (_mode == ReaderMode.strip) _stripView(pages) else _pagesView(pages),
+              if (_bar) Positioned(left: 0, right: 0, top: 0, child: _topBar(pages)),
+              if (_bar && pages.length > 1) Positioned(left: 0, right: 0, bottom: 0, child: _bottomBar(pages)),
+            ],
+          ),
         ),
       ),
     );

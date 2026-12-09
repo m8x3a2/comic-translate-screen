@@ -84,9 +84,12 @@ void main() {
     await _settle(tester);
     await tester.tap(find.text('Оригинал'));
     await _settle(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await _settle(tester);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await _settle(tester);
     expect(find.text('open'), findsOneWidget, reason: 'back to editing');
+    expect(container.read(workspaceProvider).current, 1, reason: 'the editor shows where reading stopped');
     await tester.runAsync(() async {
       container.dispose();
       try {

@@ -8679,4 +8679,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get readerShort => 'Read';
+
+  @override
+  String get levelBiggerThanDevice => 'more than this device\'s memory';
 }

@@ -4517,5 +4517,6 @@
   "shelfShort": "Shelf ({count})",
   "@shelfShort": {"placeholders": {"count": {"type": "String"}}},
   "navigatorShort": "Mini view",
-  "readerShort": "Read"
+  "readerShort": "Read",
+  "levelBiggerThanDevice": "more than this device's memory"
 }

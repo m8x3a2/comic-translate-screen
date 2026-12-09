@@ -8669,4 +8669,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get readerShort => 'Читать';
+
+  @override
+  String get levelBiggerThanDevice => 'больше памяти устройства';
 }

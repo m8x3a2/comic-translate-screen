@@ -7181,4 +7181,7 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String get readerShort => _s('readerShort', () => base.readerShort);
 
+  @override
+  String get levelBiggerThanDevice => _s('levelBiggerThanDevice', () => base.levelBiggerThanDevice);
+
 }

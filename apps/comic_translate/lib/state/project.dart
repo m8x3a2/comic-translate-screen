@@ -290,7 +290,7 @@ class ProjectNotifier extends Notifier<ProjectState> {
       state = ProjectState(path: path, dirty: _revision != revision, savedAt: DateTime.now());
       // Remembered at once, with the state: the settings save is queued
       // before anyone sees the project as saved.
-      remember(path);
+      remember(path, saved: true);
       _recovery?.cancel();
       _recovery = null;
       await discardRecovery();
@@ -322,6 +322,10 @@ class ProjectNotifier extends Notifier<ProjectState> {
       rethrow;
     }
     _show(data, session);
+    // Read further than the file keeps since it was saved: there.
+    final place = ref.read(settingsProvider).readingPlaces[path];
+    final at = place == null ? -1 : ref.read(workspaceProvider).pages.indexWhere((p) => p.id == place);
+    if (at >= 0) ref.read(workspaceProvider.notifier).focusPage(at);
     state = ProjectState(path: path, savedAt: File(path).statSync().modified);
     _log.info('project_opened', {'pages': data.pages.length});
     remember(path);
@@ -351,11 +355,13 @@ class ProjectNotifier extends Notifier<ProjectState> {
 
   // Recent projects.
 
-  /// Puts [path] first in the recent projects.
-  void remember(String path) => ref.read(settingsProvider.notifier).change((s) {
+  /// Puts [path] first in the recent projects. [saved]: the project keeps
+  /// its page itself now, the place reading stopped at goes.
+  void remember(String path, {bool saved = false}) => ref.read(settingsProvider.notifier).change((s) {
     s.recentProjects
       ..removeWhere((r) => p.equals(r, path))
       ..insert(0, path);
+    if (saved) s.readingPlaces.remove(path);
     if (s.recentProjects.length > AppSettings.maxRecentProjects) {
       s.recentProjects.removeRange(AppSettings.maxRecentProjects, s.recentProjects.length);
     }

@@ -14425,6 +14425,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Read'**
   String get readerShort;
+
+  /// No description provided for @levelBiggerThanDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'more than this device\'s memory'**
+  String get levelBiggerThanDevice;
 }
 
 class _AppLocalizationsDelegate

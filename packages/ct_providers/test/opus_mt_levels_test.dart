@@ -100,10 +100,19 @@ void main() {
   // translates better. A setting kept from then changes nothing; the models
   // stay known to llama.cpp (one downloaded can be used as an own model).
   test('"Without softening (18+)" is gone: a stored switch keeps Index-Translate', () {
-    PluginConfig with18(String level) => PluginConfig.resolve(opusMtInfo.settings, {'level': level, 'uncensored': true});
+    PluginConfig with18(String level) =>
+        PluginConfig.resolve(opusMtInfo.settings, {'level': level, 'uncensored': true});
     expect(opusMtInfo.field('uncensored'), isNull);
     expect(opusMtInfo.requiredModels('English', with18('medium')), [ModelCatalog.indexTranslate2b.id]);
     expect(opusMtInfo.requiredModels('English', with18('low')), [ModelCatalog.opusMtBigEnRu.id]);
     expect(offlineLlmPrompt('Damn it', 'Russian'), isNot(contains('soften')));
     expect(llamaModelIds, containsAll([for (final m in retiredLlmModels) m.id]));
-  });}
+  });
+
+  test('a level bigger than the device says so: "Ultra" on an 11 GB phone, not on 32 GB', () {
+    expect(levelBiggerThanDevice('ultra', totalMb: 11400), isTrue);
+    expect(levelBiggerThanDevice('ultra', totalMb: 32768), isFalse);
+    expect(levelBiggerThanDevice('high', totalMb: 11400), isFalse);
+    expect(levelBiggerThanDevice('low', totalMb: 1000), isFalse, reason: 'OPUS-MT has no network of llama.cpp');
+  });
+}

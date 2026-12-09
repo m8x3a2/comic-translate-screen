@@ -121,6 +121,7 @@ class AppSettings {
     this.projectAutosave = true,
     this.recoverySeconds = 60,
     List<String>? recentProjects,
+    Map<String, String>? readingPlaces,
     List<TranslationProfile>? translationProfiles,
     Map<String, Map<String, Object?>>? plugins,
     Map<String, String>? ownServerNames,
@@ -137,6 +138,7 @@ class AppSettings {
        lockedParts = lockedParts ?? {},
        gpuCpuModels = gpuCpuModels ?? {},
        recentProjects = recentProjects ?? [],
+       readingPlaces = readingPlaces ?? {},
        translationProfiles = translationProfiles ?? [],
        plugins = plugins ?? {},
        ownServerNames = ownServerNames ?? {},
@@ -511,6 +513,19 @@ class AppSettings {
   /// Recently opened or saved projects, most recent first.
   List<String> recentProjects;
 
+  /// Where reading stopped in each project (its path: the page's id): the
+  /// project opens there, «Читать» too (the owner, 2026-12-09). Kept here,
+  /// not in the project, so reading does not make it unsaved; only the
+  /// [recentProjects] keep theirs.
+  Map<String, String> readingPlaces;
+
+  /// Remembers page [pageId] of the project at [path] as where reading
+  /// stopped.
+  void putReadingPlace(String path, String pageId) {
+    readingPlaces[path] = pageId;
+    readingPlaces.removeWhere((k, _) => !recentProjects.contains(k));
+  }
+
   /// Translation profiles (Settings → Profiles and templates): a translator
   /// and a reader under a name, switched in one go in the editor and on the
   /// screen.
@@ -728,6 +743,7 @@ class AppSettings {
       'autosave': projectAutosave,
       if (recoverySeconds != 60) 'recovery_seconds': recoverySeconds,
       'recent': recentProjects,
+      if (readingPlaces.isNotEmpty) 'reading_places': readingPlaces,
     },
     if (translationProfiles.isNotEmpty) 'translation_profiles': [for (final p in translationProfiles) p.toJson()],
     'plugins': plugins,
@@ -892,6 +908,10 @@ class AppSettings {
           ? projects['recovery_seconds'] as int
           : 60,
       recentProjects: [...?(projects['recent'] as List?)?.whereType<String>()],
+      readingPlaces: {
+        for (final MapEntry(:key, :value) in ((projects['reading_places'] as Map?) ?? const {}).entries)
+          if (key is String && value is String) key: value,
+      },
       translationProfiles: [
         for (final p in (json['translation_profiles'] as List?) ?? const []) ?TranslationProfile.fromJson(p),
       ],

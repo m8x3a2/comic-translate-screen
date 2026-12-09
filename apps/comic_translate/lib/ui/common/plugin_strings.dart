@@ -4,9 +4,11 @@
 library;
 
 import 'package:ct_core/ct_core.dart';
+import 'package:ct_providers/ct_providers.dart' show levelBiggerThanDevice, opusMtInfo;
 import 'package:flutter/widgets.dart';
 
 import '../../state/ui_strings.dart' show touchText;
+import 'labels.dart';
 import 'phone_layout.dart' show touchFirst;
 
 const _pagesInfo =
@@ -310,13 +312,12 @@ String fieldInfo(BuildContext context, PluginInfo info, SettingField field) =>
           field.info,
     );
 
-String optionLabel(
-  BuildContext context,
-  PluginInfo info,
-  SettingField field,
-  String value,
-  String label,
-) =>
-    _lookup(context, '${info.id}.${field.key}.$value') ??
-    _requestField(context, '${field.key}.$value') ??
-    label;
+String optionLabel(BuildContext context, PluginInfo info, SettingField field, String value, String label) {
+  final text =
+      _lookup(context, '${info.id}.${field.key}.$value') ?? _requestField(context, '${field.key}.$value') ?? label;
+  // A translator's level bigger than this device: said at the level.
+  if (info.id == opusMtInfo.id && field.key == 'level' && levelBiggerThanDevice(value)) {
+    return '$text — ${context.l10n.levelBiggerThanDevice}';
+  }
+  return text;
+}

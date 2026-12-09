@@ -3,6 +3,7 @@
 /// `batch_processor.py` and `batch_report.py`).
 library;
 
+import 'dart:io' show ProcessInfo;
 import 'dart:math' as math;
 
 import 'package:ct_core/ct_core.dart';
@@ -16,6 +17,7 @@ import '../pipeline/page_pipeline.dart';
 import '../pipeline/pipeline_worker.dart';
 import 'app_state.dart';
 import 'exchange.dart';
+import 'memory_need.dart';
 import 'export.dart';
 import 'page_render.dart';
 import 'steps.dart';
@@ -298,7 +300,16 @@ class BatchNotifier extends Notifier<BatchState> {
       worker = await pool.acquire(setup, key, log);
       final active = worker;
       await worker.load({...PipelinePart.values}, cancel: cancel);
-      log.info('batch_start', {'pages': todo.length, 'translator': settings.translator});
+      // The memory the settings are estimated to need, next to the peak at
+      // the end: the estimate is checked against real runs (the phone:
+      // 9.2 GB estimated, 6.6 GB at most, 2026-12-07).
+      final registry = ref.read(servicesProvider).registry;
+      log.info('batch_start', {
+        'pages': todo.length,
+        'translator': settings.translator,
+        'need_mb': settingsMemoryMb(registry, settings),
+        'models': (chosenModelIds(registry, settings).toList()..sort()).join(','),
+      });
       // Reading or translating through a chat: the text of every page is
       // found first, then the exchange window, then cleaning and drawing.
       final rounds = chatRounds(settings);
@@ -521,7 +532,13 @@ class BatchNotifier extends Notifier<BatchState> {
           thinkingTokens: thinkingTokens,
           answerTokens: answerTokens,
         );
-        log.info('batch_end', {'done': done, 'skipped': skipped.length, 'cancelled': cancelled});
+        log.info('batch_end', {
+          'done': done,
+          'skipped': skipped.length,
+          'cancelled': cancelled,
+          'rss_mb': ProcessInfo.currentRss >> 20,
+          'peak_rss_mb': ProcessInfo.maxRss >> 20,
+        });
         state = BatchIdle(report);
       }
     }

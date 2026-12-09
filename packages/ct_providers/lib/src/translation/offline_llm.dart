@@ -42,6 +42,18 @@ const retiredLlmModels = [ModelCatalog.uncensoredMedium, ModelCatalog.uncensored
 /// The model of [level] (already resolved); null for "Low" (OPUS-MT).
 ModelSpec? offlineLevelModel(String level) => offlineLevelModels[level];
 
+/// The network of [level] needs more memory than this device has in all
+/// ([totalMb] in tests): "Ultra" (about 22 GB) on the owner's 11 GB phone
+/// (2026-12-07). It can still be chosen: llama.cpp reads the file from disk,
+/// very slowly, or the system closes the app.
+bool levelBiggerThanDevice(String level, {int? totalMb}) {
+  final need = offlineLevelModels[level]?.memoryMb;
+  final total = totalMb ?? (_deviceTotalMb ??= SystemMemory.read()?.totalMb ?? 0);
+  return need != null && total > 0 && need > total;
+}
+
+int? _deviceTotalMb;
+
 /// Memory left to the app and the other steps (finding text, reading,
 /// cleaning) when "auto" picks the translator's level: a full run of the
 /// default comic settings peaked at 3.1 GB with OPUS-MT (2026-11-19).
@@ -217,10 +229,7 @@ class OfflineLlmTranslator implements Translator {
       }
       final prompt = model.chatPrompt([
         if (systemPrompt.trim().isNotEmpty) ('system', systemPrompt.trim()),
-        (
-          'user',
-          offlineLlmPrompt(source, request.targetLanguage, notes: notes, key: request.keyOf(i)),
-        ),
+        ('user', offlineLlmPrompt(source, request.targetLanguage, notes: notes, key: request.keyOf(i))),
       ]);
       final reply = await model.generate(
         prompt,
