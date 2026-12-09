@@ -149,6 +149,67 @@ external int mtmd_helper_eval_chunks(
 
 typedef LogCallback = ffi.Void Function(ffi.UnsignedInt level, ffi.Pointer<ffi.Char> text, ffi.Pointer<ffi.Void> user);
 
+/// The picture's part of the prompt, encoded and read in apart: how long
+/// each takes (the phone, 2026-12-09).
+@ffi.Native<ffi.Size Function(ffi.Pointer<mtmd_input_chunk>)>(assetId: _mtmd)
+external int mtmd_input_chunk_get_n_tokens(ffi.Pointer<mtmd_input_chunk> chunk);
+
+@ffi.Native<ffi.Int32 Function(ffi.Pointer<mtmd_context>, ffi.Pointer<mtmd_input_chunk>)>(assetId: _mtmd)
+external int mtmd_encode_chunk(ffi.Pointer<mtmd_context> ctx, ffi.Pointer<mtmd_input_chunk> chunk);
+
+@ffi.Native<ffi.Pointer<ffi.Float> Function(ffi.Pointer<mtmd_context>)>(assetId: _mtmd)
+external ffi.Pointer<ffi.Float> mtmd_get_output_embd(ffi.Pointer<mtmd_context> ctx);
+
+@ffi.Native<
+  ffi.Int32 Function(
+    ffi.Pointer<mtmd_context>,
+    ffi.Pointer<llama_context>,
+    ffi.Pointer<mtmd_input_chunk>,
+    ffi.Int32,
+    ffi.Int32,
+    ffi.Int32,
+    ffi.Bool,
+    ffi.Pointer<ffi.Int32>,
+  )
+>(assetId: _mtmd)
+external int mtmd_helper_eval_chunk_single(
+  ffi.Pointer<mtmd_context> ctx,
+  ffi.Pointer<llama_context> lctx,
+  ffi.Pointer<mtmd_input_chunk> chunk,
+  int nPast,
+  int seqId,
+  int nBatch,
+  bool logitsLast,
+  ffi.Pointer<ffi.Int32> newNPast,
+);
+
+@ffi.Native<
+  ffi.Int32 Function(
+    ffi.Pointer<mtmd_context>,
+    ffi.Pointer<llama_context>,
+    ffi.Pointer<mtmd_input_chunk>,
+    ffi.Pointer<ffi.Float>,
+    ffi.Int32,
+    ffi.Int32,
+    ffi.Int32,
+    ffi.Pointer<ffi.Int32>,
+    ffi.Pointer<ffi.Void>,
+    ffi.Pointer<ffi.Void>,
+  )
+>(assetId: _mtmd)
+external int mtmd_helper_decode_image_chunk(
+  ffi.Pointer<mtmd_context> ctx,
+  ffi.Pointer<llama_context> lctx,
+  ffi.Pointer<mtmd_input_chunk> chunk,
+  ffi.Pointer<ffi.Float> encodedEmbd,
+  int nPast,
+  int seqId,
+  int nBatch,
+  ffi.Pointer<ffi.Int32> newNPast,
+  ffi.Pointer<ffi.Void> callback,
+  ffi.Pointer<ffi.Void> userData,
+);
+
 @ffi.Native<ffi.Void Function(ffi.Pointer<ffi.NativeFunction<LogCallback>>, ffi.Pointer<ffi.Void>)>(assetId: _mtmd)
 external void mtmd_helper_log_set(ffi.Pointer<ffi.NativeFunction<LogCallback>> callback, ffi.Pointer<ffi.Void> user);
 

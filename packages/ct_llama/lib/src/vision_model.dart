@@ -26,6 +26,8 @@ class VisionReading {
     required this.tokens,
     required this.stopped,
     this.promptMs = 0,
+    this.encodeMs = 0,
+    this.pictureTokens = 0,
   });
 
   final String text;
@@ -42,6 +44,12 @@ class VisionReading {
   /// How long the prompt took: the picture encoded and read in, before the
   /// first token.
   final int promptMs;
+
+  /// Of [promptMs]: the picture encoded (the vision part of the model).
+  final int encodeMs;
+
+  /// The picture's share of [promptTokens].
+  final int pictureTokens;
 }
 
 /// Sampling of the readings: the penalties of llama-server (64 last tokens,
@@ -295,8 +303,37 @@ class VisionModel {
       malloc.free(n);
       final promptTokens = mtmd_helper_get_n_tokens(chunks);
       final promptClock = Stopwatch()..start();
-      if (mtmd_helper_eval_chunks(_mtmd, _ctx, chunks, 0, 0, 2048, true, nPast) != 0) {
-        throw LlamaException('the prompt could not be read (mtmd_helper_eval_chunks)');
+      // As mtmd_helper_eval_chunks, the picture timed apart: its encoding
+      // and its reading into the model.
+      var encodeMs = 0, pictureTokens = 0, past = 0;
+      final count = mtmd_input_chunks_size(chunks);
+      for (var i = 0; i < count; i++) {
+        final chunk = mtmd_input_chunks_get(chunks, i);
+        if (mtmd_input_chunk_get_type(chunk) == mtmdChunkText) {
+          if (mtmd_helper_eval_chunk_single(_mtmd, _ctx, chunk, past, 0, 2048, i == count - 1, nPast) != 0) {
+            throw LlamaException('the prompt could not be read (mtmd_helper_eval_chunk_single)');
+          }
+        } else {
+          final clock = Stopwatch()..start();
+          if (mtmd_encode_chunk(_mtmd, chunk) != 0) throw LlamaException('the picture could not be encoded');
+          encodeMs += clock.elapsedMilliseconds;
+          pictureTokens += mtmd_input_chunk_get_n_tokens(chunk);
+          final embd = mtmd_get_output_embd(_mtmd);
+          final r = mtmd_helper_decode_image_chunk(
+            _mtmd,
+            _ctx,
+            chunk,
+            embd,
+            past,
+            0,
+            2048,
+            nPast,
+            ffi.nullptr,
+            ffi.nullptr,
+          );
+          if (r != 0) throw LlamaException('the picture could not be read in ($r)');
+        }
+        past = nPast.value;
       }
       final promptMs = promptClock.elapsedMilliseconds;
       final out = BytesBuilder();
@@ -325,6 +362,8 @@ class VisionModel {
         tokens: written,
         stopped: stopped,
         promptMs: promptMs,
+        encodeMs: encodeMs,
+        pictureTokens: pictureTokens,
       );
     } finally {
       llama_sampler_free(sampler);

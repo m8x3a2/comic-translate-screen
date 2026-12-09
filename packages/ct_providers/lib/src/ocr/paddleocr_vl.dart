@@ -96,7 +96,10 @@ class PaddleOcrVlReader implements OcrEngine {
         ..texts = text.isEmpty ? [] : [text];
       context.log.info('vlm_block', {
         'crop': '${crop.width}x${crop.height}',
-        'prompt_tokens': r.promptTokens,
+        // Not "tokens" in the names: the log masks those as secrets.
+        'picture_len': r.pictureTokens,
+        'prompt_len': r.promptTokens,
+        'encode_ms': r.encodeMs,
         'prompt_ms': r.promptMs,
         'written': r.tokens,
         'ms': sw.elapsedMilliseconds,
