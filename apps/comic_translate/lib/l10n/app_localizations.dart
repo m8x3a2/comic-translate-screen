@@ -14807,31 +14807,31 @@ abstract class AppLocalizations {
   /// No description provided for @projectsOrder.
   ///
   /// In en, this message translates to:
-  /// **'Order'**
+  /// **'Sort'**
   String get projectsOrder;
 
   /// No description provided for @projectsOrderRecent.
   ///
   /// In en, this message translates to:
-  /// **'Recently opened'**
+  /// **'Date opened'**
   String get projectsOrderRecent;
 
   /// No description provided for @projectsOrderModified.
   ///
   /// In en, this message translates to:
-  /// **'Recently changed'**
+  /// **'Date modified'**
   String get projectsOrderModified;
 
   /// No description provided for @projectsOrderName.
   ///
   /// In en, this message translates to:
-  /// **'By name'**
+  /// **'Name'**
   String get projectsOrderName;
 
   /// No description provided for @projectsOrderSize.
   ///
   /// In en, this message translates to:
-  /// **'By size'**
+  /// **'Size'**
   String get projectsOrderSize;
 
   /// No description provided for @projectsViewGrid.
@@ -15331,6 +15331,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Project {date}'**
   String projectDefaultName(String date);
+
+  /// No description provided for @dataFolderPlainOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a plain folder of the phone\'s storage or of a memory card (not a cloud or a collection)'**
+  String get dataFolderPlainOnly;
+
+  /// No description provided for @projectsAscending.
+  ///
+  /// In en, this message translates to:
+  /// **'Ascending'**
+  String get projectsAscending;
+
+  /// No description provided for @projectsDescending.
+  ///
+  /// In en, this message translates to:
+  /// **'Descending'**
+  String get projectsDescending;
 }
 
 class _AppLocalizationsDelegate

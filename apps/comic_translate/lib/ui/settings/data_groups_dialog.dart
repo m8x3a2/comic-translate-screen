@@ -13,6 +13,8 @@ import 'package:path/path.dart' as p;
 
 import '../../l10n/app_localizations.dart';
 import '../../services/data_folder.dart';
+import '../../services/models_move.dart';
+import '../../services/user_files.dart';
 import '../common/labels.dart';
 import 'data_folder_tile.dart' show dataGroupName;
 
@@ -90,8 +92,23 @@ class _GroupsDialogState extends State<_GroupsDialog> {
   }
 
   Future<void> _pick() async {
+    final l = context.l10n;
     final from = _place ?? p.dirname(widget.paths.root.path);
-    final dir = await (debugPickDataFolder ?? () => getDirectoryPath(initialDirectory: from))();
+    final String? dir;
+    if (debugPickDataFolder != null) {
+      dir = await debugPickDataFolder!();
+    } else if (Platform.isAndroid) {
+      // The system's picker gives a folder's address, not a path.
+      final picked = await pickUserFolder();
+      if (picked == null || !mounted) return;
+      dir = treeUriToPath(picked.uri, shared: p.posix.dirname(await sharedDataDir()));
+      if (dir == null) {
+        if (mounted) setState(() => _problem = l.dataFolderPlainOnly);
+        return;
+      }
+    } else {
+      dir = await getDirectoryPath(initialDirectory: from);
+    }
     if (dir == null || !mounted) return;
     setState(() {
       _place = dir;
@@ -161,7 +178,7 @@ class _GroupsDialogState extends State<_GroupsDialog> {
                       style: _place == null ? TextStyle(color: theme.colorScheme.onSurfaceVariant) : null,
                     ),
                   ),
-                  if (desktop)
+                  if (desktop || Platform.isAndroid)
                     TextButton(
                       key: const ValueKey('data-groups-pick'),
                       onPressed: _pick,

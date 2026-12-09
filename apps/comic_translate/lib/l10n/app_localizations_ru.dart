@@ -8917,19 +8917,19 @@ class AppLocalizationsRu extends AppLocalizations {
       'Проектов пока нет. Откройте страницы и сохраните работу (Ctrl+S): проект появится здесь.';
 
   @override
-  String get projectsOrder => 'Порядок';
+  String get projectsOrder => 'Сортировка';
 
   @override
-  String get projectsOrderRecent => 'Недавно открытые';
+  String get projectsOrderRecent => 'Дата открытия';
 
   @override
-  String get projectsOrderModified => 'Недавно изменённые';
+  String get projectsOrderModified => 'Дата изменения';
 
   @override
-  String get projectsOrderName => 'По названию';
+  String get projectsOrderName => 'Имя';
 
   @override
-  String get projectsOrderSize => 'По размеру';
+  String get projectsOrderSize => 'Размер';
 
   @override
   String get projectsViewGrid => 'Плитки';
@@ -9238,4 +9238,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String projectDefaultName(String date) {
     return 'Проект $date';
   }
+
+  @override
+  String get dataFolderPlainOnly =>
+      'Выберите обычную папку в памяти телефона или на карте памяти (не облако и не подборку)';
+
+  @override
+  String get projectsAscending => 'По возрастанию';
+
+  @override
+  String get projectsDescending => 'По убыванию';
 }

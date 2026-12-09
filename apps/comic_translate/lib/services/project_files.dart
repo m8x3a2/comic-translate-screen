@@ -138,8 +138,14 @@ ProjectLibrary listProjectsNow({required List<String> recent, List<String> also 
 /// How the page orders the projects.
 enum ProjectOrder { recent, modified, name, size }
 
-/// [entries] in [order]; the [pinned] ones first, in the order pinned.
-List<ProjectEntry> sortProjects(List<ProjectEntry> entries, ProjectOrder order, {List<String> pinned = const []}) {
+/// [entries] in [order] ([reverse]: the other way round, oldest or Z
+/// first); the [pinned] ones first, in the order pinned, either way.
+List<ProjectEntry> sortProjects(
+  List<ProjectEntry> entries,
+  ProjectOrder order, {
+  List<String> pinned = const [],
+  bool reverse = false,
+}) {
   int byModified(ProjectEntry a, ProjectEntry b) => (b.modified ?? DateTime(0)).compareTo(a.modified ?? DateTime(0));
   int byName(ProjectEntry a, ProjectEntry b) => a.name.toLowerCase().compareTo(b.name.toLowerCase());
   int pin(ProjectEntry e) {
@@ -161,7 +167,7 @@ List<ProjectEntry> sortProjects(List<ProjectEntry> entries, ProjectOrder order, 
   };
   return [...entries]..sort((a, b) {
     final pins = pin(a).compareTo(pin(b));
-    return pins != 0 ? pins : by(a, b);
+    return pins != 0 ? pins : (reverse ? by(b, a) : by(a, b));
   });
 }
 

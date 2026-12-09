@@ -48,6 +48,7 @@ const recentTabCount = 10;
 /// How the page was left last time in this run: it opens the same way.
 var _lastTab = ProjectsTab.recent;
 var _lastOrder = ProjectOrder.recent;
+var _lastReverse = false;
 var _lastList = false;
 var _lastFolder = '';
 
@@ -65,6 +66,7 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> with SingleTickerPr
     ..addListener(() => setState(() => _lastTab = _tab));
   late Future<ProjectLibrary> _library;
   var _order = _lastOrder;
+  var _reverse = _lastReverse;
   var _list = _lastList;
   var _folder = _lastFolder;
 
@@ -102,6 +104,19 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> with SingleTickerPr
   }
 
   void _choose(ProjectChoice choice) => Navigator.pop(context, choice);
+
+  /// Whether [_order] goes down now, as Windows says it: the dates and
+  /// sizes go down at first (newest, biggest first), the names up (A first).
+  bool get _descending => (_order == ProjectOrder.name) == _reverse;
+
+  /// Sorted by [order], each the way it goes at first (as in Explorer).
+  void _sortBy(ProjectOrder order) => setState(() {
+    _order = _lastOrder = order;
+    _reverse = _lastReverse = false;
+  });
+
+  /// Up or down for the order as it is.
+  void _sortDown(bool down) => setState(() => _reverse = _lastReverse = (_order == ProjectOrder.name) == down);
 
   /// A phone held upright: buttons without words, the order as a menu.
   static bool _narrow(BuildContext context) => MediaQuery.sizeOf(context).width < 600;
@@ -209,12 +224,18 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> with SingleTickerPr
     };
     final Widget content;
     if (query.isNotEmpty) {
-      content = _items(library, projects: sortProjects(findProjects(all, query), _order, pinned: pinned));
+      content = _items(
+        library,
+        projects: sortProjects(findProjects(all, query), _order, pinned: pinned, reverse: _reverse),
+      );
     } else {
       content = switch (_tab) {
         ProjectsTab.recent => _recentTab(library, pinned),
         ProjectsTab.folders when library.root != null => _folderTab(library, pinned),
-        _ => _items(library, projects: sortProjects(all, _order, pinned: pinned)),
+        _ => _items(
+          library,
+          projects: sortProjects(all, _order, pinned: pinned, reverse: _reverse),
+        ),
       };
     }
     return Column(
@@ -249,34 +270,53 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> with SingleTickerPr
                   onChanged: (_) => setState(() {}),
                   // Enter opens the first project found.
                   onSubmitted: (_) {
-                    final found = sortProjects(findProjects(all, _find.text), _order, pinned: pinned);
+                    final found = sortProjects(
+                      findProjects(all, _find.text),
+                      _order,
+                      pinned: pinned,
+                      reverse: _reverse,
+                    );
                     final first = found.where((e) => e.exists).firstOrNull;
                     if (first != null) _choose((path: first.path, browse: false));
                   },
                 ),
               ),
-              if ((_tab != ProjectsTab.recent || query.isNotEmpty) && narrow)
-                PopupMenuButton<ProjectOrder>(
-                  key: const ValueKey('projects-order'),
-                  tooltip: '${l.projectsOrder}: ${orderNames[_order]}',
-                  icon: const Icon(Icons.sort),
-                  initialValue: _order,
-                  itemBuilder: (_) => [
-                    for (final o in ProjectOrder.values) PopupMenuItem(value: o, child: Text(orderNames[o]!)),
+              // One menu as Explorer's: what by, then up or down.
+              if (_tab != ProjectsTab.recent || query.isNotEmpty)
+                MenuAnchor(
+                  menuChildren: [
+                    for (final o in const [
+                      ProjectOrder.name,
+                      ProjectOrder.modified,
+                      ProjectOrder.recent,
+                      ProjectOrder.size,
+                    ])
+                      MenuItemButton(
+                        key: ValueKey('projects-sort-${o.name}'),
+                        leadingIcon: Icon(o == _order ? Icons.check : null),
+                        onPressed: () => _sortBy(o),
+                        child: Text(orderNames[o]!),
+                      ),
+                    const Divider(height: 8),
+                    MenuItemButton(
+                      key: const ValueKey('projects-sort-up'),
+                      leadingIcon: Icon(_descending ? null : Icons.check),
+                      onPressed: () => _sortDown(false),
+                      child: Text(l.projectsAscending),
+                    ),
+                    MenuItemButton(
+                      key: const ValueKey('projects-sort-down'),
+                      leadingIcon: Icon(_descending ? Icons.check : null),
+                      onPressed: () => _sortDown(true),
+                      child: Text(l.projectsDescending),
+                    ),
                   ],
-                  onSelected: (v) => setState(() => _order = _lastOrder = v),
-                )
-              else if (_tab != ProjectsTab.recent || query.isNotEmpty)
-                DropdownMenu<ProjectOrder>(
-                  key: const ValueKey('projects-order'),
-                  label: Text(l.projectsOrder),
-                  initialSelection: _order,
-                  requestFocusOnTap: false,
-                  leadingIcon: const Icon(Icons.sort),
-                  dropdownMenuEntries: [
-                    for (final o in ProjectOrder.values) DropdownMenuEntry(value: o, label: orderNames[o]!),
-                  ],
-                  onSelected: (v) => setState(() => _order = _lastOrder = v ?? _order),
+                  builder: (context, menu, _) => OutlinedButton.icon(
+                    key: const ValueKey('projects-order'),
+                    icon: Icon(_descending ? Icons.arrow_downward : Icons.arrow_upward, size: 18),
+                    label: Text(narrow ? orderNames[_order]! : '${l.projectsOrder}: ${orderNames[_order]}'),
+                    onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+                  ),
                 ),
               SegmentedButton<bool>(
                 key: const ValueKey('projects-view'),
@@ -344,7 +384,7 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> with SingleTickerPr
   /// The folders and projects of the folder shown.
   Widget _folderTab(ProjectLibrary library, List<String> pinned) {
     final folders = library.foldersIn(_folder);
-    final projects = sortProjects(library.projectsIn(_folder), _order, pinned: pinned);
+    final projects = sortProjects(library.projectsIn(_folder), _order, pinned: pinned, reverse: _reverse);
     if (folders.isEmpty && projects.isEmpty) {
       return _empty(
         _folder.isEmpty && library.projects.isEmpty ? context.l10n.projectsEmpty : context.l10n.folderEmpty,

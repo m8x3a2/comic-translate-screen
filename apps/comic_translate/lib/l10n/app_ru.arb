@@ -2450,11 +2450,11 @@
   "dataFolderMoveFailed": "Не удалось перенести: {error}. Всё осталось как было.",
   "projectsShowAll": "Все проекты",
   "projectsEmpty": "Проектов пока нет. Откройте страницы и сохраните работу (Ctrl+S): проект появится здесь.",
-  "projectsOrder": "Порядок",
-  "projectsOrderRecent": "Недавно открытые",
-  "projectsOrderModified": "Недавно изменённые",
-  "projectsOrderName": "По названию",
-  "projectsOrderSize": "По размеру",
+  "projectsOrder": "Сортировка",
+  "projectsOrderRecent": "Дата открытия",
+  "projectsOrderModified": "Дата изменения",
+  "projectsOrderName": "Имя",
+  "projectsOrderSize": "Размер",
   "projectsViewGrid": "Плитки",
   "projectsViewList": "Список",
   "projectsFolder": "Папка проектов",
@@ -2537,5 +2537,8 @@
   "dataGroupsNoFolder": "Сначала выберите папку",
   "dataFolderUnreachableDesktop": "Папка {path} недоступна (отключён диск?): пока данные берутся из папки программы.",
   "projectSaveTitle": "Сохранить проект",
-  "projectDefaultName": "Проект {date}"
+  "projectDefaultName": "Проект {date}",
+  "dataFolderPlainOnly": "Выберите обычную папку в памяти телефона или на карте памяти (не облако и не подборку)",
+  "projectsAscending": "По возрастанию",
+  "projectsDescending": "По убыванию"
 }

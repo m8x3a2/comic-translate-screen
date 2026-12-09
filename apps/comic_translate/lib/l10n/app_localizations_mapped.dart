@@ -7634,4 +7634,13 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String projectDefaultName(String date) => _s('projectDefaultName', () => base.projectDefaultName(date), {'date': date});
 
+  @override
+  String get dataFolderPlainOnly => _s('dataFolderPlainOnly', () => base.dataFolderPlainOnly);
+
+  @override
+  String get projectsAscending => _s('projectsAscending', () => base.projectsAscending);
+
+  @override
+  String get projectsDescending => _s('projectsDescending', () => base.projectsDescending);
+
 }

@@ -8924,19 +8924,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'No projects yet. Open pages and save the work (Ctrl+S): the project appears here.';
 
   @override
-  String get projectsOrder => 'Order';
+  String get projectsOrder => 'Sort';
 
   @override
-  String get projectsOrderRecent => 'Recently opened';
+  String get projectsOrderRecent => 'Date opened';
 
   @override
-  String get projectsOrderModified => 'Recently changed';
+  String get projectsOrderModified => 'Date modified';
 
   @override
-  String get projectsOrderName => 'By name';
+  String get projectsOrderName => 'Name';
 
   @override
-  String get projectsOrderSize => 'By size';
+  String get projectsOrderSize => 'Size';
 
   @override
   String get projectsViewGrid => 'Cards';
@@ -9244,4 +9244,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String projectDefaultName(String date) {
     return 'Project $date';
   }
+
+  @override
+  String get dataFolderPlainOnly =>
+      'Choose a plain folder of the phone\'s storage or of a memory card (not a cloud or a collection)';
+
+  @override
+  String get projectsAscending => 'Ascending';
+
+  @override
+  String get projectsDescending => 'Descending';
 }

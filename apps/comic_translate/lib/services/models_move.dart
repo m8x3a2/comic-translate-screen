@@ -28,6 +28,28 @@ Future<String> sharedDataDir() async =>
 /// `<internal storage>/ComicTranslateScreen/models`.
 Future<String> sharedModelsDir() async => p.join(await sharedDataDir(), 'models');
 
+/// The folder on disk of a folder the system's picker gave ([uri], a tree of
+/// the external storage provider): `primary:comics` is [shared]`/comics`, a
+/// card's `1234-ABCD:comics` is `/storage/1234-ABCD/comics`, a `raw:` one
+/// its path. Null for a folder of another kind (a cloud, "Downloads" as a
+/// collection): the data need a plain folder.
+String? treeUriToPath(String uri, {required String shared}) {
+  final parsed = Uri.tryParse(uri);
+  if (parsed == null || parsed.scheme != 'content') return null;
+  final segments = parsed.pathSegments;
+  final tree = segments.indexOf('tree');
+  if (tree < 0 || tree + 1 >= segments.length) return null;
+  final id = segments[tree + 1];
+  if (id.startsWith('raw:')) return id.substring(4);
+  if (parsed.host != 'com.android.externalstorage.documents') return null;
+  final colon = id.indexOf(':');
+  if (colon < 0) return null;
+  final volume = id.substring(0, colon), rest = id.substring(colon + 1);
+  // Android's paths: '/' whatever system runs the tests.
+  final base = volume == 'primary' ? shared : p.posix.join('/storage', volume);
+  return rest.isEmpty ? base : p.posix.join(base, rest);
+}
+
 /// The program again from the start (the data folder moved), this process
 /// ended.
 Future<void> restartApp() => _app.invokeMethod<void>('restart');

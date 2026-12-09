@@ -100,6 +100,13 @@ void main() {
       final pinned = [p.normalize('/q/c.ctsproj'), p.normalize('/p/d.ctsproj')];
       final withPins = [for (final e in entries) ProjectEntry(path: p.normalize(e.path), modified: e.modified)];
       expect(names(sortProjects(withPins, ProjectOrder.name, pinned: pinned)), ['c', 'd', 'A', 'b']);
+      expect(names(sortProjects(entries, ProjectOrder.modified, reverse: true)), [
+        'd',
+        'A',
+        'b',
+        'c',
+      ], reason: 'oldest first');
+      expect(names(sortProjects(entries, ProjectOrder.name, reverse: true)), ['d', 'c', 'b', 'A']);
       expect(names(findProjects(entries, ' /Q ')), ['c'], reason: 'by folder, any case');
       expect(names(findProjects(entries, 'a.cts')), ['A']);
     });
@@ -133,9 +140,7 @@ void main() {
     });
   });
 
-  testWidgets('the whole window: tabs, pins, folders, found, ordered, renamed, moved, copied, deleted', (
-    tester,
-  ) async {
+  testWidgets('the whole window: tabs, pins, folders, found, ordered, renamed, moved, copied, deleted', (tester) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -174,10 +179,8 @@ void main() {
           ],
           supportedLocales: AppLocalizations.supportedLocales,
           home: Builder(
-            builder: (context) => TextButton(
-              onPressed: () async => chosen = await showProjectsPage(context),
-              child: const Text('open'),
-            ),
+            builder: (context) =>
+                TextButton(onPressed: () async => chosen = await showProjectsPage(context), child: const Text('open')),
           ),
         ),
       ),
@@ -246,7 +249,21 @@ void main() {
     // Ordered by name: the pinned one stays first.
     await tester.tap(find.byKey(const ValueKey('projects-order')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('По названию').last);
+    await tester.tap(find.byKey(const ValueKey('projects-sort-name')));
+    await tester.pumpAndSettle();
+    expect(cardOrder().take(2), ['Robots.ctsproj', 'Dragons.ctsproj']);
+    expect(find.text('Сортировка: Имя'), findsOneWidget);
+
+    // Descending, as in Explorer: Z first; the pinned one stays first.
+    await tester.tap(find.byKey(const ValueKey('projects-order')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('projects-sort-down')));
+    await tester.pumpAndSettle();
+    expect(cardOrder().take(2), ['Robots.ctsproj', 'Witch chapter 2.ctsproj']);
+    // Back up again.
+    await tester.tap(find.byKey(const ValueKey('projects-order')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('projects-sort-up')));
     await tester.pumpAndSettle();
     expect(cardOrder().take(2), ['Robots.ctsproj', 'Dragons.ctsproj']);
 
