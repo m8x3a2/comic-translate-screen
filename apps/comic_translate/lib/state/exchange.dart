@@ -67,7 +67,7 @@ const keptExchangeFolders = 20;
 /// A new folder under `exchange` in the data folder, one per exchange
 /// window.
 Directory newExchangeDir(AppPaths paths) {
-  final root = Directory(p.join(paths.root.path, 'exchange'))..createSync(recursive: true);
+  final root = paths.exchange..createSync(recursive: true);
   // An exchange with answers not applied yet stays (see [ExchangeDraft]).
   final old = root.listSync().whereType<Directory>().where((d) => !ExchangeDraft.holdsAnswers(d)).toList()
     ..sort((a, b) => b.path.compareTo(a.path));

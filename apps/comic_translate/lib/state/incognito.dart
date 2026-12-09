@@ -152,8 +152,7 @@ class IncognitoNotifier extends Notifier<bool> {
   @override
   bool build() => false;
 
-  IncognitoSnapshot get _snapshot =>
-      IncognitoSnapshot(Directory(p.join(ref.read(servicesProvider).paths.root.path, 'incognito')));
+  IncognitoSnapshot get _snapshot => IncognitoSnapshot(ref.read(servicesProvider).paths.incognito);
 
   /// A session of incognito that did not end (a crash, a hang, the program
   /// killed): its start, or null.

@@ -8857,7 +8857,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get dataFolderHint =>
-      'Всё, что программа скачивает и хранит (модели, проекты, настройки, журналы), лежит в этой папке. Выберите свою, чтобы смотреть и управлять ей через проводник.';
+      'Всё, что программа скачивает и хранит, лежит в её папке. Часть этого (проекты, модели…) можно хранить в своей папке, чтобы смотреть и управлять через файловый менеджер.';
 
   @override
   String get dataFolderChange => 'Сменить…';
@@ -9134,4 +9134,100 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get projectSaveFolder => 'Папка';
+
+  @override
+  String get dataFolderProgram => 'Папка программы';
+
+  @override
+  String get dataFolderMine => 'Своя папка';
+
+  @override
+  String dataFolderMineGroups(String groups) {
+    return 'Там хранятся: $groups';
+  }
+
+  @override
+  String get dataFolderChoose => 'Выбрать, что хранить в своей папке…';
+
+  @override
+  String get dataGroupsTitle => 'Что хранить в своей папке';
+
+  @override
+  String get dataGroupsPick => 'Выбрать папку…';
+
+  @override
+  String get dataGroupsHint =>
+      'Отмеченное хранится в своей папке и останется там, даже если удалить программу. Остальное работает в папке программы и удаляется вместе с ней.';
+
+  @override
+  String get dataGroupProjects => 'Проекты';
+
+  @override
+  String get dataGroupProjectsHelp => 'Сохранённые проекты вместе с папками';
+
+  @override
+  String get dataGroupModels => 'Модели';
+
+  @override
+  String get dataGroupModelsHelp => 'Скачанные нейросети: самое тяжёлое';
+
+  @override
+  String get dataGroupUserFiles => 'Свои файлы';
+
+  @override
+  String get dataGroupUserFilesHelp =>
+      'Добавленные шрифты, языки программы, шаблоны настроек, значок';
+
+  @override
+  String get dataGroupHistory => 'История и чаты';
+
+  @override
+  String get dataGroupHistoryHelp =>
+      'История переводов, чаты, обмен с чатом, учёт расходов';
+
+  @override
+  String get dataGroupSettings => 'Настройки';
+
+  @override
+  String get dataGroupSettingsHelp =>
+      'Все настройки программы (ключи API хранятся отдельно, в защищённом хранилище)';
+
+  @override
+  String get dataGroupService => 'Служебное';
+
+  @override
+  String get dataGroupServiceHelp =>
+      'Журналы, кэш, копии для восстановления после сбоя';
+
+  @override
+  String dataGroupModelsApart(String path) {
+    return 'Модели уже лежат в отдельной папке: $path';
+  }
+
+  @override
+  String get dataGroupExisting =>
+      'В своей папке это уже есть: оно останется, новое добавится рядом';
+
+  @override
+  String dataGroupsCopy(String size) {
+    return 'Будет скопировано: $size. Затем программа перезапустится, а старые копии удалятся.';
+  }
+
+  @override
+  String get dataGroupsNothing => 'Ничего не меняется';
+
+  @override
+  String get dataGroupsHistoryAndroid =>
+      'История и чаты станут видны приложениям, у которых тоже есть «Доступ ко всем файлам». Ключи API туда не попадут.';
+
+  @override
+  String get dataGroupsApply => 'Перенести и перезапустить';
+
+  @override
+  String get dataGroupsNoFolder => 'Сначала выберите папку';
+
+  @override
+  String dataFolderUnreachableDesktop(String path) {
+    return 'Папка $path недоступна (отключён диск?): пока данные берутся из папки программы.';
+  }
 }

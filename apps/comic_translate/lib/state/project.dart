@@ -416,7 +416,7 @@ class ProjectNotifier extends Notifier<ProjectState> {
 
   // Crash recovery.
 
-  File get _recoveryFile => File(p.join(ref.read(servicesProvider).paths.root.path, 'autosave', 'recovery.ctsproj'));
+  File get _recoveryFile => File(p.join(ref.read(servicesProvider).paths.autosave.path, 'recovery.ctsproj'));
 
   /// Only the first window of the program keeps a recovery file (a second
   /// one would overwrite it).

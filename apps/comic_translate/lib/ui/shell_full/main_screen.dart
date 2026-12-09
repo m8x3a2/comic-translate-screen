@@ -636,7 +636,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   /// Opens the folder of an earlier exchange to paste the chat's answer.
   Future<void> _chatFolder() async {
     final l = context.l10n;
-    final root = p.join(ref.read(servicesProvider).paths.root.path, 'exchange');
+    final root = ref.read(servicesProvider).paths.exchange.path;
     final dir = Platform.isAndroid ? await _pickExchangeFolder(root) : await getDirectoryPath(initialDirectory: root);
     if (dir == null || !mounted) return;
     final folder = Directory(dir);

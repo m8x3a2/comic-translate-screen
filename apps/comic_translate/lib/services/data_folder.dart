@@ -1,23 +1,26 @@
-/// The program's data in a folder of the user's choice (Settings → About;
-/// the owner's wish of 2026-12-09: one folder of their own, seen in
-/// Explorer, for everything the program downloads and keeps).
+/// Some of the program's data in a folder of the user's choice (Settings →
+/// About; the owner's wishes of 2026-12-09: "one folder of my own, seen in
+/// Explorer"; "choose what to move: what is not chosen keeps working in the
+/// program's folder and goes with the program"). The data come in groups
+/// ([DataGroup]): projects, models, the user's files, the history, the
+/// settings, the service files.
 ///
-/// The data are copied while the program runs, the standard folder notes the
-/// new one ([AppPaths.locationFileName]), the program starts again from it,
-/// and the folder the data came from loses its program entries at that
-/// start ([finishDataFolderMove]). A copy cut off leaves everything as it was.
+/// A move copies the groups that change place while the program runs, the
+/// standard folder notes the chosen folder, its groups and what is left to
+/// delete ([AppPaths.locationFileName]), the program starts again, and the
+/// copies left behind go at that start ([finishDataMove]). A copy cut off
+/// leaves everything as it was.
 library;
 
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:ct_core/ct_core.dart';
 import 'package:path/path.dart' as p;
 
-import 'uninstall.dart';
-
-/// Why [to] cannot take the data of [from]; null when it can.
+/// Why a folder cannot take the program's data; null when it can.
 enum DataFolderProblem {
-  /// The same folder.
+  /// The program's own folder.
   same,
 
   /// One folder inside the other.
@@ -27,58 +30,99 @@ enum DataFolderProblem {
   notWritable,
 }
 
-/// What a move to a folder would be.
-class DataFolderPlan {
-  const DataFolderPlan({required this.entries, required this.bytes, required this.existing});
-
-  /// The program's entries of the current folder that are copied.
-  final List<String> entries;
-  final int bytes;
-
-  /// The new folder already holds the program's data (settings): they are
-  /// taken as they are, nothing is copied.
-  final bool existing;
-}
-
-DataFolderProblem? checkDataFolder(String from, String to) {
-  final a = p.normalize(p.absolute(from)), b = p.normalize(p.absolute(to));
+DataFolderProblem? checkDataFolder(String standard, String to) {
+  final a = p.normalize(p.absolute(standard)), b = p.normalize(p.absolute(to));
   if (p.equals(a, b)) return DataFolderProblem.same;
   if (p.isWithin(a, b) || p.isWithin(b, a)) return DataFolderProblem.nested;
   try {
     Directory(b).createSync(recursive: true);
-    final probe = File(p.join(b, '.cts_write_probe'))..writeAsStringSync('ok');
-    probe.deleteSync();
   } on FileSystemException {
     return DataFolderProblem.notWritable;
   }
-  return null;
+  return AppPaths.canWrite(b) ? null : DataFolderProblem.notWritable;
 }
 
-/// The program's entries of [dir] (as [programDataEntries] names them),
-/// but those that are or hold a folder of [keep] (the models folder in use,
-/// set apart from the data: it stays where it is).
-List<String> programEntriesOf(Directory dir, {List<String> keep = const []}) => [
-  if (dir.existsSync())
-    for (final e in dir.listSync(followLinks: false))
-      if (isProgramEntry(p.basename(e.path)) && !keep.any((k) => p.equals(k, e.path) || p.isWithin(e.path, k))) e.path,
+/// The entries of [group] in [dir] (full paths), but those that are or hold
+/// a folder of [keep] (the models folder set apart: it stays where it is).
+List<String> groupEntriesIn(String dir, DataGroup group, {List<String> keep = const []}) => [
+  if (Directory(dir).existsSync())
+    for (final e in Directory(dir).listSync(followLinks: false))
+      if (group.holds(p.basename(e.path)) && !keep.any((k) => p.equals(k, e.path) || p.isWithin(e.path, k))) e.path,
 ];
 
-/// What moving the data of [from] to [to] copies.
-/// [standard]'s note may name [to] as the folder still to be emptied (data
-/// moved away and back before it was): then its data are old, and copied
-/// over.
-DataFolderPlan planDataFolderMove(String from, String to, {String? standard, List<String> keep = const []}) {
-  final old = standard == null ? null : AppPaths.readLocation(standard).previous;
-  final stale = old != null && p.equals(old, to);
-  if (!stale && File(p.join(to, 'settings.json')).existsSync()) {
-    return const DataFolderPlan(entries: [], bytes: 0, existing: true);
+/// One group that changes place.
+class GroupMove {
+  const GroupMove({
+    required this.group,
+    required this.from,
+    required this.to,
+    required this.entries,
+    required this.bytes,
+    required this.existing,
+  });
+
+  final DataGroup group;
+  final String from;
+  final String to;
+
+  /// Its entries in [from] that are copied.
+  final List<String> entries;
+  final int bytes;
+
+  /// [to] already holds entries of the group (the program installed again):
+  /// they stay, what comes is added next to them.
+  final bool existing;
+}
+
+/// What a move would be.
+class DataMovePlan {
+  const DataMovePlan({required this.moves, required this.place, required this.groups});
+
+  final List<GroupMove> moves;
+
+  /// The chosen folder after the move; null: none.
+  final String? place;
+  final Set<DataGroup> groups;
+
+  int get bytes => moves.fold(0, (sum, m) => sum + m.bytes);
+}
+
+/// The size of [group] where it is now (the models set apart in [keep]: 0).
+int groupSize(AppPaths paths, DataGroup group, {List<String> keep = const []}) =>
+    groupEntriesIn(paths.folderOfGroup(group), group, keep: keep).fold(0, (sum, e) => sum + _sizeOf(e));
+
+/// The size of each group where it is now, gone through in another isolate
+/// (folders of models and projects without stopping the window).
+Future<Map<DataGroup, int>> groupSizes(AppPaths paths, {List<String> keep = const []}) =>
+    Isolate.run(() => {for (final g in DataGroup.values) g: groupSize(paths, g, keep: keep)});
+
+/// What putting [groups] in [place] (none: everything back in the program's
+/// folder) moves from where the data are now.
+DataMovePlan planDataMove(
+  AppPaths paths, {
+  String? place,
+  required Set<DataGroup> groups,
+  List<String> keep = const [],
+}) {
+  final there = place == null || groups.isEmpty ? null : p.normalize(p.absolute(place));
+  final moves = <GroupMove>[];
+  for (final group in DataGroup.values) {
+    final from = paths.folderOfGroup(group);
+    final to = there != null && groups.contains(group) ? there : paths.root.path;
+    if (p.equals(from, to)) continue;
+    final entries = groupEntriesIn(from, group, keep: keep);
+    moves.add(
+      GroupMove(
+        group: group,
+        from: from,
+        to: to,
+        entries: entries,
+        bytes: entries.fold(0, (sum, e) => sum + _sizeOf(e)),
+        existing: groupEntriesIn(to, group).isNotEmpty,
+      ),
+    );
   }
-  final entries = programEntriesOf(Directory(from), keep: keep);
-  var bytes = 0;
-  for (final e in entries) {
-    bytes += _sizeOf(e);
-  }
-  return DataFolderPlan(entries: entries, bytes: bytes, existing: false);
+  return DataMovePlan(moves: moves, place: there, groups: there == null ? const {} : {...groups});
 }
 
 int _sizeOf(String path) {
@@ -92,71 +136,100 @@ int _sizeOf(String path) {
   return total;
 }
 
-/// Copies the program's data of [from] into [to] and notes [to] in the
-/// standard folder [standard]: the program reads it from the next start.
-/// [progress] gets the bytes copied so far. When [to] is [standard], the
-/// note goes (the standard folder needs none).
-Future<void> moveDataFolder({
-  required String from,
-  required String to,
-  required String standard,
-  List<String> keep = const [],
-  void Function(int copied)? progress,
-}) async {
-  final plan = planDataFolderMove(from, to, standard: standard, keep: keep);
-  if (!plan.existing) {
-    var copied = 0;
-    for (final entry in plan.entries) {
-      final target = p.join(to, p.basename(entry));
+/// The groups whose files are the user's own work: a file of the same name
+/// already there is kept, and the one that comes gets a free name next to
+/// it. In the other groups the one there wins (the program installed again
+/// takes its old settings and history).
+const _keepBoth = {DataGroup.projects, DataGroup.userFiles};
+
+/// Copies what [plan] moves and notes the result in the standard folder:
+/// the program reads it from the next start, and deletes the copies left
+/// behind then. [progress] gets the bytes copied so far.
+Future<void> moveData(AppPaths paths, DataMovePlan plan, {void Function(int copied)? progress}) async {
+  var copied = 0;
+  for (final move in plan.moves) {
+    for (final entry in move.entries) {
+      final target = p.join(move.to, p.basename(entry));
       if (FileSystemEntity.isDirectorySync(entry)) {
         await for (final f in Directory(entry).list(recursive: true, followLinks: false)) {
           if (f is! File) continue;
-          final out = File(p.join(target, p.relative(f.path, from: entry)));
-          await out.parent.create(recursive: true);
-          await f.copy(out.path);
-          copied += await out.length();
+          copied += await _copyTo(f, p.join(target, p.relative(f.path, from: entry)), move.group);
           progress?.call(copied);
         }
       } else {
-        await File(entry).copy(target);
-        copied += await File(target).length();
+        copied += await _copyTo(File(entry), target, move.group);
         progress?.call(copied);
       }
     }
   }
-  final home = p.equals(p.normalize(to), p.normalize(standard));
-  AppPaths.writeLocation(standard, root: home ? null : to, previous: plan.existing ? null : from);
+  final note = AppPaths.readLocation(paths.standard);
+  AppPaths.writeLocation(
+    paths.standard,
+    root: plan.place,
+    groups: plan.groups,
+    cleanup: {...note.cleanup, for (final move in plan.moves) ...move.entries}.toList(),
+  );
 }
 
-/// At start: empties the folder the data were moved from (its program
-/// entries but the folders of [keep]; the standard folder keeps the note),
-/// then forgets it. What cannot go yet (a file still open) is tried again
-/// next start. Returns the entries removed.
-Future<int> finishDataFolderMove(
-  AppPaths paths, {
-  required String standard,
-  List<String> keep = const [],
-  EventLog? log,
-}) async {
-  final note = AppPaths.readLocation(standard);
-  final previous = note.previous;
-  if (previous == null) return 0;
-  // Never the folder in use, and never one the data are in now.
-  if (p.equals(p.normalize(previous), p.normalize(paths.root.path)) || p.isWithin(previous, paths.root.path)) {
-    AppPaths.writeLocation(standard, root: note.root);
-    return 0;
-  }
-  var removed = 0, left = 0;
-  for (final entry in programEntriesOf(Directory(previous), keep: keep)) {
-    try {
-      await FileSystemEntity.isDirectory(entry) ? Directory(entry).delete(recursive: true) : File(entry).delete();
-      removed++;
-    } on FileSystemException catch (e) {
-      left++;
-      log?.warn('data_folder_old_left', {'entry': p.basename(entry), 'error': e.osError?.message ?? e.message});
+/// Copies [file] to [to] as [_keepBoth] says; the bytes copied.
+Future<int> _copyTo(File file, String to, DataGroup group) async {
+  var target = to;
+  if (File(target).existsSync()) {
+    if (!_keepBoth.contains(group)) return 0;
+    final dir = p.dirname(to), stem = p.basenameWithoutExtension(to), ext = p.extension(to);
+    for (var n = 2; File(target).existsSync(); n++) {
+      target = p.join(dir, '$stem ($n)$ext');
     }
   }
-  if (left == 0) AppPaths.writeLocation(standard, root: note.root);
-  log?.info('data_folder_moved', {'removed': removed, 'left': left});
+  await Directory(p.dirname(target)).create(recursive: true);
+  await file.copy(target);
+  return file.lengthSync();
+}
+
+/// The copies a move left behind as they may go now: never an entry in use
+/// (where [paths] has it), never one holding a folder of [keep]; a folder
+/// of a note of before the groups loses only the program's entries.
+List<String> _deletable(AppPaths paths, String path, List<String> keep) {
+  final name = p.basename(path);
+  final group = DataGroup.of(name);
+  if (group == null) {
+    // A whole data folder (a note of before the groups): its program entries.
+    if (!FileSystemEntity.isDirectorySync(path) || p.equals(path, paths.root.path)) return const [];
+    if (paths.place != null && p.equals(path, paths.place!)) return const [];
+    return [
+      for (final g in DataGroup.values)
+        for (final e in groupEntriesIn(path, g, keep: keep)) ..._deletable(paths, e, keep),
+    ];
+  }
+  if (p.equals(p.normalize(path), p.normalize(p.join(paths.folderOfGroup(group), name)))) return const [];
+  if (keep.any((k) => p.equals(k, path) || p.isWithin(path, k))) return const [];
+  return [path];
+}
+
+/// At start: deletes the copies the last move left behind (see
+/// [moveData]); what cannot go yet (a file still open) is tried again next
+/// start. Returns the entries removed.
+Future<int> finishDataMove(AppPaths paths, {List<String> keep = const [], EventLog? log}) async {
+  // The chosen folder not there: nothing is touched until it is.
+  if (paths.unreachable != null) return 0;
+  final note = AppPaths.readLocation(paths.standard);
+  if (note.cleanup.isEmpty) return 0;
+  var removed = 0;
+  final left = <String>[];
+  for (final path in note.cleanup) {
+    for (final entry in _deletable(paths, path, keep)) {
+      try {
+        await (FileSystemEntity.isDirectorySync(entry)
+            ? Directory(entry).delete(recursive: true)
+            : File(entry).delete());
+        removed++;
+      } on FileSystemException catch (e) {
+        left.add(entry);
+        log?.warn('data_folder_old_left', {'entry': p.basename(entry), 'error': e.osError?.message ?? e.message});
+      }
+    }
+  }
+  AppPaths.writeLocation(paths.standard, root: paths.place, groups: paths.moved, cleanup: left);
+  log?.info('data_folder_moved', {'removed': removed, 'left': left.length});
   return removed;
 }

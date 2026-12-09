@@ -3,7 +3,6 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../app_info.dart';
@@ -26,7 +25,7 @@ Future<void> guiMain(List<String> args) async {
   // The word list of the recognition levels, out of the APK.
   if (Platform.isAndroid) {
     try {
-      await extractWordList(Directory(p.join(services.paths.root.path, 'assets')));
+      await extractWordList(services.paths.assets);
     } catch (e, st) {
       log.error('word_list_extract_failed', e, st);
     }

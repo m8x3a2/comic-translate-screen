@@ -8864,7 +8864,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dataFolderHint =>
-      'Everything the program downloads and keeps (models, projects, settings, logs) is in this folder. Choose your own to see and manage it in Explorer.';
+      'Everything the program downloads and keeps is in its folder. You can keep some of it (projects, models…) in a folder of your own, to see and manage it in a file manager.';
 
   @override
   String get dataFolderChange => 'Change…';
@@ -9139,4 +9139,101 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get projectSaveFolder => 'Folder';
+
+  @override
+  String get dataFolderProgram => 'Program folder';
+
+  @override
+  String get dataFolderMine => 'Your folder';
+
+  @override
+  String dataFolderMineGroups(String groups) {
+    return 'Kept there: $groups';
+  }
+
+  @override
+  String get dataFolderChoose => 'Choose what to keep in your folder…';
+
+  @override
+  String get dataGroupsTitle => 'What to keep in your folder';
+
+  @override
+  String get dataGroupsPick => 'Choose a folder…';
+
+  @override
+  String get dataGroupsHint =>
+      'What is ticked is kept in your folder and stays there even when the program is uninstalled. The rest works in the program\'s folder and goes with the program.';
+
+  @override
+  String get dataGroupProjects => 'Projects';
+
+  @override
+  String get dataGroupProjectsHelp => 'Saved projects with their folders';
+
+  @override
+  String get dataGroupModels => 'Models';
+
+  @override
+  String get dataGroupModelsHelp =>
+      'Downloaded neural networks: the heaviest part';
+
+  @override
+  String get dataGroupUserFiles => 'Your files';
+
+  @override
+  String get dataGroupUserFilesHelp =>
+      'Added fonts, program languages, settings templates, the icon';
+
+  @override
+  String get dataGroupHistory => 'History and chats';
+
+  @override
+  String get dataGroupHistoryHelp =>
+      'Translation history, chats, the exchange with a chat, the spending count';
+
+  @override
+  String get dataGroupSettings => 'Settings';
+
+  @override
+  String get dataGroupSettingsHelp =>
+      'All the program\'s settings (API keys are kept apart, in the protected storage)';
+
+  @override
+  String get dataGroupService => 'Service files';
+
+  @override
+  String get dataGroupServiceHelp =>
+      'Logs, cache, copies kept for after a crash';
+
+  @override
+  String dataGroupModelsApart(String path) {
+    return 'The models are in a folder of their own already: $path';
+  }
+
+  @override
+  String get dataGroupExisting =>
+      'Your folder has this already: it stays, what comes goes next to it';
+
+  @override
+  String dataGroupsCopy(String size) {
+    return 'To copy: $size. Then the program restarts, and the old copies are deleted.';
+  }
+
+  @override
+  String get dataGroupsNothing => 'Nothing changes';
+
+  @override
+  String get dataGroupsHistoryAndroid =>
+      'The history and chats become visible to apps that also have \"All files access\". The API keys do not go there.';
+
+  @override
+  String get dataGroupsApply => 'Move and restart';
+
+  @override
+  String get dataGroupsNoFolder => 'Choose a folder first';
+
+  @override
+  String dataFolderUnreachableDesktop(String path) {
+    return 'The folder $path cannot be reached (a drive taken out?): its data are taken from the program\'s folder meanwhile.';
+  }
 }

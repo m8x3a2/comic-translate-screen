@@ -230,9 +230,20 @@ Future<void> uninstallOnWindows({
     modelsRoot: modelsRoot.path,
     list: listEntries,
   );
-  // A folder the user chose: the standard one holds only its note.
-  if (paths.chosen) targets.add(paths.standard);
   final emptyDirs = <String>[if (!targets.contains(root)) root];
+  // The groups kept in a folder the user chose: their entries there go
+  // (the models kept, when they are), the folder itself only when empty.
+  final place = paths.place;
+  if (place != null) {
+    targets.addAll(
+      keepFolder(
+        [for (final g in paths.moved) ...groupEntriesOf(place, g)],
+        keep: keepModels ? p.normalize(modelsRoot.path) : null,
+        list: listEntries,
+      ),
+    );
+    emptyDirs.add(place);
+  }
   // Models in a folder of the user's choice: only their own folders.
   final outside = !p.isWithin(root, modelsRoot.path) && !p.equals(root, modelsRoot.path);
   if (!keepModels && outside) {
@@ -261,12 +272,39 @@ Future<void> uninstallOnWindows({
   await Process.start('cmd.exe', ['/c', file.path], mode: ProcessStartMode.detached);
 }
 
+/// The entries of [group] in the folder [dir] (full paths).
+List<String> groupEntriesOf(String dir, DataGroup group) => [
+  if (Directory(dir).existsSync())
+    for (final e in Directory(dir).listSync(followLinks: false))
+      if (group.holds(p.basename(e.path))) e.path,
+];
+
 /// Deletes everything of the program in [root] but the models folder
-/// [modelsRoot] (and the folders above it, inside [root]): the keys too.
+/// [modelsRoot] (and the folders above it, inside [root]): the keys too,
+/// and the [moved] groups' entries in [place] (a folder the user chose).
 /// Android, keeping the models over an uninstall (agreed to apart).
-Future<void> clearAllButModels(Directory root, SecretStore secrets, {required String modelsRoot}) async {
+Future<void> clearAllButModels(
+  Directory root,
+  SecretStore secrets, {
+  required String modelsRoot,
+  String? place,
+  Set<DataGroup> moved = const {},
+}) async {
   for (final key in await secrets.keys()) {
     await secrets.delete(key);
+  }
+  final keepModels = p.normalize(modelsRoot);
+  if (place != null) {
+    for (final entry in [for (final g in moved) ...groupEntriesOf(place, g)]) {
+      if (p.equals(entry, keepModels) || p.isWithin(entry, keepModels)) continue;
+      try {
+        FileSystemEntity.isDirectorySync(entry)
+            ? Directory(entry).deleteSync(recursive: true)
+            : File(entry).deleteSync();
+      } on FileSystemException {
+        // In use: goes with the folder by hand.
+      }
+    }
   }
   if (!root.existsSync()) return;
   final keep = p.normalize(modelsRoot);

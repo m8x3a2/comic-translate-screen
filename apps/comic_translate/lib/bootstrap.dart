@@ -142,6 +142,8 @@ class AppServices {
     // taken out, or (Android) "All files access" gone after the app was
     // installed again, leaves the standard folder.
     final paths = AppPaths.resolve(override: dataDirOverride, standard: standardDir, usable: AppPaths.canWrite);
+    // A folder the user chose for some of the data: there before anything is written.
+    if (paths.place != null) Directory(paths.place!).createSync(recursive: true);
     final redactor = Redactor(homeDir: AppPaths.homeDir());
     final sink = JsonlFileSink(paths.appLog, redactor);
     final live = LiveLog();
@@ -157,8 +159,7 @@ class AppServices {
               scope: SecureSecretStore.scopeOf(
                 paths.root.path,
                 // Android: the app's own folder, its own store.
-                // A folder the user chose is the program's own too: its keys stay.
-                defaultFolder: Platform.isAndroid || paths.chosen || AppPaths.isDefaultRoot(paths.root.path),
+                defaultFolder: Platform.isAndroid || AppPaths.isDefaultRoot(paths.root.path),
               ),
             ),
         redactor,
@@ -185,12 +186,7 @@ class AppServices {
     if (paths.unreachable != null) appLog.warn('data_folder_unreachable', {'chosen': paths.unreachable});
     try {
       // The models folder set apart stays where it is.
-      await finishDataFolderMove(
-        paths,
-        standard: paths.standard,
-        keep: [if (settings.modelsDir.isNotEmpty) models.root.path],
-        log: appLog,
-      );
+      await finishDataMove(paths, keep: [if (settings.modelsDir.isNotEmpty) models.root.path], log: appLog);
     } catch (e, st) {
       appLog.error('data_folder_finish_failed', e, st);
     }

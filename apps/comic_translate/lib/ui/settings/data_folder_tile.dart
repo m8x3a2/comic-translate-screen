@@ -1,27 +1,27 @@
-/// Settings → About: the program's data folder, opened in Explorer or
-/// changed to one of the user's (the owner's wish of 2026-12-09), see
-/// `services/data_folder.dart`. Android: moved between the program's private
-/// storage and its folder of the shared storage (`ComicTranslateScreen`,
-/// "All files access"), which a file manager shows and which stays after an
+/// Settings → About: the program's data folder and the folder of the
+/// user's own for the groups chosen to be kept there (the owner's wishes of
+/// 2026-12-09), see `services/data_folder.dart`. Android: that folder is the
+/// program's folder of the shared storage (`ComicTranslateScreen`, "All
+/// files access"), which a file manager shows and which stays after an
 /// uninstall (the owner agreed to that, and to the history being visible to
-/// other apps with that access, 2026-12-09).
+/// other apps with that access when it goes there).
 library;
 
 import 'dart:async';
 import 'dart:io';
 
 import 'package:ct_core/ct_core.dart';
-import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
 
+import '../../l10n/app_localizations.dart';
 import '../../services/data_folder.dart';
 import '../../services/models_move.dart';
 import '../../state/app_state.dart';
 import '../../state/project.dart';
 import '../common/labels.dart';
 import '../shell_full/main_screen.dart' show showInExplorer;
+import 'data_groups_dialog.dart';
 
 class DataFolderTile extends ConsumerStatefulWidget {
   const DataFolderTile({super.key});
@@ -30,55 +30,58 @@ class DataFolderTile extends ConsumerStatefulWidget {
   ConsumerState<DataFolderTile> createState() => _DataFolderTileState();
 }
 
-/// Tests: the folder chosen instead of the folder picker, and what happens
-/// instead of starting the program again.
-@visibleForTesting
-Future<String?> Function()? debugPickDataFolder;
+/// Tests: what happens instead of starting the program again.
 @visibleForTesting
 void Function()? debugRestart;
 
+/// The name of [group] as the settings show it.
+String dataGroupName(AppLocalizations l, DataGroup group) => switch (group) {
+  DataGroup.projects => l.dataGroupProjects,
+  DataGroup.models => l.dataGroupModels,
+  DataGroup.userFiles => l.dataGroupUserFiles,
+  DataGroup.history => l.dataGroupHistory,
+  DataGroup.settings => l.dataGroupSettings,
+  DataGroup.service => l.dataGroupService,
+};
+
 class _DataFolderTileState extends ConsumerState<DataFolderTile> {
-  Future<void> _change({String? to}) async {
+  Future<void> _change() async {
     final l = context.l10n;
     final services = ref.read(servicesProvider);
-    final from = services.paths.root.path;
-    final standard = services.paths.standard;
+    final paths = services.paths;
+    // Android: the shared storage takes "All files access", to put data
+    // there and to take them back.
+    if (Platform.isAndroid && !await hasAllFilesAccess()) {
+      if (!mounted) return;
+      final go = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          content: Text(l.dataFolderNeedsAccess),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: Text(MaterialLocalizations.of(c).cancelButtonLabel),
+            ),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(l.dataFolderGiveAccess)),
+          ],
+        ),
+      );
+      if (go == true) await askAllFilesAccess();
+      return;
+    }
     // The models folder set apart stays where it is.
     final modelsDir = ref.read(settingsProvider).modelsDir;
     final keep = [if (modelsDir.isNotEmpty) services.models.root.path];
-    final dir = to ?? await (debugPickDataFolder ?? () => _pick(from))();
-    if (dir == null || !mounted) return;
-    final problem = checkDataFolder(from, dir);
-    if (problem != null) {
-      _snack(switch (problem) {
-        DataFolderProblem.same => l.dataFolderSame,
-        DataFolderProblem.nested => l.dataFolderNested,
-        DataFolderProblem.notWritable => l.dataFolderNotWritable,
-      });
-      return;
-    }
-    final plan = planDataFolderMove(from, dir, standard: standard, keep: keep);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(l.dataFolderMoveTitle),
-        content: Text(
-          plan.existing ? l.dataFolderUseBody(dir, from) : l.dataFolderMoveBody(formatBytes(plan.bytes), dir, from),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: Text(MaterialLocalizations.of(c).cancelButtonLabel),
-          ),
-          FilledButton(
-            key: const ValueKey('data-folder-confirm'),
-            onPressed: () => Navigator.pop(c, true),
-            child: Text(plan.existing ? l.dataFolderUseButton : l.dataFolderMoveButton),
-          ),
-        ],
-      ),
+    final suggested = Platform.isAndroid ? await sharedDataDir() : null;
+    if (!mounted) return;
+    final plan = await showDataGroupsDialog(
+      context,
+      paths: paths,
+      keep: keep,
+      modelsApart: modelsDir.isEmpty ? null : modelsDir,
+      suggested: suggested,
     );
-    if (ok != true || !mounted) return;
+    if (plan == null || !mounted) return;
     final log = services.appLog;
     // The open pages into the recovery file first: it is copied with the rest.
     await ref.read(projectProvider.notifier).keepNow();
@@ -108,16 +111,20 @@ class _DataFolderTileState extends ConsumerState<DataFolderTile> {
         ),
       ),
     );
-    log.info('data_folder_move_start', {'bytes': plan.bytes, 'existing': plan.existing});
+    log.info('data_folder_move_start', {
+      'bytes': plan.bytes,
+      'groups': [for (final m in plan.moves) m.group.name],
+    });
     try {
-      await moveDataFolder(from: from, to: dir, standard: standard, keep: keep, progress: (d) => progress.value = d);
+      await moveData(paths, plan, progress: (d) => progress.value = d);
       log.info('data_folder_move_end', {});
       (debugRestart ?? _restart)();
     } catch (e, st) {
       log.error('data_folder_move_failed', e, st);
-      // A copy cut off: the new folder loses what came, the note stays as it was.
-      if (!plan.existing) {
-        for (final entry in programEntriesOf(Directory(dir), keep: keep)) {
+      // A copy cut off: what came goes again where nothing was before; the
+      // note stays as it was.
+      for (final move in plan.moves.where((m) => !m.existing)) {
+        for (final entry in groupEntriesIn(move.to, move.group)) {
           try {
             await (FileSystemEntity.isDirectorySync(entry)
                 ? Directory(entry).delete(recursive: true)
@@ -136,31 +143,7 @@ class _DataFolderTileState extends ConsumerState<DataFolderTile> {
     }
   }
 
-  /// The folder to move to: one the user picks; on Android the program's
-  /// folder of the shared storage, once "All files access" is given.
-  Future<String?> _pick(String from) async {
-    if (!Platform.isAndroid) return getDirectoryPath(initialDirectory: p.dirname(from));
-    if (await hasAllFilesAccess()) return sharedDataDir();
-    if (!mounted) return null;
-    final l = context.l10n;
-    final go = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        content: Text(l.dataFolderNeedsAccess),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: Text(MaterialLocalizations.of(c).cancelButtonLabel),
-          ),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(l.dataFolderGiveAccess)),
-        ],
-      ),
-    );
-    if (go == true) await askAllFilesAccess();
-    return null;
-  }
-
-  /// The program again from the new folder, this one closed.
+  /// The program again with the new places, this one closed.
   static void _restart() {
     if (Platform.isAndroid) {
       unawaited(restartApp());
@@ -181,6 +164,7 @@ class _DataFolderTileState extends ConsumerState<DataFolderTile> {
     final desktop = !android && !Platform.isIOS;
     final unreachable = paths.unreachable;
     final error = Theme.of(context).colorScheme.error;
+    final place = paths.place;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -190,17 +174,30 @@ class _DataFolderTileState extends ConsumerState<DataFolderTile> {
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Text(l.dataFolderHint),
+              const SizedBox(height: 6),
+              Text(l.dataFolderProgram, style: Theme.of(context).textTheme.labelLarge),
               SelectableText(root),
-              if (paths.chosen)
-                Text(android ? l.dataFolderOwnAndroid(paths.standard) : l.dataFolderChosen(paths.standard)),
+              if (place != null) ...[
+                const SizedBox(height: 6),
+                Text(l.dataFolderMine, style: Theme.of(context).textTheme.labelLarge),
+                SelectableText(place),
+                Text(
+                  l.dataFolderMineGroups(
+                    [
+                      for (final g in DataGroup.values)
+                        if (paths.moved.contains(g)) dataGroupName(l, g),
+                    ].join(', '),
+                  ),
+                  key: const ValueKey('data-folder-groups'),
+                ),
+              ],
               if (unreachable != null)
                 Text(
-                  l.dataFolderUnreachable(unreachable),
+                  android ? l.dataFolderUnreachable(unreachable) : l.dataFolderUnreachableDesktop(unreachable),
                   key: const ValueKey('data-folder-unreachable'),
                   style: TextStyle(color: error),
                 ),
-              if (desktop) Text(l.dataFolderHint),
-              if (android && !paths.chosen && unreachable == null) Text(l.dataFolderHintAndroid),
             ],
           ),
         ),
@@ -210,33 +207,17 @@ class _DataFolderTileState extends ConsumerState<DataFolderTile> {
           children: [
             // Android has no folder window to open.
             if (desktop) OutlinedButton(onPressed: () => showInExplorer(root), child: Text(l.open)),
-            if (desktop)
-              OutlinedButton(
-                key: const ValueKey('data-folder-change'),
-                onPressed: () => _change(),
-                child: Text(l.dataFolderChange),
-              ),
-            if (desktop && paths.chosen)
-              TextButton(
-                key: const ValueKey('data-folder-back'),
-                onPressed: () => _change(to: paths.standard),
-                child: Text(l.dataFolderBack),
-              ),
+            if (desktop && place != null)
+              OutlinedButton(onPressed: () => showInExplorer(place), child: Text(l.dataFolderMine)),
             if (android && unreachable != null) ...[
               OutlinedButton(onPressed: askAllFilesAccess, child: Text(l.dataFolderGiveAccess)),
               OutlinedButton(onPressed: () => (debugRestart ?? _restart)(), child: Text(l.dataFolderRestart)),
             ],
-            if (android && !paths.chosen && unreachable == null)
+            if (unreachable == null)
               OutlinedButton(
                 key: const ValueKey('data-folder-change'),
-                onPressed: () => _change(),
-                child: Text(l.dataFolderToShared),
-              ),
-            if (android && paths.chosen)
-              TextButton(
-                key: const ValueKey('data-folder-back'),
-                onPressed: () => _change(to: paths.standard),
-                child: Text(l.dataFolderToApp),
+                onPressed: _change,
+                child: Text(l.dataFolderChoose),
               ),
           ],
         ),

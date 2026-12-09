@@ -7547,4 +7547,85 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String get projectSaveFolder => _s('projectSaveFolder', () => base.projectSaveFolder);
 
+  @override
+  String get dataFolderProgram => _s('dataFolderProgram', () => base.dataFolderProgram);
+
+  @override
+  String get dataFolderMine => _s('dataFolderMine', () => base.dataFolderMine);
+
+  @override
+  String dataFolderMineGroups(String groups) => _s('dataFolderMineGroups', () => base.dataFolderMineGroups(groups), {'groups': groups});
+
+  @override
+  String get dataFolderChoose => _s('dataFolderChoose', () => base.dataFolderChoose);
+
+  @override
+  String get dataGroupsTitle => _s('dataGroupsTitle', () => base.dataGroupsTitle);
+
+  @override
+  String get dataGroupsPick => _s('dataGroupsPick', () => base.dataGroupsPick);
+
+  @override
+  String get dataGroupsHint => _s('dataGroupsHint', () => base.dataGroupsHint);
+
+  @override
+  String get dataGroupProjects => _s('dataGroupProjects', () => base.dataGroupProjects);
+
+  @override
+  String get dataGroupProjectsHelp => _s('dataGroupProjectsHelp', () => base.dataGroupProjectsHelp);
+
+  @override
+  String get dataGroupModels => _s('dataGroupModels', () => base.dataGroupModels);
+
+  @override
+  String get dataGroupModelsHelp => _s('dataGroupModelsHelp', () => base.dataGroupModelsHelp);
+
+  @override
+  String get dataGroupUserFiles => _s('dataGroupUserFiles', () => base.dataGroupUserFiles);
+
+  @override
+  String get dataGroupUserFilesHelp => _s('dataGroupUserFilesHelp', () => base.dataGroupUserFilesHelp);
+
+  @override
+  String get dataGroupHistory => _s('dataGroupHistory', () => base.dataGroupHistory);
+
+  @override
+  String get dataGroupHistoryHelp => _s('dataGroupHistoryHelp', () => base.dataGroupHistoryHelp);
+
+  @override
+  String get dataGroupSettings => _s('dataGroupSettings', () => base.dataGroupSettings);
+
+  @override
+  String get dataGroupSettingsHelp => _s('dataGroupSettingsHelp', () => base.dataGroupSettingsHelp);
+
+  @override
+  String get dataGroupService => _s('dataGroupService', () => base.dataGroupService);
+
+  @override
+  String get dataGroupServiceHelp => _s('dataGroupServiceHelp', () => base.dataGroupServiceHelp);
+
+  @override
+  String dataGroupModelsApart(String path) => _s('dataGroupModelsApart', () => base.dataGroupModelsApart(path), {'path': path});
+
+  @override
+  String get dataGroupExisting => _s('dataGroupExisting', () => base.dataGroupExisting);
+
+  @override
+  String dataGroupsCopy(String size) => _s('dataGroupsCopy', () => base.dataGroupsCopy(size), {'size': size});
+
+  @override
+  String get dataGroupsNothing => _s('dataGroupsNothing', () => base.dataGroupsNothing);
+
+  @override
+  String get dataGroupsHistoryAndroid => _s('dataGroupsHistoryAndroid', () => base.dataGroupsHistoryAndroid);
+
+  @override
+  String get dataGroupsApply => _s('dataGroupsApply', () => base.dataGroupsApply);
+
+  @override
+  String get dataGroupsNoFolder => _s('dataGroupsNoFolder', () => base.dataGroupsNoFolder);
+
+  @override
+  String dataFolderUnreachableDesktop(String path) => _s('dataFolderUnreachableDesktop', () => base.dataFolderUnreachableDesktop(path), {'path': path});
+
 }

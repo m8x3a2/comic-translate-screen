@@ -98,9 +98,9 @@ Future<void> showDataCleanup(BuildContext context, WidgetRef ref) async {
   await addPath(l.cleanupTemplates, paths.settingsTemplates, important: true);
   await addPath(l.cleanupFonts, paths.fonts);
   await addPath(l.cleanupIcon, paths.customIcon.parent);
-  await addPath(l.cleanupChats, Directory(p.join(paths.root.path, 'chats')));
-  await addPath(l.cleanupExchange, Directory(p.join(paths.root.path, 'exchange')));
-  await addPath(l.cleanupAutosave, Directory(p.join(paths.root.path, 'autosave')));
+  await addPath(l.cleanupChats, paths.chats);
+  await addPath(l.cleanupExchange, paths.exchange);
+  await addPath(l.cleanupAutosave, paths.autosave);
   final keys = await services.secrets.keys();
   if (keys.isNotEmpty) {
     parts.add(
@@ -287,7 +287,7 @@ Future<void> showUninstall(BuildContext context, WidgetRef ref) async {
   final paths = ref.read(servicesProvider).paths;
   final keep = await showDialog<bool>(
     context: context,
-    builder: (c) => _UninstallDialog(chosenRoot: paths.chosen ? paths.root.path : null),
+    builder: (c) => _UninstallDialog(chosenRoot: paths.place),
   );
   if (keep == null || !context.mounted) return;
   // Everything goes: the warning, and a copy of the settings offered first.
@@ -309,7 +309,13 @@ Future<void> showUninstall(BuildContext context, WidgetRef ref) async {
   // loses nothing). Keeping them: everything else goes first, agreed to apart
   // in the dialog.
   if (keep) {
-    await clearAllButModels(services.paths.root, services.secrets, modelsRoot: services.models.root.path);
+    await clearAllButModels(
+      services.paths.root,
+      services.secrets,
+      modelsRoot: services.models.root.path,
+      place: services.paths.place,
+      moved: services.paths.moved,
+    );
   }
   await uninstallOnAndroid();
 }

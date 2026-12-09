@@ -19,7 +19,7 @@ const _openRouter = '@openrouter';
 final _libraryProvider = Provider<ChatLibrary>((ref) {
   final directory = ref.watch(settingsProvider.select((s) => s.extra[_pathKey] as String?));
   final paths = ref.read(servicesProvider).paths;
-  final library = ChatLibrary(directory ?? p.join(paths.root.path, 'chats'));
+  final library = ChatLibrary(directory ?? paths.chats.path);
   void configure(Object? minutes) =>
       library.setLockAfter(minutes == 30 || minutes == 60 ? Duration(minutes: minutes as int) : null);
   configure(ref.read(settingsProvider).extra[_timeoutKey]);

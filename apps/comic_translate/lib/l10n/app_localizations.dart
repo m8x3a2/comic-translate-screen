@@ -14711,7 +14711,7 @@ abstract class AppLocalizations {
   /// No description provided for @dataFolderHint.
   ///
   /// In en, this message translates to:
-  /// **'Everything the program downloads and keeps (models, projects, settings, logs) is in this folder. Choose your own to see and manage it in Explorer.'**
+  /// **'Everything the program downloads and keeps is in its folder. You can keep some of it (projects, models…) in a folder of your own, to see and manage it in a file manager.'**
   String get dataFolderHint;
 
   /// No description provided for @dataFolderChange.
@@ -15157,6 +15157,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Folder'**
   String get projectSaveFolder;
+
+  /// No description provided for @dataFolderProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'Program folder'**
+  String get dataFolderProgram;
+
+  /// No description provided for @dataFolderMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Your folder'**
+  String get dataFolderMine;
+
+  /// No description provided for @dataFolderMineGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept there: {groups}'**
+  String dataFolderMineGroups(String groups);
+
+  /// No description provided for @dataFolderChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what to keep in your folder…'**
+  String get dataFolderChoose;
+
+  /// No description provided for @dataGroupsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What to keep in your folder'**
+  String get dataGroupsTitle;
+
+  /// No description provided for @dataGroupsPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a folder…'**
+  String get dataGroupsPick;
+
+  /// No description provided for @dataGroupsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What is ticked is kept in your folder and stays there even when the program is uninstalled. The rest works in the program\'s folder and goes with the program.'**
+  String get dataGroupsHint;
+
+  /// No description provided for @dataGroupProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Projects'**
+  String get dataGroupProjects;
+
+  /// No description provided for @dataGroupProjectsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved projects with their folders'**
+  String get dataGroupProjectsHelp;
+
+  /// No description provided for @dataGroupModels.
+  ///
+  /// In en, this message translates to:
+  /// **'Models'**
+  String get dataGroupModels;
+
+  /// No description provided for @dataGroupModelsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded neural networks: the heaviest part'**
+  String get dataGroupModelsHelp;
+
+  /// No description provided for @dataGroupUserFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Your files'**
+  String get dataGroupUserFiles;
+
+  /// No description provided for @dataGroupUserFilesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Added fonts, program languages, settings templates, the icon'**
+  String get dataGroupUserFilesHelp;
+
+  /// No description provided for @dataGroupHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History and chats'**
+  String get dataGroupHistory;
+
+  /// No description provided for @dataGroupHistoryHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation history, chats, the exchange with a chat, the spending count'**
+  String get dataGroupHistoryHelp;
+
+  /// No description provided for @dataGroupSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get dataGroupSettings;
+
+  /// No description provided for @dataGroupSettingsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'All the program\'s settings (API keys are kept apart, in the protected storage)'**
+  String get dataGroupSettingsHelp;
+
+  /// No description provided for @dataGroupService.
+  ///
+  /// In en, this message translates to:
+  /// **'Service files'**
+  String get dataGroupService;
+
+  /// No description provided for @dataGroupServiceHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs, cache, copies kept for after a crash'**
+  String get dataGroupServiceHelp;
+
+  /// No description provided for @dataGroupModelsApart.
+  ///
+  /// In en, this message translates to:
+  /// **'The models are in a folder of their own already: {path}'**
+  String dataGroupModelsApart(String path);
+
+  /// No description provided for @dataGroupExisting.
+  ///
+  /// In en, this message translates to:
+  /// **'Your folder has this already: it stays, what comes goes next to it'**
+  String get dataGroupExisting;
+
+  /// No description provided for @dataGroupsCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'To copy: {size}. Then the program restarts, and the old copies are deleted.'**
+  String dataGroupsCopy(String size);
+
+  /// No description provided for @dataGroupsNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing changes'**
+  String get dataGroupsNothing;
+
+  /// No description provided for @dataGroupsHistoryAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'The history and chats become visible to apps that also have \"All files access\". The API keys do not go there.'**
+  String get dataGroupsHistoryAndroid;
+
+  /// No description provided for @dataGroupsApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Move and restart'**
+  String get dataGroupsApply;
+
+  /// No description provided for @dataGroupsNoFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a folder first'**
+  String get dataGroupsNoFolder;
+
+  /// No description provided for @dataFolderUnreachableDesktop.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder {path} cannot be reached (a drive taken out?): its data are taken from the program\'s folder meanwhile.'**
+  String dataFolderUnreachableDesktop(String path);
 }
 
 class _AppLocalizationsDelegate

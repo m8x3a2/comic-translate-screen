@@ -1,6 +1,7 @@
-// The program's data in a folder of the user's choice (the owner's wish of
-// 2026-12-09): copied, noted in the standard folder, the old one emptied of
-// the program's entries at the next start, and back again.
+// Groups of the program's data in a folder of the user's choice (the
+// owner's wishes of 2026-12-09): what is ticked is copied there, noted in
+// the standard folder, the copies left behind go at the next start; what is
+// not ticked keeps working in the program's folder.
 
 import 'dart:io';
 
@@ -21,86 +22,125 @@ void main() {
     File(p.join(standard, 'models', 'lama', 'model.onnx'))
       ..createSync(recursive: true)
       ..writeAsBytesSync(List.filled(1000, 1));
-    File(p.join(standard, 'projects', 'a.ctsproj'))
+    File(p.join(standard, 'projects', 'Manga', 'a.ctsproj'))
       ..createSync(recursive: true)
       ..writeAsStringSync('project');
+    File(p.join(standard, 'chats', 'c.json'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync('chat');
+    File(p.join(standard, 'crashes', 'x.json'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync('{}');
   });
   tearDown(() => tmp.deleteSync(recursive: true));
 
-  test('problems: the same folder, one inside the other', () {
+  /// The paths of the next start (the note read again).
+  AppPaths start() => AppPaths.resolve(environment: const {}, standard: standard);
+
+  test('problems: the program\'s own folder, one inside the other', () {
     expect(checkDataFolder(standard, standard), DataFolderProblem.same);
     expect(checkDataFolder(standard, p.join(standard, 'inner')), DataFolderProblem.nested);
     expect(checkDataFolder(standard, tmp.path), DataFolderProblem.nested);
     expect(checkDataFolder(standard, p.join(tmp.path, 'mine')), isNull);
   });
 
-  test('moved, the old folder emptied at the next start, the user\'s own files kept; and back', () async {
+  test('projects and models to my folder; the rest stays; the copies behind go at the next start; and back', () async {
     final mine = p.join(tmp.path, 'My comics');
     File(p.join(mine, 'my notes.txt'))
       ..createSync(recursive: true)
       ..writeAsStringSync('mine');
-    final plan = planDataFolderMove(standard, mine, standard: standard);
-    expect((plan.existing, plan.bytes), (false, 1000 + 7 + 16));
+    final now = start();
+    expect(groupSize(now, DataGroup.projects), 7);
+    final plan = planDataMove(now, place: mine, groups: {DataGroup.projects, DataGroup.models});
+    expect([for (final m in plan.moves) m.group], [DataGroup.projects, DataGroup.models]);
+    expect((plan.bytes, plan.moves.any((m) => m.existing)), (1007, false));
     final seen = <int>[];
-    await moveDataFolder(from: standard, to: mine, standard: standard, progress: seen.add);
+    await moveData(now, plan, progress: seen.add);
     expect(seen.last, plan.bytes);
     expect(File(p.join(mine, 'models', 'lama', 'model.onnx')).lengthSync(), 1000);
-    expect(File(p.join(mine, 'settings.json')).readAsStringSync(), '{"theme":"dark"}');
-    expect(AppPaths.readLocation(standard).root, mine);
-    expect(File(p.join(standard, 'settings.json')).existsSync(), isTrue, reason: 'nothing goes before the restart');
+    expect(File(p.join(mine, 'projects', 'Manga', 'a.ctsproj')).readAsStringSync(), 'project');
+    expect(File(p.join(standard, 'projects', 'Manga', 'a.ctsproj')).existsSync(), isTrue, reason: 'until the restart');
 
-    // The next start.
-    final paths = AppPaths(mine, chosen: true);
-    expect(await finishDataFolderMove(paths, standard: standard), 3);
-    expect(Directory(standard).listSync().map((e) => p.basename(e.path)), [AppPaths.locationFileName]);
-    expect(AppPaths.readLocation(standard).previous, isNull);
-    expect(AppPaths.readLocation(standard).root, mine);
+    // The next start: the groups are in my folder, the copies behind go.
+    final next = start();
+    expect(next.projects.path, p.join(p.normalize(mine), 'projects'));
+    expect(next.settingsFile.path, p.join(p.normalize(standard), 'settings.json'));
+    expect(await finishDataMove(next), 2);
+    expect(Directory(standard).listSync().map((e) => p.basename(e.path)).toSet(), {
+      'settings.json',
+      'chats',
+      'crashes',
+      AppPaths.locationFileName,
+    });
+    expect(AppPaths.readLocation(standard).cleanup, isEmpty);
+    expect(await finishDataMove(next), 0);
 
-    // And back: the user's folder keeps what was theirs.
-    await moveDataFolder(from: mine, to: standard, standard: standard);
-    expect(File(p.join(standard, AppPaths.locationFileName)).existsSync(), isTrue, reason: 'the old folder to empty');
-    await finishDataFolderMove(AppPaths(standard), standard: standard);
+    // Only the models back: the projects stay in my folder.
+    await moveData(next, planDataMove(next, place: mine, groups: {DataGroup.projects}));
+    final third = start();
+    await finishDataMove(third);
+    expect(third.models.path, p.join(p.normalize(standard), 'models'));
+    expect(File(p.join(standard, 'models', 'lama', 'model.onnx')).lengthSync(), 1000);
+    expect(Directory(p.join(mine, 'models')).existsSync(), isFalse);
+
+    // Everything back: my folder keeps what was mine, the note goes.
+    await moveData(third, planDataMove(third, groups: const {}));
+    final last = start();
+    expect(last.chosen, isFalse);
+    await finishDataMove(last);
     expect(File(p.join(standard, AppPaths.locationFileName)).existsSync(), isFalse);
     expect(Directory(mine).listSync().map((e) => p.basename(e.path)), ['my notes.txt']);
-    expect(File(p.join(standard, 'projects', 'a.ctsproj')).readAsStringSync(), 'project');
+    expect(File(p.join(standard, 'projects', 'Manga', 'a.ctsproj')).readAsStringSync(), 'project');
   });
 
-  test('a folder that already holds the program\'s data is taken as it is; the current one stays', () async {
-    final other = p.join(tmp.path, 'Other');
-    File(p.join(other, 'settings.json'))
-      ..createSync(recursive: true)
-      ..writeAsStringSync('{}');
-    expect(planDataFolderMove(standard, other, standard: standard).existing, isTrue);
-    await moveDataFolder(from: standard, to: other, standard: standard);
-    expect(File(p.join(other, 'settings.json')).readAsStringSync(), '{}');
-    expect(AppPaths.readLocation(standard).previous, isNull);
-    expect(await finishDataFolderMove(AppPaths(other, chosen: true), standard: standard), 0);
-    expect(File(p.join(standard, 'projects', 'a.ctsproj')).existsSync(), isTrue);
-  });
+  test(
+    'a folder that has the program\'s data already (installed again): theirs win, my projects go next to them',
+    () async {
+      final mine = p.join(tmp.path, 'Old');
+      File(p.join(mine, 'settings.json'))
+        ..createSync(recursive: true)
+        ..writeAsStringSync('{"theme":"light"}');
+      File(p.join(mine, 'projects', 'Manga', 'a.ctsproj'))
+        ..createSync(recursive: true)
+        ..writeAsStringSync('old project');
+      final plan = planDataMove(start(), place: mine, groups: {DataGroup.settings, DataGroup.projects});
+      expect(plan.moves.every((m) => m.existing), isTrue);
+      await moveData(start(), plan);
+      expect(File(p.join(mine, 'settings.json')).readAsStringSync(), '{"theme":"light"}');
+      expect(File(p.join(mine, 'projects', 'Manga', 'a.ctsproj')).readAsStringSync(), 'old project');
+      expect(File(p.join(mine, 'projects', 'Manga', 'a (2).ctsproj')).readAsStringSync(), 'project');
+      expect(start().settingsFile.path, p.join(p.normalize(mine), 'settings.json'));
+    },
+  );
 
-  test('the models folder set apart is neither copied nor deleted with the data', () async {
-    // The models were moved to the shared folder before (Android), the data follow.
+  test('the models folder set apart is neither copied nor deleted', () async {
     final shared = p.join(tmp.path, 'ComicTranslateScreen');
     final models = p.join(shared, 'models');
     File(p.join(models, 'paddleocr_vl', 'model.gguf'))
       ..createSync(recursive: true)
       ..writeAsBytesSync(List.filled(500, 2));
-    await moveDataFolder(from: standard, to: shared, standard: standard, keep: [models]);
-    expect(
-      File(p.join(shared, 'models', 'lama', 'model.onnx')).existsSync(),
-      isTrue,
-      reason: 'the private ones join them',
-    );
-    await finishDataFolderMove(AppPaths(shared, chosen: true), standard: standard, keep: [models]);
-
-    // And back: the models stay in the shared folder.
-    final plan = planDataFolderMove(shared, standard, standard: standard, keep: [models]);
-    expect(plan.entries.map(p.basename), isNot(contains('models')));
-    await moveDataFolder(from: shared, to: standard, standard: standard, keep: [models]);
-    await finishDataFolderMove(AppPaths(standard), standard: standard, keep: [models]);
+    // The models were moved there apart before; the projects follow.
+    final plan = planDataMove(start(), place: shared, groups: {DataGroup.projects, DataGroup.models}, keep: [models]);
+    expect(plan.moves.where((m) => m.group == DataGroup.models).single.entries, [p.join(standard, 'models')]);
+    // Back: the models apart are not taken along.
+    await moveData(start(), planDataMove(start(), place: shared, groups: {DataGroup.models}));
+    await finishDataMove(start(), keep: [models]);
+    final back = planDataMove(start(), groups: const {}, keep: [models]);
+    expect(back.moves.single.entries, isEmpty);
+    await moveData(start(), back);
+    await finishDataMove(start(), keep: [models]);
     expect(File(p.join(models, 'paddleocr_vl', 'model.gguf')).lengthSync(), 500);
-    expect(File(p.join(models, 'lama', 'model.onnx')).existsSync(), isTrue);
-    expect(Directory(shared).listSync().map((e) => p.basename(e.path)), ['models']);
-    expect(File(p.join(standard, 'projects', 'a.ctsproj')).readAsStringSync(), 'project');
+  });
+
+  test('a note of before the groups: the old folder loses only the program\'s entries', () async {
+    final old = p.join(tmp.path, 'Old');
+    File(p.join(old, 'logs', 'app.jsonl'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync('log');
+    File(p.join(old, 'my notes.txt')).writeAsStringSync('mine');
+    File(p.join(standard, AppPaths.locationFileName))
+        .writeAsStringSync('{"previous": ${'"${old.replaceAll(r'\', r'\\')}"'}}');
+    await finishDataMove(start());
+    expect(Directory(old).listSync().map((e) => p.basename(e.path)), ['my notes.txt']);
   });
 }

@@ -143,39 +143,64 @@ void main() {
     }
   });
 
-  test('a folder the user chose is taken from the note of the standard one; gone, the standard one is', () {
+  test('groups the user chose are in their folder, the rest in the standard one; gone, all are there', () {
     final env = {'LOCALAPPDATA': tmp.path, 'HOME': tmp.path};
     final standard = AppPaths.standardRoot(environment: env);
     final mine = Directory(p.join(tmp.path, 'My comics'))..createSync();
-    AppPaths.writeLocation(standard, root: mine.path, previous: standard);
+    AppPaths.writeLocation(standard, root: mine.path, groups: {DataGroup.projects, DataGroup.models});
     final chosen = AppPaths.resolve(environment: env);
-    expect((chosen.root.path, chosen.chosen), (p.normalize(mine.path), true));
-    expect(AppPaths.readLocation(standard).previous, standard);
-    expect(AppPaths.isDefaultRoot(mine.path, environment: env), isFalse, reason: 'never deleted whole');
-    expect(AppPaths.isDefaultRoot(standard, environment: env), isTrue);
+    expect((chosen.root.path, chosen.place, chosen.chosen), (p.normalize(standard), p.normalize(mine.path), true));
+    expect(chosen.projects.path, p.join(p.normalize(mine.path), 'projects'));
+    expect(chosen.models.path, p.join(p.normalize(mine.path), 'models'));
+    expect(chosen.settingsFile.path, p.join(p.normalize(standard), 'settings.json'));
+    expect(chosen.chats.path, p.join(p.normalize(standard), 'chats'));
+    expect(chosen.crashes.path, p.join(p.normalize(standard), 'crashes'), reason: 'the Windows runner writes there');
+    expect(AppPaths.isDefaultRoot(chosen.root.path, environment: env), isTrue);
 
     mine.deleteSync();
     final back = AppPaths.resolve(environment: env);
-    expect((back.root.path, back.chosen), (p.normalize(standard), false));
+    expect((back.root.path, back.chosen, back.place), (p.normalize(standard), false, null));
+    expect(back.projects.path, p.join(p.normalize(standard), 'projects'));
 
     AppPaths.writeLocation(standard);
     expect(File(p.join(standard, AppPaths.locationFileName)).existsSync(), isFalse);
   });
 
+  test('a note of before the groups: every group in that folder, its old folder to empty', () {
+    final standard = p.join(tmp.path, 'std');
+    final mine = Directory(p.join(tmp.path, 'mine'))..createSync();
+    File(p.join(standard, AppPaths.locationFileName))
+      ..createSync(recursive: true)
+      ..writeAsStringSync('{"root": ${jsonEncode(mine.path)}, "previous": ${jsonEncode(standard)}}');
+    final note = AppPaths.readLocation(standard);
+    expect(note.root, mine.path);
+    expect(note.groups, DataGroup.values.toSet());
+    expect(note.cleanup, [standard]);
+  });
+
+  test('each entry of the data folder in one group; crashes in none', () {
+    expect(DataGroup.of('settings.json.bak'), DataGroup.settings);
+    expect(DataGroup.of('Projects'), DataGroup.projects);
+    expect(DataGroup.of('sent_pictures'), DataGroup.history);
+    expect(DataGroup.of('crashes'), isNull);
+    expect(DataGroup.of('location.json'), isNull);
+  });
+
   test('Android: the private folder is the standard one; a chosen folder it cannot write to is left', () {
     final private = Directory(p.join(tmp.path, 'files'))..createSync();
     final shared = Directory(p.join(tmp.path, 'ComicTranslateScreen'))..createSync();
-    AppPaths.writeLocation(private.path, root: shared.path);
+    AppPaths.writeLocation(private.path, root: shared.path, groups: {DataGroup.projects});
     final ok = AppPaths.resolve(environment: const {}, standard: private.path, usable: AppPaths.canWrite);
     expect(
-      (ok.root.path, ok.chosen, ok.standard, ok.unreachable),
-      (p.normalize(shared.path), true, private.path, null),
+      (ok.root.path, ok.place, ok.standard, ok.unreachable),
+      (p.normalize(private.path), p.normalize(shared.path), private.path, null),
     );
+    expect(ok.projects.path, p.join(p.normalize(shared.path), 'projects'));
 
     // "All files access" gone after the app was installed again.
     final cut = AppPaths.resolve(environment: const {}, standard: private.path, usable: (_) => false);
-    expect((cut.root.path, cut.chosen, cut.unreachable), (p.normalize(private.path), false, shared.path));
-    expect(cut.standard, private.path);
+    expect((cut.place, cut.chosen, cut.unreachable), (null, false, shared.path));
+    expect(cut.projects.path, p.join(p.normalize(private.path), 'projects'));
 
     // An override (CLI --data-dir) is its own standard folder: no note elsewhere.
     expect(AppPaths.resolve(override: shared.path).standard, shared.path);

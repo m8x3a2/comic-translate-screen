@@ -95,7 +95,7 @@ class _HelpDialogState extends ConsumerState<_HelpDialog> {
   /// A copy in the data folder: another app opens that one.
   Future<void> _openElsewhere() async {
     final l = context.l10n;
-    final dir = Directory(p.join(ref.read(servicesProvider).paths.root.path, 'help'))..createSync(recursive: true);
+    final dir = ref.read(servicesProvider).paths.help..createSync(recursive: true);
     final file = File(p.join(dir.path, _fileName));
     String? error;
     try {
