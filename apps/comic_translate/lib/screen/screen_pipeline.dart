@@ -499,12 +499,6 @@ class ScreenPipeline {
   final Ref ref;
   PipelineWorker? _worker;
 
-  /// The pool the worker comes from: taken for each reading and given back
-  /// after it, so "Translate all" of the editor is never stopped for the
-  /// screen (2026-11-28); kept loaded between readings while the screen is
-  /// on ([WorkerPool.keep]). Kept here: [ref] cannot be used while the
-  /// provider is disposed.
-  WorkerPool? _pool;
   var _translations = <String, String>{};
 
   /// At most this many remembered translations (the oldest used go first):
@@ -569,14 +563,21 @@ class ScreenPipeline {
   /// ever.
   Future<void> _readyLock = Future.value();
 
-  Future<(PipelineWorker, AppSettings, Map<String, String>)> _ready(CancelToken cancel) {
+  Future<(PipelineWorker, AppSettings, Map<String, String>, WorkerPool)> _ready(CancelToken cancel) {
     final result = _readyLock.then((_) => _readyNow(cancel));
     _readyLock = result.then((_) {}, onError: (_) {});
     return result;
   }
 
-  Future<(PipelineWorker, AppSettings, Map<String, String>)> _readyNow(CancelToken cancel) async {
+  Future<(PipelineWorker, AppSettings, Map<String, String>, WorkerPool)> _readyNow(CancelToken cancel) async {
     final services = ref.read(servicesProvider);
+    // The pool and the registry before anything is waited for: [ref] cannot
+    // be used once the provider is disposed. The pool the worker comes from
+    // is taken for each reading and given back after it, so "Translate all"
+    // of the editor is never stopped for the screen (2026-11-28); kept loaded
+    // between readings while the screen is on ([WorkerPool.keep]).
+    final pool = ref.read(workerPoolProvider);
+    final registry = ref.read(workerRegistryProvider);
     final (settings, spec, workerKey, cacheKey) = await _config();
     if (_cacheKey != null && _cacheKey != cacheKey) {
       _log.info('screen_config_changed', {'translations_forgotten': _translations.length});
@@ -590,13 +591,11 @@ class ScreenPipeline {
       modelsDir: services.models.root.path,
       runLabel: 'screen',
       homeDir: AppPaths.homeDir(),
-      registry: ref.read(workerRegistryProvider),
+      registry: registry,
       preload: screenParts(services.registry, settings),
       usageFile: services.paths.usageFile.path,
       historyFile: services.paths.historyFile.path,
     );
-    final pool = ref.read(workerPoolProvider);
-    _pool = pool;
     // Waiting for the worker (taken by the editor, or by other settings of
     // the screen): the frames tell it until it is free.
     var waited = false;
@@ -620,7 +619,7 @@ class ScreenPipeline {
       workersStarted++;
       _worker = worker;
     }
-    return (worker, settings, translations);
+    return (worker, settings, translations, pool);
   }
 
   /// Before anything is sent: pictures of the screen go only to a reading
@@ -686,8 +685,10 @@ class ScreenPipeline {
     final sw = Stopwatch()..start();
     // Keep the settings and cache of the worker chosen for this reading; the
     // worker is given back after it.
-    final (worker, screen, translations) = await _ready(cancel);
-    final pool = _pool!;
+    // The pool comes with the worker (it was read from a field after this
+    // wait, which [reset] emptied when the screen's settings changed meanwhile:
+    // a null check failed); the worker goes back to the pool it came from.
+    final (worker, screen, translations, pool) = await _ready(cancel);
     try {
       cancel.throwIfCancelled();
       final readings = await _readWith(worker, screen, translations, pictures, cancel, stops, sw);
@@ -1051,7 +1052,6 @@ class ScreenPipeline {
 
   /// The models stay loaded the idle time after, as for pages.
   void dispose() {
-    _pool = null;
     _worker = null;
   }
 }
