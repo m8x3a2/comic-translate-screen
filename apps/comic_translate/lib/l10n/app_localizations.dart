@@ -14707,6 +14707,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, one{{count} page} other{{count} pages}}'**
   String projectPages(int count);
+
+  /// No description provided for @dataFolderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything the program downloads and keeps (models, projects, settings, logs) is in this folder. Choose your own to see and manage it in Explorer.'**
+  String get dataFolderHint;
+
+  /// No description provided for @dataFolderChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change…'**
+  String get dataFolderChange;
+
+  /// No description provided for @dataFolderBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the standard one'**
+  String get dataFolderBack;
+
+  /// No description provided for @dataFolderChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Your folder. The standard one: {path}'**
+  String dataFolderChosen(String path);
+
+  /// No description provided for @dataFolderMoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the program\'s data?'**
+  String get dataFolderMoveTitle;
+
+  /// No description provided for @dataFolderMoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} will be copied to “{to}”. The program then starts again from that folder, and the old one ({from}) is emptied. Your API keys stay.'**
+  String dataFolderMoveBody(String size, String to, String from);
+
+  /// No description provided for @dataFolderUseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'“{to}” already holds the program\'s data (settings): the program starts again and takes them. The current data stay in “{from}”.'**
+  String dataFolderUseBody(String to, String from);
+
+  /// No description provided for @dataFolderMoveButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Move and restart'**
+  String get dataFolderMoveButton;
+
+  /// No description provided for @dataFolderUseButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart with it'**
+  String get dataFolderUseButton;
+
+  /// No description provided for @dataFolderMoving.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying: {done} of {total}'**
+  String dataFolderMoving(String done, String total);
+
+  /// No description provided for @dataFolderSame.
+  ///
+  /// In en, this message translates to:
+  /// **'That is the folder in use.'**
+  String get dataFolderSame;
+
+  /// No description provided for @dataFolderNested.
+  ///
+  /// In en, this message translates to:
+  /// **'One folder cannot be inside the other: choose another.'**
+  String get dataFolderNested;
+
+  /// No description provided for @dataFolderNotWritable.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder cannot be written to.'**
+  String get dataFolderNotWritable;
+
+  /// No description provided for @dataFolderMoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not move: {error}. Everything stays as it was.'**
+  String dataFolderMoveFailed(String error);
 }
 
 class _AppLocalizationsDelegate

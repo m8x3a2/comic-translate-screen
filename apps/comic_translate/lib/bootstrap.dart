@@ -7,6 +7,7 @@ import 'package:ct_providers/ct_providers.dart';
 
 import 'app_info.dart';
 import 'pipeline/word_list.dart';
+import 'services/data_folder.dart';
 import 'services/live_log.dart';
 import 'services/secure_secret_store.dart';
 import 'state/gpu_check.dart' show shortGpuReason;
@@ -152,7 +153,8 @@ class AppServices {
               scope: SecureSecretStore.scopeOf(
                 paths.root.path,
                 // Android: the app's own folder, its own store.
-                defaultFolder: Platform.isAndroid || AppPaths.isDefaultRoot(paths.root.path),
+                // A folder the user chose is the program's own too: its keys stay.
+                defaultFolder: Platform.isAndroid || paths.chosen || AppPaths.isDefaultRoot(paths.root.path),
               ),
             ),
         redactor,
@@ -173,6 +175,13 @@ class AppServices {
       await secrets.primeRedactor();
     } catch (e, st) {
       appLog.error('secret_store_unavailable', e, st);
+    }
+    if (!Platform.isAndroid) {
+      try {
+        await finishDataFolderMove(paths, standard: AppPaths.standardRoot(), log: appLog);
+      } catch (e, st) {
+        appLog.error('data_folder_finish_failed', e, st);
+      }
     }
     final settings = await settingsStore.load();
     useModelsDir(settings.modelsDir);

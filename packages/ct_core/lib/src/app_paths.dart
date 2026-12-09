@@ -1,19 +1,32 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
 /// Locations of everything the app writes. GUI and CLI share one data dir.
 class AppPaths {
-  AppPaths(String root) : root = Directory(p.normalize(p.absolute(root)));
+  AppPaths(String root, {this.chosen = false}) : root = Directory(p.normalize(p.absolute(root)));
 
   /// A Windows path as it is (tests on another system: not made absolute
   /// against this one's working folder).
-  AppPaths._windows(String root) : root = Directory(Platform.isWindows ? p.normalize(p.absolute(root)) : root);
+  AppPaths._windows(String root)
+    : root = Directory(Platform.isWindows ? p.normalize(p.absolute(root)) : root),
+      chosen = false;
 
   static const dataDirEnv = 'CTS_DATA_DIR';
   static const windowsFolderName = 'ComicTranslateScreen';
 
+  /// The note in the standard folder of the folder the user chose for the
+  /// program's data (Settings → About, 2026-12-09: one folder of their own,
+  /// seen in Explorer, for everything the program downloads and keeps).
+  static const locationFileName = 'location.json';
+
   final Directory root;
+
+  /// Whether [root] is the folder the user chose ([locationFileName]): the
+  /// program's own like the standard one (its keys stay), but a folder of
+  /// the user's that is never deleted whole.
+  final bool chosen;
 
   Directory get logs => _dir('logs');
   Directory get runs => _dir('runs');
@@ -66,12 +79,54 @@ class AppPaths {
     if (override != null && override.isNotEmpty) return AppPaths(override);
     final fromEnv = env[dataDirEnv];
     if (fromEnv != null && fromEnv.isNotEmpty) return AppPaths(fromEnv);
+    final standard = standardRoot(environment: env, windows: windows);
+    final chosen = readLocation(standard).root;
+    if (chosen != null) return AppPaths(chosen, chosen: true);
+    return (windows ?? Platform.isWindows) ? AppPaths._windows(standard) : AppPaths(standard);
+  }
+
+  /// The platform's own data folder: `%LOCALAPPDATA%\ComicTranslateScreen`
+  /// on Windows, `~/.comic_translate_screen` elsewhere (mobile platforms
+  /// pass their folder as an override).
+  static String standardRoot({Map<String, String>? environment, bool? windows}) {
+    final env = environment ?? Platform.environment;
     if (windows ?? Platform.isWindows) {
       final local = env['LOCALAPPDATA'] ?? p.windows.join(env['USERPROFILE'] ?? '.', 'AppData', 'Local');
-      return AppPaths._windows(p.windows.join(local, windowsFolderName));
+      return p.windows.join(local, windowsFolderName);
     }
-    final home = env['HOME'] ?? '.';
-    return AppPaths(p.join(home, '.comic_translate_screen'));
+    return p.join(env['HOME'] ?? '.', '.comic_translate_screen');
+  }
+
+  /// The note of the chosen folder in the standard folder [standard]: the
+  /// chosen folder ([DataLocation.root], only when it is there: a drive
+  /// taken out leaves the standard folder) and the folder the data came
+  /// from, still to be emptied ([DataLocation.previous]).
+  static DataLocation readLocation(String standard) {
+    try {
+      final file = File(p.join(standard, locationFileName));
+      if (!file.existsSync()) return const DataLocation();
+      final j = jsonDecode(file.readAsStringSync());
+      if (j is! Map) return const DataLocation();
+      final root = j['root'], previous = j['previous'];
+      return DataLocation(
+        root: root is String && root.isNotEmpty && p.isAbsolute(root) && Directory(root).existsSync() ? root : null,
+        previous: previous is String && previous.isNotEmpty ? previous : null,
+      );
+    } on Object {
+      return const DataLocation();
+    }
+  }
+
+  /// Writes the note of [standard]: [root] null (the standard folder
+  /// itself) with nothing [previous] removes it.
+  static void writeLocation(String standard, {String? root, String? previous}) {
+    final file = File(p.join(standard, locationFileName));
+    if (root == null && previous == null) {
+      if (file.existsSync()) file.deleteSync();
+      return;
+    }
+    file.parent.createSync(recursive: true);
+    file.writeAsStringSync(jsonEncode({'root': ?root, 'previous': ?previous}));
   }
 
   /// Whether [root] is the default data folder of [resolve] (not one given
@@ -85,7 +140,8 @@ class AppPaths {
   }) {
     final onWindows = windows ?? Platform.isWindows;
     final env = {...(environment ?? Platform.environment)}..remove(dataDirEnv);
-    final standard = resolve(environment: env, windows: onWindows).root.path;
+    // The standard folder, not a chosen one: that is the user's, never deleted whole.
+    final standard = standardRoot(environment: env, windows: onWindows);
     final ctx = onWindows ? p.windows : p.context;
     final link = isLink ?? FileSystemEntity.isLinkSync;
     return ctx.equals(ctx.normalize(root), ctx.normalize(standard)) && !link(root);
@@ -96,4 +152,15 @@ class AppPaths {
     final env = environment ?? Platform.environment;
     return env['USERPROFILE'] ?? env['HOME'];
   }
+}
+
+/// What [AppPaths.locationFileName] says.
+class DataLocation {
+  const DataLocation({this.root, this.previous});
+
+  /// The folder the user chose; null: the standard one.
+  final String? root;
+
+  /// The folder the data were copied from, its program entries still to go.
+  final String? previous;
 }

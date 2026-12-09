@@ -5,9 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app_info.dart';
-import '../../../state/app_state.dart';
 import '../../common/labels.dart';
-import '../../shell_full/main_screen.dart' show showInExplorer;
+import '../data_folder_tile.dart';
 import '../settings_controls.dart';
 
 class AboutSection extends ConsumerWidget {
@@ -16,7 +15,6 @@ class AboutSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    final services = ref.watch(servicesProvider);
     final theme = Theme.of(context);
     final sha = AppInfo.gitSha.isEmpty ? '' : ' (${AppInfo.gitSha})';
     return SettingsGroup(
@@ -32,12 +30,7 @@ class AboutSection extends ConsumerWidget {
         const SizedBox(height: 8),
         Text(l.license),
         const SizedBox(height: 16),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(l.dataFolder),
-          subtitle: SelectableText(services.paths.root.path),
-          trailing: TextButton(onPressed: () => showInExplorer(services.paths.root.path), child: Text(l.open)),
-        ),
+        const DataFolderTile(),
         Align(
           alignment: Alignment.centerLeft,
           child: OutlinedButton(

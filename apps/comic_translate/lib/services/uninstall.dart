@@ -50,12 +50,18 @@ const programDataEntries = [
   'exchange',
   'autosave',
   'help',
+  'projects',
+  'languages',
+  'incognito',
+  'assets',
+  'sent_pictures',
 ];
 
 /// The list of the files of the program's package, next to the program.
 const packageListName = 'cts-files.txt';
 
-bool _isProgramEntry(String name) => programDataEntries.any(
+/// Whether [name] is one of [programDataEntries].
+bool isProgramEntry(String name) => programDataEntries.any(
   (e) => e.endsWith('*') ? name.toLowerCase().startsWith(e.substring(0, e.length - 1)) : name.toLowerCase() == e,
 );
 
@@ -112,7 +118,7 @@ List<String> planDataDeletion({
   if (defaultFolder && !keepInside) return [dataDir];
   final candidates = [
     for (final entry in list(dataDir))
-      if (defaultFolder || _isProgramEntry(ctx.basename(entry))) entry,
+      if (defaultFolder || isProgramEntry(ctx.basename(entry))) entry,
   ];
   return keepFolder(candidates, keep: keep, list: list);
 }
@@ -224,6 +230,8 @@ Future<void> uninstallOnWindows({
     modelsRoot: modelsRoot.path,
     list: listEntries,
   );
+  // A folder the user chose: the standard one holds only its note.
+  if (paths.chosen) targets.add(AppPaths.standardRoot());
   final emptyDirs = <String>[if (!targets.contains(root)) root];
   // Models in a folder of the user's choice: only their own folders.
   final outside = !p.isWithin(root, modelsRoot.path) && !p.equals(root, modelsRoot.path);

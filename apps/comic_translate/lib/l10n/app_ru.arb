@@ -2433,5 +2433,19 @@
   "projectsFind": "Найти по названию или папке",
   "projectsNothingFound": "Нет проекта с таким названием",
   "projectsAll": "Все недавние проекты ({count})",
-  "projectPages": "{count, plural, one{{count} страница} few{{count} страницы} many{{count} страниц} other{{count} страницы}}"
+  "projectPages": "{count, plural, one{{count} страница} few{{count} страницы} many{{count} страниц} other{{count} страницы}}",
+  "dataFolderHint": "Всё, что программа скачивает и хранит (модели, проекты, настройки, журналы), лежит в этой папке. Выберите свою, чтобы смотреть и управлять ей через проводник.",
+  "dataFolderChange": "Сменить…",
+  "dataFolderBack": "Вернуть стандартную",
+  "dataFolderChosen": "Ваша папка. Стандартная: {path}",
+  "dataFolderMoveTitle": "Перенести данные программы?",
+  "dataFolderMoveBody": "В «{to}» будет скопировано {size}. Затем программа перезапустится и будет работать из этой папки, а прежняя ({from}) очистится. Ключи API останутся.",
+  "dataFolderUseBody": "В «{to}» уже есть данные программы (настройки): программа перезапустится и возьмёт их. Текущие данные останутся в «{from}».",
+  "dataFolderMoveButton": "Перенести и перезапустить",
+  "dataFolderUseButton": "Перезапустить с ней",
+  "dataFolderMoving": "Копирование: {done} из {total}",
+  "dataFolderSame": "Это и есть текущая папка.",
+  "dataFolderNested": "Одна папка не может лежать внутри другой — выберите другую.",
+  "dataFolderNotWritable": "В эту папку нельзя записывать.",
+  "dataFolderMoveFailed": "Не удалось перенести: {error}. Всё осталось как было."
 }

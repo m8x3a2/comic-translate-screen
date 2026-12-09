@@ -7322,4 +7322,46 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String projectPages(int count) => _s('projectPages', () => base.projectPages(count), {'count': count});
 
+  @override
+  String get dataFolderHint => _s('dataFolderHint', () => base.dataFolderHint);
+
+  @override
+  String get dataFolderChange => _s('dataFolderChange', () => base.dataFolderChange);
+
+  @override
+  String get dataFolderBack => _s('dataFolderBack', () => base.dataFolderBack);
+
+  @override
+  String dataFolderChosen(String path) => _s('dataFolderChosen', () => base.dataFolderChosen(path), {'path': path});
+
+  @override
+  String get dataFolderMoveTitle => _s('dataFolderMoveTitle', () => base.dataFolderMoveTitle);
+
+  @override
+  String dataFolderMoveBody(String size, String to, String from) => _s('dataFolderMoveBody', () => base.dataFolderMoveBody(size, to, from), {'size': size, 'to': to, 'from': from});
+
+  @override
+  String dataFolderUseBody(String to, String from) => _s('dataFolderUseBody', () => base.dataFolderUseBody(to, from), {'to': to, 'from': from});
+
+  @override
+  String get dataFolderMoveButton => _s('dataFolderMoveButton', () => base.dataFolderMoveButton);
+
+  @override
+  String get dataFolderUseButton => _s('dataFolderUseButton', () => base.dataFolderUseButton);
+
+  @override
+  String dataFolderMoving(String done, String total) => _s('dataFolderMoving', () => base.dataFolderMoving(done, total), {'done': done, 'total': total});
+
+  @override
+  String get dataFolderSame => _s('dataFolderSame', () => base.dataFolderSame);
+
+  @override
+  String get dataFolderNested => _s('dataFolderNested', () => base.dataFolderNested);
+
+  @override
+  String get dataFolderNotWritable => _s('dataFolderNotWritable', () => base.dataFolderNotWritable);
+
+  @override
+  String dataFolderMoveFailed(String error) => _s('dataFolderMoveFailed', () => base.dataFolderMoveFailed(error), {'error': error});
+
 }

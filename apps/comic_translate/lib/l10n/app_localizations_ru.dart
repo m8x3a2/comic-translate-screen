@@ -8854,4 +8854,58 @@ class AppLocalizationsRu extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get dataFolderHint =>
+      'Всё, что программа скачивает и хранит (модели, проекты, настройки, журналы), лежит в этой папке. Выберите свою, чтобы смотреть и управлять ей через проводник.';
+
+  @override
+  String get dataFolderChange => 'Сменить…';
+
+  @override
+  String get dataFolderBack => 'Вернуть стандартную';
+
+  @override
+  String dataFolderChosen(String path) {
+    return 'Ваша папка. Стандартная: $path';
+  }
+
+  @override
+  String get dataFolderMoveTitle => 'Перенести данные программы?';
+
+  @override
+  String dataFolderMoveBody(String size, String to, String from) {
+    return 'В «$to» будет скопировано $size. Затем программа перезапустится и будет работать из этой папки, а прежняя ($from) очистится. Ключи API останутся.';
+  }
+
+  @override
+  String dataFolderUseBody(String to, String from) {
+    return 'В «$to» уже есть данные программы (настройки): программа перезапустится и возьмёт их. Текущие данные останутся в «$from».';
+  }
+
+  @override
+  String get dataFolderMoveButton => 'Перенести и перезапустить';
+
+  @override
+  String get dataFolderUseButton => 'Перезапустить с ней';
+
+  @override
+  String dataFolderMoving(String done, String total) {
+    return 'Копирование: $done из $total';
+  }
+
+  @override
+  String get dataFolderSame => 'Это и есть текущая папка.';
+
+  @override
+  String get dataFolderNested =>
+      'Одна папка не может лежать внутри другой — выберите другую.';
+
+  @override
+  String get dataFolderNotWritable => 'В эту папку нельзя записывать.';
+
+  @override
+  String dataFolderMoveFailed(String error) {
+    return 'Не удалось перенести: $error. Всё осталось как было.';
+  }
 }

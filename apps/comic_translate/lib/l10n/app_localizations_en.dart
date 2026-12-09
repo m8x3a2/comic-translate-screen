@@ -8861,4 +8861,58 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get dataFolderHint =>
+      'Everything the program downloads and keeps (models, projects, settings, logs) is in this folder. Choose your own to see and manage it in Explorer.';
+
+  @override
+  String get dataFolderChange => 'Change…';
+
+  @override
+  String get dataFolderBack => 'Back to the standard one';
+
+  @override
+  String dataFolderChosen(String path) {
+    return 'Your folder. The standard one: $path';
+  }
+
+  @override
+  String get dataFolderMoveTitle => 'Move the program\'s data?';
+
+  @override
+  String dataFolderMoveBody(String size, String to, String from) {
+    return '$size will be copied to “$to”. The program then starts again from that folder, and the old one ($from) is emptied. Your API keys stay.';
+  }
+
+  @override
+  String dataFolderUseBody(String to, String from) {
+    return '“$to” already holds the program\'s data (settings): the program starts again and takes them. The current data stay in “$from”.';
+  }
+
+  @override
+  String get dataFolderMoveButton => 'Move and restart';
+
+  @override
+  String get dataFolderUseButton => 'Restart with it';
+
+  @override
+  String dataFolderMoving(String done, String total) {
+    return 'Copying: $done of $total';
+  }
+
+  @override
+  String get dataFolderSame => 'That is the folder in use.';
+
+  @override
+  String get dataFolderNested =>
+      'One folder cannot be inside the other: choose another.';
+
+  @override
+  String get dataFolderNotWritable => 'This folder cannot be written to.';
+
+  @override
+  String dataFolderMoveFailed(String error) {
+    return 'Could not move: $error. Everything stays as it was.';
+  }
 }

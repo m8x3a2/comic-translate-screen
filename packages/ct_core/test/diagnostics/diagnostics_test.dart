@@ -137,4 +137,23 @@ void main() {
       expect(def.root.path, r'C:\L\ComicTranslateScreen');
     }
   });
+
+  test('a folder the user chose is taken from the note of the standard one; gone, the standard one is', () {
+    final env = {'LOCALAPPDATA': tmp.path, 'HOME': tmp.path};
+    final standard = AppPaths.standardRoot(environment: env);
+    final mine = Directory(p.join(tmp.path, 'My comics'))..createSync();
+    AppPaths.writeLocation(standard, root: mine.path, previous: standard);
+    final chosen = AppPaths.resolve(environment: env);
+    expect((chosen.root.path, chosen.chosen), (p.normalize(mine.path), true));
+    expect(AppPaths.readLocation(standard).previous, standard);
+    expect(AppPaths.isDefaultRoot(mine.path, environment: env), isFalse, reason: 'never deleted whole');
+    expect(AppPaths.isDefaultRoot(standard, environment: env), isTrue);
+
+    mine.deleteSync();
+    final back = AppPaths.resolve(environment: env);
+    expect((back.root.path, back.chosen), (p.normalize(standard), false));
+
+    AppPaths.writeLocation(standard);
+    expect(File(p.join(standard, AppPaths.locationFileName)).existsSync(), isFalse);
+  });
 }
