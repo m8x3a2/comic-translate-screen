@@ -111,11 +111,12 @@ void main() {
   });
 
   testWidgets('settings open on every section and switch the interface language', (tester) async {
-    // Tall enough for every section in the list on the left.
     desktopWindow(tester, size: const Size(1280, 1000));
     await tester.pumpWidget(app(fakeSettings()));
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
+    final sidebar = find.descendant(of: find.byType(SettingsScreen), matching: find.byType(ListView)).first;
+    final sidebarScroll = find.descendant(of: sidebar, matching: find.byType(Scrollable)).first;
     for (final title in [
       'Переводчик',
       'Распознавание',
@@ -124,11 +125,12 @@ void main() {
       'Увеличение',
       'Экспорт',
       'Клавиши',
+      'Хранилище',
       'О программе',
       'Общие',
     ]) {
       final item = find.widgetWithText(ListTile, title);
-      await tester.ensureVisible(item);
+      await tester.scrollUntilVisible(item, title == 'Общие' ? -150 : 150, scrollable: sidebarScroll);
       await tester.pumpAndSettle();
       await tester.tap(item);
       await tester.pumpAndSettle();

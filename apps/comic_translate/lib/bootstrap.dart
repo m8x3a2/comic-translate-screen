@@ -142,8 +142,10 @@ class AppServices {
     // taken out, or (Android) "All files access" gone after the app was
     // installed again, leaves the standard folder.
     final paths = AppPaths.resolve(override: dataDirOverride, standard: standardDir, usable: AppPaths.canWrite);
-    // A folder the user chose for some of the data: there before anything is written.
-    if (paths.place != null) Directory(paths.place!).createSync(recursive: true);
+    // The folders the user chose for groups of the data: there before anything is written.
+    for (final folder in paths.folders) {
+      Directory(folder).createSync(recursive: true);
+    }
     final redactor = Redactor(homeDir: AppPaths.homeDir());
     final sink = JsonlFileSink(paths.appLog, redactor);
     final live = LiveLog();
@@ -185,7 +187,7 @@ class AppServices {
     useModelsDir(settings.modelsDir);
     // Groups moved: the projects of the lists are where they went (found on
     // the phone: the recent ones showed "File not found" after the move).
-    if (paths.unreachable == null) {
+    if (paths.unreachable.isEmpty) {
       try {
         final former = formerEntries(paths, AppPaths.readLocation(paths.standard));
         if (followMovedPaths(settings, paths, former)) {
@@ -196,7 +198,9 @@ class AppServices {
         appLog.error('data_folder_paths_failed', e, st);
       }
     }
-    if (paths.unreachable != null) appLog.warn('data_folder_unreachable', {'chosen': paths.unreachable});
+    if (paths.unreachable.isNotEmpty) {
+      appLog.warn('data_folder_unreachable', {for (final e in paths.unreachable.entries) e.key.name: e.value});
+    }
     try {
       // The models folder set apart stays where it is.
       await finishDataMove(paths, keep: [if (settings.modelsDir.isNotEmpty) models.root.path], log: appLog);

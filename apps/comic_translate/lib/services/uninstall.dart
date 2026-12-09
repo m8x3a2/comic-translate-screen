@@ -231,18 +231,13 @@ Future<void> uninstallOnWindows({
     list: listEntries,
   );
   final emptyDirs = <String>[if (!targets.contains(root)) root];
-  // The groups kept in a folder the user chose: their entries there go
-  // (the models kept, when they are), the folder itself only when empty.
-  final place = paths.place;
-  if (place != null) {
+  // The groups kept in folders the user chose: their entries there go
+  // (the models kept, when they are), each folder itself only when empty.
+  for (final MapEntry(key: g, value: folder) in paths.places.entries) {
     targets.addAll(
-      keepFolder(
-        [for (final g in paths.moved) ...groupEntriesOf(place, g)],
-        keep: keepModels ? p.normalize(modelsRoot.path) : null,
-        list: listEntries,
-      ),
+      keepFolder(groupEntriesOf(folder, g), keep: keepModels ? p.normalize(modelsRoot.path) : null, list: listEntries),
     );
-    emptyDirs.add(place);
+    if (!emptyDirs.contains(folder)) emptyDirs.add(folder);
   }
   // Models in a folder of the user's choice: only their own folders.
   final outside = !p.isWithin(root, modelsRoot.path) && !p.equals(root, modelsRoot.path);
@@ -281,21 +276,20 @@ List<String> groupEntriesOf(String dir, DataGroup group) => [
 
 /// Deletes everything of the program in [root] but the models folder
 /// [modelsRoot] (and the folders above it, inside [root]): the keys too,
-/// and the [moved] groups' entries in [place] (a folder the user chose).
+/// and the entries of the groups kept in folders the user chose ([places]).
 /// Android, keeping the models over an uninstall (agreed to apart).
 Future<void> clearAllButModels(
   Directory root,
   SecretStore secrets, {
   required String modelsRoot,
-  String? place,
-  Set<DataGroup> moved = const {},
+  Map<DataGroup, String> places = const {},
 }) async {
   for (final key in await secrets.keys()) {
     await secrets.delete(key);
   }
   final keepModels = p.normalize(modelsRoot);
-  if (place != null) {
-    for (final entry in [for (final g in moved) ...groupEntriesOf(place, g)]) {
+  {
+    for (final entry in [for (final e in places.entries) ...groupEntriesOf(e.value, e.key)]) {
       if (p.equals(entry, keepModels) || p.isWithin(entry, keepModels)) continue;
       try {
         FileSystemEntity.isDirectorySync(entry)

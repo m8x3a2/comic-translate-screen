@@ -93,6 +93,15 @@ class MainActivity : FlutterActivity() {
                     @Suppress("DEPRECATION")
                     result.success(android.os.Environment.getExternalStorageDirectory().absolutePath)
                 }
+                // Settings → Storage: the room left on the disk of a folder.
+                "freeSpace" -> {
+                    try {
+                        val path = call.argument<String>("path") ?: filesDir.path
+                        result.success(android.os.StatFs(path).availableBytes)
+                    } catch (e: Exception) {
+                        result.success(null)
+                    }
+                }
                 // The data folder moved (Settings → About): the program starts
                 // again from the new one. A fresh task of the launcher's
                 // activity, then this process ends.

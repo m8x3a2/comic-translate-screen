@@ -18,6 +18,7 @@ enum SettingsSection {
   profiles,
   history,
   transfer,
+  storage,
   about,
   screen,
   screenPlate,
@@ -35,7 +36,7 @@ final settingsGoTo = ValueNotifier<SettingsSection?>(null);
 
 /// The sections on both sides, comics' and screen's: one for both, shown
 /// where the user is ("Profiles and templates").
-const bothSides = {SettingsSection.profiles};
+const bothSides = {SettingsSection.profiles, SettingsSection.storage};
 
 /// The sections of the Screen Translator (the owner's wish of 2026-11-20:
 /// its settings apart from the comics', switched at the top).

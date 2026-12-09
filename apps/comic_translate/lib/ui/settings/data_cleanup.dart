@@ -287,7 +287,7 @@ Future<void> showUninstall(BuildContext context, WidgetRef ref) async {
   final paths = ref.read(servicesProvider).paths;
   final keep = await showDialog<bool>(
     context: context,
-    builder: (c) => _UninstallDialog(chosenRoot: paths.place),
+    builder: (c) => _UninstallDialog(chosenRoots: paths.folders.toList()),
   );
   if (keep == null || !context.mounted) return;
   // Everything goes: the warning, and a copy of the settings offered first.
@@ -313,18 +313,17 @@ Future<void> showUninstall(BuildContext context, WidgetRef ref) async {
       services.paths.root,
       services.secrets,
       modelsRoot: services.models.root.path,
-      place: services.paths.place,
-      moved: services.paths.moved,
+      places: services.paths.places,
     );
   }
   await uninstallOnAndroid();
 }
 
 class _UninstallDialog extends StatefulWidget {
-  const _UninstallDialog({this.chosenRoot});
+  const _UninstallDialog({this.chosenRoots = const []});
 
-  /// The data folder the user chose, when it is one.
-  final String? chosenRoot;
+  /// The folders the user chose for groups of the data.
+  final List<String> chosenRoots;
 
   @override
   State<_UninstallDialog> createState() => _UninstallDialogState();
@@ -378,9 +377,9 @@ class _UninstallDialogState extends State<_UninstallDialog> {
                 ],
                 if (Platform.isAndroid && !_keep) Text(l.uninstallAndroidPlain, style: small),
                 // Data in the shared storage: the system's uninstall leaves them.
-                if (Platform.isAndroid && widget.chosenRoot != null) ...[
+                if (Platform.isAndroid && widget.chosenRoots.isNotEmpty) ...[
                   const SizedBox(height: 4),
-                  Text(l.uninstallChosenStays(widget.chosenRoot!), style: small),
+                  Text(l.uninstallChosenStays(widget.chosenRoots.join(', ')), style: small),
                 ],
                 if (Platform.isAndroid && _keep) ...[
                   CheckboxListTile(

@@ -15355,6 +15355,240 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Models folder'**
   String get dataWhereApart;
+
+  /// No description provided for @settingsStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get settingsStorage;
+
+  /// No description provided for @storageLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Where the data are kept: Storage'**
+  String get storageLink;
+
+  /// No description provided for @storageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Where the program keeps its data and how much room they take. Each group can be kept in a folder of your own, and stays there even when the program is uninstalled; the rest is in the program\'s folder and goes with it. Moving is safe: if the program is closed or the device goes off on the way, the data stay where they were.'**
+  String get storageHint;
+
+  /// No description provided for @storageSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Room'**
+  String get storageSpace;
+
+  /// No description provided for @storageUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'The program keeps: {size}'**
+  String storageUsed(String size);
+
+  /// No description provided for @storageFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free on the disk: {size}'**
+  String storageFree(String size);
+
+  /// No description provided for @storageAccessYes.
+  ///
+  /// In en, this message translates to:
+  /// **'\"All files access\": given (needed for folders of the shared storage)'**
+  String get storageAccessYes;
+
+  /// No description provided for @storageAccessNo.
+  ///
+  /// In en, this message translates to:
+  /// **'\"All files access\": not given. It is needed to keep data in folders of the shared storage.'**
+  String get storageAccessNo;
+
+  /// No description provided for @storageGroupIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Your folder: {path}'**
+  String storageGroupIn(String path);
+
+  /// No description provided for @storageGroupHome.
+  ///
+  /// In en, this message translates to:
+  /// **'In the program\'s folder'**
+  String get storageGroupHome;
+
+  /// No description provided for @storageGroupModelsApart.
+  ///
+  /// In en, this message translates to:
+  /// **'Models folder (Settings → Models): {path}'**
+  String storageGroupModelsApart(String path);
+
+  /// No description provided for @storageUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder {path} cannot be reached: its data are taken from the program\'s folder meanwhile.'**
+  String storageUnreachable(String path);
+
+  /// No description provided for @storageMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to a folder…'**
+  String get storageMove;
+
+  /// No description provided for @storageMoveHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the program\'s folder'**
+  String get storageMoveHome;
+
+  /// No description provided for @storageOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the folder'**
+  String get storageOpen;
+
+  /// No description provided for @storageClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear…'**
+  String get storageClear;
+
+  /// No description provided for @storageGroupMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Group actions'**
+  String get storageGroupMenu;
+
+  /// No description provided for @storageGoModels.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Models'**
+  String get storageGoModels;
+
+  /// No description provided for @storageSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticked: {count}'**
+  String storageSelected(int count);
+
+  /// No description provided for @storageMoveSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the ticked ones…'**
+  String get storageMoveSelected;
+
+  /// No description provided for @storageHomeSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticked ones back to the program\'s folder'**
+  String get storageHomeSelected;
+
+  /// No description provided for @storageAllHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything back to the program\'s folder'**
+  String get storageAllHome;
+
+  /// No description provided for @storageMoreCleanup.
+  ///
+  /// In en, this message translates to:
+  /// **'Detailed clean-up…'**
+  String get storageMoreCleanup;
+
+  /// No description provided for @storageFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders'**
+  String get storageFolders;
+
+  /// No description provided for @storageFolderHolds.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept here: {groups}'**
+  String storageFolderHolds(String groups);
+
+  /// No description provided for @storageWhereTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Where to move: {groups}'**
+  String storageWhereTitle(String groups);
+
+  /// No description provided for @storageUsedFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders chosen already'**
+  String get storageUsedFolders;
+
+  /// No description provided for @storageOtherFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Another folder…'**
+  String get storageOtherFolder;
+
+  /// No description provided for @storageNoRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough room in {folder}: {need} needed, {free} free.'**
+  String storageNoRoom(String need, String free, String folder);
+
+  /// No description provided for @storageConfirmSafe.
+  ///
+  /// In en, this message translates to:
+  /// **'The program restarts afterwards. If it is closed or the device goes off on the way, the data stay where they were, and the unfinished copies go at the next start.'**
+  String get storageConfirmSafe;
+
+  /// No description provided for @storageClearTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear {group}?'**
+  String storageClearTitle(String group);
+
+  /// No description provided for @storageClearSize.
+  ///
+  /// In en, this message translates to:
+  /// **'To delete: {size}. This cannot be undone.'**
+  String storageClearSize(String size);
+
+  /// No description provided for @storageClearService.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs, runs, reports and the cache. The copy kept for after a crash and the pages open now stay.'**
+  String get storageClearService;
+
+  /// No description provided for @storageClearHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'The translation history, the chats, the exchange with a chat and the spending count.'**
+  String get storageClearHistory;
+
+  /// No description provided for @storageClearUserFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Added fonts, your languages of the program, settings templates and your icon.'**
+  String get storageClearUserFiles;
+
+  /// No description provided for @storageClearType.
+  ///
+  /// In en, this message translates to:
+  /// **'To delete every project, type the word {word}'**
+  String storageClearType(String word);
+
+  /// No description provided for @storageCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Freed: {size}'**
+  String storageCleared(String size);
+
+  /// No description provided for @storageNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to delete here'**
+  String get storageNothing;
+
+  /// No description provided for @dataFolderInsideData.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder is inside the program\'s data (the projects folder, say): choose another one.'**
+  String get dataFolderInsideData;
 }
 
 class _AppLocalizationsDelegate

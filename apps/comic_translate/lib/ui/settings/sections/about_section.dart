@@ -6,8 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app_info.dart';
 import '../../common/labels.dart';
-import '../data_folder_tile.dart';
 import '../settings_controls.dart';
+import '../settings_section.dart';
 
 class AboutSection extends ConsumerWidget {
   const AboutSection({super.key});
@@ -30,7 +30,16 @@ class AboutSection extends ConsumerWidget {
         const SizedBox(height: 8),
         Text(l.license),
         const SizedBox(height: 16),
-        const DataFolderTile(),
+        // Where the data are kept: Settings → Storage.
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            key: const ValueKey('about-storage'),
+            icon: const Icon(Icons.storage_outlined),
+            label: Text(l.storageLink),
+            onPressed: () => SettingsJump.to(context, SettingsSection.storage, l.settingsStorage),
+          ),
+        ),
         Align(
           alignment: Alignment.centerLeft,
           child: OutlinedButton(

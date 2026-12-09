@@ -9255,4 +9255,155 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dataWhereApart => 'Models folder';
+
+  @override
+  String get settingsStorage => 'Storage';
+
+  @override
+  String get storageLink => 'Where the data are kept: Storage';
+
+  @override
+  String get storageHint =>
+      'Where the program keeps its data and how much room they take. Each group can be kept in a folder of your own, and stays there even when the program is uninstalled; the rest is in the program\'s folder and goes with it. Moving is safe: if the program is closed or the device goes off on the way, the data stay where they were.';
+
+  @override
+  String get storageSpace => 'Room';
+
+  @override
+  String storageUsed(String size) {
+    return 'The program keeps: $size';
+  }
+
+  @override
+  String storageFree(String size) {
+    return 'Free on the disk: $size';
+  }
+
+  @override
+  String get storageAccessYes =>
+      '\"All files access\": given (needed for folders of the shared storage)';
+
+  @override
+  String get storageAccessNo =>
+      '\"All files access\": not given. It is needed to keep data in folders of the shared storage.';
+
+  @override
+  String storageGroupIn(String path) {
+    return 'Your folder: $path';
+  }
+
+  @override
+  String get storageGroupHome => 'In the program\'s folder';
+
+  @override
+  String storageGroupModelsApart(String path) {
+    return 'Models folder (Settings → Models): $path';
+  }
+
+  @override
+  String storageUnreachable(String path) {
+    return 'The folder $path cannot be reached: its data are taken from the program\'s folder meanwhile.';
+  }
+
+  @override
+  String get storageMove => 'Move to a folder…';
+
+  @override
+  String get storageMoveHome => 'Back to the program\'s folder';
+
+  @override
+  String get storageOpen => 'Open the folder';
+
+  @override
+  String get storageClear => 'Clear…';
+
+  @override
+  String get storageGroupMenu => 'Group actions';
+
+  @override
+  String get storageGoModels => 'Go to Models';
+
+  @override
+  String storageSelected(int count) {
+    return 'Ticked: $count';
+  }
+
+  @override
+  String get storageMoveSelected => 'Move the ticked ones…';
+
+  @override
+  String get storageHomeSelected => 'Ticked ones back to the program\'s folder';
+
+  @override
+  String get storageAllHome => 'Everything back to the program\'s folder';
+
+  @override
+  String get storageMoreCleanup => 'Detailed clean-up…';
+
+  @override
+  String get storageFolders => 'Folders';
+
+  @override
+  String storageFolderHolds(String groups) {
+    return 'Kept here: $groups';
+  }
+
+  @override
+  String storageWhereTitle(String groups) {
+    return 'Where to move: $groups';
+  }
+
+  @override
+  String get storageUsedFolders => 'Folders chosen already';
+
+  @override
+  String get storageOtherFolder => 'Another folder…';
+
+  @override
+  String storageNoRoom(String need, String free, String folder) {
+    return 'Not enough room in $folder: $need needed, $free free.';
+  }
+
+  @override
+  String get storageConfirmSafe =>
+      'The program restarts afterwards. If it is closed or the device goes off on the way, the data stay where they were, and the unfinished copies go at the next start.';
+
+  @override
+  String storageClearTitle(String group) {
+    return 'Clear $group?';
+  }
+
+  @override
+  String storageClearSize(String size) {
+    return 'To delete: $size. This cannot be undone.';
+  }
+
+  @override
+  String get storageClearService =>
+      'Logs, runs, reports and the cache. The copy kept for after a crash and the pages open now stay.';
+
+  @override
+  String get storageClearHistory =>
+      'The translation history, the chats, the exchange with a chat and the spending count.';
+
+  @override
+  String get storageClearUserFiles =>
+      'Added fonts, your languages of the program, settings templates and your icon.';
+
+  @override
+  String storageClearType(String word) {
+    return 'To delete every project, type the word $word';
+  }
+
+  @override
+  String storageCleared(String size) {
+    return 'Freed: $size';
+  }
+
+  @override
+  String get storageNothing => 'Nothing to delete here';
+
+  @override
+  String get dataFolderInsideData =>
+      'This folder is inside the program\'s data (the projects folder, say): choose another one.';
 }

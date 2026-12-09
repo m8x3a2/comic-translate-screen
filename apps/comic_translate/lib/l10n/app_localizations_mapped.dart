@@ -7646,4 +7646,121 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String get dataWhereApart => _s('dataWhereApart', () => base.dataWhereApart);
 
+  @override
+  String get settingsStorage => _s('settingsStorage', () => base.settingsStorage);
+
+  @override
+  String get storageLink => _s('storageLink', () => base.storageLink);
+
+  @override
+  String get storageHint => _s('storageHint', () => base.storageHint);
+
+  @override
+  String get storageSpace => _s('storageSpace', () => base.storageSpace);
+
+  @override
+  String storageUsed(String size) => _s('storageUsed', () => base.storageUsed(size), {'size': size});
+
+  @override
+  String storageFree(String size) => _s('storageFree', () => base.storageFree(size), {'size': size});
+
+  @override
+  String get storageAccessYes => _s('storageAccessYes', () => base.storageAccessYes);
+
+  @override
+  String get storageAccessNo => _s('storageAccessNo', () => base.storageAccessNo);
+
+  @override
+  String storageGroupIn(String path) => _s('storageGroupIn', () => base.storageGroupIn(path), {'path': path});
+
+  @override
+  String get storageGroupHome => _s('storageGroupHome', () => base.storageGroupHome);
+
+  @override
+  String storageGroupModelsApart(String path) => _s('storageGroupModelsApart', () => base.storageGroupModelsApart(path), {'path': path});
+
+  @override
+  String storageUnreachable(String path) => _s('storageUnreachable', () => base.storageUnreachable(path), {'path': path});
+
+  @override
+  String get storageMove => _s('storageMove', () => base.storageMove);
+
+  @override
+  String get storageMoveHome => _s('storageMoveHome', () => base.storageMoveHome);
+
+  @override
+  String get storageOpen => _s('storageOpen', () => base.storageOpen);
+
+  @override
+  String get storageClear => _s('storageClear', () => base.storageClear);
+
+  @override
+  String get storageGroupMenu => _s('storageGroupMenu', () => base.storageGroupMenu);
+
+  @override
+  String get storageGoModels => _s('storageGoModels', () => base.storageGoModels);
+
+  @override
+  String storageSelected(int count) => _s('storageSelected', () => base.storageSelected(count), {'count': count});
+
+  @override
+  String get storageMoveSelected => _s('storageMoveSelected', () => base.storageMoveSelected);
+
+  @override
+  String get storageHomeSelected => _s('storageHomeSelected', () => base.storageHomeSelected);
+
+  @override
+  String get storageAllHome => _s('storageAllHome', () => base.storageAllHome);
+
+  @override
+  String get storageMoreCleanup => _s('storageMoreCleanup', () => base.storageMoreCleanup);
+
+  @override
+  String get storageFolders => _s('storageFolders', () => base.storageFolders);
+
+  @override
+  String storageFolderHolds(String groups) => _s('storageFolderHolds', () => base.storageFolderHolds(groups), {'groups': groups});
+
+  @override
+  String storageWhereTitle(String groups) => _s('storageWhereTitle', () => base.storageWhereTitle(groups), {'groups': groups});
+
+  @override
+  String get storageUsedFolders => _s('storageUsedFolders', () => base.storageUsedFolders);
+
+  @override
+  String get storageOtherFolder => _s('storageOtherFolder', () => base.storageOtherFolder);
+
+  @override
+  String storageNoRoom(String need, String free, String folder) => _s('storageNoRoom', () => base.storageNoRoom(need, free, folder), {'need': need, 'free': free, 'folder': folder});
+
+  @override
+  String get storageConfirmSafe => _s('storageConfirmSafe', () => base.storageConfirmSafe);
+
+  @override
+  String storageClearTitle(String group) => _s('storageClearTitle', () => base.storageClearTitle(group), {'group': group});
+
+  @override
+  String storageClearSize(String size) => _s('storageClearSize', () => base.storageClearSize(size), {'size': size});
+
+  @override
+  String get storageClearService => _s('storageClearService', () => base.storageClearService);
+
+  @override
+  String get storageClearHistory => _s('storageClearHistory', () => base.storageClearHistory);
+
+  @override
+  String get storageClearUserFiles => _s('storageClearUserFiles', () => base.storageClearUserFiles);
+
+  @override
+  String storageClearType(String word) => _s('storageClearType', () => base.storageClearType(word), {'word': word});
+
+  @override
+  String storageCleared(String size) => _s('storageCleared', () => base.storageCleared(size), {'size': size});
+
+  @override
+  String get storageNothing => _s('storageNothing', () => base.storageNothing);
+
+  @override
+  String get dataFolderInsideData => _s('dataFolderInsideData', () => base.dataFolderInsideData);
+
 }

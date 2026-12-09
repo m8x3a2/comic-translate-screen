@@ -44,58 +44,68 @@ enum DataGroup {
 
 /// Locations of everything the app writes. GUI and CLI share one data dir.
 ///
-/// [root] is the program's own data folder; the [moved] groups are in the
-/// folder the user chose ([place]) instead.
+/// [root] is the program's own data folder; a group of [places] is in the
+/// folder the user chose for it instead (each group its own, the owner's
+/// wish of 2026-12-10: "a folder of my own for each group").
 class AppPaths {
-  AppPaths(String root, {String? standard, String? place, Set<DataGroup> moved = const {}, this.unreachable})
-    : root = Directory(p.normalize(p.absolute(root))),
-      place = moved.isEmpty || place == null ? null : p.normalize(p.absolute(place)),
-      moved = place == null ? const {} : Set.unmodifiable(moved),
-      // ignore: prefer_initializing_formals, a named parameter is not private
-      _standard = standard;
+  AppPaths(
+    String root, {
+    String? standard,
+    Map<DataGroup, String> places = const {},
+    Map<DataGroup, String> unreachable = const {},
+  }) : root = Directory(p.normalize(p.absolute(root))),
+       places = Map.unmodifiable({for (final e in places.entries) e.key: p.normalize(p.absolute(e.value))}),
+       unreachable = Map.unmodifiable(unreachable),
+       // ignore: prefer_initializing_formals, a named parameter is not private
+       _standard = standard;
 
   /// A Windows path as it is (tests on another system: not made absolute
   /// against this one's working folder).
-  AppPaths._windows(String root, {this.place, this.moved = const {}, this.unreachable})
+  AppPaths._windows(String root, {this.places = const {}, this.unreachable = const {}})
     : root = Directory(Platform.isWindows ? p.normalize(p.absolute(root)) : root),
       _standard = root;
 
   static const dataDirEnv = 'CTS_DATA_DIR';
   static const windowsFolderName = 'ComicTranslateScreen';
 
-  /// The note in the standard folder of the folder the user chose for some
-  /// of the program's data and which groups are there ([DataGroup]).
+  /// The note in the standard folder of the folders the user chose for the
+  /// groups of the program's data ([DataGroup]).
   static const locationFileName = 'location.json';
 
   final Directory root;
 
-  /// The folder the user chose for the [moved] groups; null: none.
-  final String? place;
-  final Set<DataGroup> moved;
+  /// The folder the user chose for each group kept apart from [root].
+  final Map<DataGroup, String> places;
+
+  /// The groups kept apart.
+  Set<DataGroup> get moved => places.keys.toSet();
 
   /// Whether some data are in a folder the user chose.
-  bool get chosen => moved.isNotEmpty;
+  bool get chosen => places.isNotEmpty;
+
+  /// The folders the user chose, each once.
+  Set<String> get folders => places.values.toSet();
 
   final String? _standard;
 
-  /// The program's standard folder, which keeps the note of the chosen one:
+  /// The program's standard folder, which keeps the note of the chosen ones:
   /// `%LOCALAPPDATA%\ComicTranslateScreen` on Windows, the app's private
   /// folder on Android ([resolve]'s `standard`).
   String get standard => _standard ?? standardRoot();
 
-  /// The folder the note names that could not be used (a drive taken out;
+  /// The groups whose chosen folder could not be used (a drive taken out;
   /// Android: no "All files access" any more, after the app was installed
-  /// again): its groups are in [root] meanwhile.
-  final String? unreachable;
+  /// again), with that folder: they are in [root] meanwhile.
+  final Map<DataGroup, String> unreachable;
 
-  /// The folder the entry [name] is in: [place] when its group is moved.
+  /// The folder the entry [name] is in: its group's chosen one, or [root].
   String folderOf(String name) {
     final group = DataGroup.of(name);
-    return group != null && moved.contains(group) ? place! : root.path;
+    return group == null ? root.path : folderOfGroup(group);
   }
 
   /// The folder the [group] is in.
-  String folderOfGroup(DataGroup group) => moved.contains(group) ? place! : root.path;
+  String folderOfGroup(DataGroup group) => places[group] ?? root.path;
 
   /// The entry [name] of the data, wherever it is.
   String entry(String name) => p.join(folderOf(name), name);
@@ -169,18 +179,20 @@ class AppPaths {
     if (fromEnv != null && fromEnv.isNotEmpty) return AppPaths(fromEnv, standard: fromEnv);
     final home = standard ?? standardRoot(environment: env, windows: windows);
     final note = readLocation(home);
-    final place = note.root;
-    final ok = place != null && note.groups.isNotEmpty && (usable?.call(place) ?? true);
-    final missing = place != null && !ok ? place : null;
+    final ok = <DataGroup, String>{}, missing = <DataGroup, String>{};
+    final canUse = usable ?? (String f) => Directory(f).existsSync();
+    final checked = <String, bool>{};
+    for (final e in note.places.entries) {
+      (checked.putIfAbsent(e.value, () => canUse(e.value)) ? ok : missing)[e.key] = e.value;
+    }
     if (standard == null && (windows ?? Platform.isWindows)) {
       return AppPaths._windows(
         home,
-        place: ok ? p.normalize(place) : null,
-        moved: ok ? note.groups : const {},
+        places: {for (final e in ok.entries) e.key: p.normalize(e.value)},
         unreachable: missing,
       );
     }
-    return AppPaths(home, standard: home, place: ok ? place : null, moved: ok ? note.groups : {}, unreachable: missing);
+    return AppPaths(home, standard: home, places: ok, unreachable: missing);
   }
 
   /// Whether files can be written in [root] (a probe file made and removed).
@@ -207,10 +219,11 @@ class AppPaths {
   }
 
   /// The note of the standard folder [standard]: the folder the user chose
-  /// ([DataLocation.root], only when it is there: a drive taken out leaves
-  /// the standard folder), the groups in it, and what is left to delete of
-  /// a move ([DataLocation.cleanup]). A note of before the groups names a
-  /// folder with all of them.
+  /// for each group kept apart, what is left to delete of a move
+  /// ([DataLocation.cleanup]) and the copies of a move cut off
+  /// ([DataLocation.pending]). Notes of before: one folder for all the
+  /// groups listed (`root` + `groups`), or for all of them (`root` +
+  /// `previous`, the folder still to be emptied).
   static DataLocation readLocation(String standard) {
     try {
       final file = File(p.join(standard, locationFileName));
@@ -218,49 +231,55 @@ class AppPaths {
       final j = jsonDecode(file.readAsStringSync());
       if (j is! Map) return const DataLocation();
       final root = j['root'], groups = j['groups'], cleanup = j['cleanup'], previous = j['previous'];
-      final there = root is String && root.isNotEmpty && p.isAbsolute(root) && Directory(root).existsSync();
+      bool good(Object? f) => f is String && f.isNotEmpty && p.isAbsolute(f);
+      final places = <DataGroup, String>{};
+      if (groups is Map) {
+        for (final e in groups.entries) {
+          final g = DataGroup.byName('${e.key}');
+          if (g != null && good(e.value)) places[g] = e.value as String;
+        }
+      } else if (good(root)) {
+        final listed = groups is List ? {for (final g in groups.whereType<String>()) ?DataGroup.byName(g)} : null;
+        for (final g in listed ?? DataGroup.values.toSet()) {
+          places[g] = root as String;
+        }
+      }
+      List<String> strings(Object? v) => v is List ? [...v.whereType<String>()] : const [];
       return DataLocation(
-        root: there ? root : null,
-        groups: groups is List
-            ? {for (final g in groups.whereType<String>()) ?DataGroup.byName(g)}
-            : (there ? DataGroup.values.toSet() : const {}),
-        cleanup: [
-          if (cleanup is List) ...cleanup.whereType<String>(),
-          // A note of before the groups: the whole folder the data came from.
-          if (previous is String && previous.isNotEmpty) previous,
-        ],
+        places: places,
+        cleanup: [...strings(cleanup), if (good(previous)) previous as String],
+        pending: strings(j['pending']),
       );
     } on Object {
       return const DataLocation();
     }
   }
 
-  /// Writes the note of [standard]; with no [root] (or no [groups]) and
-  /// nothing to [cleanup] it goes.
+  /// Writes the note of [standard] whole at once (a file beside it, then
+  /// renamed over it: a program stopped while writing leaves the old note or
+  /// the new one, never half of one); with nothing to say it goes.
   static void writeLocation(
     String standard, {
-    String? root,
-    Set<DataGroup> groups = const {},
+    Map<DataGroup, String> places = const {},
     List<String> cleanup = const [],
+    List<String> pending = const [],
   }) {
     final file = File(p.join(standard, locationFileName));
-    final mine = root != null && groups.isNotEmpty;
-    if (!mine && cleanup.isEmpty) {
+    if (places.isEmpty && cleanup.isEmpty && pending.isEmpty) {
       if (file.existsSync()) file.deleteSync();
       return;
     }
     file.parent.createSync(recursive: true);
-    file.writeAsStringSync(
-      jsonEncode({
-        if (mine) 'root': root,
-        if (mine)
-          'groups': [
-            for (final g in DataGroup.values)
-              if (groups.contains(g)) g.name,
-          ],
-        if (cleanup.isNotEmpty) 'cleanup': cleanup,
-      }),
-    );
+    final part = File('${file.path}.part')
+      ..writeAsStringSync(
+        jsonEncode({
+          if (places.isNotEmpty) 'groups': {for (final g in DataGroup.values) g.name: ?places[g]},
+          if (cleanup.isNotEmpty) 'cleanup': cleanup,
+          if (pending.isNotEmpty) 'pending': pending,
+        }),
+        flush: true,
+      );
+    part.renameSync(file.path);
   }
 
   /// Whether [root] is the default data folder of [resolve] (not one given
@@ -290,15 +309,17 @@ class AppPaths {
 
 /// What [AppPaths.locationFileName] says.
 class DataLocation {
-  const DataLocation({this.root, this.groups = const {}, this.cleanup = const []});
+  const DataLocation({this.places = const {}, this.cleanup = const [], this.pending = const []});
 
-  /// The folder the user chose; null: none (or not there).
-  final String? root;
-
-  /// The groups kept there.
-  final Set<DataGroup> groups;
+  /// The folder the user chose for each group kept apart.
+  final Map<DataGroup, String> places;
 
   /// Entries a move copied elsewhere, still to be deleted (at the next
   /// start: the program used them until it closed).
   final List<String> cleanup;
+
+  /// Copies a move was making when it was cut off (the program closed or
+  /// the device went off): they go at the next start, the data stay where
+  /// they were.
+  final List<String> pending;
 }

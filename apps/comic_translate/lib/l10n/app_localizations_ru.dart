@@ -9249,4 +9249,155 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get dataWhereApart => 'Папка моделей';
+
+  @override
+  String get settingsStorage => 'Хранилище';
+
+  @override
+  String get storageLink => 'Где хранятся данные: Хранилище';
+
+  @override
+  String get storageHint =>
+      'Где программа хранит данные и сколько места они занимают. Каждую группу можно держать в своей папке: там она останется, даже если удалить программу. Остальное лежит в папке программы и удаляется вместе с ней. Перенос безопасен: если программу закроют или устройство выключится посреди переноса, данные останутся на старом месте.';
+
+  @override
+  String get storageSpace => 'Место';
+
+  @override
+  String storageUsed(String size) {
+    return 'Программа занимает: $size';
+  }
+
+  @override
+  String storageFree(String size) {
+    return 'Свободно на диске: $size';
+  }
+
+  @override
+  String get storageAccessYes =>
+      '«Доступ ко всем файлам»: есть (нужен для своих папок в общей памяти)';
+
+  @override
+  String get storageAccessNo =>
+      '«Доступ ко всем файлам»: нет. Он нужен, чтобы хранить данные в своих папках общей памяти.';
+
+  @override
+  String storageGroupIn(String path) {
+    return 'Своя папка: $path';
+  }
+
+  @override
+  String get storageGroupHome => 'В папке программы';
+
+  @override
+  String storageGroupModelsApart(String path) {
+    return 'Папка моделей (Настройки → Модели): $path';
+  }
+
+  @override
+  String storageUnreachable(String path) {
+    return 'Папка $path недоступна: пока данные берутся из папки программы.';
+  }
+
+  @override
+  String get storageMove => 'Переместить в папку…';
+
+  @override
+  String get storageMoveHome => 'В папку программы';
+
+  @override
+  String get storageOpen => 'Открыть папку';
+
+  @override
+  String get storageClear => 'Очистить…';
+
+  @override
+  String get storageGroupMenu => 'Действия с группой';
+
+  @override
+  String get storageGoModels => 'Перейти к моделям';
+
+  @override
+  String storageSelected(int count) {
+    return 'Отмечено: $count';
+  }
+
+  @override
+  String get storageMoveSelected => 'Переместить отмеченные…';
+
+  @override
+  String get storageHomeSelected => 'Отмеченные — в папку программы';
+
+  @override
+  String get storageAllHome => 'Вернуть всё в папку программы';
+
+  @override
+  String get storageMoreCleanup => 'Подробная очистка…';
+
+  @override
+  String get storageFolders => 'Папки';
+
+  @override
+  String storageFolderHolds(String groups) {
+    return 'Здесь: $groups';
+  }
+
+  @override
+  String storageWhereTitle(String groups) {
+    return 'Куда переместить: $groups';
+  }
+
+  @override
+  String get storageUsedFolders => 'Уже выбранные папки';
+
+  @override
+  String get storageOtherFolder => 'Другая папка…';
+
+  @override
+  String storageNoRoom(String need, String free, String folder) {
+    return 'Не хватит места в «$folder»: нужно $need, свободно $free.';
+  }
+
+  @override
+  String get storageConfirmSafe =>
+      'Потом программа перезапустится. Если её закроют или устройство выключится посреди переноса, данные останутся на старом месте, а недоделанные копии удалятся при следующем запуске.';
+
+  @override
+  String storageClearTitle(String group) {
+    return 'Очистить «$group»?';
+  }
+
+  @override
+  String storageClearSize(String size) {
+    return 'Будет удалено: $size. Отменить это нельзя.';
+  }
+
+  @override
+  String get storageClearService =>
+      'Журналы, прогоны, отчёты и кэш. Копия для восстановления после сбоя и открытые сейчас страницы останутся.';
+
+  @override
+  String get storageClearHistory =>
+      'История переводов, чаты, обмен с чатом и учёт расходов.';
+
+  @override
+  String get storageClearUserFiles =>
+      'Добавленные шрифты, свои языки программы, шаблоны настроек и свой значок.';
+
+  @override
+  String storageClearType(String word) {
+    return 'Чтобы удалить все проекты, введите слово $word';
+  }
+
+  @override
+  String storageCleared(String size) {
+    return 'Освобождено: $size';
+  }
+
+  @override
+  String get storageNothing => 'Здесь нечего удалять';
+
+  @override
+  String get dataFolderInsideData =>
+      'Эта папка внутри данных программы (например, папки проектов): выберите другую.';
 }

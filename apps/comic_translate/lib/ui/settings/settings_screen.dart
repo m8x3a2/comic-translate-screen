@@ -17,6 +17,7 @@ import 'keys_section.dart';
 import 'models_section.dart';
 import 'profiles_section.dart';
 import 'screen_history_section.dart';
+import 'sections/storage_section.dart';
 import 'sections/about_section.dart';
 import 'sections/cleaning_section.dart';
 import 'sections/exchange_section.dart';
@@ -176,6 +177,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     SettingsSection.profiles => ProfilesSection(screen: _screenSide),
     SettingsSection.history => const HistorySection(),
     SettingsSection.transfer => const TransferSection(),
+    SettingsSection.storage => const StorageSection(),
     SettingsSection.about => const AboutSection(),
   };
 
@@ -400,6 +402,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     SettingsSection.profiles => null,
     SettingsSection.history => null,
     SettingsSection.transfer => null,
+    SettingsSection.storage => null,
     SettingsSection.about => null,
   };
 
@@ -430,6 +433,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       SettingsSection.profiles: (Icons.bookmarks_outlined, l.settingsProfiles),
       SettingsSection.history: (Icons.history, l.settingsHistory),
       SettingsSection.transfer: (Icons.import_export, l.settingsTransfer),
+      SettingsSection.storage: (Icons.storage_outlined, l.settingsStorage),
       SettingsSection.about: (Icons.info_outline, l.settingsAbout),
     };
     final locked = ref.watch(settingsProvider.select((s) => s.lockedParts));
