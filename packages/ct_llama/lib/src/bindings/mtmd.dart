@@ -158,6 +158,29 @@ external void ggml_backend_load_all_from_path(ffi.Pointer<ffi.Char> dirPath);
 @ffi.Native<ffi.Size Function()>(assetId: _ggml)
 external int ggml_backend_dev_count();
 
+/// The backends loaded (CPU, ...) and what each was built for: which
+/// processor variant ggml picked (the phone's slow picture reading,
+/// 2026-12-09).
+@ffi.Native<ffi.Size Function()>(assetId: _ggml)
+external int ggml_backend_reg_count();
+
+@ffi.Native<ffi.Pointer<ffi.Void> Function(ffi.Size)>(assetId: _ggml)
+external ffi.Pointer<ffi.Void> ggml_backend_reg_get(int index);
+
+@ffi.Native<ffi.Pointer<ffi.Char> Function(ffi.Pointer<ffi.Void>)>(assetId: _ggmlBase)
+external ffi.Pointer<ffi.Char> ggml_backend_reg_name(ffi.Pointer<ffi.Void> reg);
+
+@ffi.Native<ffi.Pointer<ffi.Void> Function(ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Char>)>(assetId: _ggmlBase)
+external ffi.Pointer<ffi.Void> ggml_backend_reg_get_proc_address(ffi.Pointer<ffi.Void> reg, ffi.Pointer<ffi.Char> name);
+
+/// `struct ggml_backend_feature { const char * name; const char * value; }`.
+final class ggml_backend_feature extends ffi.Struct {
+  external ffi.Pointer<ffi.Char> name;
+  external ffi.Pointer<ffi.Char> value;
+}
+
+typedef GgmlGetFeatures = ffi.Pointer<ggml_backend_feature> Function(ffi.Pointer<ffi.Void> reg);
+
 @ffi.Native<ffi.Void Function(ffi.Pointer<ffi.NativeFunction<LogCallback>>, ffi.Pointer<ffi.Void>)>(assetId: _ggmlBase)
 external void ggml_log_set(ffi.Pointer<ffi.NativeFunction<LogCallback>> callback, ffi.Pointer<ffi.Void> user);
 

@@ -20,7 +20,13 @@ class LlamaException implements Exception {
 
 /// What [VisionModel.read] gives back.
 class VisionReading {
-  VisionReading(this.text, {required this.promptTokens, required this.tokens, required this.stopped});
+  VisionReading(
+    this.text, {
+    required this.promptTokens,
+    required this.tokens,
+    required this.stopped,
+    this.promptMs = 0,
+  });
 
   final String text;
 
@@ -32,6 +38,10 @@ class VisionReading {
 
   /// Stopped from outside (time limit, cancel) before the model finished.
   final bool stopped;
+
+  /// How long the prompt took: the picture encoded and read in, before the
+  /// first token.
+  final int promptMs;
 }
 
 /// Sampling of the readings: the penalties of llama-server (64 last tokens,
@@ -162,6 +172,35 @@ class VisionModel {
   }
 
   /// Opens [modelPath] with its picture encoder [mmprojPath].
+  /// The loaded backends and the processor features each was built for
+  /// ("CPU: NEON DOTPROD MATMUL_INT8 ..."): which variant ggml picked for
+  /// this processor. Empty before [VisionModel.open].
+  static List<String> backends() {
+    if (!_ready) return const [];
+    final names = <String>[];
+    final getFeatures = 'ggml_backend_get_features'.toNativeUtf8();
+    try {
+      for (var i = 0; i < ggml_backend_reg_count(); i++) {
+        final reg = ggml_backend_reg_get(i);
+        final name = ggml_backend_reg_name(reg).cast<Utf8>().toDartString();
+        final fn = ggml_backend_reg_get_proc_address(reg, getFeatures.cast());
+        final features = <String>[];
+        if (fn != ffi.nullptr) {
+          final list = fn.cast<ffi.NativeFunction<GgmlGetFeatures>>().asFunction<GgmlGetFeatures>()(reg);
+          for (var k = 0; k < 64 && list[k].name != ffi.nullptr; k++) {
+            final value = list[k].value.cast<Utf8>().toDartString();
+            final key = list[k].name.cast<Utf8>().toDartString();
+            features.add(value == '1' ? key : '$key=$value');
+          }
+        }
+        names.add([name, ...features].join(' '));
+      }
+    } finally {
+      malloc.free(getFeatures);
+    }
+    return names;
+  }
+
   factory VisionModel.open(String modelPath, String mmprojPath, {int threads = 4, int contextSize = 8192}) {
     _init();
     final mp = llama_model_default_params()..n_gpu_layers = 0;
@@ -255,9 +294,11 @@ class VisionModel {
       }
       malloc.free(n);
       final promptTokens = mtmd_helper_get_n_tokens(chunks);
+      final promptClock = Stopwatch()..start();
       if (mtmd_helper_eval_chunks(_mtmd, _ctx, chunks, 0, 0, 2048, true, nPast) != 0) {
         throw LlamaException('the prompt could not be read (mtmd_helper_eval_chunks)');
       }
+      final promptMs = promptClock.elapsedMilliseconds;
       final out = BytesBuilder();
       var written = 0;
       var stopped = false;
@@ -283,6 +324,7 @@ class VisionModel {
         promptTokens: promptTokens,
         tokens: written,
         stopped: stopped,
+        promptMs: promptMs,
       );
     } finally {
       llama_sampler_free(sampler);

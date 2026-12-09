@@ -29,7 +29,12 @@ final paddleOcrVlFactory = PluginFactory<OcrEngine>(paddleOcrVlInfo, (config, en
   final sw = Stopwatch()..start();
   final threads = math.max(1, math.min(8, Platform.numberOfProcessors ~/ 2));
   final vlm = VisionModel.open(model, mmproj, threads: threads);
-  log.info('vlm_session', {'model': spec.id, 'threads': threads, 'ms': sw.elapsedMilliseconds});
+  log.info('vlm_session', {
+    'model': spec.id,
+    'threads': threads,
+    'ms': sw.elapsedMilliseconds,
+    'backends': VisionModel.backends(),
+  });
   return PaddleOcrVlReader(vlm);
 });
 
@@ -90,6 +95,9 @@ class PaddleOcrVlReader implements OcrEngine {
         ..text = text
         ..texts = text.isEmpty ? [] : [text];
       context.log.info('vlm_block', {
+        'crop': '${crop.width}x${crop.height}',
+        'prompt_tokens': r.promptTokens,
+        'prompt_ms': r.promptMs,
         'written': r.tokens,
         'ms': sw.elapsedMilliseconds,
         if (r.stopped) 'stopped': looped ? 'loop' : 'time',
