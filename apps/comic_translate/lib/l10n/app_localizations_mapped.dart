@@ -7628,4 +7628,10 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String dataFolderUnreachableDesktop(String path) => _s('dataFolderUnreachableDesktop', () => base.dataFolderUnreachableDesktop(path), {'path': path});
 
+  @override
+  String get projectSaveTitle => _s('projectSaveTitle', () => base.projectSaveTitle);
+
+  @override
+  String projectDefaultName(String date) => _s('projectDefaultName', () => base.projectDefaultName(date), {'date': date});
+
 }

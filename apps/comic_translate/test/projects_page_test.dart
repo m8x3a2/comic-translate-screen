@@ -225,6 +225,15 @@ void main() {
     expect(cardOrder(), ['Witch chapter 2.ctsproj', 'Gone.ctsproj', 'Witch chapter 1.ctsproj']);
     expect(find.text('Файл не найден'), findsOneWidget);
 
+    // The system's Back with a project's menu open closes the menu, not the page.
+    await tester.tap(find.byKey(const ValueKey('project-menu-Witch chapter 2.ctsproj')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('project-rename-Witch chapter 2.ctsproj')), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('project-rename-Witch chapter 2.ctsproj')), findsNothing);
+    expect(find.widgetWithText(AppBar, 'Проекты'), findsOneWidget);
+
     // "All": every project, the folder's too; one pinned goes first.
     await tester.tap(find.byKey(const ValueKey('projects-tab-all')));
     await settle();

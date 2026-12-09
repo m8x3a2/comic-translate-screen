@@ -113,7 +113,8 @@ class ProjectFacts extends StatelessWidget {
         final pages = snap.data?.pages;
         return Text(
           [if (pages != null) l.projectPages(pages), if (size) formatBytes(entry.bytes), when].join(' · '),
-          maxLines: 1,
+          // A card is narrow: the date goes under the pages rather than cut.
+          maxLines: size ? 1 : 2,
           overflow: TextOverflow.ellipsis,
           style: theme.textTheme.bodySmall,
         );

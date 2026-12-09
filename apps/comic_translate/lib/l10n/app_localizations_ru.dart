@@ -9230,4 +9230,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String dataFolderUnreachableDesktop(String path) {
     return 'Папка $path недоступна (отключён диск?): пока данные берутся из папки программы.';
   }
+
+  @override
+  String get projectSaveTitle => 'Сохранить проект';
+
+  @override
+  String projectDefaultName(String date) {
+    return 'Проект $date';
+  }
 }

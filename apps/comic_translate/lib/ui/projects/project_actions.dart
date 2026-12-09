@@ -56,6 +56,9 @@ class ProjectMenu extends ConsumerStatefulWidget {
 class _ProjectMenuState extends ConsumerState<ProjectMenu> {
   final _menu = MenuController();
 
+  /// The menu is open: the system's Back closes it, not the page.
+  var _menuOpen = false;
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -71,6 +74,8 @@ class _ProjectMenuState extends ConsumerState<ProjectMenu> {
     );
     return MenuAnchor(
       controller: _menu,
+      onOpen: () => setState(() => _menuOpen = true),
+      onClose: () => setState(() => _menuOpen = false),
       menuChildren: [
         if (entry.exists) ...[
           item(ProjectAction.open, Icons.auto_stories_outlined, l.open),
@@ -96,10 +101,16 @@ class _ProjectMenuState extends ConsumerState<ProjectMenu> {
           item(ProjectAction.delete, Icons.delete_outline, l.projectDelete, enabled: !busy),
         ],
       ],
-      child: GestureDetector(
-        onSecondaryTapUp: (d) => _menu.open(position: d.localPosition),
-        onLongPressStart: (d) => _menu.open(position: d.localPosition),
-        child: widget.builder(context, _menu),
+      child: PopScope(
+        canPop: !_menuOpen,
+        onPopInvokedWithResult: (popped, _) {
+          if (!popped) _menu.close();
+        },
+        child: GestureDetector(
+          onSecondaryTapUp: (d) => _menu.open(position: d.localPosition),
+          onLongPressStart: (d) => _menu.open(position: d.localPosition),
+          child: widget.builder(context, _menu),
+        ),
       ),
     );
   }

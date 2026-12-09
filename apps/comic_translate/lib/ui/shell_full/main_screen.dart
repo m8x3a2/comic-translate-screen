@@ -203,6 +203,10 @@ class _MainScreenState extends ConsumerState<MainScreen> {
       name = project.name!;
     } else if (first.source != null) {
       name = p.basenameWithoutExtension(first.source!);
+    } else if (p.isWithin(ref.read(servicesProvider).paths.cache.path, first.path) && ws.pages.length > 1) {
+      // Pages out of the program's own folders (pasted, restored): their
+      // folder's name means nothing ("0"); the day does.
+      name = l.projectDefaultName(DateFormat.yMd(Localizations.localeOf(context).toString()).format(DateTime.now()));
     } else {
       name = ws.pages.length > 1 ? p.basename(p.dirname(first.path)) : p.basenameWithoutExtension(first.name);
     }

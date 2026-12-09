@@ -103,6 +103,9 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> with SingleTickerPr
 
   void _choose(ProjectChoice choice) => Navigator.pop(context, choice);
 
+  /// A phone held upright: buttons without words, the order as a menu.
+  static bool _narrow(BuildContext context) => MediaQuery.sizeOf(context).width < 600;
+
   void _goTo(String folder) => setState(() => _folder = _lastFolder = folder);
 
   Future<void> _newFolder(ProjectLibrary library) async {
@@ -143,15 +146,24 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> with SingleTickerPr
                     unawaited(showInExplorer(dir.path));
                   },
                 ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: TextButton.icon(
+              // A phone: a button without words, the title stays whole.
+              if (_narrow(context))
+                IconButton(
                   key: const ValueKey('projects-open-other'),
+                  tooltip: l.projectsOpenOther,
                   icon: const Icon(Icons.file_open_outlined),
-                  label: Text(l.projectsOpenOther),
                   onPressed: () => _choose((path: null, browse: true)),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: TextButton.icon(
+                    key: const ValueKey('projects-open-other'),
+                    icon: const Icon(Icons.file_open_outlined),
+                    label: Text(l.projectsOpenOther),
+                    onPressed: () => _choose((path: null, browse: true)),
+                  ),
                 ),
-              ),
             ],
             bottom: TabBar(
               controller: _tabs,
@@ -188,6 +200,13 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> with SingleTickerPr
     // The folder shown may be gone (renamed, deleted).
     if (_folder.isNotEmpty && !library.folders.contains(_folder)) _folder = _lastFolder = '';
     final folders = _tab == ProjectsTab.folders && query.isEmpty && library.root != null;
+    final narrow = _narrow(context);
+    final orderNames = {
+      ProjectOrder.recent: l.projectsOrderRecent,
+      ProjectOrder.modified: l.projectsOrderModified,
+      ProjectOrder.name: l.projectsOrderName,
+      ProjectOrder.size: l.projectsOrderSize,
+    };
     final Widget content;
     if (query.isNotEmpty) {
       content = _items(library, projects: sortProjects(findProjects(all, query), _order, pinned: pinned));
@@ -236,7 +255,18 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> with SingleTickerPr
                   },
                 ),
               ),
-              if (_tab != ProjectsTab.recent || query.isNotEmpty)
+              if ((_tab != ProjectsTab.recent || query.isNotEmpty) && narrow)
+                PopupMenuButton<ProjectOrder>(
+                  key: const ValueKey('projects-order'),
+                  tooltip: '${l.projectsOrder}: ${orderNames[_order]}',
+                  icon: const Icon(Icons.sort),
+                  initialValue: _order,
+                  itemBuilder: (_) => [
+                    for (final o in ProjectOrder.values) PopupMenuItem(value: o, child: Text(orderNames[o]!)),
+                  ],
+                  onSelected: (v) => setState(() => _order = _lastOrder = v),
+                )
+              else if (_tab != ProjectsTab.recent || query.isNotEmpty)
                 DropdownMenu<ProjectOrder>(
                   key: const ValueKey('projects-order'),
                   label: Text(l.projectsOrder),
@@ -244,10 +274,7 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> with SingleTickerPr
                   requestFocusOnTap: false,
                   leadingIcon: const Icon(Icons.sort),
                   dropdownMenuEntries: [
-                    DropdownMenuEntry(value: ProjectOrder.recent, label: l.projectsOrderRecent),
-                    DropdownMenuEntry(value: ProjectOrder.modified, label: l.projectsOrderModified),
-                    DropdownMenuEntry(value: ProjectOrder.name, label: l.projectsOrderName),
-                    DropdownMenuEntry(value: ProjectOrder.size, label: l.projectsOrderSize),
+                    for (final o in ProjectOrder.values) DropdownMenuEntry(value: o, label: orderNames[o]!),
                   ],
                   onSelected: (v) => setState(() => _order = _lastOrder = v ?? _order),
                 ),
@@ -261,7 +288,14 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> with SingleTickerPr
                 selected: {_list},
                 onSelectionChanged: (v) => setState(() => _list = _lastList = v.first),
               ),
-              if (folders)
+              if (folders && narrow)
+                IconButton.outlined(
+                  key: const ValueKey('projects-new-folder'),
+                  tooltip: l.folderNew,
+                  icon: const Icon(Icons.create_new_folder_outlined),
+                  onPressed: () => _newFolder(library),
+                )
+              else if (folders)
                 OutlinedButton.icon(
                   key: const ValueKey('projects-new-folder'),
                   icon: const Icon(Icons.create_new_folder_outlined),

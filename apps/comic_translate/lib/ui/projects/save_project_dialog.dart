@@ -90,7 +90,7 @@ class _SaveDialogState extends State<_SaveDialog> {
     final l = context.l10n;
     final path = _path();
     return AlertDialog(
-      title: Text(l.projectNameTitle),
+      title: Text(l.projectSaveTitle),
       content: SizedBox(
         width: 420,
         child: Column(

@@ -105,6 +105,9 @@ class FolderCard extends ConsumerStatefulWidget {
 class _FolderCardState extends ConsumerState<FolderCard> {
   final _menu = MenuController();
 
+  /// The menu is open: the system's Back closes it, not the page.
+  var _menuOpen = false;
+
   String get _name => widget.folder.split('/').last;
   String get _path => widget.library.pathOf(widget.folder);
 
@@ -250,6 +253,8 @@ class _FolderCardState extends ConsumerState<FolderCard> {
       onChanged: widget.onChanged,
       child: MenuAnchor(
         controller: _menu,
+        onOpen: () => setState(() => _menuOpen = true),
+        onClose: () => setState(() => _menuOpen = false),
         menuChildren: [
           item(FolderAction.open, Icons.folder_open_outlined, l.open),
           item(FolderAction.rename, Icons.drive_file_rename_outline, l.projectRename),
@@ -257,10 +262,16 @@ class _FolderCardState extends ConsumerState<FolderCard> {
           const Divider(height: 8),
           item(FolderAction.delete, Icons.delete_outline, l.projectDelete),
         ],
-        child: GestureDetector(
-          onSecondaryTapUp: (d) => _menu.open(position: d.localPosition),
-          onLongPressStart: (d) => _menu.open(position: d.localPosition),
-          child: body,
+        child: PopScope(
+          canPop: !_menuOpen,
+          onPopInvokedWithResult: (popped, _) {
+            if (!popped) _menu.close();
+          },
+          child: GestureDetector(
+            onSecondaryTapUp: (d) => _menu.open(position: d.localPosition),
+            onLongPressStart: (d) => _menu.open(position: d.localPosition),
+            child: body,
+          ),
         ),
       ),
     );

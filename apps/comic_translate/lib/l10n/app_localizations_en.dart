@@ -9236,4 +9236,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String dataFolderUnreachableDesktop(String path) {
     return 'The folder $path cannot be reached (a drive taken out?): its data are taken from the program\'s folder meanwhile.';
   }
+
+  @override
+  String get projectSaveTitle => 'Save the project';
+
+  @override
+  String projectDefaultName(String date) {
+    return 'Project $date';
+  }
 }

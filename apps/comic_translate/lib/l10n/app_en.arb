@@ -4701,5 +4701,8 @@
   "dataGroupsApply": "Move and restart",
   "dataGroupsNoFolder": "Choose a folder first",
   "dataFolderUnreachableDesktop": "The folder {path} cannot be reached (a drive taken out?): its data are taken from the program's folder meanwhile.",
-  "@dataFolderUnreachableDesktop": {"placeholders": {"path": {"type": "String"}}}
+  "@dataFolderUnreachableDesktop": {"placeholders": {"path": {"type": "String"}}},
+  "projectSaveTitle": "Save the project",
+  "projectDefaultName": "Project {date}",
+  "@projectDefaultName": {"placeholders": {"date": {"type": "String"}}}
 }

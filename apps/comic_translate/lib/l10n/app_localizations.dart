@@ -15319,6 +15319,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The folder {path} cannot be reached (a drive taken out?): its data are taken from the program\'s folder meanwhile.'**
   String dataFolderUnreachableDesktop(String path);
+
+  /// No description provided for @projectSaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the project'**
+  String get projectSaveTitle;
+
+  /// No description provided for @projectDefaultName.
+  ///
+  /// In en, this message translates to:
+  /// **'Project {date}'**
+  String projectDefaultName(String date);
 }
 
 class _AppLocalizationsDelegate

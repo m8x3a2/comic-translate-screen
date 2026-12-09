@@ -2535,5 +2535,7 @@
   "dataGroupsHistoryAndroid": "История и чаты станут видны приложениям, у которых тоже есть «Доступ ко всем файлам». Ключи API туда не попадут.",
   "dataGroupsApply": "Перенести и перезапустить",
   "dataGroupsNoFolder": "Сначала выберите папку",
-  "dataFolderUnreachableDesktop": "Папка {path} недоступна (отключён диск?): пока данные берутся из папки программы."
+  "dataFolderUnreachableDesktop": "Папка {path} недоступна (отключён диск?): пока данные берутся из папки программы.",
+  "projectSaveTitle": "Сохранить проект",
+  "projectDefaultName": "Проект {date}"
 }
