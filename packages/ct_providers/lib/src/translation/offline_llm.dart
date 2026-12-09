@@ -131,6 +131,18 @@ String offlineLlmPrompt(String text, String target, {String notes = '', String? 
 final _think = RegExp(r'<think>.*?</think>', dotAll: true);
 final _label = RegExp(r'^(translation|перевод|text|текст)\s*:\s*', caseSensitive: false);
 
+/// The characters of [text] a reader may see as rubbish: the mark of broken
+/// bytes (U+FFFD), combining marks (stress marks the font may lack), control
+/// and private-use characters. As "U+XXXX", each once, for the log (the owner's
+/// phone, 2026-12-09: a rubbish character in "Komona" from the 9B model, which
+/// the computer did not repeat).
+List<String> oddCharacters(String text) => {
+  for (final r in text.runes)
+    if (r == 0xFFFD || _odd.hasMatch(String.fromCharCode(r))) 'U+${r.toRadixString(16).toUpperCase().padLeft(4, '0')}',
+}.toList();
+
+final _odd = RegExp(r'[\p{M}\p{Co}\p{Cc}]', unicode: true);
+
 /// The model's answer as the translation: no reasoning block, no "Translation:"
 /// label, no quotes the source did not have.
 String cleanOfflineLlmReply(String reply, String source) {
@@ -246,6 +258,10 @@ class OfflineLlmTranslator implements Translator {
       );
       tokens += reply.tokens;
       b.translation = done[source] = cleanOfflineLlmReply(reply.text, source);
+      // Codes only, not the text: what to look for when a letter turns to
+      // rubbish on the page.
+      final odd = oddCharacters(b.translation.replaceAll(RegExp(r'[\r\n\t]'), ''));
+      if (odd.isNotEmpty) context.log.warn('offline_llm_odd_chars', {'block': i, 'codes': odd, 'tokens': reply.tokens});
     }
     context.log.info('offline_llm_done', {
       'model': spec.id,

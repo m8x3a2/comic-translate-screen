@@ -69,6 +69,10 @@ void main() {
   test('the answer is cleaned: no reasoning, label or added quotes', () {
     expect(cleanOfflineLlmReply('<think>\n\n</think>\n\nПривет!', 'Hi!'), 'Привет!');
     expect(cleanOfflineLlmReply('Translation: Привет', 'Hi'), 'Привет');
+    // What goes to the log when a letter may show as rubbish: codes, no text.
+    expect(oddCharacters('люди Комоны!'), isEmpty);
+    expect(oddCharacters('Ко�у Ко�у'), ['U+FFFD']);
+    expect(oddCharacters('Комо́ну'), ['U+0301']);
     expect(cleanOfflineLlmReply('«Привет»', 'Hi'), 'Привет');
     expect(cleanOfflineLlmReply('«Привет»', '"Hi"'), '«Привет»');
   });
