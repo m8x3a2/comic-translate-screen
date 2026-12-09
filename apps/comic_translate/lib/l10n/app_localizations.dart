@@ -14479,6 +14479,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The requests, the kept pictures and their clearing are in the History section.'**
   String get historyLinkHelp;
+
+  /// No description provided for @readLevelNoVl.
+  ///
+  /// In en, this message translates to:
+  /// **'PaddleOCR-VL is not downloaded: for now this level reads as Medium, and nothing re-reads sounds and hard lettering.'**
+  String get readLevelNoVl;
+
+  /// No description provided for @readLevelGetVl.
+  ///
+  /// In en, this message translates to:
+  /// **'Download in Models'**
+  String get readLevelGetVl;
+
+  /// No description provided for @readLevelNoVlHere.
+  ///
+  /// In en, this message translates to:
+  /// **'PaddleOCR-VL works on Windows only: on this device this level reads as Medium.'**
+  String get readLevelNoVlHere;
+
+  /// No description provided for @memoryNeedLearned.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory needed: {mb}, as the last run with these models took (estimate: {estimate})'**
+  String memoryNeedLearned(String mb, String estimate);
 }
 
 class _AppLocalizationsDelegate

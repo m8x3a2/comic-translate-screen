@@ -265,6 +265,10 @@ class BatchNotifier extends Notifier<BatchState> {
     final untranslated = <(String, String, int)>[];
     final unread = <(String, String, int)>[];
     final exportDirs = <String>{};
+    // The memory the run really takes, remembered for its models (the
+    // owner's idea of 2026-12-09: the estimate learns from the runs).
+    String? memoryKey;
+    final peak = MemoryPeak();
     final pool = ref.read(workerPoolProvider);
     // What the editor's worker spends in this run (thinking included).
     var thinkingTokens = 0, answerTokens = 0;
@@ -304,10 +308,12 @@ class BatchNotifier extends Notifier<BatchState> {
       // the end: the estimate is checked against real runs (the phone:
       // 9.2 GB estimated, 6.6 GB at most, 2026-12-07).
       final registry = ref.read(servicesProvider).registry;
+      memoryKey = memoryRunKey(registry, settings);
       log.info('batch_start', {
         'pages': todo.length,
         'translator': settings.translator,
         'need_mb': settingsMemoryMb(registry, settings),
+        'learned_mb': ?settings.learnedMemoryMb[memoryKey],
         'models': (loadedModelIds(registry, settings).toList()..sort()).join(','),
       });
       // Reading or translating through a chat: the text of every page is
@@ -517,6 +523,11 @@ class BatchNotifier extends Notifier<BatchState> {
         }
       }
       _cancel = null;
+      final peakMb = peak.stop();
+      if (memoryKey case final key? when done > 0) {
+        await ref.read(settingsProvider.notifier).change((s) => s.putLearnedMemory(key, peakMb));
+        log.info('memory_learned', {'mb': peakMb, 'models': key});
+      }
       if (state is BatchRunning) {
         final report = BatchReport(
           total: todo.length,

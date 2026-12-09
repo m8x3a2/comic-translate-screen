@@ -6,6 +6,7 @@
 /// "High" lets it read only the blocks the fast readers are unsure of.
 library;
 
+import 'dart:io';
 import 'dart:math' as math;
 
 import '../cancel.dart';
@@ -23,6 +24,16 @@ const secondReaderId = 'ppocr_v6_small';
 
 /// PaddleOCR-VL: the slow reader of "High" and "Ultra".
 const vlmReaderId = 'paddleocr_vl';
+
+/// Whether the slow reader ([vlmReaderId]) reads on this system: registered
+/// and made for it (Windows only so far). Elsewhere "High" and "Ultra" read
+/// as "Medium": the owner's phone was on "High" without knowing it
+/// (2026-12-09), because being registered was taken for working.
+bool slowReaderHere(PluginRegistry registry, {String? os}) {
+  if (!registry.contains(vlmReaderId)) return false;
+  final here = PlatformId.fromOperatingSystem(os ?? Platform.operatingSystem);
+  return here != null && registry.info(vlmReaderId).platforms.contains(here);
+}
 
 /// The OCR plugins the levels add readers to (both read English with
 /// PP-OCRv5).

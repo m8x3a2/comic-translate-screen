@@ -14,6 +14,7 @@ import 'src/ocr/ppocr.dart';
 import 'src/ocr/windows_ocr.dart';
 import 'src/text_prep/neural_upscalers.dart';
 import 'src/translation/mock.dart';
+import 'src/translation/offline_llm.dart' show offlineLlmAvailable;
 import 'src/translation/openai_compatible.dart';
 import 'src/translation/openrouter.dart';
 import 'src/translation/opus_mt.dart';
@@ -25,7 +26,8 @@ void registerBuiltInPlugins(PluginRegistry registry) {
   registry.register(defaultOcrFactory);
   registry.register(ppocrFactory);
   registry.register(ppocrV6SmallFactory);
-  registry.register(paddleOcrVlFactory);
+  // A llama.cpp model: only where llama.cpp runs (not an x86_64 emulator).
+  if (offlineLlmAvailable) registry.register(paddleOcrVlFactory);
   registry.register(mangaOcrFactory);
   registry.register(windowsOcrFactory);
   registry.register(chatOcrFactory);

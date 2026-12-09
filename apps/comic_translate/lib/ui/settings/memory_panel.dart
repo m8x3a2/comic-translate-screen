@@ -92,7 +92,10 @@ class _MemoryPanelState extends ConsumerState<MemoryPanel> {
     final settings = ref.watch(settingsProvider);
     final have = _have;
     final registry = ref.read(servicesProvider).registry;
-    final need = settingsMemoryMb(registry, settings);
+    final estimate = settingsMemoryMb(registry, settings);
+    // What the last run with these very models took, when there was one.
+    final learned = learnedMemoryMb(registry, settings);
+    final need = learned ?? estimate;
     final fit = have == null
         ? MemoryFit.ok
         : memoryFit(need, have.freeMb, have.totalMb, pageableMb: settingsPageableMb(registry, settings));
@@ -103,7 +106,11 @@ class _MemoryPanelState extends ConsumerState<MemoryPanel> {
       children: [
         if (have != null) Text(l.memoryHave(formatMb(have.totalMb), formatMb(have.freeMb)), style: small),
         titleWithInfo(
-          settings.unloadBetweenSteps ? l.memoryNeedStepwise(formatMb(need)) : l.memoryNeed(formatMb(need)),
+          learned != null
+              ? l.memoryNeedLearned(formatMb(learned), formatMb(estimate))
+              : settings.unloadBetweenSteps
+              ? l.memoryNeedStepwise(formatMb(need))
+              : l.memoryNeed(formatMb(need)),
           l.memoryInfo,
           style: small?.copyWith(color: color, fontWeight: color == null ? null : FontWeight.w600),
         ),

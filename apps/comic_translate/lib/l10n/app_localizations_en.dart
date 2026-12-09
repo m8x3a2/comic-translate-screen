@@ -8712,4 +8712,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get historyLinkHelp =>
       'The requests, the kept pictures and their clearing are in the History section.';
+
+  @override
+  String get readLevelNoVl =>
+      'PaddleOCR-VL is not downloaded: for now this level reads as Medium, and nothing re-reads sounds and hard lettering.';
+
+  @override
+  String get readLevelGetVl => 'Download in Models';
+
+  @override
+  String get readLevelNoVlHere =>
+      'PaddleOCR-VL works on Windows only: on this device this level reads as Medium.';
+
+  @override
+  String memoryNeedLearned(String mb, String estimate) {
+    return 'Memory needed: $mb, as the last run with these models took (estimate: $estimate)';
+  }
 }

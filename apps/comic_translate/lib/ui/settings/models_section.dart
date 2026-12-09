@@ -606,7 +606,7 @@ class _ModelsSectionState extends ConsumerState<ModelsSection> {
                   (ReadLevel.simple, l.modelsLevelSimple),
                   (ReadLevel.medium, l.modelsLevelMedium),
                   // High and Ultra read with PaddleOCR-VL: only where it runs.
-                  if (ref.read(servicesProvider).registry.contains(vlmReaderId)) ...[
+                  if (slowReaderHere(ref.read(servicesProvider).registry)) ...[
                     (ReadLevel.high, l.modelsLevelHigh),
                     (ReadLevel.ultra, l.modelsLevelUltra),
                   ],

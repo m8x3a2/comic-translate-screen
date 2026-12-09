@@ -16,7 +16,7 @@ const paddleOcrVlInfo = PluginInfo(
   description: 'Reads English blocks as a whole for the recognition levels "High" and "Ultra".',
   kind: PluginKind.reader,
   privacy: Privacy.local,
-  platforms: {PlatformId.windows},
+  platforms: {PlatformId.windows, PlatformId.android},
   models: ['paddleocr-vl-1.6'],
 );
 

@@ -93,6 +93,7 @@ class AppSettings {
     Set<String>? hiddenPanels,
     Set<String>? lockedParts,
     Map<String, String>? gpuCpuModels,
+    Map<String, int>? learnedMemoryMb,
     this.showLookInPanel = true,
     this.gridTileSize = 190,
     this.translateSelected = false,
@@ -137,6 +138,7 @@ class AppSettings {
        hiddenPanels = hiddenPanels ?? {},
        lockedParts = lockedParts ?? {},
        gpuCpuModels = gpuCpuModels ?? {},
+       learnedMemoryMb = learnedMemoryMb ?? {},
        recentProjects = recentProjects ?? [],
        readingPlaces = readingPlaces ?? {},
        translationProfiles = translationProfiles ?? [],
@@ -194,6 +196,24 @@ class AppSettings {
   /// translation is wrong). Off by default: they take disk space and show
   /// what was on the screen.
   bool keepSentPictures;
+
+  /// The memory runs really took, per set of models (the owner's idea of
+  /// 2026-12-09: the estimate learns from the runs): the key says which
+  /// models were loaded and how, the value the peak in MB. Shown instead of
+  /// the estimate when the same models are chosen again. The last
+  /// [learnedMemoryKeep] sets.
+  Map<String, int> learnedMemoryMb;
+
+  static const learnedMemoryKeep = 12;
+
+  /// Remembers [mb] for the models of [key], the newest last.
+  void putLearnedMemory(String key, int mb) {
+    learnedMemoryMb.remove(key);
+    learnedMemoryMb[key] = mb;
+    while (learnedMemoryMb.length > learnedMemoryKeep) {
+      learnedMemoryMb.remove(learnedMemoryMb.keys.first);
+    }
+  }
 
   /// The choices of [idleUnloadMinutes] (0: never).
   static const idleUnloadChoices = [0, 1, 3, 5, 10, 30];
@@ -678,6 +698,7 @@ class AppSettings {
       'idle_unload_min': ?idleUnloadMinutes,
       if (keepSentPictures) 'keep_sent_pictures': true,
       if (gpuCpuModels.isNotEmpty) 'gpu_cpu_models': gpuCpuModels,
+      if (learnedMemoryMb.isNotEmpty) 'memory_learned': learnedMemoryMb,
       'text_prep': textPrep,
       'screen_text_prep': screenTextPrep,
       'read_level': readLevel.name,
@@ -836,6 +857,10 @@ class AppSettings {
       gpuCpuModels: {
         for (final e in ((tools['gpu_cpu_models'] as Map?) ?? const {}).entries)
           if (e.key is String && e.value is String) e.key as String: e.value as String,
+      },
+      learnedMemoryMb: {
+        for (final e in ((tools['memory_learned'] as Map?) ?? const {}).entries)
+          if (e.key is String && e.value is num && (e.value as num) > 0) e.key as String: (e.value as num).toInt(),
       },
       textPrep: pick(tools, 'text_prep', oldOff ? textPrepOffId : defaults.textPrep),
       screenTextPrep: pick(tools, 'screen_text_prep', oldOff ? textPrepOffId : defaults.screenTextPrep),

@@ -18,6 +18,7 @@ import '../own_server_profiles.dart';
 import '../request_templates.dart';
 import '../history_section.dart';
 import '../settings_controls.dart';
+import '../settings_section.dart';
 import '../usage_section.dart';
 import '../../common/settings_target.dart';
 
@@ -129,7 +130,7 @@ class OcrSection extends ConsumerWidget {
                   ReadLevel.simple: l.readLevelSimple,
                   ReadLevel.medium: l.readLevelMedium,
                   for (final level in const [ReadLevel.high, ReadLevel.ultra])
-                    if (s.activeReadLevel == level || services.registry.contains(vlmReaderId))
+                    if (s.activeReadLevel == level || slowReaderHere(services.registry))
                       level: level == ReadLevel.high ? l.readLevelHigh : l.readLevelUltra,
                 },
                 onChanged: (v) => changeSettings(ref, (s) {
@@ -138,6 +139,11 @@ class OcrSection extends ConsumerWidget {
                 }),
                 info: l.readLevelInfo,
               ),
+            // High and Ultra without their slow reader read as Medium, with
+            // only a line in the log (Pepper&Carrot E06P05 on the owner's
+            // phone, 2026-12-09: a heap of "Clap" read as "ClaP clar Casa").
+            if (leveledOcrIds.contains(s.ocr) && const {ReadLevel.high, ReadLevel.ultra}.contains(s.activeReadLevel))
+              const _SlowReaderMissing(),
             if (leveledOcrIds.contains(s.ocr))
               settingsSwitch(
                 l.levelAuto,
@@ -253,3 +259,54 @@ class SharedOcrConnection extends ConsumerWidget {
 /// [source] may be in Cyrillic letters: the Latin look-alikes are fixed.
 bool _cyrillicSource(String source) =>
     source == Languages.auto || cyrillicLanguageCodes.contains(Languages.byName(source)?.code.toLowerCase());
+
+/// "PaddleOCR-VL is not downloaded" and the way to Models, while it is not;
+/// on a system it is not made for (a phone), that the level reads as Medium.
+class _SlowReaderMissing extends ConsumerStatefulWidget {
+  const _SlowReaderMissing();
+
+  @override
+  ConsumerState<_SlowReaderMissing> createState() => _SlowReaderMissingState();
+}
+
+class _SlowReaderMissingState extends ConsumerState<_SlowReaderMissing> {
+  // Asked once per showing (a new question on every build never settles).
+  late final _status = ref.read(servicesProvider).models.status(ModelCatalog.paddleOcrVl);
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final style = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.tertiary);
+    // Not made for this system (a phone): nothing to download.
+    if (!slowReaderHere(ref.read(servicesProvider).registry)) {
+      return Padding(
+        key: const ValueKey('slow-reader-missing'),
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(l.readLevelNoVlHere, style: style),
+      );
+    }
+    return FutureBuilder<ModelStatus>(
+      future: _status,
+      builder: (context, snap) {
+        if (snap.data == null || snap.data == ModelStatus.installed) return const SizedBox.shrink();
+        return Padding(
+          key: const ValueKey('slow-reader-missing'),
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            children: [
+              Text(l.readLevelNoVl, style: style),
+              TextButton.icon(
+                onPressed: () => SettingsJump.to(context, SettingsSection.models, l.modelVlm),
+                icon: const Icon(Icons.download, size: 18),
+                label: Text(l.readLevelGetVl),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}

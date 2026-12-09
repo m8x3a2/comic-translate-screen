@@ -104,7 +104,7 @@ class _SettingsSetsGroupState extends ConsumerState<SettingsSetsGroup> {
 
   void _tell(String text) => ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(text)));
 
-  bool get _vlm => ref.read(servicesProvider).registry.contains(vlmReaderId);
+  bool get _vlm => slowReaderHere(ref.read(servicesProvider).registry);
 
   // Ready-made sets.
 

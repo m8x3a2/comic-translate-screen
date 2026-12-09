@@ -1,5 +1,7 @@
 // How much memory the settings and the levels need, against the device.
 
+import 'dart:math' as math;
+
 import 'package:comic_translate/state/batch.dart' show chosenModelIds;
 import 'package:comic_translate/state/memory_need.dart';
 import 'package:ct_core/ct_core.dart';
@@ -140,5 +142,32 @@ void main() {
     expect(loaded, hasLength(1));
     final most = chosen.map((id) => ModelCatalog.byId(id)!.memoryMb!).reduce((a, b) => a > b ? a : b);
     expect(ModelCatalog.byId(loaded.single)!.memoryMb, most);
+  });
+
+  // The owner's idea of 2026-12-09: the estimate learns from the runs.
+  test('a run remembers its peak for its models; other models get the estimate', () {
+    final registry = builtInRegistry();
+    final s = AppSettings()
+      ..translator = 'opus_mt'
+      ..sourceLanguage = 'English';
+    expect(learnedMemoryMb(registry, s), isNull);
+    s.putLearnedMemory(memoryRunKey(registry, s), 2345);
+    expect(learnedMemoryMb(registry, s), 2345);
+    // Loading step by step is another run.
+    s.unloadBetweenSteps = true;
+    expect(learnedMemoryMb(registry, s), isNull);
+    s.unloadBetweenSteps = false;
+    // Other models: the estimate again.
+    s.plugins['opus_mt'] = {'level': 'high'};
+    expect(learnedMemoryMb(registry, s), isNull);
+  });
+
+  test('the peak of a run is the highest reading, the last one included', () async {
+    final readings = [300, 900, 500];
+    var i = 0;
+    final peak = MemoryPeak(every: const Duration(milliseconds: 5), read: () => readings[math.min(i++, 2)]);
+    await Future<void>.delayed(const Duration(milliseconds: 40));
+    expect(peak.stop(), 900);
+    expect(processMemoryMb(), greaterThan(0));
   });
 }

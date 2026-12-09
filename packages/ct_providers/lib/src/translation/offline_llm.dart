@@ -81,10 +81,8 @@ final llamaModelIds = {
 /// The models of the catalogue this device can run.
 List<ModelSpec> get usableModels => [
   for (final m in ModelCatalog.all)
-    // PaddleOCR-VL reads on Windows only (its plugin), llama.cpp or not.
-    if ((offlineLlmAvailable || !llamaModelIds.contains(m.id)) &&
-        (m.id != ModelCatalog.paddleOcrVl.id || Platform.isWindows))
-      m,
+    // PaddleOCR-VL is a llama.cpp model too: where llama.cpp runs.
+    if (offlineLlmAvailable || !llamaModelIds.contains(m.id)) m,
 ];
 
 /// The choices of setting [key] of plugin [pluginId] this device can use:

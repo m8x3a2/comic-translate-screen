@@ -31,9 +31,10 @@ abstract final class LlamaNativeRelease {
 
   static const androidSha256 = '5d15ea86230731664732fe657de807b987d4423475bf7dc4890ebb5b0e0e3d79';
 
-  /// No `libmtmd.so` (21 MB): it reads pictures, and the vision reader
-  /// (PaddleOCR-VL) is not on the phone; the translation needs llama alone.
-  static const androidLibraries = ['libllama.so', 'libggml.so', 'libggml-base.so'];
+  /// `libmtmd.so` (21 MB) reads pictures: the vision reader PaddleOCR-VL of
+  /// the levels "High" and "Ultra" (on the phone since 2026-12-09, the
+  /// owner's wish; it was left out before).
+  static const androidLibraries = ['libllama.so', 'libggml.so', 'libggml-base.so', 'libmtmd.so'];
 
   static bool isAndroidCpuBackend(String fileName) => fileName.startsWith('libggml-cpu-') && fileName.endsWith('.so');
 }

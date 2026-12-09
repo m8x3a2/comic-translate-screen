@@ -4528,5 +4528,10 @@
   "historyScreenTitle": "Screen Translator",
   "historyScreenHelp": "What the Screen Translator read and translated, with search, is on the Screen side of the settings.",
   "historyScreenOpen": "Screen history",
-  "historyLinkHelp": "The requests, the kept pictures and their clearing are in the History section."
+  "historyLinkHelp": "The requests, the kept pictures and their clearing are in the History section.",
+  "readLevelNoVl": "PaddleOCR-VL is not downloaded: for now this level reads as Medium, and nothing re-reads sounds and hard lettering.",
+  "readLevelGetVl": "Download in Models",
+  "readLevelNoVlHere": "PaddleOCR-VL works on Windows only: on this device this level reads as Medium.",
+  "memoryNeedLearned": "Memory needed: {mb}, as the last run with these models took (estimate: {estimate})",
+  "@memoryNeedLearned": {"placeholders": {"mb": {"type": "String"}, "estimate": {"type": "String"}}}
 }

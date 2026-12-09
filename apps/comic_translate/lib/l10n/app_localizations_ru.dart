@@ -8702,4 +8702,20 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get historyLinkHelp =>
       'Запросы, сохранённые картинки и их очистка — в разделе «История».';
+
+  @override
+  String get readLevelNoVl =>
+      'PaddleOCR-VL не скачана: пока этот уровень читает как «Средний», и звуки и неразборчивые надписи перечитать некому.';
+
+  @override
+  String get readLevelGetVl => 'Скачать в «Моделях»';
+
+  @override
+  String get readLevelNoVlHere =>
+      'PaddleOCR-VL работает только на Windows: на этом устройстве этот уровень читает как «Средний».';
+
+  @override
+  String memoryNeedLearned(String mb, String estimate) {
+    return 'Нужно памяти: $mb — столько занял прошлый прогон с этими моделями (расчёт: $estimate)';
+  }
 }

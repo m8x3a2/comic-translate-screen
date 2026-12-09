@@ -6,6 +6,9 @@
 /// all steps loaded at once, so they add up.
 library;
 
+import 'dart:async';
+import 'dart:io';
+
 import 'package:ct_core/ct_core.dart';
 import 'package:ct_providers/ct_providers.dart' show autoScriptReaderIds;
 
@@ -77,6 +80,61 @@ int settingsMemoryMb(PluginRegistry registry, AppSettings settings) {
   return appBaseMb + biggest;
 }
 
+/// Which models a run with [settings] loads, and how: the key of
+/// [AppSettings.learnedMemoryMb].
+String memoryRunKey(PluginRegistry registry, AppSettings settings) =>
+    (loadedModelIds(registry, settings).toList()..sort()).join(',') + (settings.unloadBetweenSteps ? '|stepwise' : '');
+
+/// The peak a run with these very models took on this device, if one ended
+/// (the owner's idea of 2026-12-09: the estimate learns from the runs).
+int? learnedMemoryMb(PluginRegistry registry, AppSettings settings) =>
+    settings.learnedMemoryMb[memoryRunKey(registry, settings)];
+
+/// The memory the program takes now, in MB: on Android and Linux what is in
+/// memory and what went to swap (the phone pushes much of a run to zram:
+/// 5.8 GB in memory and 1.1 GB swapped at a 6.9 GB peak, 2026-12-09), else
+/// what is in memory.
+int processMemoryMb() {
+  if (Platform.isAndroid || Platform.isLinux) {
+    try {
+      var kb = 0;
+      for (final line in File('/proc/self/status').readAsLinesSync()) {
+        if (line.startsWith('VmRSS:') || line.startsWith('VmSwap:')) {
+          kb += int.tryParse(line.split(RegExp(r'\s+'))[1]) ?? 0;
+        }
+      }
+      if (kb > 0) return kb >> 10;
+    } on FileSystemException {
+      // read below
+    }
+  }
+  return ProcessInfo.currentRss >> 20;
+}
+
+/// The highest [processMemoryMb] while a run goes, read every [every].
+class MemoryPeak {
+  MemoryPeak({Duration every = const Duration(seconds: 2), int Function()? read}) : _read = read ?? processMemoryMb {
+    _take();
+    _timer = Timer.periodic(every, (_) => _take());
+  }
+
+  final int Function() _read;
+  late final Timer _timer;
+  var _peak = 0;
+
+  void _take() {
+    final mb = _read();
+    if (mb > _peak) _peak = mb;
+  }
+
+  /// The peak, the moment of stopping included; stops reading.
+  int stop() {
+    _take();
+    _timer.cancel();
+    return _peak;
+  }
+}
+
 /// What working at [level] needs: the bigger of comics and screens.
 int levelMemoryMb(PluginRegistry registry, AppSettings settings, ReadLevel level) =>
     [for (final kind in ContentKind.values) settingsMemoryMb(registry, levelSettings(settings, level, kind))]
@@ -128,7 +186,7 @@ String formatMb(int mb) => formatBytes(mb << 20);
 ReadLevel autoReadLevel(PluginRegistry registry, AppSettings settings, int budgetMb) {
   var best = ReadLevel.simple;
   for (final level in const [ReadLevel.medium, ReadLevel.high]) {
-    if (level == ReadLevel.high && !registry.contains(vlmReaderId)) continue;
+    if (level == ReadLevel.high && !slowReaderHere(registry)) continue;
     if (levelMemoryMb(registry, settings, level) <= budgetMb) best = level;
   }
   return best;

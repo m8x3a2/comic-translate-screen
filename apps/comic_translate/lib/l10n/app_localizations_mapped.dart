@@ -7208,4 +7208,16 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String get historyLinkHelp => _s('historyLinkHelp', () => base.historyLinkHelp);
 
+  @override
+  String get readLevelNoVl => _s('readLevelNoVl', () => base.readLevelNoVl);
+
+  @override
+  String get readLevelGetVl => _s('readLevelGetVl', () => base.readLevelGetVl);
+
+  @override
+  String get readLevelNoVlHere => _s('readLevelNoVlHere', () => base.readLevelNoVlHere);
+
+  @override
+  String memoryNeedLearned(String mb, String estimate) => _s('memoryNeedLearned', () => base.memoryNeedLearned(mb, estimate), {'mb': mb, 'estimate': estimate});
+
 }
