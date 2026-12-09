@@ -434,6 +434,24 @@ class ProjectFile {
     }
   }
 
+  /// The original picture of the first page (the bytes of its file), for
+  /// the projects window to show what the project is; null when it has no
+  /// pages. Read only: a preview never changes the file.
+  static Uint8List? cover(String path) {
+    final db = _open(path);
+    try {
+      _checkVersion(db);
+      final rows = db.select('SELECT json FROM pages ORDER BY position LIMIT 1');
+      if (rows.isEmpty) return null;
+      final image = (jsonDecode(rows.first['json'] as String) as Map)['image'];
+      if (image is! Map) return null;
+      final data = db.select('SELECT data FROM blobs WHERE hash = ?', [image['blob']]);
+      return data.isEmpty ? null : data.first['data'] as Uint8List;
+    } finally {
+      db.close();
+    }
+  }
+
   /// Opens [path] for reading, writable when it can be: a save cut off in the
   /// middle left SQLite's journal next to the file, and only a writable
   /// connection puts the file back as it was. Read-only, the half-written

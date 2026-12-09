@@ -8830,4 +8830,35 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get needsArchiveToolPhone =>
       'a real RAR or 7z archive does not open on a phone: unpack it into a folder with any archiver app and add the pictures, or pack them into a ZIP (CBZ)';
+
+  @override
+  String get recentProjectsMenu => 'Recent projects…';
+
+  @override
+  String get projectsWindowTitle => 'Recent projects';
+
+  @override
+  String get projectsOpenOther => 'Open another project…';
+
+  @override
+  String get projectsFind => 'Find by name or folder';
+
+  @override
+  String get projectsNothingFound => 'No project with that name';
+
+  @override
+  String projectsAll(int count) {
+    return 'All recent projects ($count)';
+  }
+
+  @override
+  String projectPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages',
+      one: '$count page',
+    );
+    return '$_temp0';
+  }
 }

@@ -7301,4 +7301,25 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String get needsArchiveToolPhone => _s('needsArchiveToolPhone', () => base.needsArchiveToolPhone);
 
+  @override
+  String get recentProjectsMenu => _s('recentProjectsMenu', () => base.recentProjectsMenu);
+
+  @override
+  String get projectsWindowTitle => _s('projectsWindowTitle', () => base.projectsWindowTitle);
+
+  @override
+  String get projectsOpenOther => _s('projectsOpenOther', () => base.projectsOpenOther);
+
+  @override
+  String get projectsFind => _s('projectsFind', () => base.projectsFind);
+
+  @override
+  String get projectsNothingFound => _s('projectsNothingFound', () => base.projectsNothingFound);
+
+  @override
+  String projectsAll(int count) => _s('projectsAll', () => base.projectsAll(count), {'count': count});
+
+  @override
+  String projectPages(int count) => _s('projectPages', () => base.projectPages(count), {'count': count});
+
 }

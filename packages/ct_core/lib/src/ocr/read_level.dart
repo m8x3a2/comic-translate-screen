@@ -11,8 +11,10 @@ import 'dart:math' as math;
 
 import '../cancel.dart';
 import '../image/raster.dart';
+import '../model/language.dart';
 import '../model/text_block.dart';
 import '../models/model_manager.dart';
+import 'auto_language.dart';
 import '../plugins/engines.dart';
 import '../plugins/plugin.dart';
 import '../plugins/registry.dart';
@@ -127,13 +129,21 @@ class EnglishWords {
     return _suffixes.contains(w.substring(apostrophe + 1)) && _common.contains(head);
   }
 
+  /// The share of dictionary words in [text] (0 when it has none).
+  double share(String text) {
+    final s = score(text);
+    return s == 0 ? 0 : s - 0.001 * _words(text).length;
+  }
+
+  static List<String> _words(String text) => [
+    for (final w in text.split(RegExp(r'\s+')))
+      if (_stripChars(w, _punctuation) case final s when s.isNotEmpty) s,
+  ];
+
   /// The share of dictionary words in [text], plus a thousandth per word:
   /// of two readings with the same share, the one with more words wins.
   double score(String text) {
-    final words = [
-      for (final w in text.split(RegExp(r'\s+')))
-        if (_stripChars(w, _punctuation) case final s when s.isNotEmpty) s,
-    ];
+    final words = _words(text);
     if (words.isEmpty) return 0;
     var ok = 0;
     for (final w in words) {
@@ -158,6 +168,24 @@ class EnglishWords {
   }
 }
 
+/// The least share of dictionary words in the Latin blocks of an "Auto"
+/// page for it to be read as English (an English page reads at 0.8-0.95
+/// with the fast reader's mistakes; French or Spanish far lower).
+const autoEnglishShare = 0.7;
+
+/// The blocks of an "Auto" page the levels read as English: those of Latin
+/// script (`TextBlock.sourceLang` 'en', set by the automatic OCR), when
+/// their words together are mostly English ones.
+List<TextBlock> englishOfAuto(List<TextBlock> blocks, EnglishWords words) {
+  final latin = [
+    for (final b in blocks)
+      if (b.sourceLang == languageCodeForScript('Latin')) b,
+  ];
+  final text = latin.map((b) => b.text).join(' ');
+  if (text.trim().isEmpty || words.share(text) < autoEnglishShare) return const [];
+  return latin;
+}
+
 /// The chosen OCR with the readers of a recognition level (English only;
 /// other languages are read by the chosen OCR alone).
 class LeveledOcr implements OcrEngine {
@@ -180,7 +208,16 @@ class LeveledOcr implements OcrEngine {
     required PluginContext context,
   }) async {
     await base.recognize(image, blocks, sourceLanguage: sourceLanguage, context: context);
-    if (sourceLanguage != 'English' || blocks.isEmpty) return;
+    final all = blocks;
+    // "Auto" reads English too (the owner's phone, 2026-12-09: the readers were
+    // loaded and never asked): its Latin blocks when the page reads as English.
+    blocks = switch (sourceLanguage) {
+      'English' => all,
+      Languages.auto => englishOfAuto(all, words),
+      _ => const [],
+    };
+    if (blocks.isEmpty) return;
+    sourceLanguage = 'English';
     final sw = Stopwatch()..start();
     var secondWon = 0;
     // Blocks either reader is unsure of: the slow reader looks at them again.
@@ -226,6 +263,7 @@ class LeveledOcr implements OcrEngine {
     context.log.info('read_level', {
       'level': level.name,
       'blocks': blocks.length,
+      if (all.length != blocks.length) 'of': all.length,
       if (second != null) 'second_won': secondWon,
       if (vlm != null) 'vlm_read': vlmRead,
       'ms': sw.elapsedMilliseconds,

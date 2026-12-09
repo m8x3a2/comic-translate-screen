@@ -8821,4 +8821,37 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get needsArchiveToolPhone =>
       'настоящий архив RAR или 7z на телефоне не открывается: распакуйте его в папку любым приложением-архиватором и добавьте картинки или упакуйте их в ZIP (CBZ)';
+
+  @override
+  String get recentProjectsMenu => 'Недавние проекты…';
+
+  @override
+  String get projectsWindowTitle => 'Недавние проекты';
+
+  @override
+  String get projectsOpenOther => 'Открыть другой проект…';
+
+  @override
+  String get projectsFind => 'Найти по названию или папке';
+
+  @override
+  String get projectsNothingFound => 'Нет проекта с таким названием';
+
+  @override
+  String projectsAll(int count) {
+    return 'Все недавние проекты ($count)';
+  }
+
+  @override
+  String projectPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count страницы',
+      many: '$count страниц',
+      few: '$count страницы',
+      one: '$count страница',
+    );
+    return '$_temp0';
+  }
 }

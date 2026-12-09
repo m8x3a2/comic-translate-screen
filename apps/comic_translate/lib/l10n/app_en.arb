@@ -4568,5 +4568,14 @@
   "@proofreadApply": {"placeholders": {"count": {"type": "int"}}},
   "proofreadApplied": "Corrections taken: {count}",
   "@proofreadApplied": {"placeholders": {"count": {"type": "int"}}},
-  "needsArchiveToolPhone": "a real RAR or 7z archive does not open on a phone: unpack it into a folder with any archiver app and add the pictures, or pack them into a ZIP (CBZ)"
+  "needsArchiveToolPhone": "a real RAR or 7z archive does not open on a phone: unpack it into a folder with any archiver app and add the pictures, or pack them into a ZIP (CBZ)",
+  "recentProjectsMenu": "Recent projects…",
+  "projectsWindowTitle": "Recent projects",
+  "projectsOpenOther": "Open another project…",
+  "projectsFind": "Find by name or folder",
+  "projectsNothingFound": "No project with that name",
+  "projectsAll": "All recent projects ({count})",
+  "@projectsAll": {"placeholders": {"count": {"type": "int"}}},
+  "projectPages": "{count, plural, one{{count} page} other{{count} pages}}",
+  "@projectPages": {"placeholders": {"count": {"type": "int"}}}
 }

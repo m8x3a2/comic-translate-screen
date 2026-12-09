@@ -58,6 +58,7 @@ import 'batch_dialogs.dart';
 import 'exchange_dialog.dart';
 import 'dictionary_dialog.dart';
 import 'glossary_dialog.dart';
+import 'projects_dialog.dart';
 import 'proofread_dialog.dart';
 import 'export_dialog.dart';
 import 'home_view.dart';
@@ -1483,13 +1484,13 @@ class _TopBar extends ConsumerWidget {
               child: Text(l.openProject),
             ),
             if (recent.isNotEmpty)
-              SubmenuButton(
+              // A window of cards with the first page of each (2026-12-09): a submenu of
+              // names is no good when there are many.
+              MenuItemButton(
+                key: const ValueKey('menu-recent-projects'),
                 leadingIcon: const Icon(Icons.history),
-                menuChildren: [
-                  for (final path in recent)
-                    MenuItemButton(onPressed: () => onOpenProject(path), child: Text(p.basenameWithoutExtension(path))),
-                ],
-                child: Text(l.recentProjects),
+                onPressed: () => openRecentProjects(context, onOpenProject),
+                child: Text(l.recentProjectsMenu),
               ),
             MenuItemButton(
               leadingIcon: const Icon(Icons.save_outlined),

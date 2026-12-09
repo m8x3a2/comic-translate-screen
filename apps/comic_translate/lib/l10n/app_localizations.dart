@@ -14665,6 +14665,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'a real RAR or 7z archive does not open on a phone: unpack it into a folder with any archiver app and add the pictures, or pack them into a ZIP (CBZ)'**
   String get needsArchiveToolPhone;
+
+  /// No description provided for @recentProjectsMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent projects…'**
+  String get recentProjectsMenu;
+
+  /// No description provided for @projectsWindowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent projects'**
+  String get projectsWindowTitle;
+
+  /// No description provided for @projectsOpenOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Open another project…'**
+  String get projectsOpenOther;
+
+  /// No description provided for @projectsFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Find by name or folder'**
+  String get projectsFind;
+
+  /// No description provided for @projectsNothingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No project with that name'**
+  String get projectsNothingFound;
+
+  /// No description provided for @projectsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All recent projects ({count})'**
+  String projectsAll(int count);
+
+  /// No description provided for @projectPages.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} page} other{{count} pages}}'**
+  String projectPages(int count);
 }
 
 class _AppLocalizationsDelegate

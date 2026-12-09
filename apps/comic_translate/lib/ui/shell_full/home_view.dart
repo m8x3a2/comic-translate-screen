@@ -2,19 +2,18 @@
 /// with the recent projects.
 library;
 
-import 'dart:io';
-
 import 'package:ct_core/ct_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
-import 'package:path/path.dart' as p;
 
 import '../../app_info.dart';
 import '../../state/app_state.dart';
-import '../../state/project.dart';
 import '../common/phone_layout.dart';
 import '../common/labels.dart';
+import 'projects_dialog.dart';
+
+/// How many recent projects the start screen shows (the rest: the window).
+const homeProjects = 4;
 
 class HomeView extends ConsumerWidget {
   const HomeView({
@@ -83,9 +82,29 @@ class HomeView extends ConsumerWidget {
               Text(l.supportedFormats, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
               if (!busy && settings.recentProjects.isNotEmpty) ...[
                 const SizedBox(height: 32),
-                Align(alignment: Alignment.centerLeft, child: Text(l.recentProjects, style: theme.textTheme.titleMedium)),
-                const SizedBox(height: 4),
-                for (final path in settings.recentProjects.take(8)) _RecentProject(path, onOpen: onOpenProject),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(l.recentProjects, style: theme.textTheme.titleMedium),
+                ),
+                const SizedBox(height: 8),
+                // The first page of each, as in the projects window.
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    for (final path in settings.recentProjects.take(homeProjects))
+                      SizedBox(width: 150, height: 250, child: ProjectCard(path, onOpen: () => onOpenProject(path))),
+                  ],
+                ),
+                if (settings.recentProjects.length > homeProjects)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      key: const ValueKey('home-all-projects'),
+                      onPressed: () => openRecentProjects(context, onOpenProject),
+                      child: Text(l.projectsAll(settings.recentProjects.length)),
+                    ),
+                  ),
               ],
               const SizedBox(height: 32),
               Row(
@@ -108,37 +127,6 @@ class HomeView extends ConsumerWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _RecentProject extends ConsumerWidget {
-  const _RecentProject(this.path, {required this.onOpen});
-
-  final String path;
-  final void Function([String? path]) onOpen;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.l10n;
-    final theme = Theme.of(context);
-    final file = File(path);
-    final exists = file.existsSync();
-    final when = exists
-        ? DateFormat.yMd(Localizations.localeOf(context).toString()).add_Hm().format(file.statSync().modified)
-        : l.fileNotFound;
-    return ListTile(
-      dense: true,
-      enabled: exists,
-      leading: Icon(Icons.auto_stories_outlined, color: exists ? theme.colorScheme.primary : null),
-      title: Text(p.basenameWithoutExtension(path)),
-      subtitle: Text('${p.dirname(path)} · $when', overflow: TextOverflow.ellipsis),
-      onTap: exists ? () => onOpen(path) : null,
-      trailing: IconButton(
-        tooltip: l.removeFromList,
-        icon: const Icon(Icons.close, size: 18),
-        onPressed: () => ref.read(projectProvider.notifier).forget(path),
       ),
     );
   }

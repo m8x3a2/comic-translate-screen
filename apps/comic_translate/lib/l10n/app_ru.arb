@@ -2426,5 +2426,12 @@
   "proofreadWas": "Было: {text}",
   "proofreadApply": "Принять ({count})",
   "proofreadApplied": "Принято исправлений: {count}",
-  "needsArchiveToolPhone": "настоящий архив RAR или 7z на телефоне не открывается: распакуйте его в папку любым приложением-архиватором и добавьте картинки или упакуйте их в ZIP (CBZ)"
+  "needsArchiveToolPhone": "настоящий архив RAR или 7z на телефоне не открывается: распакуйте его в папку любым приложением-архиватором и добавьте картинки или упакуйте их в ZIP (CBZ)",
+  "recentProjectsMenu": "Недавние проекты…",
+  "projectsWindowTitle": "Недавние проекты",
+  "projectsOpenOther": "Открыть другой проект…",
+  "projectsFind": "Найти по названию или папке",
+  "projectsNothingFound": "Нет проекта с таким названием",
+  "projectsAll": "Все недавние проекты ({count})",
+  "projectPages": "{count, plural, one{{count} страница} few{{count} страницы} many{{count} страниц} other{{count} страницы}}"
 }

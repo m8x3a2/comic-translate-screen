@@ -117,6 +117,35 @@ void main() {
     expect(blocks.single.text, 'ZYXT');
   });
 
+  test(
+    '"Auto": the Latin blocks of an English page get the readers; a foreign page and other scripts do not',
+    () async {
+      // As the automatic OCR leaves them: each block with the language of its script.
+      Future<List<TextBlock>> read(List<String> base, List<String> langs, _Ocr second) async {
+        final blocks = [for (final l in langs) _block()..sourceLang = l];
+        final ocr = LeveledOcr(
+          _Ocr('default', base),
+          ReadLevel.high,
+          words,
+          second: second,
+          vlm: _Ocr('vlm', ['YOU!']),
+        );
+        await ocr.recognize(_image, blocks, sourceLanguage: Languages.auto, context: _context);
+        return blocks;
+      }
+
+      final english = _Ocr('second', ['THE POTION', 'YOU SHOULD BE', 'ZYXT CLAP']);
+      final page = await read(['THE POTION', 'YOU SHOULD BE', 'ZYXT CLAP', 'ЗЕЛЬЕ'], ['en', 'en', 'en', 'ru'], english);
+      expect(english.read.single, hasLength(3), reason: 'the Cyrillic block is not read again');
+      expect([for (final b in page) b.text], ['THE POTION', 'YOU SHOULD BE', 'YOU!', 'ЗЕЛЬЕ']);
+
+      final foreign = _Ocr('second', ['THE', 'THE']);
+      final french = await read(['ZYXT ZYXT', 'ZYXT POTION'], ['en', 'en'], foreign);
+      expect(foreign.read, isEmpty, reason: 'mostly not English: read by the chosen OCR alone');
+      expect([for (final b in french) b.text], ['ZYXT ZYXT', 'ZYXT POTION']);
+    },
+  );
+
   test('other languages: the chosen OCR alone', () async {
     final base = _Ocr('ppocr', ['ZYXT']);
     final second = _Ocr('second', ['THE']);

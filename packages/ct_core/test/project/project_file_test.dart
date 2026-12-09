@@ -90,6 +90,18 @@ void main() {
     expect(File(font).lengthSync(), 300);
   });
 
+  test('the cover is the original picture of the first page; none without pages', () {
+    final path = p.join(dir.path, 'Cover.ctsproj');
+    final data = chapter();
+    final front = ProjectPage(id: 'c', name: '000.png', image: file('000.png', [9, 8, 7]));
+    ProjectFile.save(path, ProjectData(pages: [front, ...data.pages], state: data.state));
+    expect(ProjectFile.cover(path), [9, 8, 7]);
+    final empty = p.join(dir.path, 'Empty.ctsproj');
+    ProjectFile.save(empty, const ProjectData(pages: []));
+    expect(ProjectFile.cover(empty), isNull);
+    expect(() => ProjectFile.cover(p.join(dir.path, 'missing.ctsproj')), throwsA(isA<FileSystemException>()));
+  });
+
   test('pictures laid on a page come back from the project, two of the same name too', () {
     final meme = file('meme.png', [9, 9, 9]);
     final other = file(p.join('x', 'meme.png'), [7, 7]);
