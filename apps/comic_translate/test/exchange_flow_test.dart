@@ -590,11 +590,16 @@ void main() {
     await tester.pump();
     expect(clipboard, '[01-001] Hello\n[01-002] Bye');
     final answer = find.byType(TextField).last;
-    await tester.enterText(answer, '[01-001] Привет\n[01-002] Пока');
+    // The chat notes a name and a form of address: "Next" carries them on
+    // (the owner's "parts with memory").
+    await tester.enterText(answer, '[01-001] Привет\n[01-002] Пока\n\nNEW: Kai --> Кай\nNOTE: Kai to Pepper, informal');
     await tester.pump();
     expect(find.text('Найдено ответов в этой части: 2 из 2'), findsOneWidget);
+    expect(find.text('Kai to Pepper, informal'), findsOneWidget);
 
     Future<void> go(String button, String ready) async {
+      await tester.ensureVisible(find.text(button));
+      await tester.pump();
       await tester.tap(find.text(button));
       for (var i = 0; i < 80 && find.text(ready).evaluate().isEmpty; i++) {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
@@ -605,6 +610,7 @@ void main() {
 
     await go('Далее', 'Часть 2 из 3 · страницы 2');
     expect(find.text('Уже принято из прошлых ответов: 2 из 6'), findsOneWidget);
+    expect(container.read(workspaceProvider).glossary, 'Kai --> Кай\nKai to Pepper, informal\n');
     expect(tester.widget<TextField>(answer).controller!.text, isEmpty);
     expect(
       Directory(p.join(Directory(p.join(dir.path, 'exchange')).listSync().single.path, 'part_02')).existsSync(),
@@ -630,6 +636,31 @@ void main() {
       ],
       ['Привет', 'Пока', 'Привет-2', '', '', ''],
     );
+  });
+
+  // The owner's "chat profiles": the chat says how many pictures it takes in
+  // one message; more are told, and so is a ZIP it does not take.
+  testWidgets('a chat that takes fewer pictures than the request has is told so', (tester) async {
+    final settings = fakeSettings();
+    settings.exchange = settings.exchange.copyWith(
+      sheetPerPage: true,
+      chatProfiles: const [ChatProfile('Claude', pictures: 1)],
+      chatProfile: 'Claude',
+    );
+    await tester.runAsync(() => start(settings));
+    await tester.runAsync(() async {
+      final path = p.join(dir.path, 'c.png');
+      await ImageCodec.writeFile(path, RgbImage.filled(100, 60, 255, 255, 255));
+      await container.read(workspaceProvider.notifier).addInputs([path]);
+    });
+    final request = ExchangeRequest(pageIds: [for (final p in pages()) p.id], mode: ExchangeMode.both);
+    await openWindow(tester, request, 'Копировать инструкцию', ['Hello', 'Bye']);
+    for (var i = 0; i < 80 && find.byKey(const ValueKey('exchange-too-many-pictures')).evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump();
+    }
+    expect(find.byKey(const ValueKey('exchange-too-many-pictures')), findsOneWidget);
+    expect(find.textContaining('Claude не принимает ZIP'), findsOneWidget);
   });
 
   testWidgets('any part from the list over the window; the large view shows the pictures of all parts', (tester) async {

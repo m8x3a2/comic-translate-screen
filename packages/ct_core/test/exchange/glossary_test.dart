@@ -42,6 +42,32 @@ void main() {
     expect(a.replies[const ExchangeLabel(1, 1)]!.translation, 'Hi', reason: 'the NEW line is not joined to it');
   });
 
+  // The owner's "parts with memory" (2026-12-09): the forms of address the
+  // chat notes go to the glossary and from it to the next part.
+  test('notes a chat suggests; they are no answer for a piece and are added once', () {
+    const answer = '[01-001] Hi\nNOTE: Kai to Pepper, informal\n**Note:** Pepper to the mayor, formal\n[01-002] Bye';
+    expect(exchangeNewNotes(answer), ['Kai to Pepper, informal', 'Pepper to the mayor, formal']);
+    final a = parseExchangeAnswer(answer, ExchangeMode.translate);
+    expect(a.replies[const ExchangeLabel(1, 1)]!.translation, 'Hi');
+    final g = Glossary.addNotes('Kai --> Кай\nkai to pepper, INFORMAL\n', exchangeNewNotes(answer));
+    expect(Glossary.parse(g).notes, ['kai to pepper, INFORMAL', 'Pepper to the mayor, formal']);
+    expect(Glossary.addNotes('', const ['  ']), '');
+    expect(const ExchangeSettings().autoTerms, isTrue);
+    expect(ExchangeSettings.fromJson(const ExchangeSettings(autoTerms: false).toJson()).autoTerms, isFalse);
+    // The chats the user keeps, changed and deleted, come back from the file.
+    final chats = ExchangeSettings.fromJson(
+      const ExchangeSettings(
+        chatProfiles: [ChatProfile('Claude', pictures: 5), ChatProfile('Mine', pictures: 3, zip: true)],
+        chatProfile: 'Mine',
+      ).toJson(),
+    );
+    expect(chats.chatProfiles, const [ChatProfile('Claude', pictures: 5), ChatProfile('Mine', pictures: 3, zip: true)]);
+    expect(chats.chat, const ChatProfile('Mine', pictures: 3, zip: true));
+    expect(ExchangeSettings.fromJson(const {}).chatProfiles, defaultChatProfiles);
+    expect(ExchangeSettings.fromJson(const {'chat_profiles': []}).chatProfiles, isEmpty, reason: 'all deleted');
+    expect(const ExchangeSettings(chatProfile: 'Gone').chat, isNull);
+  });
+
   group('instructions', () {
     final items = [
       ExchangeItem(

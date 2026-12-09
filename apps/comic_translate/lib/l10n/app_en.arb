@@ -2580,7 +2580,7 @@
     }
   },
   "glossaryApply": "Done",
-  "chatNewTerms": "The chat suggests for the glossary:",
+  "chatNewTerms": "The chat suggests for the glossary (names; how the characters address each other):",
   "chatNewTermsAdd": "Add to the glossary",
   "chatNewTermsAdded": "Added to the glossary: {count}",
   "@chatNewTermsAdded": {
@@ -4533,5 +4533,23 @@
   "readLevelGetVl": "Download in Models",
   "readLevelNoVlHere": "PaddleOCR-VL works on Windows only: on this device this level reads as Medium.",
   "memoryNeedLearned": "Memory needed: {mb}, as the last run with these models took (estimate: {estimate})",
-  "@memoryNeedLearned": {"placeholders": {"mb": {"type": "String"}, "estimate": {"type": "String"}}}
+  "@memoryNeedLearned": {"placeholders": {"mb": {"type": "String"}, "estimate": {"type": "String"}}},
+  "chatAutoTerms": "Add by themselves on Apply (the next parts get them)",
+  "chatSite": "Chat",
+  "chatSiteNone": "Not said",
+  "chatMaxPictures": "Pictures at once",
+  "chatTooManyPictures": "{count} pictures in the request, and the chat takes {max} at once: send it in parts (Pages at a time) or on bigger sheets.",
+  "@chatTooManyPictures": {"placeholders": {"count": {"type": "int"}, "max": {"type": "int"}}},
+  "chatNoZip": "{chat} does not take a ZIP: send the pictures and the text as files.",
+  "@chatNoZip": {"placeholders": {"chat": {"type": "String"}}},
+  "chatProfilesTitle": "Chats",
+  "chatProfilesHelp": "How many pictures each chat takes in one message and whether it takes a ZIP: the window warns when a request has more. The ready numbers are the free plans as known in 2025–2026; sites change them, correct them here.",
+  "chatProfileName": "Name",
+  "chatProfileNoCheck": "0: do not check",
+  "chatProfileZip": "Takes a ZIP",
+  "chatProfileDelete": "Delete",
+  "chatProfileAdd": "Add a chat",
+  "chatProfilesReady": "Bring back the ready ones",
+  "chatProfileLabel": "{name} (up to {count} pictures)",
+  "@chatProfileLabel": {"placeholders": {"name": {"type": "String"}, "count": {"type": "int"}}}
 }

@@ -28,6 +28,7 @@ import '../common/labels.dart';
 import '../settings/settings_screen.dart';
 import 'chat_continue_dialog.dart';
 import 'exchange_gallery.dart';
+import 'chat_profiles_dialog.dart';
 import 'glossary_dialog.dart';
 import 'main_screen.dart' show showInExplorer;
 import 'prompt_presets.dart';
@@ -125,6 +126,10 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
   /// Words the chat suggests for the glossary, and the ones unticked.
   var _suggested = <GlossaryEntry>[];
   final _skipped = <GlossaryEntry>{};
+
+  /// Forms of address the chat noted (`NOTE:` lines), and the ones unticked.
+  var _suggestedNotes = <String>[];
+  final _skippedNotes = <String>{};
   String? _glossaryNote;
 
   /// The pictures of one page only (its number in the labels); null: all.
@@ -389,6 +394,10 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
 
   /// "Next" / "Back": the answers of this part are kept, part [n] is shown.
   Future<void> _goToPart(int n) async {
+    // Parts with memory: the names and forms of address of this part's answer
+    // go into the glossary, so the instructions of the next part have them.
+    final remembered = _options.autoTerms && n > _part ? _takeSuggested() : 0;
+    if (remembered > 0) _glossaryNote = context.l10n.chatNewTermsAdded(remembered);
     _clearAnswer();
     setState(() {
       _acceptShown();
@@ -441,6 +450,13 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
         [for (var i = 0; i < counts.length; i += size) counts.skip(i).take(size).fold(0, (a, b) => a + b)]
             .every((n) => n <= bigRequestPieces);
     return [10, 5, 3, 2].firstWhere(fits, orElse: () => 1);
+  }
+
+  /// "Chats": the user adds, changes and deletes them.
+  Future<void> _editChatProfiles() async {
+    final changed = await showChatProfilesDialog(context, _options.chatProfiles);
+    if (changed == null || !mounted) return;
+    await _changeOptions((e) => e.copyWith(chatProfiles: changed));
   }
 
   /// Shows [size] pages at a time (0: all at once), from the first part.
@@ -657,20 +673,37 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
         if (!glossary.has(e.term) && seen.add(e.term.toLowerCase())) e,
     ];
     _skipped.removeWhere((e) => !_suggested.contains(e));
+    final have = {for (final n in glossary.notes) n.toLowerCase()};
+    _suggestedNotes = [
+      for (final n in exchangeNewNotes(answer))
+        if (!have.contains(n.toLowerCase()) && seen.add('note:${n.toLowerCase()}')) n,
+    ];
+    _skippedNotes.removeWhere((n) => !_suggestedNotes.contains(n));
   }
 
-  void _addSuggested() {
+  /// Puts the ticked words and notes into the project's glossary; how many.
+  int _takeSuggested() {
     final picked = [
       for (final e in _suggested)
         if (!_skipped.contains(e)) e,
     ];
+    final notes = [
+      for (final n in _suggestedNotes)
+        if (!_skippedNotes.contains(n)) n,
+    ];
+    if (picked.isEmpty && notes.isEmpty) return 0;
     final ws = ref.read(workspaceProvider.notifier);
-    ws.setGlossary(Glossary.add(ref.read(workspaceProvider).glossary, picked));
-    setState(() {
-      _glossaryNote = context.l10n.chatNewTermsAdded(picked.length);
-      _suggested = [];
-      _skipped.clear();
-    });
+    ws.setGlossary(Glossary.addNotes(Glossary.add(ref.read(workspaceProvider).glossary, picked), notes));
+    _suggested = [];
+    _skipped.clear();
+    _suggestedNotes = [];
+    _skippedNotes.clear();
+    return picked.length + notes.length;
+  }
+
+  void _addSuggested() {
+    final added = _takeSuggested();
+    setState(() => _glossaryNote = context.l10n.chatNewTermsAdded(added));
     // The instructions of the next round have the words.
     unawaited(_rebuild());
   }
@@ -1050,7 +1083,10 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
       );
     }
     if (!mounted) return;
+    // Parts with memory: what the chat noted goes on to the next parts.
+    final remembered = settings.exchange.autoTerms ? _takeSuggested() : 0;
     ref.read(servicesProvider).appLog.child(stage: 'exchange').info('exchange_applied', {
+      'remembered': remembered,
       'mode': export.mode.name,
       'found': match.replies.length,
       'missing': match.missing.length,
@@ -1063,7 +1099,11 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
     messenger?.showSnackBar(
       SnackBar(
         content: Text(
-          [l.chatApplied(result.changed), if (result.lost.isNotEmpty) l.chatLost(_codes(result.lost))].join('\n'),
+          [
+            l.chatApplied(result.changed),
+            if (result.lost.isNotEmpty) l.chatLost(_codes(result.lost)),
+            if (remembered > 0) l.chatNewTermsAdded(remembered),
+          ].join('\n'),
         ),
       ),
     );
@@ -1346,6 +1386,18 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
       runSpacing: 12,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
+        // The chat it goes to: how many pictures it takes at once (the
+        // owner's "chat profiles": added, changed and deleted by the user).
+        dropdown(l.chatSite, s.chat?.name ?? '', {
+          '': l.chatSiteNone,
+          for (final c in s.chatProfiles) c.name: c.pictures > 0 ? l.chatProfileLabel(c.name, c.pictures) : c.name,
+        }, (v) => _changeOptions((e) => e.copyWith(chatProfile: v))),
+        IconButton(
+          key: const ValueKey('exchange-chat-profiles'),
+          tooltip: l.chatProfilesTitle,
+          icon: const Icon(Icons.edit_note),
+          onPressed: _editChatProfiles,
+        ),
         if (widget.request.pageIds.length > 1)
           dropdown(l.chatPartPages, s.partPages, {
             0: l.chatPartAll,
@@ -1593,6 +1645,23 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
               ),
               const SizedBox(height: 8),
               Text(l.chatRequestSize(export.items.length, _prompt.text.length), style: theme.textTheme.bodySmall),
+              // More pictures than the chat takes in one message, or a ZIP it
+              // does not take.
+              if (_options.chat case final chat?
+                  when _mode.sendsImages && chat.pictures > 0 && all.length > chat.pictures)
+                Padding(
+                  key: const ValueKey('exchange-too-many-pictures'),
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    l.chatTooManyPictures(all.length, chat.pictures),
+                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.tertiary),
+                  ),
+                ),
+              if (_options.chat case final chat? when !chat.zip)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(l.chatNoZip(chat.name), style: theme.textTheme.bodySmall),
+                ),
               if (elsewhere > 0)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
@@ -1858,7 +1927,7 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
               ),
               const SizedBox(height: 8),
             ],
-            if (_suggested.isNotEmpty) ...[
+            if (_suggested.isNotEmpty || _suggestedNotes.isNotEmpty) ...[
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
@@ -1880,13 +1949,42 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
                             selected: !_skipped.contains(e),
                             onSelected: (v) => setState(() => v ? _skipped.remove(e) : _skipped.add(e)),
                           ),
+                        for (final n in _suggestedNotes)
+                          FilterChip(
+                            avatar: const Icon(Icons.record_voice_over_outlined, size: 16),
+                            label: Text(n),
+                            selected: !_skippedNotes.contains(n),
+                            onSelected: (v) => setState(() => v ? _skippedNotes.remove(n) : _skippedNotes.add(n)),
+                          ),
                       ],
                     ),
                     const SizedBox(height: 6),
-                    FilledButton.tonalIcon(
-                      onPressed: _suggested.every(_skipped.contains) ? null : _addSuggested,
-                      icon: const Icon(Icons.menu_book_outlined),
-                      label: Text(l.chatNewTermsAdd),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        FilledButton.tonalIcon(
+                          onPressed:
+                              _suggested.every(_skipped.contains) && _suggestedNotes.every(_skippedNotes.contains)
+                              ? null
+                              : _addSuggested,
+                          icon: const Icon(Icons.menu_book_outlined),
+                          label: Text(l.chatNewTermsAdd),
+                        ),
+                        // Remembered: the parts carry the names on by themselves.
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Checkbox(
+                              key: const ValueKey('exchange-auto-terms'),
+                              value: _options.autoTerms,
+                              onChanged: (v) => _changeOptions((e) => e.copyWith(autoTerms: v ?? true)),
+                            ),
+                            Flexible(child: Text(l.chatAutoTerms, style: theme.textTheme.bodySmall)),
+                          ],
+                        ),
+                      ],
                     ),
                   ],
                 ),

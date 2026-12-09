@@ -4104,7 +4104,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get glossaryApply => 'Готово';
 
   @override
-  String get chatNewTerms => 'Чат предлагает добавить в словарь:';
+  String get chatNewTerms =>
+      'Чат предлагает добавить в словарь (имена; как персонажи обращаются друг к другу):';
 
   @override
   String get chatNewTermsAdd => 'Добавить в словарь';
@@ -8717,5 +8718,58 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String memoryNeedLearned(String mb, String estimate) {
     return 'Нужно памяти: $mb — столько занял прошлый прогон с этими моделями (расчёт: $estimate)';
+  }
+
+  @override
+  String get chatAutoTerms =>
+      'Добавлять сами при «Применить» (следующие части их получат)';
+
+  @override
+  String get chatSite => 'Чат';
+
+  @override
+  String get chatSiteNone => 'Не указан';
+
+  @override
+  String get chatMaxPictures => 'Картинок за раз';
+
+  @override
+  String chatTooManyPictures(int count, int max) {
+    return 'В запросе картинок: $count, а чат берёт за раз $max: отправьте частями («Страниц за раз») или на листах крупнее.';
+  }
+
+  @override
+  String chatNoZip(String chat) {
+    return '$chat не принимает ZIP: отправляйте картинки и текст файлами.';
+  }
+
+  @override
+  String get chatProfilesTitle => 'Чаты';
+
+  @override
+  String get chatProfilesHelp =>
+      'Сколько картинок каждый чат берёт в одном сообщении и принимает ли ZIP: окно предупредит, если в запросе больше. Готовые числа — бесплатные тарифы, как известно на 2025–2026 годы; сайты их меняют, поправьте здесь.';
+
+  @override
+  String get chatProfileName => 'Название';
+
+  @override
+  String get chatProfileNoCheck => '0 — не проверять';
+
+  @override
+  String get chatProfileZip => 'Принимает ZIP';
+
+  @override
+  String get chatProfileDelete => 'Удалить';
+
+  @override
+  String get chatProfileAdd => 'Добавить чат';
+
+  @override
+  String get chatProfilesReady => 'Вернуть готовые';
+
+  @override
+  String chatProfileLabel(String name, int count) {
+    return '$name (до $count картинок)';
   }
 }

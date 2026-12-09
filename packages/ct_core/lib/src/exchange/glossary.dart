@@ -84,13 +84,28 @@ class Glossary {
     final base = text.trimRight();
     return '${base.isEmpty ? '' : '$base\n'}${fresh.join('\n')}\n';
   }
+
+  /// [text] with the [notes] it does not have yet (any case) added at the
+  /// end.
+  static String addNotes(String text, Iterable<String> notes) {
+    final have = {for (final n in Glossary.parse(text).notes) n.toLowerCase()};
+    final fresh = [
+      for (final n in notes)
+        if (n.trim().isNotEmpty && have.add(n.trim().toLowerCase())) n.trim(),
+    ];
+    if (fresh.isEmpty) return text;
+    final base = text.trimRight();
+    return '${base.isEmpty ? '' : '$base\n'}${fresh.join('\n')}\n';
+  }
 }
 
 /// What the chat is asked for, after the answer, about words missing from
 /// the glossary.
 const glossaryNewInstruction =
     'If you meet names or special words that are not in the glossary, write after the answer an empty line and '
-    'then one line for each: NEW: word --> translation';
+    'then one line for each: NEW: word --> translation\n'
+    'If you see how characters address each other (formal or informal "you", nicknames) and the notes do not say '
+    'it yet, add one line for each pair: NOTE: who to whom, how';
 
 final _newTerm = RegExp(
   // Chats like markdown: `**New:** Kai → Кай`.
@@ -105,8 +120,20 @@ List<GlossaryEntry> exchangeNewTerms(String answer) => [
     if (m[1]!.trim().isNotEmpty && m[2]!.trim().isNotEmpty) GlossaryEntry(m[1]!.trim(), m[2]!.trim()),
 ];
 
-/// [answer] without the `NEW:` lines (they are no answer for a piece).
-String withoutNewTerms(String answer) => answer.replaceAll('\r\n', '\n').replaceAll(_newTerm, '');
+final _newNote = RegExp(r'^[ \t>*_•-]*NOTE[*_]*\s*:[*_]*\s*(.+?)\s*$', multiLine: true, caseSensitive: false);
+
+/// The notes a chat suggests for the glossary (`NOTE: Kai to Pepper,
+/// informal` lines): how the characters address each other, carried to the
+/// next parts (the owner's "parts with memory", 2026-12-09).
+List<String> exchangeNewNotes(String answer) => [
+  for (final m in _newNote.allMatches(answer.replaceAll('\r\n', '\n')))
+    if (m[1]!.trim().isNotEmpty) m[1]!.trim(),
+];
+
+/// [answer] without the `NEW:` and `NOTE:` lines (they are no answer for a
+/// piece).
+String withoutNewTerms(String answer) =>
+    answer.replaceAll('\r\n', '\n').replaceAll(_newTerm, '').replaceAll(_newNote, '');
 
 /// A ready style of translation for the instructions: the user picks
 /// several, and adds own ones.

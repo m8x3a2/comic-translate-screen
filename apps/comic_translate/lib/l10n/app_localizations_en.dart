@@ -4107,7 +4107,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get glossaryApply => 'Done';
 
   @override
-  String get chatNewTerms => 'The chat suggests for the glossary:';
+  String get chatNewTerms =>
+      'The chat suggests for the glossary (names; how the characters address each other):';
 
   @override
   String get chatNewTermsAdd => 'Add to the glossary';
@@ -8727,5 +8728,58 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String memoryNeedLearned(String mb, String estimate) {
     return 'Memory needed: $mb, as the last run with these models took (estimate: $estimate)';
+  }
+
+  @override
+  String get chatAutoTerms =>
+      'Add by themselves on Apply (the next parts get them)';
+
+  @override
+  String get chatSite => 'Chat';
+
+  @override
+  String get chatSiteNone => 'Not said';
+
+  @override
+  String get chatMaxPictures => 'Pictures at once';
+
+  @override
+  String chatTooManyPictures(int count, int max) {
+    return '$count pictures in the request, and the chat takes $max at once: send it in parts (Pages at a time) or on bigger sheets.';
+  }
+
+  @override
+  String chatNoZip(String chat) {
+    return '$chat does not take a ZIP: send the pictures and the text as files.';
+  }
+
+  @override
+  String get chatProfilesTitle => 'Chats';
+
+  @override
+  String get chatProfilesHelp =>
+      'How many pictures each chat takes in one message and whether it takes a ZIP: the window warns when a request has more. The ready numbers are the free plans as known in 2025–2026; sites change them, correct them here.';
+
+  @override
+  String get chatProfileName => 'Name';
+
+  @override
+  String get chatProfileNoCheck => '0: do not check';
+
+  @override
+  String get chatProfileZip => 'Takes a ZIP';
+
+  @override
+  String get chatProfileDelete => 'Delete';
+
+  @override
+  String get chatProfileAdd => 'Add a chat';
+
+  @override
+  String get chatProfilesReady => 'Bring back the ready ones';
+
+  @override
+  String chatProfileLabel(String name, int count) {
+    return '$name (up to $count pictures)';
   }
 }

@@ -85,6 +85,53 @@ enum ExchangeTextFiles {
   static ExchangeTextFiles parse(String? name) => values.firstWhere((t) => t.name == name, orElse: () => all);
 }
 
+/// A chat the exchange goes to (the owner's "chat profiles", 2026-12-09):
+/// how many pictures it takes in one message and whether it takes a ZIP.
+/// The user adds, changes and deletes them; [defaultChatProfiles] are the
+/// ready ones.
+class ChatProfile {
+  const ChatProfile(this.name, {this.pictures = 0, this.zip = false});
+
+  final String name;
+
+  /// Pictures in one message; 0: not checked.
+  final int pictures;
+
+  /// Takes a ZIP file.
+  final bool zip;
+
+  ChatProfile copyWith({String? name, int? pictures, bool? zip}) =>
+      ChatProfile(name ?? this.name, pictures: pictures ?? this.pictures, zip: zip ?? this.zip);
+
+  Map<String, Object?> toJson() => {'name': name, 'pictures': pictures, 'zip': zip};
+
+  static ChatProfile? fromJson(Object? json) {
+    if (json is! Map || json['name'] is! String || (json['name'] as String).trim().isEmpty) return null;
+    final pictures = json['pictures'];
+    return ChatProfile(
+      (json['name'] as String).trim(),
+      pictures: pictures is num && pictures >= 0 && pictures <= 1000 ? pictures.toInt() : 0,
+      zip: json['zip'] == true,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is ChatProfile && other.name == name && other.pictures == pictures && other.zip == zip;
+
+  @override
+  int get hashCode => Object.hash(name, pictures, zip);
+}
+
+/// The ready profiles: the free plans as known in 2025–2026 (sites change
+/// them; the user corrects them).
+const defaultChatProfiles = [
+  ChatProfile('ChatGPT', pictures: 10, zip: true),
+  ChatProfile('Claude', pictures: 20),
+  ChatProfile('Gemini', pictures: 10),
+  ChatProfile('DeepSeek', pictures: 50),
+];
+
 class ExchangeSettings {
   const ExchangeSettings({
     this.together = true,
@@ -113,6 +160,9 @@ class ExchangeSettings {
     this.textExport = const TextExportOptions(),
     this.zipParts = defaultExchangeZipParts,
     this.maximized = false,
+    this.autoTerms = true,
+    this.chatProfiles = defaultChatProfiles,
+    this.chatProfile = '',
   });
 
   static const minSheetPx = 600;
@@ -203,6 +253,21 @@ class ExchangeSettings {
   /// is always full screen).
   final bool maximized;
 
+  /// The names and the forms of address the chat suggests (`NEW:` and
+  /// `NOTE:` lines) go into the glossary by themselves when the answer is
+  /// applied, so the next part has them (the owner's "parts with memory",
+  /// 2026-12-09); off: only by the button.
+  final bool autoTerms;
+
+  /// The chats the user keeps (the ready ones at first).
+  final List<ChatProfile> chatProfiles;
+
+  /// The name of the chat the exchange goes to; '' or a deleted one: none.
+  final String chatProfile;
+
+  /// The chat the exchange goes to, if one is chosen.
+  ChatProfile? get chat => chatProfiles.where((c) => c.name == chatProfile).firstOrNull;
+
   /// Built-in and own styles.
   List<PromptStyle> get allStyles => [...builtInPromptStyles, ...ownStyles];
 
@@ -290,6 +355,9 @@ class ExchangeSettings {
     TextExportOptions? textExport,
     Set<ExchangeZipPart>? zipParts,
     bool? maximized,
+    bool? autoTerms,
+    List<ChatProfile>? chatProfiles,
+    String? chatProfile,
   }) => ExchangeSettings(
     together: together ?? this.together,
     apart: apart ?? this.apart,
@@ -317,6 +385,9 @@ class ExchangeSettings {
     textExport: textExport ?? this.textExport,
     zipParts: zipParts ?? this.zipParts,
     maximized: maximized ?? this.maximized,
+    autoTerms: autoTerms ?? this.autoTerms,
+    chatProfiles: chatProfiles ?? this.chatProfiles,
+    chatProfile: chatProfile ?? this.chatProfile,
   );
 
   /// [copyWith] for the user's own instructions of [kind] ('' = back to the
@@ -359,6 +430,9 @@ class ExchangeSettings {
     'text_export': textExport.toJson(),
     'zip_parts': [for (final v in zipParts) v.name],
     'maximized': maximized,
+    'auto_terms': autoTerms,
+    'chat_profiles': [for (final c in chatProfiles) c.toJson()],
+    'chat_profile': chatProfile,
   };
 
   factory ExchangeSettings.fromJson(Map<String, Object?> json) {
@@ -373,7 +447,7 @@ class ExchangeSettings {
     return ExchangeSettings(
       together: flag('together', d.together),
       apart: flag('apart', d.apart),
-    onlyTranslation: flag('only_translation', d.onlyTranslation),
+      onlyTranslation: flag('only_translation', d.onlyTranslation),
       grouping: SheetGrouping.parse(json['grouping'] as String?),
       perSheet: number('per_sheet', d.perSheet, 1, 200),
       sheetMaxPx: number('sheet_max_px', d.sheetMaxPx, minSheetPx, maxSheetPx),
@@ -402,6 +476,11 @@ class ExchangeSettings {
       textExport: TextExportOptions.fromJson(json['text_export']),
       zipParts: ExchangeZipPart.parse(json['zip_parts']),
       maximized: flag('maximized', d.maximized),
+      autoTerms: flag('auto_terms', d.autoTerms),
+      chatProfiles: json['chat_profiles'] is List
+          ? [for (final c in json['chat_profiles'] as List) ?ChatProfile.fromJson(c)]
+          : d.chatProfiles,
+      chatProfile: json['chat_profile'] is String ? json['chat_profile'] as String : d.chatProfile,
       prompts: {
         for (final kind in ExchangePrompt.values)
           if (text(kind.key).trim().isNotEmpty) kind: text(kind.key),
@@ -450,10 +529,9 @@ enum ExchangePrompt {
   /// Its key in the settings.
   final String key;
 
-  static ExchangePrompt of(ExchangeMode mode, {bool apart = false, bool onlyTranslation = false}) =>
-      switch (mode) {
-        ExchangeMode.recognize => recognize,
-        ExchangeMode.translate => translate,
-        ExchangeMode.both => onlyTranslation ? pictureTranslation : (apart ? bothApart : both),
-      };
+  static ExchangePrompt of(ExchangeMode mode, {bool apart = false, bool onlyTranslation = false}) => switch (mode) {
+    ExchangeMode.recognize => recognize,
+    ExchangeMode.translate => translate,
+    ExchangeMode.both => onlyTranslation ? pictureTranslation : (apart ? bothApart : both),
+  };
 }

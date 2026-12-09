@@ -7220,4 +7220,49 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String memoryNeedLearned(String mb, String estimate) => _s('memoryNeedLearned', () => base.memoryNeedLearned(mb, estimate), {'mb': mb, 'estimate': estimate});
 
+  @override
+  String get chatAutoTerms => _s('chatAutoTerms', () => base.chatAutoTerms);
+
+  @override
+  String get chatSite => _s('chatSite', () => base.chatSite);
+
+  @override
+  String get chatSiteNone => _s('chatSiteNone', () => base.chatSiteNone);
+
+  @override
+  String get chatMaxPictures => _s('chatMaxPictures', () => base.chatMaxPictures);
+
+  @override
+  String chatTooManyPictures(int count, int max) => _s('chatTooManyPictures', () => base.chatTooManyPictures(count, max), {'count': count, 'max': max});
+
+  @override
+  String chatNoZip(String chat) => _s('chatNoZip', () => base.chatNoZip(chat), {'chat': chat});
+
+  @override
+  String get chatProfilesTitle => _s('chatProfilesTitle', () => base.chatProfilesTitle);
+
+  @override
+  String get chatProfilesHelp => _s('chatProfilesHelp', () => base.chatProfilesHelp);
+
+  @override
+  String get chatProfileName => _s('chatProfileName', () => base.chatProfileName);
+
+  @override
+  String get chatProfileNoCheck => _s('chatProfileNoCheck', () => base.chatProfileNoCheck);
+
+  @override
+  String get chatProfileZip => _s('chatProfileZip', () => base.chatProfileZip);
+
+  @override
+  String get chatProfileDelete => _s('chatProfileDelete', () => base.chatProfileDelete);
+
+  @override
+  String get chatProfileAdd => _s('chatProfileAdd', () => base.chatProfileAdd);
+
+  @override
+  String get chatProfilesReady => _s('chatProfilesReady', () => base.chatProfilesReady);
+
+  @override
+  String chatProfileLabel(String name, int count) => _s('chatProfileLabel', () => base.chatProfileLabel(name, count), {'name': name, 'count': count});
+
 }

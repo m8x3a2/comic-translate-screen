@@ -6989,7 +6989,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatNewTerms.
   ///
   /// In en, this message translates to:
-  /// **'The chat suggests for the glossary:'**
+  /// **'The chat suggests for the glossary (names; how the characters address each other):'**
   String get chatNewTerms;
 
   /// No description provided for @chatNewTermsAdd.
@@ -14503,6 +14503,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Memory needed: {mb}, as the last run with these models took (estimate: {estimate})'**
   String memoryNeedLearned(String mb, String estimate);
+
+  /// No description provided for @chatAutoTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Add by themselves on Apply (the next parts get them)'**
+  String get chatAutoTerms;
+
+  /// No description provided for @chatSite.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get chatSite;
+
+  /// No description provided for @chatSiteNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not said'**
+  String get chatSiteNone;
+
+  /// No description provided for @chatMaxPictures.
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures at once'**
+  String get chatMaxPictures;
+
+  /// No description provided for @chatTooManyPictures.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} pictures in the request, and the chat takes {max} at once: send it in parts (Pages at a time) or on bigger sheets.'**
+  String chatTooManyPictures(int count, int max);
+
+  /// No description provided for @chatNoZip.
+  ///
+  /// In en, this message translates to:
+  /// **'{chat} does not take a ZIP: send the pictures and the text as files.'**
+  String chatNoZip(String chat);
+
+  /// No description provided for @chatProfilesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats'**
+  String get chatProfilesTitle;
+
+  /// No description provided for @chatProfilesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'How many pictures each chat takes in one message and whether it takes a ZIP: the window warns when a request has more. The ready numbers are the free plans as known in 2025–2026; sites change them, correct them here.'**
+  String get chatProfilesHelp;
+
+  /// No description provided for @chatProfileName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get chatProfileName;
+
+  /// No description provided for @chatProfileNoCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'0: do not check'**
+  String get chatProfileNoCheck;
+
+  /// No description provided for @chatProfileZip.
+  ///
+  /// In en, this message translates to:
+  /// **'Takes a ZIP'**
+  String get chatProfileZip;
+
+  /// No description provided for @chatProfileDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get chatProfileDelete;
+
+  /// No description provided for @chatProfileAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a chat'**
+  String get chatProfileAdd;
+
+  /// No description provided for @chatProfilesReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring back the ready ones'**
+  String get chatProfilesReady;
+
+  /// No description provided for @chatProfileLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (up to {count} pictures)'**
+  String chatProfileLabel(String name, int count);
 }
 
 class _AppLocalizationsDelegate
