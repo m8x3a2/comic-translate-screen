@@ -15170,12 +15170,6 @@ abstract class AppLocalizations {
   /// **'Your folder'**
   String get dataFolderMine;
 
-  /// No description provided for @dataFolderMineGroups.
-  ///
-  /// In en, this message translates to:
-  /// **'Kept there: {groups}'**
-  String dataFolderMineGroups(String groups);
-
   /// No description provided for @dataFolderChoose.
   ///
   /// In en, this message translates to:
@@ -15349,6 +15343,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Descending'**
   String get projectsDescending;
+
+  /// No description provided for @dataWhereTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What is kept where'**
+  String get dataWhereTitle;
+
+  /// No description provided for @dataWhereApart.
+  ///
+  /// In en, this message translates to:
+  /// **'Models folder'**
+  String get dataWhereApart;
 }
 
 class _AppLocalizationsDelegate

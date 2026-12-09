@@ -186,6 +186,53 @@ Future<int> _copyTo(File file, String to, DataGroup group) async {
   return file.lengthSync();
 }
 
+/// The entries of the data that are not where [paths] has them now (a
+/// group moved): the copies a move left behind ([DataLocation.cleanup]) and
+/// the program folder's own entries of the groups now in the chosen folder.
+List<String> formerEntries(AppPaths paths, DataLocation note) => {
+  ...note.cleanup,
+  if (paths.place != null)
+    for (final g in paths.moved)
+      for (final name in g.entries)
+        if (!name.endsWith('*')) p.join(paths.root.path, name),
+}.toList();
+
+/// Where [path] is now when it was inside one of the [former] entries of
+/// the data (a project of the projects folder that moved with its group);
+/// null when it was not, or is not there.
+String? movedPath(AppPaths paths, String path, List<String> former) {
+  for (final old in former) {
+    final name = p.basename(old);
+    if (DataGroup.of(name) == null || !(p.equals(old, path) || p.isWithin(old, path))) continue;
+    final now = paths.entry(name);
+    if (p.equals(now, old)) continue;
+    final moved = p.join(now, p.relative(path, from: old));
+    return FileSystemEntity.typeSync(moved) == FileSystemEntityType.notFound ? null : moved;
+  }
+  return null;
+}
+
+/// The settings' paths into the data (recent and pinned projects, where
+/// reading stopped) after the groups moved: true when any changed.
+bool followMovedPaths(AppSettings settings, AppPaths paths, List<String> former) {
+  if (former.isEmpty) return false;
+  var changed = false;
+  String follow(String path) {
+    final to = movedPath(paths, path, former);
+    if (to == null) return path;
+    changed = true;
+    return to;
+  }
+
+  settings.recentProjects.setAll(0, settings.recentProjects.map(follow).toList());
+  settings.pinnedProjects.setAll(0, settings.pinnedProjects.map(follow).toList());
+  final places = {for (final e in settings.readingPlaces.entries) follow(e.key): e.value};
+  settings.readingPlaces
+    ..clear()
+    ..addAll(places);
+  return changed;
+}
+
 /// The copies a move left behind as they may go now: never an entry in use
 /// (where [paths] has it), never one holding a folder of [keep]; a folder
 /// of a note of before the groups loses only the program's entries.

@@ -143,4 +143,36 @@ void main() {
     await finishDataMove(start());
     expect(Directory(old).listSync().map((e) => p.basename(e.path)), ['my notes.txt']);
   });
+
+  test('the recent and pinned projects follow their group, before and after the copies behind go', () async {
+    final mine = p.join(tmp.path, 'mine');
+    final old = p.join(standard, 'projects', 'Manga', 'a.ctsproj');
+    AppSettings settings() => AppSettings()
+      ..recentProjects.addAll([old, p.join(tmp.path, 'elsewhere.ctsproj')])
+      ..pinnedProjects.add(old)
+      ..readingPlaces[old] = 'page 3';
+    await moveData(start(), planDataMove(start(), place: mine, groups: {DataGroup.projects}));
+    final moved = p.join(p.normalize(mine), 'projects', 'Manga', 'a.ctsproj');
+
+    // The next start, the copies behind still there.
+    final next = start();
+    final first = settings();
+    expect(followMovedPaths(first, next, formerEntries(next, AppPaths.readLocation(standard))), isTrue);
+    expect(first.recentProjects, [moved, p.join(tmp.path, 'elsewhere.ctsproj')]);
+    expect(first.pinnedProjects, [moved]);
+    expect(first.readingPlaces, {moved: 'page 3'});
+
+    // Lists of before, the copies gone (the phone of 2026-12-09): still found.
+    await finishDataMove(next);
+    final late = settings();
+    expect(followMovedPaths(late, start(), formerEntries(start(), AppPaths.readLocation(standard))), isTrue);
+    expect(late.recentProjects.first, moved);
+    expect(followMovedPaths(late, start(), formerEntries(start(), AppPaths.readLocation(standard))), isFalse);
+
+    // And back: the lists follow again.
+    await moveData(start(), planDataMove(start(), groups: const {}));
+    final back = start();
+    expect(followMovedPaths(late, back, formerEntries(back, AppPaths.readLocation(standard))), isTrue);
+    expect(late.recentProjects.first, p.join(p.normalize(standard), 'projects', 'Manga', 'a.ctsproj'));
+  });
 }

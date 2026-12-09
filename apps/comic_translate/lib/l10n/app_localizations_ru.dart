@@ -9142,11 +9142,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get dataFolderMine => 'Своя папка';
 
   @override
-  String dataFolderMineGroups(String groups) {
-    return 'Там хранятся: $groups';
-  }
-
-  @override
   String get dataFolderChoose => 'Выбрать, что хранить в своей папке…';
 
   @override
@@ -9248,4 +9243,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get projectsDescending => 'По убыванию';
+
+  @override
+  String get dataWhereTitle => 'Что где хранится';
+
+  @override
+  String get dataWhereApart => 'Папка моделей';
 }

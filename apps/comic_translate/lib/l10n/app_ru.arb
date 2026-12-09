@@ -2511,7 +2511,6 @@
   "projectSaveFolder": "Папка",
   "dataFolderProgram": "Папка программы",
   "dataFolderMine": "Своя папка",
-  "dataFolderMineGroups": "Там хранятся: {groups}",
   "dataFolderChoose": "Выбрать, что хранить в своей папке…",
   "dataGroupsTitle": "Что хранить в своей папке",
   "dataGroupsPick": "Выбрать папку…",
@@ -2540,5 +2539,7 @@
   "projectDefaultName": "Проект {date}",
   "dataFolderPlainOnly": "Выберите обычную папку в памяти телефона или на карте памяти (не облако и не подборку)",
   "projectsAscending": "По возрастанию",
-  "projectsDescending": "По убыванию"
+  "projectsDescending": "По убыванию",
+  "dataWhereTitle": "Что где хранится",
+  "dataWhereApart": "Папка моделей"
 }

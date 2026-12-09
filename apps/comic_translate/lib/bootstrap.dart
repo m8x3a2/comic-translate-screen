@@ -183,6 +183,19 @@ class AppServices {
     }
     final settings = await settingsStore.load();
     useModelsDir(settings.modelsDir);
+    // Groups moved: the projects of the lists are where they went (found on
+    // the phone: the recent ones showed "File not found" after the move).
+    if (paths.unreachable == null) {
+      try {
+        final former = formerEntries(paths, AppPaths.readLocation(paths.standard));
+        if (followMovedPaths(settings, paths, former)) {
+          await settingsStore.save(settings);
+          appLog.info('data_folder_paths_followed', {});
+        }
+      } catch (e, st) {
+        appLog.error('data_folder_paths_failed', e, st);
+      }
+    }
     if (paths.unreachable != null) appLog.warn('data_folder_unreachable', {'chosen': paths.unreachable});
     try {
       // The models folder set apart stays where it is.

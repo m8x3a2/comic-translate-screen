@@ -7554,9 +7554,6 @@ class MappedLocalizations extends AppLocalizations {
   String get dataFolderMine => _s('dataFolderMine', () => base.dataFolderMine);
 
   @override
-  String dataFolderMineGroups(String groups) => _s('dataFolderMineGroups', () => base.dataFolderMineGroups(groups), {'groups': groups});
-
-  @override
   String get dataFolderChoose => _s('dataFolderChoose', () => base.dataFolderChoose);
 
   @override
@@ -7642,5 +7639,11 @@ class MappedLocalizations extends AppLocalizations {
 
   @override
   String get projectsDescending => _s('projectsDescending', () => base.projectsDescending);
+
+  @override
+  String get dataWhereTitle => _s('dataWhereTitle', () => base.dataWhereTitle);
+
+  @override
+  String get dataWhereApart => _s('dataWhereApart', () => base.dataWhereApart);
 
 }

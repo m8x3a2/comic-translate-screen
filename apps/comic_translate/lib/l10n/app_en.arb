@@ -4673,8 +4673,6 @@
   "projectSaveFolder": "Folder",
   "dataFolderProgram": "Program folder",
   "dataFolderMine": "Your folder",
-  "dataFolderMineGroups": "Kept there: {groups}",
-  "@dataFolderMineGroups": {"placeholders": {"groups": {"type": "String"}}},
   "dataFolderChoose": "Choose what to keep in your folder…",
   "dataGroupsTitle": "What to keep in your folder",
   "dataGroupsPick": "Choose a folder…",
@@ -4707,5 +4705,7 @@
   "@projectDefaultName": {"placeholders": {"date": {"type": "String"}}},
   "dataFolderPlainOnly": "Choose a plain folder of the phone's storage or of a memory card (not a cloud or a collection)",
   "projectsAscending": "Ascending",
-  "projectsDescending": "Descending"
+  "projectsDescending": "Descending",
+  "dataWhereTitle": "What is kept where",
+  "dataWhereApart": "Models folder"
 }

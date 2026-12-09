@@ -9147,11 +9147,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dataFolderMine => 'Your folder';
 
   @override
-  String dataFolderMineGroups(String groups) {
-    return 'Kept there: $groups';
-  }
-
-  @override
   String get dataFolderChoose => 'Choose what to keep in your folder…';
 
   @override
@@ -9254,4 +9249,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get projectsDescending => 'Descending';
+
+  @override
+  String get dataWhereTitle => 'What is kept where';
+
+  @override
+  String get dataWhereApart => 'Models folder';
 }

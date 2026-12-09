@@ -182,16 +182,9 @@ class _DataFolderTileState extends ConsumerState<DataFolderTile> {
                 const SizedBox(height: 6),
                 Text(l.dataFolderMine, style: Theme.of(context).textTheme.labelLarge),
                 SelectableText(place),
-                Text(
-                  l.dataFolderMineGroups(
-                    [
-                      for (final g in DataGroup.values)
-                        if (paths.moved.contains(g)) dataGroupName(l, g),
-                    ].join(', '),
-                  ),
-                  key: const ValueKey('data-folder-groups'),
-                ),
               ],
+              const SizedBox(height: 6),
+              _WhereTable(paths: paths, modelsApart: ref.watch(settingsProvider.select((s) => s.modelsDir))),
               if (unreachable != null)
                 Text(
                   android ? l.dataFolderUnreachable(unreachable) : l.dataFolderUnreachableDesktop(unreachable),
@@ -222,6 +215,57 @@ class _DataFolderTileState extends ConsumerState<DataFolderTile> {
           ],
         ),
         const SizedBox(height: 8),
+      ],
+    );
+  }
+}
+
+/// What is kept where (the owner's wish of 2026-12-09: "we have to show
+/// where each thing is kept"): each group and its folder.
+class _WhereTable extends StatelessWidget {
+  const _WhereTable({required this.paths, required this.modelsApart});
+
+  final AppPaths paths;
+
+  /// The models folder set apart (Settings → Models); empty: none.
+  final String modelsApart;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    String where(DataGroup g) {
+      if (g == DataGroup.models && modelsApart.isNotEmpty) return l.dataWhereApart;
+      return paths.moved.contains(g) ? l.dataFolderMine : l.dataFolderProgram;
+    }
+
+    return Column(
+      key: const ValueKey('data-folder-where'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l.dataWhereTitle, style: theme.textTheme.labelLarge),
+        for (final g in DataGroup.values)
+          Tooltip(
+            message: g == DataGroup.models && modelsApart.isNotEmpty
+                ? modelsApart
+                : paths.entry(g.entries.first.replaceAll('*', '')),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(
+                children: [
+                  Icon(
+                    paths.moved.contains(g) || (g == DataGroup.models && modelsApart.isNotEmpty)
+                        ? Icons.folder_shared_outlined
+                        : Icons.folder_outlined,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(dataGroupName(l, g))),
+                  Text(where(g), key: ValueKey('data-where-${g.name}'), style: theme.textTheme.bodySmall),
+                ],
+              ),
+            ),
+          ),
       ],
     );
   }

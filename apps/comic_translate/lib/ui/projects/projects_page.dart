@@ -358,6 +358,17 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> with SingleTickerPr
           ),
         ),
         if (folders) _breadcrumbs(library),
+        if (folders)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Text(
+              library.pathOf(_folder),
+              key: const ValueKey('projects-folder-path'),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
+          ),
         Expanded(child: content),
       ],
     );
@@ -419,7 +430,11 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> with SingleTickerPr
               icon: const Icon(Icons.arrow_upward),
               onPressed: _folder.isEmpty ? null : () => _goTo(parentOf(_folder)),
             ),
-            crumb('', l.projectsWindowTitle, last: parts.isEmpty),
+            Tooltip(
+              // Where the projects folder is (the data folder may be the user's own).
+              message: library.pathOf(_folder),
+              child: crumb('', l.projectsWindowTitle, last: parts.isEmpty),
+            ),
             for (final (i, name) in parts.indexed) ...[
               const Icon(Icons.chevron_right, size: 18),
               crumb(parts.take(i + 1).join('/'), name, last: i == parts.length - 1),
