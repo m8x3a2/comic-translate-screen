@@ -8823,19 +8823,19 @@ class AppLocalizationsRu extends AppLocalizations {
       'настоящий архив RAR или 7z на телефоне не открывается: распакуйте его в папку любым приложением-архиватором и добавьте картинки или упакуйте их в ZIP (CBZ)';
 
   @override
-  String get recentProjectsMenu => 'Недавние проекты…';
+  String get recentProjectsMenu => 'Проекты…';
 
   @override
-  String get projectsWindowTitle => 'Недавние проекты';
+  String get projectsWindowTitle => 'Проекты';
 
   @override
   String get projectsOpenOther => 'Открыть другой проект…';
 
   @override
-  String get projectsFind => 'Найти по названию или папке';
+  String get projectsFind => 'Найти по названию или папке (Ctrl+F)';
 
   @override
-  String get projectsNothingFound => 'Нет проекта с таким названием';
+  String get projectsNothingFound => 'Нет подходящих проектов';
 
   @override
   String projectsAll(int count) {
@@ -8907,5 +8907,140 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String dataFolderMoveFailed(String error) {
     return 'Не удалось перенести: $error. Всё осталось как было.';
+  }
+
+  @override
+  String get projectsShowAll => 'Все проекты';
+
+  @override
+  String get projectsEmpty =>
+      'Проектов пока нет. Откройте страницы и сохраните работу (Ctrl+S): проект появится здесь.';
+
+  @override
+  String get projectsOrder => 'Порядок';
+
+  @override
+  String get projectsOrderRecent => 'Недавно открытые';
+
+  @override
+  String get projectsOrderModified => 'Недавно изменённые';
+
+  @override
+  String get projectsOrderName => 'По названию';
+
+  @override
+  String get projectsOrderSize => 'По размеру';
+
+  @override
+  String get projectsViewGrid => 'Плитки';
+
+  @override
+  String get projectsViewList => 'Список';
+
+  @override
+  String get projectsFolder => 'Папка проектов';
+
+  @override
+  String projectsForgetMissing(int count) {
+    return 'Убрать ненайденные ($count)';
+  }
+
+  @override
+  String projectsShown(int shown, int count) {
+    return '$shown из $count';
+  }
+
+  @override
+  String get projectOpenNow => 'Открыт сейчас';
+
+  @override
+  String get projectNotRecent => 'В папке проектов';
+
+  @override
+  String get projectRename => 'Переименовать…';
+
+  @override
+  String get projectRenameTitle => 'Имя проекта';
+
+  @override
+  String get projectNameTaken => 'Проект с таким именем уже есть';
+
+  @override
+  String get projectNameEmpty => 'Введите имя';
+
+  @override
+  String get projectDuplicate => 'Создать копию';
+
+  @override
+  String projectCopied(String name) {
+    return 'Создана копия: $name';
+  }
+
+  @override
+  String get projectDelete => 'Удалить…';
+
+  @override
+  String projectDeleteTitle(String name) {
+    return 'Удалить проект «$name»?';
+  }
+
+  @override
+  String get projectDeleteBin =>
+      'Файл уйдёт в Корзину, оттуда его можно вернуть.';
+
+  @override
+  String get projectDeleteForever =>
+      'Файл будет удалён навсегда, вернуть его не получится.';
+
+  @override
+  String projectDeleted(String name) {
+    return 'Проект удалён: $name';
+  }
+
+  @override
+  String projectActionFailed(String error) {
+    return 'Не получилось: $error';
+  }
+
+  @override
+  String get projectBusyHint =>
+      'Сначала закройте этот проект (откройте другой или начните новую работу)';
+
+  @override
+  String get projectMenu => 'Действия с проектом';
+
+  @override
+  String get dataFolderHintAndroid =>
+      'Перенесите данные в общую память телефона (папка ComicTranslateScreen): их будет видно в файловом менеджере, и они останутся после удаления программы. История и чаты станут видны приложениям, у которых тоже есть «Доступ ко всем файлам»; ключи API остаются в защищённом хранилище телефона.';
+
+  @override
+  String get dataFolderToShared => 'Перенести в общую память';
+
+  @override
+  String get dataFolderToApp => 'Вернуть в память программы';
+
+  @override
+  String get dataFolderNeedsAccess =>
+      'Для этого программе нужен «Доступ ко всем файлам». Откроется системная настройка: включите доступ, вернитесь и нажмите кнопку ещё раз.';
+
+  @override
+  String get dataFolderGiveAccess => 'Дать доступ';
+
+  @override
+  String dataFolderUnreachable(String path) {
+    return 'Нет доступа к папке $path: пока программа работает со стандартной папкой. Дайте «Доступ ко всем файлам» и перезапустите программу.';
+  }
+
+  @override
+  String get dataFolderRestart => 'Перезапустить';
+
+  @override
+  String dataFolderOwnAndroid(String path) {
+    return 'Общая память. Память программы: $path';
+  }
+
+  @override
+  String uninstallChosenStays(String path) {
+    return 'Папка $path останется: удалите её в файловом менеджере, если она больше не нужна.';
   }
 }

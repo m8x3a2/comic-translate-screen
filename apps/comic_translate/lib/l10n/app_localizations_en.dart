@@ -8832,19 +8832,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'a real RAR or 7z archive does not open on a phone: unpack it into a folder with any archiver app and add the pictures, or pack them into a ZIP (CBZ)';
 
   @override
-  String get recentProjectsMenu => 'Recent projects…';
+  String get recentProjectsMenu => 'Projects…';
 
   @override
-  String get projectsWindowTitle => 'Recent projects';
+  String get projectsWindowTitle => 'Projects';
 
   @override
   String get projectsOpenOther => 'Open another project…';
 
   @override
-  String get projectsFind => 'Find by name or folder';
+  String get projectsFind => 'Find by name or folder (Ctrl+F)';
 
   @override
-  String get projectsNothingFound => 'No project with that name';
+  String get projectsNothingFound => 'No project matches';
 
   @override
   String projectsAll(int count) {
@@ -8914,5 +8914,140 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String dataFolderMoveFailed(String error) {
     return 'Could not move: $error. Everything stays as it was.';
+  }
+
+  @override
+  String get projectsShowAll => 'All projects';
+
+  @override
+  String get projectsEmpty =>
+      'No projects yet. Open pages and save the work (Ctrl+S): the project appears here.';
+
+  @override
+  String get projectsOrder => 'Order';
+
+  @override
+  String get projectsOrderRecent => 'Recently opened';
+
+  @override
+  String get projectsOrderModified => 'Recently changed';
+
+  @override
+  String get projectsOrderName => 'By name';
+
+  @override
+  String get projectsOrderSize => 'By size';
+
+  @override
+  String get projectsViewGrid => 'Cards';
+
+  @override
+  String get projectsViewList => 'List';
+
+  @override
+  String get projectsFolder => 'Projects folder';
+
+  @override
+  String projectsForgetMissing(int count) {
+    return 'Remove not found ($count)';
+  }
+
+  @override
+  String projectsShown(int shown, int count) {
+    return '$shown of $count';
+  }
+
+  @override
+  String get projectOpenNow => 'Open now';
+
+  @override
+  String get projectNotRecent => 'In the projects folder';
+
+  @override
+  String get projectRename => 'Rename…';
+
+  @override
+  String get projectRenameTitle => 'Project name';
+
+  @override
+  String get projectNameTaken => 'A project of that name already exists';
+
+  @override
+  String get projectNameEmpty => 'Type a name';
+
+  @override
+  String get projectDuplicate => 'Make a copy';
+
+  @override
+  String projectCopied(String name) {
+    return 'Copy made: $name';
+  }
+
+  @override
+  String get projectDelete => 'Delete…';
+
+  @override
+  String projectDeleteTitle(String name) {
+    return 'Delete the project $name?';
+  }
+
+  @override
+  String get projectDeleteBin =>
+      'The file goes to the Recycle Bin; it can be put back from there.';
+
+  @override
+  String get projectDeleteForever =>
+      'The file is deleted for good and cannot be brought back.';
+
+  @override
+  String projectDeleted(String name) {
+    return 'Project deleted: $name';
+  }
+
+  @override
+  String projectActionFailed(String error) {
+    return 'Could not do it: $error';
+  }
+
+  @override
+  String get projectBusyHint =>
+      'Close this project first (open another one or start new work)';
+
+  @override
+  String get projectMenu => 'Project actions';
+
+  @override
+  String get dataFolderHintAndroid =>
+      'Move the data to the phone\'s shared storage (the ComicTranslateScreen folder): a file manager shows them, and they stay after the program is uninstalled. The history and chats become visible to apps that also have \"All files access\"; the API keys stay in the phone\'s protected storage.';
+
+  @override
+  String get dataFolderToShared => 'Move to shared storage';
+
+  @override
+  String get dataFolderToApp => 'Back into the program\'s storage';
+
+  @override
+  String get dataFolderNeedsAccess =>
+      'This needs \"All files access\". The system setting opens: turn the access on, come back and press the button again.';
+
+  @override
+  String get dataFolderGiveAccess => 'Give access';
+
+  @override
+  String dataFolderUnreachable(String path) {
+    return 'No access to the folder $path: the program works from its standard folder meanwhile. Give \"All files access\" and restart the program.';
+  }
+
+  @override
+  String get dataFolderRestart => 'Restart';
+
+  @override
+  String dataFolderOwnAndroid(String path) {
+    return 'Shared storage. The program\'s own storage: $path';
+  }
+
+  @override
+  String uninstallChosenStays(String path) {
+    return 'The folder $path stays: delete it in a file manager if it is no longer needed.';
   }
 }

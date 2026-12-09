@@ -14669,13 +14669,13 @@ abstract class AppLocalizations {
   /// No description provided for @recentProjectsMenu.
   ///
   /// In en, this message translates to:
-  /// **'Recent projects…'**
+  /// **'Projects…'**
   String get recentProjectsMenu;
 
   /// No description provided for @projectsWindowTitle.
   ///
   /// In en, this message translates to:
-  /// **'Recent projects'**
+  /// **'Projects'**
   String get projectsWindowTitle;
 
   /// No description provided for @projectsOpenOther.
@@ -14687,13 +14687,13 @@ abstract class AppLocalizations {
   /// No description provided for @projectsFind.
   ///
   /// In en, this message translates to:
-  /// **'Find by name or folder'**
+  /// **'Find by name or folder (Ctrl+F)'**
   String get projectsFind;
 
   /// No description provided for @projectsNothingFound.
   ///
   /// In en, this message translates to:
-  /// **'No project with that name'**
+  /// **'No project matches'**
   String get projectsNothingFound;
 
   /// No description provided for @projectsAll.
@@ -14791,6 +14791,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not move: {error}. Everything stays as it was.'**
   String dataFolderMoveFailed(String error);
+
+  /// No description provided for @projectsShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All projects'**
+  String get projectsShowAll;
+
+  /// No description provided for @projectsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No projects yet. Open pages and save the work (Ctrl+S): the project appears here.'**
+  String get projectsEmpty;
+
+  /// No description provided for @projectsOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get projectsOrder;
+
+  /// No description provided for @projectsOrderRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently opened'**
+  String get projectsOrderRecent;
+
+  /// No description provided for @projectsOrderModified.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently changed'**
+  String get projectsOrderModified;
+
+  /// No description provided for @projectsOrderName.
+  ///
+  /// In en, this message translates to:
+  /// **'By name'**
+  String get projectsOrderName;
+
+  /// No description provided for @projectsOrderSize.
+  ///
+  /// In en, this message translates to:
+  /// **'By size'**
+  String get projectsOrderSize;
+
+  /// No description provided for @projectsViewGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards'**
+  String get projectsViewGrid;
+
+  /// No description provided for @projectsViewList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get projectsViewList;
+
+  /// No description provided for @projectsFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Projects folder'**
+  String get projectsFolder;
+
+  /// No description provided for @projectsForgetMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove not found ({count})'**
+  String projectsForgetMissing(int count);
+
+  /// No description provided for @projectsShown.
+  ///
+  /// In en, this message translates to:
+  /// **'{shown} of {count}'**
+  String projectsShown(int shown, int count);
+
+  /// No description provided for @projectOpenNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Open now'**
+  String get projectOpenNow;
+
+  /// No description provided for @projectNotRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'In the projects folder'**
+  String get projectNotRecent;
+
+  /// No description provided for @projectRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename…'**
+  String get projectRename;
+
+  /// No description provided for @projectRenameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Project name'**
+  String get projectRenameTitle;
+
+  /// No description provided for @projectNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'A project of that name already exists'**
+  String get projectNameTaken;
+
+  /// No description provided for @projectNameEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a name'**
+  String get projectNameEmpty;
+
+  /// No description provided for @projectDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a copy'**
+  String get projectDuplicate;
+
+  /// No description provided for @projectCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy made: {name}'**
+  String projectCopied(String name);
+
+  /// No description provided for @projectDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete…'**
+  String get projectDelete;
+
+  /// No description provided for @projectDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the project {name}?'**
+  String projectDeleteTitle(String name);
+
+  /// No description provided for @projectDeleteBin.
+  ///
+  /// In en, this message translates to:
+  /// **'The file goes to the Recycle Bin; it can be put back from there.'**
+  String get projectDeleteBin;
+
+  /// No description provided for @projectDeleteForever.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is deleted for good and cannot be brought back.'**
+  String get projectDeleteForever;
+
+  /// No description provided for @projectDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Project deleted: {name}'**
+  String projectDeleted(String name);
+
+  /// No description provided for @projectActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not do it: {error}'**
+  String projectActionFailed(String error);
+
+  /// No description provided for @projectBusyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Close this project first (open another one or start new work)'**
+  String get projectBusyHint;
+
+  /// No description provided for @projectMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Project actions'**
+  String get projectMenu;
+
+  /// No description provided for @dataFolderHintAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the data to the phone\'s shared storage (the ComicTranslateScreen folder): a file manager shows them, and they stay after the program is uninstalled. The history and chats become visible to apps that also have \"All files access\"; the API keys stay in the phone\'s protected storage.'**
+  String get dataFolderHintAndroid;
+
+  /// No description provided for @dataFolderToShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to shared storage'**
+  String get dataFolderToShared;
+
+  /// No description provided for @dataFolderToApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Back into the program\'s storage'**
+  String get dataFolderToApp;
+
+  /// No description provided for @dataFolderNeedsAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'This needs \"All files access\". The system setting opens: turn the access on, come back and press the button again.'**
+  String get dataFolderNeedsAccess;
+
+  /// No description provided for @dataFolderGiveAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Give access'**
+  String get dataFolderGiveAccess;
+
+  /// No description provided for @dataFolderUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'No access to the folder {path}: the program works from its standard folder meanwhile. Give \"All files access\" and restart the program.'**
+  String dataFolderUnreachable(String path);
+
+  /// No description provided for @dataFolderRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart'**
+  String get dataFolderRestart;
+
+  /// No description provided for @dataFolderOwnAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared storage. The program\'s own storage: {path}'**
+  String dataFolderOwnAndroid(String path);
+
+  /// No description provided for @uninstallChosenStays.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder {path} stays: delete it in a file manager if it is no longer needed.'**
+  String uninstallChosenStays(String path);
 }
 
 class _AppLocalizationsDelegate

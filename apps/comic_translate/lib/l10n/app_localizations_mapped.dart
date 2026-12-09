@@ -7364,4 +7364,115 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String dataFolderMoveFailed(String error) => _s('dataFolderMoveFailed', () => base.dataFolderMoveFailed(error), {'error': error});
 
+  @override
+  String get projectsShowAll => _s('projectsShowAll', () => base.projectsShowAll);
+
+  @override
+  String get projectsEmpty => _s('projectsEmpty', () => base.projectsEmpty);
+
+  @override
+  String get projectsOrder => _s('projectsOrder', () => base.projectsOrder);
+
+  @override
+  String get projectsOrderRecent => _s('projectsOrderRecent', () => base.projectsOrderRecent);
+
+  @override
+  String get projectsOrderModified => _s('projectsOrderModified', () => base.projectsOrderModified);
+
+  @override
+  String get projectsOrderName => _s('projectsOrderName', () => base.projectsOrderName);
+
+  @override
+  String get projectsOrderSize => _s('projectsOrderSize', () => base.projectsOrderSize);
+
+  @override
+  String get projectsViewGrid => _s('projectsViewGrid', () => base.projectsViewGrid);
+
+  @override
+  String get projectsViewList => _s('projectsViewList', () => base.projectsViewList);
+
+  @override
+  String get projectsFolder => _s('projectsFolder', () => base.projectsFolder);
+
+  @override
+  String projectsForgetMissing(int count) => _s('projectsForgetMissing', () => base.projectsForgetMissing(count), {'count': count});
+
+  @override
+  String projectsShown(int shown, int count) => _s('projectsShown', () => base.projectsShown(shown, count), {'shown': shown, 'count': count});
+
+  @override
+  String get projectOpenNow => _s('projectOpenNow', () => base.projectOpenNow);
+
+  @override
+  String get projectNotRecent => _s('projectNotRecent', () => base.projectNotRecent);
+
+  @override
+  String get projectRename => _s('projectRename', () => base.projectRename);
+
+  @override
+  String get projectRenameTitle => _s('projectRenameTitle', () => base.projectRenameTitle);
+
+  @override
+  String get projectNameTaken => _s('projectNameTaken', () => base.projectNameTaken);
+
+  @override
+  String get projectNameEmpty => _s('projectNameEmpty', () => base.projectNameEmpty);
+
+  @override
+  String get projectDuplicate => _s('projectDuplicate', () => base.projectDuplicate);
+
+  @override
+  String projectCopied(String name) => _s('projectCopied', () => base.projectCopied(name), {'name': name});
+
+  @override
+  String get projectDelete => _s('projectDelete', () => base.projectDelete);
+
+  @override
+  String projectDeleteTitle(String name) => _s('projectDeleteTitle', () => base.projectDeleteTitle(name), {'name': name});
+
+  @override
+  String get projectDeleteBin => _s('projectDeleteBin', () => base.projectDeleteBin);
+
+  @override
+  String get projectDeleteForever => _s('projectDeleteForever', () => base.projectDeleteForever);
+
+  @override
+  String projectDeleted(String name) => _s('projectDeleted', () => base.projectDeleted(name), {'name': name});
+
+  @override
+  String projectActionFailed(String error) => _s('projectActionFailed', () => base.projectActionFailed(error), {'error': error});
+
+  @override
+  String get projectBusyHint => _s('projectBusyHint', () => base.projectBusyHint);
+
+  @override
+  String get projectMenu => _s('projectMenu', () => base.projectMenu);
+
+  @override
+  String get dataFolderHintAndroid => _s('dataFolderHintAndroid', () => base.dataFolderHintAndroid);
+
+  @override
+  String get dataFolderToShared => _s('dataFolderToShared', () => base.dataFolderToShared);
+
+  @override
+  String get dataFolderToApp => _s('dataFolderToApp', () => base.dataFolderToApp);
+
+  @override
+  String get dataFolderNeedsAccess => _s('dataFolderNeedsAccess', () => base.dataFolderNeedsAccess);
+
+  @override
+  String get dataFolderGiveAccess => _s('dataFolderGiveAccess', () => base.dataFolderGiveAccess);
+
+  @override
+  String dataFolderUnreachable(String path) => _s('dataFolderUnreachable', () => base.dataFolderUnreachable(path), {'path': path});
+
+  @override
+  String get dataFolderRestart => _s('dataFolderRestart', () => base.dataFolderRestart);
+
+  @override
+  String dataFolderOwnAndroid(String path) => _s('dataFolderOwnAndroid', () => base.dataFolderOwnAndroid(path), {'path': path});
+
+  @override
+  String uninstallChosenStays(String path) => _s('uninstallChosenStays', () => base.uninstallChosenStays(path), {'path': path});
+
 }

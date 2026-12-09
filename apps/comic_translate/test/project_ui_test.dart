@@ -77,7 +77,10 @@ void main() {
     expect(find.textContaining('Файл не найден'), findsOneWidget);
     expect(find.text('Открыть проект…'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Убрать из списка').last);
+    // The card's menu takes it off.
+    await tester.tap(find.byKey(const ValueKey('project-menu-gone.ctsproj')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('project-forget-gone.ctsproj')));
     await tester.pumpAndSettle();
     expect(container.read(settingsProvider).recentProjects, [saved]);
   });

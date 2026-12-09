@@ -10,9 +10,11 @@ import '../../app_info.dart';
 import '../../state/app_state.dart';
 import '../common/phone_layout.dart';
 import '../common/labels.dart';
-import 'projects_dialog.dart';
+import '../../services/project_files.dart';
+import '../projects/project_card.dart';
+import '../projects/projects_page.dart';
 
-/// How many recent projects the start screen shows (the rest: the window).
+/// How many recent projects the start screen shows (all: the projects page).
 const homeProjects = 4;
 
 class HomeView extends ConsumerWidget {
@@ -92,19 +94,23 @@ class HomeView extends ConsumerWidget {
                   spacing: 12,
                   runSpacing: 12,
                   children: [
-                    for (final path in settings.recentProjects.take(homeProjects))
-                      SizedBox(width: 150, height: 250, child: ProjectCard(path, onOpen: () => onOpenProject(path))),
+                    for (final entry in listProjectsNow(recent: settings.recentProjects.take(homeProjects).toList()))
+                      SizedBox(
+                        width: 150,
+                        height: 250,
+                        child: ProjectCard(entry, width: 150, onOpen: () => onOpenProject(entry.path)),
+                      ),
                   ],
                 ),
-                if (settings.recentProjects.length > homeProjects)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(
-                      key: const ValueKey('home-all-projects'),
-                      onPressed: () => openRecentProjects(context, onOpenProject),
-                      child: Text(l.projectsAll(settings.recentProjects.length)),
-                    ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    key: const ValueKey('home-all-projects'),
+                    icon: const Icon(Icons.grid_view),
+                    onPressed: () => openProjectsPage(context, onOpenProject),
+                    label: Text(l.projectsShowAll),
                   ),
+                ),
               ],
               const SizedBox(height: 32),
               Row(

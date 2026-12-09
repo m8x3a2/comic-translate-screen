@@ -58,7 +58,7 @@ import 'batch_dialogs.dart';
 import 'exchange_dialog.dart';
 import 'dictionary_dialog.dart';
 import 'glossary_dialog.dart';
-import 'projects_dialog.dart';
+import '../projects/projects_page.dart';
 import 'proofread_dialog.dart';
 import 'export_dialog.dart';
 import 'home_view.dart';
@@ -1401,7 +1401,6 @@ class _TopBar extends ConsumerWidget {
     final running = batch is BatchRunning;
     final hasPages = ws.pages.isNotEmpty;
     final last = batch is BatchIdle ? batch.last : null;
-    final recent = ref.watch(settingsProvider.select((s) => s.recentProjects));
     return LayoutBuilder(
       builder: (context, c) {
         final compact = c.maxWidth < 1400;
@@ -1483,15 +1482,14 @@ class _TopBar extends ConsumerWidget {
               onPressed: () => onOpenProject(),
               child: Text(l.openProject),
             ),
-            if (recent.isNotEmpty)
-              // A window of cards with the first page of each (2026-12-09): a submenu of
-              // names is no good when there are many.
-              MenuItemButton(
-                key: const ValueKey('menu-recent-projects'),
-                leadingIcon: const Icon(Icons.history),
-                onPressed: () => openRecentProjects(context, onOpenProject),
-                child: Text(l.recentProjectsMenu),
-              ),
+            // A page of cards with the first page of each (2026-12-09): a submenu of
+            // names is no good when there are many.
+            MenuItemButton(
+              key: const ValueKey('menu-recent-projects'),
+              leadingIcon: const Icon(Icons.grid_view),
+              onPressed: () => openProjectsPage(context, onOpenProject),
+              child: Text(l.recentProjectsMenu),
+            ),
             MenuItemButton(
               leadingIcon: const Icon(Icons.save_outlined),
               onPressed: hasPages ? onSaveProject : null,

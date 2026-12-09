@@ -367,6 +367,15 @@ class ProjectNotifier extends Notifier<ProjectState> {
     }
   });
 
+  /// The project file [from] is now [to] (renamed on the projects page):
+  /// its place in the recent list and where reading stopped go along.
+  void renamed(String from, String to) => ref.read(settingsProvider.notifier).change((s) {
+    final i = s.recentProjects.indexWhere((r) => p.equals(r, from));
+    if (i >= 0) s.recentProjects[i] = to;
+    final place = s.readingPlaces.remove(from);
+    if (place != null) s.readingPlaces[to] = place;
+  });
+
   void forget(String path) =>
       ref.read(settingsProvider.notifier).change((s) => s.recentProjects.removeWhere((r) => p.equals(r, path)));
 
