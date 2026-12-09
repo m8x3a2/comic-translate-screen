@@ -181,10 +181,10 @@ class VisionModel {
 
   /// Opens [modelPath] with its picture encoder [mmprojPath].
   /// The loaded backends and the processor features each was built for
-  /// ("CPU: NEON DOTPROD MATMUL_INT8 ..."): which variant ggml picked for
-  /// this processor. Empty before [VisionModel.open].
+  /// ("CPU NEON DOTPROD MATMUL_INT8 ..."): which variant ggml picked for
+  /// this processor. Loads llama.cpp first.
   static List<String> backends() {
-    if (!_ready) return const [];
+    _init();
     final names = <String>[];
     final getFeatures = 'ggml_backend_get_features'.toNativeUtf8();
     try {
@@ -208,6 +208,11 @@ class VisionModel {
     }
     return names;
   }
+
+  /// Whether the processor backend multiplies BF16 with instructions of its
+  /// own (x86 AVX512_BF16, ARM BF16); without them ggml falls back to a
+  /// slow path, and BF16 models are better read as F16 ([convertGgufBf16ToF16]).
+  static bool hasBf16() => backends().any((b) => b.split(' ').any((f) => f.contains('BF16')));
 
   factory VisionModel.open(String modelPath, String mmprojPath, {int threads = 4, int contextSize = 8192}) {
     _init();

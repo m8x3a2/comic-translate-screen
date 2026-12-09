@@ -28,7 +28,8 @@ final paddleOcrVlFactory = PluginFactory<OcrEngine>(paddleOcrVlInfo, (config, en
   VisionModel.onError = (line) => log.warn('llama_error', {'line': line});
   final sw = Stopwatch()..start();
   final threads = math.max(1, math.min(8, Platform.numberOfProcessors ~/ 2));
-  final vlm = VisionModel.open(model, mmproj, threads: threads);
+  final (modelFile, mmprojFile) = await vlmFilesForThisProcessor(File(model), File(mmproj), log: log);
+  final vlm = VisionModel.open(modelFile.path, mmprojFile.path, threads: threads);
   log.info('vlm_session', {
     'model': spec.id,
     'threads': threads,
@@ -37,6 +38,34 @@ final paddleOcrVlFactory = PluginFactory<OcrEngine>(paddleOcrVlInfo, (config, en
   });
   return PaddleOcrVlReader(vlm);
 });
+
+/// The F16 copy of a BF16 model file, beside it (deleted with the model).
+File f16CopyOf(File file) => File('${file.path.substring(0, file.path.length - '.gguf'.length)}.f16.gguf');
+
+/// The model files to open here: on Android without BF16 instructions, their
+/// F16 copies, made once (about half a minute; the phone read a block in
+/// 70-90 s from BF16, 2026-12-09). Elsewhere the files as they are: on the
+/// PC BF16 has a vectorized path, and nothing was measured there yet.
+Future<(File, File)> vlmFilesForThisProcessor(File model, File mmproj, {EventLog? log}) async {
+  if (!Platform.isAndroid || VisionModel.hasBf16()) return (model, mmproj);
+  final out = <File>[];
+  for (final f in [model, mmproj]) {
+    final copy = f16CopyOf(f);
+    if (copy.existsSync() && copy.lengthSync() == f.lengthSync()) {
+      out.add(copy);
+      continue;
+    }
+    if (!ggufHasBf16(f)) {
+      out.add(f);
+      continue;
+    }
+    final sw = Stopwatch()..start();
+    await convertGgufBf16ToF16(f, copy);
+    log?.info('vlm_f16_copy', {'file': f.uri.pathSegments.last, 'ms': sw.elapsedMilliseconds});
+    out.add(copy);
+  }
+  return (out[0], out[1]);
+}
 
 /// The prompt of PaddleOCR-VL's chat template for plain text recognition.
 String paddleOcrVlPrompt(String marker) => '<|begin_of_sentence|>User: ${marker}OCR:\nAssistant:\n';
