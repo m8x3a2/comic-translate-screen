@@ -43,8 +43,11 @@ void main() {
         final box = (b['xyxy'] as List).cast<int>();
         final crop = image.crop(BBox(box[0], box[1], box[2], box[3]));
         final input = mangaOcrPreprocess(crop);
-        expect(sha256.convert(input.buffer.asUint8List(input.offsetInBytes, input.lengthInBytes)).toString(),
-            b['input_sha256'], reason: 'block $i input');
+        expect(
+          sha256.convert(input.buffer.asUint8List(input.offsetInBytes, input.lengthInBytes)).toString(),
+          b['input_sha256'],
+          reason: 'block $i input',
+        );
         expect(model.read(crop), b['text'], reason: 'block $i text');
       }
     }, skip: installed ? false : 'model ${spec.id} not downloaded');

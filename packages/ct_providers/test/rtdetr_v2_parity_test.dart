@@ -18,13 +18,15 @@ Map<String, Object?> loadJson(String path) =>
     (jsonDecode(File(path).readAsStringSync()) as Map).cast<String, Object?>();
 
 List<List<int>> boxLists(Object? json) => [
-      for (final b in json as List) [for (final v in b as List) (v as num).toInt()],
-    ];
+  for (final b in json as List) [for (final v in b as List) (v as num).toInt()],
+];
 
 Future<RgbImage> loadPage(String name) async {
   final dir = p.join(repoRoot, 'test_data', 'pages', 'peppercarrot');
   if (name.startsWith('webtoon_')) {
-    final parts = [for (final n in ['en_E01P01', 'en_E01P02', 'en_E01P03']) await ImageCodec.readFile(p.join(dir, '$n.jpg'))];
+    final parts = [
+      for (final n in ['en_E01P01', 'en_E01P02', 'en_E01P03']) await ImageCodec.readFile(p.join(dir, '$n.jpg')),
+    ];
     final data = Uint8List.fromList([for (final img in parts) ...img.data]);
     return RgbImage(parts.first.width, parts.fold(0, (h, img) => h + img.height), data);
   }
@@ -57,8 +59,7 @@ void main() {
 
       // Raw outputs: same labels, scores and boxes as the original session.
       final raw = detector.runModel(image);
-      final order = List.generate(raw.scores.length, (i) => i)
-        ..sort((a, b) => raw.scores[b].compareTo(raw.scores[a]));
+      final order = List.generate(raw.scores.length, (i) => i)..sort((a, b) => raw.scores[b].compareTo(raw.scores[a]));
       final top = (r['raw_top'] as List).cast<Map>();
       for (var k = 0; k < top.length; k++) {
         final i = order[k];

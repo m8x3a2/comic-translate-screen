@@ -39,6 +39,35 @@ final paddleOcrVlFactory = PluginFactory<OcrEngine>(paddleOcrVlInfo, (config, en
   return PaddleOcrVlReader(vlm);
 });
 
+/// Where a piece of 2-16 characters without a space starts being written
+/// again and again ([minReps] times, [minLength] characters at least), or -1:
+/// "PCIAPCIAPCIA…" for a wide "Clap" block on the phone (1024 tokens, 2026-12-09),
+/// which [cutRepeats] (words) does not see. A scream of one letter or a short
+/// "HAHAHA" is not one.
+int letterLoopAt(String s, {int minReps = 8, int minLength = 48}) {
+  for (var i = 0; i + minLength <= s.length; i++) {
+    for (var p = 2; p <= 16; p++) {
+      var j = i + p;
+      while (j < s.length && s.codeUnitAt(j) == s.codeUnitAt(j - p)) {
+        j++;
+      }
+      final run = j - i;
+      if (run < minLength || run ~/ p < minReps) continue;
+      final piece = s.substring(i, i + p);
+      if (!piece.contains(' ') && !_ofShorter(piece)) return i;
+    }
+  }
+  return -1;
+}
+
+/// Whether [piece] is a shorter piece repeated ("AAAA", "HAHA").
+bool _ofShorter(String piece) {
+  for (var d = 1; d < piece.length; d++) {
+    if (piece.length % d == 0 && piece.substring(0, d) * (piece.length ~/ d) == piece) return true;
+  }
+  return false;
+}
+
 /// The F16 copy of a BF16 model file, beside it (deleted with the model).
 File f16CopyOf(File file) => File('${file.path.substring(0, file.path.length - '.gguf'.length)}.f16.gguf');
 
@@ -101,7 +130,7 @@ class PaddleOcrVlReader implements OcrEngine {
       }
       final crop = image.crop(box);
       final sw = Stopwatch()..start();
-      var looped = false;
+      var looped = false, letters = false;
       final r = await _vlm.read(
         crop.data,
         crop.width,
@@ -115,11 +144,16 @@ class PaddleOcrVlReader implements OcrEngine {
         onText: (text) {
           // A model caught in a loop ("Clap Clap Clap ...") stops early.
           final clean = cleanVlmText(text);
-          looped = cutRepeats(clean) != clean;
+          letters = letterLoopAt(clean) >= 0;
+          looped = letters || cutRepeats(clean) != clean;
           return !looped;
         },
       );
-      final text = cutRepeats(cleanVlmText(r.text));
+      final clean = cleanVlmText(r.text);
+      if (letterLoopAt(clean) >= 0) letters = true;
+      // Letters over and over with no space are not a reading: the fast
+      // readers' text stays (an empty reading is not taken).
+      final text = letters ? '' : cutRepeats(clean);
       b
         ..text = text
         ..texts = text.isEmpty ? [] : [text];
@@ -132,7 +166,7 @@ class PaddleOcrVlReader implements OcrEngine {
         'prompt_ms': r.promptMs,
         'written': r.tokens,
         'ms': sw.elapsedMilliseconds,
-        if (r.stopped) 'stopped': looped ? 'loop' : 'time',
+        if (letters) 'stopped': 'letters' else if (r.stopped) 'stopped': looped ? 'loop' : 'time',
       });
     }
   }

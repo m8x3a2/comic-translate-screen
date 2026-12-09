@@ -212,7 +212,14 @@ void main() {
   });
 
   test('translation only: the model writes just the translation; the original stays empty (⋯)', () async {
-    replies = ['[01-001] Привет' '\n' '[01-002] Я не могу' '\n' '[01-003]', '[01-003] Конец'];
+    replies = [
+      '[01-001] Привет'
+          '\n'
+          '[01-002] Я не могу'
+          '\n'
+          '[01-003]',
+      '[01-003] Конец',
+    ];
     final b = blocks();
     await ocrWith({'only_translation': true}).recognizePages(
       [OcrPage(page, b)],

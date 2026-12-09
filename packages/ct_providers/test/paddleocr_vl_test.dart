@@ -17,6 +17,19 @@ void main() {
     expect(cutRepeats('HALT!!'), 'HALT!!');
   });
 
+  test('letters written again and again without a space are a loop; screams, laughs and words are not', () {
+    final junk = 'ayandn.zed ${'PCIA' * 300}PCI';
+    expect(letterLoopAt(junk), 11);
+    expect(cutRepeats(junk), junk, reason: 'one word: the word loop does not see it');
+    expect(letterLoopAt('A${'A' * 80}H!'), -1, reason: 'one letter: a scream');
+    expect(letterLoopAt('HAHAHAHAHAHAHAHAHAHA!'), -1, reason: 'a laugh');
+    expect(letterLoopAt(List.filled(41, 'Clap').join(' ')), -1, reason: 'words: cutRepeats');
+    expect(
+      letterLoopAt('The real potion you have all been waiting for: the one which will amaze your neighbors...'),
+      -1,
+    );
+  });
+
   test('the reading becomes one line without markdown', () {
     expect(cleanVlmText('**YOU SHOULD**\n\nBE GRATEFUL!!\n'), 'YOU SHOULD BE GRATEFUL!!');
     expect(cleanVlmText('<think>hmm</think>```text\nHALT!!\n```'), 'HALT!!');

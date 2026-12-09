@@ -68,8 +68,11 @@ void main() {
       final expectedInputs = (r['inputs_in_bucket_order'] as List).cast<Map>();
       for (final (i, input) in inputs.indexed) {
         expect([3, ppocrRecHeight, input.width], expectedInputs[i]['input_shape'], reason: 'input $i shape');
-        expect(sha256.convert(input.data.buffer.asUint8List(input.data.offsetInBytes, input.data.lengthInBytes)).toString(),
-            expectedInputs[i]['input_sha256'], reason: 'input $i values');
+        expect(
+          sha256.convert(input.data.buffer.asUint8List(input.data.offsetInBytes, input.data.lengthInBytes)).toString(),
+          expectedInputs[i]['input_sha256'],
+          reason: 'input $i values',
+        );
       }
 
       final rec = recognizers[lang] ??= PpocrRecognizer.open(
