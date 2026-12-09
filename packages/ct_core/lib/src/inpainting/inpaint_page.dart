@@ -270,6 +270,7 @@ class _PageCache {
   final cache = _PageCache(image);
   var cleanedBlocks = 0;
   final cleanedBubbles = <TextBlock>[];
+  final fills = <TextBlock, List<double>>{};
   for (final (idx, block) in blocks.indexed) {
     if (block.textClass != TextClass.bubble || block.bubbleXyxy == null) continue;
     final bounds = fastFillBounds(block, image.width, image.height);
@@ -299,23 +300,24 @@ class _PageCache {
       clip: bubbleClip,
     );
     if (_count(cropMask) <= 0) continue;
-    var (ok, why) = _fastFillBlock(cleaned, residual, block, bounds, cropMask);
+    var (ok, why, fill) = _fastFillBlock(cleaned, residual, block, bounds, cropMask);
     if (!ok) {
       final fallback = cache.blockMask(block);
       if (fallback == null) {
         report?.notes.add('block[$idx] fast fill failed without fallback ($why)');
         continue;
       }
-      final (fbOk, fbWhy) = _fastFillBlock(cleaned, residual, block, fallback.bounds, fallback.mask);
+      final (fbOk, fbWhy, fbFill) = _fastFillBlock(cleaned, residual, block, fallback.bounds, fallback.mask);
       if (!fbOk) {
         report?.notes.add('block[$idx] fast fill failed ($why; fallback $fbWhy)');
         continue;
       }
       why = 'fallback:$fbWhy';
+      fill = fbFill;
       if (fallback.bounds != bounds) {
         final retry = _sub(residual, bounds);
         if (retry.data.any((v) => v != 0)) {
-          final (rOk, rWhy) = _fastFillBlock(cleaned, residual, block, bounds, toMask255(retry));
+          final (rOk, rWhy, _) = _fastFillBlock(cleaned, residual, block, bounds, toMask255(retry));
           why = rOk ? '$why+retry:$rWhy' : '$why+retry_failed:$rWhy';
         }
       }
@@ -323,6 +325,7 @@ class _PageCache {
     }
     cleanedBlocks++;
     cleanedBubbles.add(block);
+    if (fill != null) fills[block] = fill;
     report?.notes.add('block[$idx] fast-filled ($why)');
   }
 
@@ -368,8 +371,126 @@ class _PageCache {
     for (var i = 0; i < w * h; i++) {
       if (residual.data[i] != 0 && scope[i] != 0 && allowed[i] == 0) residual.data[i] = 0;
     }
+    // The letters left by the edge: the network paints them grey when the
+    // bubble's border or the art behind it is near (the owner's phone,
+    // 2026-12-09: a smudge under "people" in Pepper&Carrot E06P05). Those
+    // with only the bubble's colour around get it as the rest of the bubble.
+    for (final b in cleanedBubbles) {
+      final fill = fills[b];
+      if (fill == null) continue;
+      final filled = fillEdgeLetters(image, cleaned, mask, residual, b.xyxy.clampTo(w, h), fill);
+      if (filled > 0) report?.notes.add('block[${blocks.indexOf(b)}] edge letters filled ($filled px)');
+    }
   }
   return (cleaned, residual, cleanedBlocks);
+}
+
+/// How far around a letter by a bubble's edge must be the bubble's colour
+/// alone for [fillEdgeLetters] to paint it (pixels, beyond the mask).
+const edgeLetterRing = 3;
+
+/// How close to the bubble's colour a pixel around such a letter must be.
+const edgeLetterTolerance = 40;
+
+/// Paints with [fill] the letters still left to the network in [box] (a
+/// flat-filled bubble's text box) whose surroundings in [image] — the
+/// [edgeLetterRing] pixels beyond the mask — are all of that colour (a few
+/// strays aside): no border, no art next to them. Their margin goes too.
+/// Returns the pixels painted; those leave [residual].
+int fillEdgeLetters(RgbImage image, RgbImage cleaned, GrayImage mask, GrayImage residual, BBox box, List<double> fill) {
+  final w = mask.width, h = mask.height;
+  if (box.isEmpty) return 0;
+  final colour = [for (final c in fill) c.round().clamp(0, 255)];
+  bool candidate(int i) => residual.data[i] != 0 && isNetworkMaskValue(mask.data[i]);
+  final seen = Uint8List(box.width * box.height);
+  var painted = 0;
+  for (var y0 = box.y1; y0 < box.y2; y0++) {
+    for (var x0 = box.x1; x0 < box.x2; x0++) {
+      final start = y0 * w + x0;
+      if (seen[(y0 - box.y1) * box.width + x0 - box.x1] != 0 || !candidate(start)) continue;
+      // One letter (or piece of one): 8-connected, inside the box.
+      final letter = <int>[start];
+      seen[(y0 - box.y1) * box.width + x0 - box.x1] = 1;
+      for (var k = 0; k < letter.length; k++) {
+        final x = letter[k] % w, y = letter[k] ~/ w;
+        for (var dy = -1; dy <= 1; dy++) {
+          for (var dx = -1; dx <= 1; dx++) {
+            final nx = x + dx, ny = y + dy;
+            if (nx < box.x1 || ny < box.y1 || nx >= box.x2 || ny >= box.y2) continue;
+            final s = (ny - box.y1) * box.width + nx - box.x1;
+            if (seen[s] != 0 || !candidate(ny * w + nx)) continue;
+            seen[s] = 1;
+            letter.add(ny * w + nx);
+          }
+        }
+      }
+      // The letter with its mask around it (margin, neighbours), then the
+      // ring beyond: a local grid of distances.
+      var lx1 = w, ly1 = h, lx2 = 0, ly2 = 0;
+      for (final i in letter) {
+        lx1 = math.min(lx1, i % w);
+        lx2 = math.max(lx2, i % w + 1);
+        ly1 = math.min(ly1, i ~/ w);
+        ly2 = math.max(ly2, i ~/ w + 1);
+      }
+      const reach = letterMaskMargin + 1 + edgeLetterRing;
+      final gx1 = math.max(0, lx1 - reach), gy1 = math.max(0, ly1 - reach);
+      final gx2 = math.min(w, lx2 + reach), gy2 = math.min(h, ly2 + reach);
+      final gw = gx2 - gx1, gh = gy2 - gy1;
+      // Chebyshev distance from the letter, up to reach + 1.
+      final dist = Uint8List(gw * gh)..fillRange(0, gw * gh, reach + 1);
+      for (final i in letter) {
+        dist[(i ~/ w - gy1) * gw + i % w - gx1] = 0;
+      }
+      for (var pass = 0; pass < reach; pass++) {
+        for (var y = 0; y < gh; y++) {
+          for (var x = 0; x < gw; x++) {
+            if (dist[y * gw + x] != pass) continue;
+            for (var dy = -1; dy <= 1; dy++) {
+              for (var dx = -1; dx <= 1; dx++) {
+                final nx = x + dx, ny = y + dy;
+                if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue;
+                if (dist[ny * gw + nx] > pass + 1) dist[ny * gw + nx] = pass + 1;
+              }
+            }
+          }
+        }
+      }
+      var ring = 0, same = 0;
+      final paint = <int>[];
+      for (var y = 0; y < gh; y++) {
+        for (var x = 0; x < gw; x++) {
+          final d = dist[y * gw + x];
+          if (d > reach) continue;
+          final i = (gy1 + y) * w + gx1 + x;
+          // The letter's margin and its own soft edge, which the mask may
+          // miss: painted with it.
+          if (d <= letterMaskMargin || (d == letterMaskMargin + 1 && mask.data[i] != 0)) {
+            paint.add(i);
+            continue;
+          }
+          // Other letters are not what is around; masked art is (a margin
+          // spilled over the art must not turn it into the bubble).
+          if (isNetworkMaskValue(mask.data[i])) continue;
+          ring++;
+          var near = true;
+          for (var c = 0; c < 3; c++) {
+            if ((image.data[i * 3 + c] - colour[c]).abs() > edgeLetterTolerance) near = false;
+          }
+          if (near) same++;
+        }
+      }
+      if (ring < 8 || same < ring * 0.95) continue;
+      for (final i in paint) {
+        cleaned.data[i * 3] = colour[0];
+        cleaned.data[i * 3 + 1] = colour[1];
+        cleaned.data[i * 3 + 2] = colour[2];
+        residual.data[i] = 0;
+      }
+      painted += paint.length;
+    }
+  }
+  return painted;
 }
 
 /// `_is_fast_fill_bubble_background_uniform`: flat fill only when the bubble
@@ -509,15 +630,21 @@ GrayImage _fastFillUniformityMask(BlockMask? bm, BBox bounds, GrayImage fallback
 
 /// `_fast_fill_block`: paints the masked text of one bubble with its
 /// background colour (soft edge) and clears it from the residual mask.
-(bool, String) _fastFillBlock(RgbImage cleaned, GrayImage residual, TextBlock block, BBox bounds, GrayImage cropMask) {
+(bool, String, List<double>?) _fastFillBlock(
+  RgbImage cleaned,
+  GrayImage residual,
+  TextBlock block,
+  BBox bounds,
+  GrayImage cropMask,
+) {
   final crop = cleaned.crop(bounds);
   final residualCrop = _sub(residual, bounds);
   final regions = _fastFillRegions(block, bounds, cropMask, residualCrop);
-  if (regions == null) return (false, 'invalid-regions');
+  if (regions == null) return (false, 'invalid-regions', null);
   final (masked, background) = regions;
 
   final (fill, colorReason) = _estimateFastFillColor(crop, masked, background);
-  if (fill == null) return (false, colorReason);
+  if (fill == null) return (false, colorReason, null);
 
   final w = crop.width, h = crop.height;
   final fillRegion = _associatedResidualComponents(residualCrop, masked);
@@ -570,7 +697,7 @@ GrayImage _fastFillUniformityMask(BlockMask? bm, BBox bounds, GrayImage fallback
     if (applied.data[i] != 0) residualCrop.data[i] = 0;
   }
   _putSub(residual, bounds, residualCrop);
-  return (true, colorReason);
+  return (true, colorReason, fill);
 }
 
 /// `_get_fast_fill_regions`: masked pixels and background sample pixels.
