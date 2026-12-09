@@ -7475,4 +7475,76 @@ class MappedLocalizations extends AppLocalizations {
   @override
   String uninstallChosenStays(String path) => _s('uninstallChosenStays', () => base.uninstallChosenStays(path), {'path': path});
 
+  @override
+  String get projectsTabRecent => _s('projectsTabRecent', () => base.projectsTabRecent);
+
+  @override
+  String get projectsTabFolders => _s('projectsTabFolders', () => base.projectsTabFolders);
+
+  @override
+  String get projectsTabAll => _s('projectsTabAll', () => base.projectsTabAll);
+
+  @override
+  String get projectsPinned => _s('projectsPinned', () => base.projectsPinned);
+
+  @override
+  String get projectsRecentOpened => _s('projectsRecentOpened', () => base.projectsRecentOpened);
+
+  @override
+  String get projectPin => _s('projectPin', () => base.projectPin);
+
+  @override
+  String get projectUnpin => _s('projectUnpin', () => base.projectUnpin);
+
+  @override
+  String get projectMove => _s('projectMove', () => base.projectMove);
+
+  @override
+  String get projectMoveTitle => _s('projectMoveTitle', () => base.projectMoveTitle);
+
+  @override
+  String get projectMoveButton => _s('projectMoveButton', () => base.projectMoveButton);
+
+  @override
+  String projectMoved(String folder) => _s('projectMoved', () => base.projectMoved(folder), {'folder': folder});
+
+  @override
+  String get folderHere => _s('folderHere', () => base.folderHere);
+
+  @override
+  String get folderNew => _s('folderNew', () => base.folderNew);
+
+  @override
+  String get folderNewTitle => _s('folderNewTitle', () => base.folderNewTitle);
+
+  @override
+  String get folderRenameTitle => _s('folderRenameTitle', () => base.folderRenameTitle);
+
+  @override
+  String folderDeleteTitle(String name) => _s('folderDeleteTitle', () => base.folderDeleteTitle(name), {'name': name});
+
+  @override
+  String folderDeleteBody(int count) => _s('folderDeleteBody', () => base.folderDeleteBody(count), {'count': count});
+
+  @override
+  String get folderHasOpenProject => _s('folderHasOpenProject', () => base.folderHasOpenProject);
+
+  @override
+  String folderProjects(int count) => _s('folderProjects', () => base.folderProjects(count), {'count': count});
+
+  @override
+  String get folderHasFolders => _s('folderHasFolders', () => base.folderHasFolders);
+
+  @override
+  String get folderEmpty => _s('folderEmpty', () => base.folderEmpty);
+
+  @override
+  String get folderUp => _s('folderUp', () => base.folderUp);
+
+  @override
+  String get folderMenu => _s('folderMenu', () => base.folderMenu);
+
+  @override
+  String get projectSaveFolder => _s('projectSaveFolder', () => base.projectSaveFolder);
+
 }

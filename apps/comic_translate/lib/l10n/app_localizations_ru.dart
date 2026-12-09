@@ -7655,7 +7655,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get projectNameHelp =>
-      'Проект хранится в папке программы и виден в «Недавних проектах». Чтобы положить копию в другое место, используйте «Экспорт».';
+      'Проект хранится в папке проектов программы (или в её подпапке) и виден на странице «Проекты». Чтобы положить копию в другое место, используйте «Экспорт».';
 
   @override
   String get orientation => 'Поворот экрана';
@@ -9043,4 +9043,95 @@ class AppLocalizationsRu extends AppLocalizations {
   String uninstallChosenStays(String path) {
     return 'Папка $path останется: удалите её в файловом менеджере, если она больше не нужна.';
   }
+
+  @override
+  String get projectsTabRecent => 'Недавние';
+
+  @override
+  String get projectsTabFolders => 'Папки';
+
+  @override
+  String get projectsTabAll => 'Все';
+
+  @override
+  String get projectsPinned => 'Закреплённые';
+
+  @override
+  String get projectsRecentOpened => 'Недавно открытые';
+
+  @override
+  String get projectPin => 'Закрепить';
+
+  @override
+  String get projectUnpin => 'Открепить';
+
+  @override
+  String get projectMove => 'Переместить в папку…';
+
+  @override
+  String get projectMoveTitle => 'Переместить в папку';
+
+  @override
+  String get projectMoveButton => 'Переместить';
+
+  @override
+  String projectMoved(String folder) {
+    return 'Перемещено в «$folder»';
+  }
+
+  @override
+  String get folderHere => 'Сейчас здесь';
+
+  @override
+  String get folderNew => 'Новая папка…';
+
+  @override
+  String get folderNewTitle => 'Новая папка';
+
+  @override
+  String get folderRenameTitle => 'Имя папки';
+
+  @override
+  String folderDeleteTitle(String name) {
+    return 'Удалить папку «$name»?';
+  }
+
+  @override
+  String folderDeleteBody(int count) {
+    return 'Проектов в ней, вместе с вложенными папками: $count. Они удалятся вместе с папкой.';
+  }
+
+  @override
+  String get folderHasOpenProject =>
+      'В этой папке открытый сейчас проект: сначала закройте его (откройте другой или начните новую работу).';
+
+  @override
+  String folderProjects(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count проекта',
+      many: '$count проектов',
+      few: '$count проекта',
+      one: '$count проект',
+      zero: 'нет проектов',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get folderHasFolders => 'есть папки';
+
+  @override
+  String get folderEmpty =>
+      'Здесь пока пусто. Переместите сюда проект через его меню («Переместить в папку…») или перетащите его на папку.';
+
+  @override
+  String get folderUp => 'На папку выше';
+
+  @override
+  String get folderMenu => 'Действия с папкой';
+
+  @override
+  String get projectSaveFolder => 'Папка';
 }

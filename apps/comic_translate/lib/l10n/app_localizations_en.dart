@@ -7670,7 +7670,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get projectNameHelp =>
-      'The project is kept in the program\'s own folder and is listed under Recent projects. To put a copy elsewhere, use Export.';
+      'The project is kept in the program\'s projects folder (or a folder of it) and shows on the Projects page. To put a copy elsewhere, use Export.';
 
   @override
   String get orientation => 'Screen turning';
@@ -9050,4 +9050,93 @@ class AppLocalizationsEn extends AppLocalizations {
   String uninstallChosenStays(String path) {
     return 'The folder $path stays: delete it in a file manager if it is no longer needed.';
   }
+
+  @override
+  String get projectsTabRecent => 'Recent';
+
+  @override
+  String get projectsTabFolders => 'Folders';
+
+  @override
+  String get projectsTabAll => 'All';
+
+  @override
+  String get projectsPinned => 'Pinned';
+
+  @override
+  String get projectsRecentOpened => 'Recently opened';
+
+  @override
+  String get projectPin => 'Pin to the top';
+
+  @override
+  String get projectUnpin => 'Unpin';
+
+  @override
+  String get projectMove => 'Move to a folder…';
+
+  @override
+  String get projectMoveTitle => 'Move to a folder';
+
+  @override
+  String get projectMoveButton => 'Move';
+
+  @override
+  String projectMoved(String folder) {
+    return 'Moved to $folder';
+  }
+
+  @override
+  String get folderHere => 'It is here now';
+
+  @override
+  String get folderNew => 'New folder…';
+
+  @override
+  String get folderNewTitle => 'New folder';
+
+  @override
+  String get folderRenameTitle => 'Folder name';
+
+  @override
+  String folderDeleteTitle(String name) {
+    return 'Delete the folder $name?';
+  }
+
+  @override
+  String folderDeleteBody(int count) {
+    return 'Projects in it, subfolders included: $count. They go with it.';
+  }
+
+  @override
+  String get folderHasOpenProject =>
+      'The project open now is in this folder: close it first (open another one or start new work).';
+
+  @override
+  String folderProjects(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count projects',
+      one: '$count project',
+      zero: 'no projects',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get folderHasFolders => 'folders inside';
+
+  @override
+  String get folderEmpty =>
+      'Nothing here yet. Move a project in with its menu (Move to a folder…) or drag it onto the folder.';
+
+  @override
+  String get folderUp => 'Up a folder';
+
+  @override
+  String get folderMenu => 'Folder actions';
+
+  @override
+  String get projectSaveFolder => 'Folder';
 }

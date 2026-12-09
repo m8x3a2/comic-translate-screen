@@ -59,6 +59,7 @@ import 'exchange_dialog.dart';
 import 'dictionary_dialog.dart';
 import 'glossary_dialog.dart';
 import '../projects/projects_page.dart';
+import '../projects/save_project_dialog.dart';
 import 'proofread_dialog.dart';
 import 'export_dialog.dart';
 import 'home_view.dart';
@@ -197,8 +198,6 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     final ws = ref.read(workspaceProvider);
     final project = ref.read(projectProvider);
     final first = ws.pages.first;
-    final cache = ref.read(servicesProvider).paths.cache.path;
-    final from = first.source ?? first.path;
     final String name;
     if (project.name != null) {
       name = project.name!;
@@ -212,11 +211,8 @@ class _MainScreenState extends ConsumerState<MainScreen> {
       acceptedTypeGroups: [
         XTypeGroup(label: l.projectFileType, extensions: [ProjectFile.extension.substring(1)]),
       ],
-      initialDirectory: project.path != null
-          ? p.dirname(project.path!)
-          : p.isWithin(cache, from)
-          ? null
-          : p.dirname(from),
+      // The projects folder first: the projects page shows its folders.
+      initialDirectory: project.path != null ? p.dirname(project.path!) : _projectsDir(),
       suggestedName: '$name${ProjectFile.extension}',
       confirmButtonText: l.save,
     );
@@ -224,47 +220,17 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     return isProjectPath(location.path) ? location.path : '${location.path}${ProjectFile.extension}';
   }
 
+  String _projectsDir() => (ref.read(servicesProvider).paths.projects..createSync(recursive: true)).path;
+
   /// Android has no "Save as" picker that gives a path to keep saving into:
-  /// the project goes into the program's own folder under a name the user
-  /// gives ([suggested] first); the recent projects list it.
-  Future<String?> _askAndroidProjectPath(String suggested) async {
-    final l = context.l10n;
-    final field = TextEditingController(text: safeFileStem(suggested));
-    final name = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l.projectNameTitle),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              controller: field,
-              autofocus: true,
-              decoration: InputDecoration(labelText: l.projectNameTitle),
-              onSubmitted: (v) => Navigator.pop(context, v),
-            ),
-            const SizedBox(height: 8),
-            Text(l.projectNameHelp, style: Theme.of(context).textTheme.bodySmall),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
-          FilledButton(onPressed: () => Navigator.pop(context, field.text), child: Text(l.save)),
-        ],
-      ),
-    );
-    field.dispose();
-    final stem = safeFileStem((name ?? '').trim());
-    if (name == null || stem.isEmpty) return null;
-    final dir = ref.read(servicesProvider).paths.projects..createSync(recursive: true);
-    // Another project of that name is not written over.
-    var path = p.join(dir.path, '$stem${ProjectFile.extension}');
-    for (var n = 2; File(path).existsSync() && path != ref.read(projectProvider).path; n++) {
-      path = p.join(dir.path, '$stem ($n)${ProjectFile.extension}');
-    }
-    return path;
-  }
+  /// the project goes into the program's projects folder (or a folder of
+  /// it) under a name the user gives ([suggested] first).
+  Future<String?> _askAndroidProjectPath(String suggested) => askProjectPath(
+    context,
+    projectsDir: ref.read(servicesProvider).paths.projects.path,
+    suggested: suggested,
+    current: ref.read(projectProvider).path,
+  );
 
   /// Opens a project ([path], or one the user picks) instead of the open
   /// pages.

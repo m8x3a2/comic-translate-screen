@@ -1,5 +1,6 @@
 /// What can be done with one project file from the projects page: open,
-/// rename, copy, show in the folder, take off the recent list, delete.
+/// pin, rename, move into a folder, copy, show in the folder, take off the
+/// recent list, delete.
 library;
 
 import 'dart:io';
@@ -13,17 +14,39 @@ import '../../state/app_state.dart';
 import '../../state/project.dart';
 import '../common/labels.dart';
 import '../shell_full/main_screen.dart' show saveCopyOf, showInExplorer;
+import 'project_dialogs.dart';
 
-enum ProjectAction { open, rename, duplicate, show, forget, delete }
+enum ProjectAction { open, pin, rename, move, duplicate, show, forget, delete }
+
+/// Whether [path] is the project the window has open (it is not renamed,
+/// moved or deleted under the window).
+bool isOpenProject(WidgetRef ref, String path) {
+  final open = ref.watch(projectProvider.select((s) => s.path));
+  return open != null && p.equals(open, path);
+}
+
+/// Whether [path] is pinned at the top of the projects page.
+bool isPinnedProject(WidgetRef ref, String path) =>
+    ref.watch(settingsProvider.select((s) => s.pinnedProjects.any((x) => p.equals(x, path))));
 
 /// The project's menu around [builder]'s widget: it opens from the dots
 /// (the [MenuController] given to [builder]), a right click or a long press.
 class ProjectMenu extends ConsumerStatefulWidget {
-  const ProjectMenu({super.key, required this.entry, required this.onOpen, this.onChanged, required this.builder});
+  const ProjectMenu({
+    super.key,
+    required this.entry,
+    required this.onOpen,
+    this.onChanged,
+    this.library,
+    required this.builder,
+  });
 
   final ProjectEntry entry;
   final VoidCallback onOpen;
   final VoidCallback? onChanged;
+
+  /// The folders a project may move into; null: no moving (the start screen).
+  final ProjectLibrary? library;
   final Widget Function(BuildContext context, MenuController menu) builder;
 
   @override
@@ -37,9 +60,8 @@ class _ProjectMenuState extends ConsumerState<ProjectMenu> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final entry = widget.entry;
-    final open = ref.watch(projectProvider.select((s) => s.path));
-    // The open project is not renamed or deleted under the window.
-    final busy = open != null && p.equals(open, entry.path);
+    final busy = isOpenProject(ref, entry.path);
+    final pinned = isPinnedProject(ref, entry.path);
     final base = p.basename(entry.path);
     MenuItemButton item(ProjectAction action, IconData icon, String label, {bool enabled = true}) => MenuItemButton(
       key: ValueKey('project-${action.name}-$base'),
@@ -52,7 +74,14 @@ class _ProjectMenuState extends ConsumerState<ProjectMenu> {
       menuChildren: [
         if (entry.exists) ...[
           item(ProjectAction.open, Icons.auto_stories_outlined, l.open),
+          item(
+            ProjectAction.pin,
+            pinned ? Icons.push_pin : Icons.push_pin_outlined,
+            pinned ? l.projectUnpin : l.projectPin,
+          ),
           item(ProjectAction.rename, Icons.drive_file_rename_outline, l.projectRename, enabled: !busy),
+          if (widget.library?.root != null)
+            item(ProjectAction.move, Icons.drive_file_move_outlined, l.projectMove, enabled: !busy),
           item(ProjectAction.duplicate, Icons.copy_outlined, l.projectDuplicate),
           item(
             ProjectAction.show,
@@ -61,6 +90,7 @@ class _ProjectMenuState extends ConsumerState<ProjectMenu> {
           ),
         ],
         if (entry.recent != null) item(ProjectAction.forget, Icons.playlist_remove, l.removeFromList),
+        if (!entry.exists && pinned) item(ProjectAction.pin, Icons.push_pin, l.projectUnpin),
         if (entry.exists) ...[
           const Divider(height: 8),
           item(ProjectAction.delete, Icons.delete_outline, l.projectDelete, enabled: !busy),
@@ -88,25 +118,39 @@ class _ProjectMenuState extends ConsumerState<ProjectMenu> {
         case ProjectAction.show:
           Platform.isAndroid ? await saveCopyOf(entry.path) : await showInExplorer(entry.path);
           return;
+        case ProjectAction.pin:
+          final pinned = ref.read(settingsProvider).pinnedProjects.any((x) => p.equals(x, entry.path));
+          notifier.pin(entry.path, pinned: !pinned);
         case ProjectAction.forget:
           notifier.forget(entry.path);
         case ProjectAction.rename:
-          final to = await _askName(entry);
+          final to = await askName(
+            context,
+            title: l.projectRenameTitle,
+            initial: entry.name,
+            check: (name) => renamedPath(entry.path, name),
+          );
           if (to == null || p.equals(to, entry.path)) return;
           await File(entry.path).rename(to);
           notifier.renamed(entry.path, to);
+        case ProjectAction.move:
+          final library = widget.library!;
+          final folder = await askFolder(context, library, current: entry.folder);
+          if (folder == null) return;
+          final to = await moveProjectFile(entry.path, library.pathOf(folder));
+          notifier.renamed(entry.path, to);
+          say(l.projectMoved(folder.isEmpty ? l.projectsWindowTitle : folder.split('/').last));
         case ProjectAction.duplicate:
           final to = copyPathOf(entry.path);
           await File(entry.path).copy(to);
           // Next to a project outside the projects folder: the list would
           // not show it otherwise.
-          final projects = ref.read(servicesProvider).paths.projects.path;
-          if (!p.isWithin(projects, to)) notifier.remember(to);
+          if (entry.folder == null) notifier.remember(to);
           say(l.projectCopied(p.basenameWithoutExtension(to)));
         case ProjectAction.delete:
-          if (!await _confirmDelete(entry)) return;
+          if (!await confirmDelete(context, title: l.projectDeleteTitle(entry.name))) return;
           await deleteProject(entry.path);
-          notifier.forget(entry.path);
+          notifier.deleted(entry.path);
           say(l.projectDeleted(entry.name));
       }
     } on Object catch (e, st) {
@@ -114,89 +158,5 @@ class _ProjectMenuState extends ConsumerState<ProjectMenu> {
       say(l.projectActionFailed(e is FileSystemException ? (e.osError?.message ?? e.message) : '$e'));
     }
     widget.onChanged?.call();
-  }
-
-  /// The new path the user named [entry], or null.
-  Future<String?> _askName(ProjectEntry entry) =>
-      showDialog<String>(context: context, builder: (_) => _RenameDialog(entry));
-
-  Future<bool> _confirmDelete(ProjectEntry entry) async {
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        final l = context.l10n;
-        return AlertDialog(
-          icon: const Icon(Icons.delete_outline),
-          title: Text(l.projectDeleteTitle(entry.name)),
-          content: Text(Platform.isWindows ? l.projectDeleteBin : l.projectDeleteForever),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancel)),
-            FilledButton(
-              key: const ValueKey('project-delete-ok'),
-              style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(l.delete),
-            ),
-          ],
-        );
-      },
-    );
-    return yes ?? false;
-  }
-}
-
-/// Asks for the project's new name; pops with its new path. The field is its
-/// own: it lives until the dialog has gone, closing animation and all.
-class _RenameDialog extends StatefulWidget {
-  const _RenameDialog(this.entry);
-
-  final ProjectEntry entry;
-
-  @override
-  State<_RenameDialog> createState() => _RenameDialogState();
-}
-
-class _RenameDialogState extends State<_RenameDialog> {
-  late final _field = TextEditingController(text: widget.entry.name)
-    ..selection = TextSelection(baseOffset: 0, extentOffset: widget.entry.name.length);
-
-  @override
-  void dispose() {
-    _field.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final check = renamedPath(widget.entry.path, _field.text);
-    final error = switch (check.problem) {
-      RenameProblem.empty => l.projectNameEmpty,
-      RenameProblem.taken => l.projectNameTaken,
-      null => null,
-    };
-    void done() {
-      if (check.path != null) Navigator.pop(context, check.path);
-    }
-
-    return AlertDialog(
-      title: Text(l.projectRenameTitle),
-      content: TextField(
-        key: const ValueKey('project-rename-field'),
-        controller: _field,
-        autofocus: true,
-        decoration: InputDecoration(errorText: error),
-        onChanged: (_) => setState(() {}),
-        onSubmitted: (_) => done(),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
-        FilledButton(
-          key: const ValueKey('project-rename-ok'),
-          onPressed: check.path == null ? null : done,
-          child: Text(l.save),
-        ),
-      ],
-    );
   }
 }

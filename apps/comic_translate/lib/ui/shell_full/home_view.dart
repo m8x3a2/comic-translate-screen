@@ -94,7 +94,9 @@ class HomeView extends ConsumerWidget {
                   spacing: 12,
                   runSpacing: 12,
                   children: [
-                    for (final entry in listProjectsNow(recent: settings.recentProjects.take(homeProjects).toList()))
+                    for (final entry in listProjectsNow(
+                      recent: settings.recentProjects.take(homeProjects).toList(),
+                    ).projects)
                       SizedBox(
                         width: 150,
                         height: 250,

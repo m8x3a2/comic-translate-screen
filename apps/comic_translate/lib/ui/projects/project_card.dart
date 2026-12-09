@@ -13,7 +13,6 @@ import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
 
 import '../../services/project_files.dart';
-import '../../state/project.dart';
 import '../common/labels.dart';
 import 'project_actions.dart';
 
@@ -143,79 +142,130 @@ class _OpenNowBadge extends StatelessWidget {
   }
 }
 
-bool _isOpen(WidgetRef ref, ProjectEntry entry) {
-  final open = ref.watch(projectProvider.select((s) => s.path));
-  return open != null && p.equals(open, entry.path);
+/// Where [entry] is: "Projects / a / b" inside the projects folder, else
+/// its folder on disk.
+String projectPlace(BuildContext context, ProjectEntry entry) {
+  final folder = entry.folder;
+  if (folder == null) return p.dirname(entry.path);
+  return [context.l10n.projectsWindowTitle, if (folder.isNotEmpty) ...folder.split('/')].join(' / ');
+}
+
+/// Whether projects are dragged into folders with the mouse (a long press
+/// on a phone opens the menu).
+bool get dragProjects => !Platform.isAndroid && !Platform.isIOS;
+
+/// What is dragged onto a folder: the project.
+Widget draggableProject(ProjectEntry entry, {required bool enabled, required Widget child}) {
+  if (!enabled || !dragProjects || !entry.exists) return child;
+  return Draggable<ProjectEntry>(
+    data: entry,
+    feedback: Material(
+      elevation: 6,
+      borderRadius: BorderRadius.circular(8),
+      clipBehavior: Clip.antiAlias,
+      child: SizedBox(width: 90, height: 120, child: ProjectCover(entry, width: 90)),
+    ),
+    childWhenDragging: Opacity(opacity: 0.4, child: child),
+    child: child,
+  );
+}
+
+/// The pin on a pinned project.
+class _PinBadge extends StatelessWidget {
+  const _PinBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(color: scheme.tertiaryContainer, shape: BoxShape.circle),
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Icon(Icons.push_pin, size: 14, color: scheme.onTertiaryContainer),
+      ),
+    );
+  }
 }
 
 /// One project as a card: its first page, name, facts and folder. A click
 /// opens it; the menu (the dots, a right click or a long press) does the rest.
 class ProjectCard extends ConsumerWidget {
-  const ProjectCard(this.entry, {super.key, required this.onOpen, this.onChanged, this.width = 200});
+  const ProjectCard(this.entry, {super.key, required this.onOpen, this.onChanged, this.library, this.width = 200});
 
   final ProjectEntry entry;
   final VoidCallback onOpen;
 
   /// After the menu changed the file (renamed, copied, deleted).
   final VoidCallback? onChanged;
+
+  /// The folders it may move into (the projects page).
+  final ProjectLibrary? library;
   final double width;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final base = p.basename(entry.path);
+    final open = isOpenProject(ref, entry.path);
+    final pinned = isPinnedProject(ref, entry.path);
     return ProjectMenu(
       entry: entry,
       onOpen: onOpen,
       onChanged: onChanged,
-      builder: (context, menu) => Card.outlined(
-        key: ValueKey('project-card-$base'),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: entry.exists ? onOpen : null,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    ProjectCover(entry, width: width),
-                    if (_isOpen(ref, entry)) const Positioned(left: 6, top: 6, child: _OpenNowBadge()),
-                    Positioned(
-                      top: 2,
-                      right: 2,
-                      child: IconButton.filledTonal(
-                        key: ValueKey('project-menu-$base'),
-                        visualDensity: VisualDensity.compact,
-                        tooltip: context.l10n.projectMenu,
-                        icon: const Icon(Icons.more_vert, size: 18),
-                        onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+      library: library,
+      builder: (context, menu) => draggableProject(
+        entry,
+        enabled: library != null && !open,
+        child: Card.outlined(
+          key: ValueKey('project-card-$base'),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: entry.exists ? onOpen : null,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ProjectCover(entry, width: width),
+                      if (open) const Positioned(left: 6, top: 6, child: _OpenNowBadge()),
+                      if (pinned) Positioned(left: 4, bottom: 4, child: const _PinBadge()),
+                      Positioned(
+                        top: 2,
+                        right: 2,
+                        child: IconButton.filledTonal(
+                          key: ValueKey('project-menu-$base'),
+                          visualDensity: VisualDensity.compact,
+                          tooltip: context.l10n.projectMenu,
+                          icon: const Icon(Icons.more_vert, size: 18),
+                          onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(entry.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall),
-                    ProjectFacts(entry, size: false),
-                    Tooltip(
-                      message: entry.path,
-                      child: Text(
-                        p.dirname(entry.path),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(entry.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall),
+                      ProjectFacts(entry, size: false),
+                      Tooltip(
+                        message: entry.path,
+                        child: Text(
+                          projectPlace(context, entry),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -225,51 +275,60 @@ class ProjectCard extends ConsumerWidget {
 
 /// One project as a row of the list: a small first page, name, facts, folder.
 class ProjectRow extends ConsumerWidget {
-  const ProjectRow(this.entry, {super.key, required this.onOpen, this.onChanged});
+  const ProjectRow(this.entry, {super.key, required this.onOpen, this.onChanged, this.library});
 
   final ProjectEntry entry;
   final VoidCallback onOpen;
   final VoidCallback? onChanged;
+  final ProjectLibrary? library;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final base = p.basename(entry.path);
+    final open = isOpenProject(ref, entry.path);
+    final pinned = isPinnedProject(ref, entry.path);
     return ProjectMenu(
       entry: entry,
       onOpen: onOpen,
       onChanged: onChanged,
-      builder: (context, menu) => ListTile(
-        key: ValueKey('project-row-$base'),
-        enabled: entry.exists,
-        onTap: onOpen,
-        leading: ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: SizedBox(width: 44, height: 60, child: ProjectCover(entry, width: 44)),
-        ),
-        title: Row(
-          children: [
-            Flexible(child: Text(entry.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
-            if (_isOpen(ref, entry)) ...[const SizedBox(width: 8), const _OpenNowBadge()],
-          ],
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ProjectFacts(entry),
-            Text(
-              entry.path,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-            ),
-          ],
-        ),
-        trailing: IconButton(
-          key: ValueKey('project-menu-$base'),
-          tooltip: context.l10n.projectMenu,
-          icon: const Icon(Icons.more_vert),
-          onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+      library: library,
+      builder: (context, menu) => draggableProject(
+        entry,
+        enabled: library != null && !open,
+        child: ListTile(
+          key: ValueKey('project-row-$base'),
+          enabled: entry.exists,
+          onTap: onOpen,
+          leading: ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: SizedBox(width: 44, height: 60, child: ProjectCover(entry, width: 44)),
+          ),
+          title: Row(
+            children: [
+              Flexible(child: Text(entry.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
+              if (pinned) ...[const SizedBox(width: 6), const Icon(Icons.push_pin, size: 16)],
+              if (open) ...[const SizedBox(width: 8), const _OpenNowBadge()],
+            ],
+          ),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ProjectFacts(entry),
+              Text(
+                projectPlace(context, entry),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              ),
+            ],
+          ),
+          trailing: IconButton(
+            key: ValueKey('project-menu-$base'),
+            tooltip: context.l10n.projectMenu,
+            icon: const Icon(Icons.more_vert),
+            onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+          ),
         ),
       ),
     );

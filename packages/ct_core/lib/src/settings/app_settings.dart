@@ -122,6 +122,7 @@ class AppSettings {
     this.projectAutosave = true,
     this.recoverySeconds = 60,
     List<String>? recentProjects,
+    List<String>? pinnedProjects,
     Map<String, String>? readingPlaces,
     List<TranslationProfile>? translationProfiles,
     Map<String, Map<String, Object?>>? plugins,
@@ -140,6 +141,7 @@ class AppSettings {
        gpuCpuModels = gpuCpuModels ?? {},
        learnedMemoryMb = learnedMemoryMb ?? {},
        recentProjects = recentProjects ?? [],
+       pinnedProjects = pinnedProjects ?? [],
        readingPlaces = readingPlaces ?? {},
        translationProfiles = translationProfiles ?? [],
        plugins = plugins ?? {},
@@ -533,6 +535,9 @@ class AppSettings {
   /// Recently opened or saved projects, most recent first.
   List<String> recentProjects;
 
+  /// Projects pinned at the top of the projects page, in the order pinned.
+  List<String> pinnedProjects;
+
   /// Where reading stopped in each project (its path: the page's id): the
   /// project opens there, «Читать» too (the owner, 2026-12-09). Kept here,
   /// not in the project, so reading does not make it unsaved; only the
@@ -764,6 +769,7 @@ class AppSettings {
       'autosave': projectAutosave,
       if (recoverySeconds != 60) 'recovery_seconds': recoverySeconds,
       'recent': recentProjects,
+      if (pinnedProjects.isNotEmpty) 'pinned': pinnedProjects,
       if (readingPlaces.isNotEmpty) 'reading_places': readingPlaces,
     },
     if (translationProfiles.isNotEmpty) 'translation_profiles': [for (final p in translationProfiles) p.toJson()],
@@ -933,6 +939,7 @@ class AppSettings {
           ? projects['recovery_seconds'] as int
           : 60,
       recentProjects: [...?(projects['recent'] as List?)?.whereType<String>()],
+      pinnedProjects: [...?(projects['pinned'] as List?)?.whereType<String>()],
       readingPlaces: {
         for (final MapEntry(:key, :value) in ((projects['reading_places'] as Map?) ?? const {}).entries)
           if (key is String && value is String) key: value,

@@ -1,5 +1,6 @@
 // All the projects on a page of the whole window (the owner's wishes of
-// 2026-12-09): the first page of each, found, ordered, managed.
+// 2026-12-09): the first page of each, the recently opened and pinned ones,
+// folders, found, ordered, managed.
 
 import 'dart:io';
 
@@ -56,21 +57,34 @@ void main() {
   }
 
   group('project files', () {
-    test('the recent ones in order, then the others of the projects folder; a gone one shows', () {
+    test('the recent ones in order, the pinned elsewhere, then the projects folder and its subfolders', () {
       final folder = p.join(dir.path, 'projects');
       final a = project(folder, 'A', 1);
       final b = project(folder, 'B', 1);
+      final d = project(p.join(folder, 'Manga', 'Witch'), 'D', 1);
+      Directory(p.join(folder, 'Empty')).createSync();
       final elsewhere = project(p.join(dir.path, 'elsewhere'), 'C', 1);
+      final pinnedOut = project(p.join(dir.path, 'elsewhere'), 'P', 1);
       final gone = p.join(dir.path, 'Gone.ctsproj');
-      final entries = listProjectsNow(recent: [elsewhere, gone, b], projectsDir: folder);
-      expect([for (final e in entries) e.name], ['C', 'Gone', 'B', 'A']);
-      expect([for (final e in entries) e.recent], [0, 1, 2, null]);
+      final library = listProjectsNow(recent: [elsewhere, gone, b], also: [pinnedOut, b], projectsDir: folder);
+      final entries = library.projects;
+      expect([for (final e in entries) e.name].take(4), ['C', 'Gone', 'B', 'P']);
+      expect({for (final e in entries.skip(4)) e.name}, {'A', 'D'});
+      expect([for (final e in entries) e.recent].take(4), [0, 1, 2, null]);
       expect(entries[1].exists, isFalse);
       expect(entries.first.bytes, greaterThan(0));
-      expect(a, entries.last.path);
+      expect(entries.firstWhere((e) => e.path == a).folder, '');
+      expect(entries.firstWhere((e) => e.path == d).folder, 'Manga/Witch');
+      expect(entries.first.folder, isNull, reason: 'kept elsewhere');
+      expect(library.folders, ['Empty', 'Manga', 'Manga/Witch']);
+      expect(library.foldersIn(''), ['Empty', 'Manga']);
+      expect(library.foldersIn('Manga'), ['Manga/Witch']);
+      expect([for (final e in library.projectsIn('')) e.name], containsAll(['C', 'Gone', 'B', 'P', 'A']));
+      expect([for (final e in library.projectsUnder('Manga')) e.name], ['D']);
+      expect(library.pathOf('Manga/Witch'), p.join(folder, 'Manga', 'Witch'));
     });
 
-    test('ordered and found', () {
+    test('ordered (the pinned first) and found', () {
       final now = DateTime(2026, 12, 9);
       final entries = [
         ProjectEntry(path: '/p/b.ctsproj', modified: now, bytes: 10, recent: 1),
@@ -83,11 +97,14 @@ void main() {
       expect(names(sortProjects(entries, ProjectOrder.modified)), ['c', 'b', 'A', 'd']);
       expect(names(sortProjects(entries, ProjectOrder.name)), ['A', 'b', 'c', 'd']);
       expect(names(sortProjects(entries, ProjectOrder.size)), ['A', 'c', 'b', 'd']);
+      final pinned = [p.normalize('/q/c.ctsproj'), p.normalize('/p/d.ctsproj')];
+      final withPins = [for (final e in entries) ProjectEntry(path: p.normalize(e.path), modified: e.modified)];
+      expect(names(sortProjects(withPins, ProjectOrder.name, pinned: pinned)), ['c', 'd', 'A', 'b']);
       expect(names(findProjects(entries, ' /Q ')), ['c'], reason: 'by folder, any case');
       expect(names(findProjects(entries, 'a.cts')), ['A']);
     });
 
-    test('a new name: not empty, not taken; a copy gets the next free number', () {
+    test('a new name: not empty, not taken; a copy gets the next free number; folders too', () async {
       final folder = p.join(dir.path, 'projects');
       final a = project(folder, 'Witch', 1);
       project(folder, 'Pirates', 1);
@@ -98,10 +115,25 @@ void main() {
       expect(copyPathOf(a), p.join(folder, 'Witch (2).ctsproj'));
       File(p.join(folder, 'Witch (2).ctsproj')).writeAsStringSync('');
       expect(copyPathOf(p.join(folder, 'Witch (2).ctsproj')), p.join(folder, 'Witch (3).ctsproj'));
+
+      Directory(p.join(folder, 'Manga')).createSync();
+      expect(folderPath(folder, 'Manga', inside: true).problem, RenameProblem.taken);
+      expect(folderPath(folder, 'Comics', inside: true).path, p.join(folder, 'Comics'));
+      expect(folderPath(p.join(folder, 'Manga'), 'Manhwa').path, p.join(folder, 'Manhwa'));
+
+      // Moved into a folder that has one of that name: the next free name.
+      project(p.join(folder, 'Manga'), 'Witch', 1);
+      final moved = await moveProjectFile(a, p.join(folder, 'Manga'));
+      expect(moved, p.join(folder, 'Manga', 'Witch (2).ctsproj'));
+      expect(File(a).existsSync(), isFalse);
+      expect(
+        movedWith(moved, p.join(folder, 'Manga'), p.join(folder, 'Manhwa')),
+        p.join(folder, 'Manhwa', 'Witch (2).ctsproj'),
+      );
     });
   });
 
-  testWidgets('the whole window: first pages, folder projects, found, ordered, renamed, copied, deleted', (
+  testWidgets('the whole window: tabs, pins, folders, found, ordered, renamed, moved, copied, deleted', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1280, 900);
@@ -110,13 +142,14 @@ void main() {
     final folder = services.paths.projects.path;
     final names = ['Witch chapter 1', 'Witch chapter 2', 'Pirates', 'Robots', 'Dragons'];
     final paths = (await tester.runAsync(() async => [for (final (i, n) in names.indexed) project(folder, n, i + 1)]))!;
+    final inManga = (await tester.runAsync(() async => project(p.join(folder, 'Manga'), 'One Piece', 2)))!;
     final missing = p.join(dir.path, 'Gone.ctsproj');
     // Two recent ones; the rest only in the projects folder.
     final settings = fakeSettings()..recentProjects.addAll([paths[1], missing, paths[0]]);
     final deleted = <String>[];
     deleteProject = (path) async {
       deleted.add(path);
-      File(path).deleteSync();
+      FileSystemEntity.isDirectorySync(path) ? Directory(path).deleteSync(recursive: true) : File(path).deleteSync();
       return false;
     };
     final container = ProviderContainer(
@@ -141,8 +174,10 @@ void main() {
           ],
           supportedLocales: AppLocalizations.supportedLocales,
           home: Builder(
-            builder: (context) =>
-                TextButton(onPressed: () async => chosen = await showProjectsPage(context), child: const Text('open')),
+            builder: (context) => TextButton(
+              onPressed: () async => chosen = await showProjectsPage(context),
+              child: const Text('open'),
+            ),
           ),
         ),
       ),
@@ -166,6 +201,15 @@ void main() {
       await settle();
     }
 
+    Future<void> name(String text) async {
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('project-name-field')), text);
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('project-name-ok')));
+      await settle();
+      await settle();
+    }
+
     List<String> cardOrder() => [
       for (final card in tester.widgetList<Card>(find.byType(Card)))
         (card.key! as ValueKey<String>).value.replaceFirst('project-card-', ''),
@@ -174,28 +218,40 @@ void main() {
     await tester.tap(find.text('open'));
     await settle();
 
-    expect(find.text('Проекты'), findsOneWidget);
-    expect(find.byType(Image), findsNWidgets(5), reason: 'the first page of each project that is there');
+    // "Recent": the recently opened, as they were opened.
+    expect(find.widgetWithText(AppBar, 'Проекты'), findsOneWidget);
+    expect(find.text('Недавно открытые'), findsOneWidget);
+    expect(find.text('Закреплённые'), findsNothing);
+    expect(cardOrder(), ['Witch chapter 2.ctsproj', 'Gone.ctsproj', 'Witch chapter 1.ctsproj']);
     expect(find.text('Файл не найден'), findsOneWidget);
-    expect(cardOrder().take(3), [
-      'Witch chapter 2.ctsproj',
-      'Gone.ctsproj',
-      'Witch chapter 1.ctsproj',
-    ], reason: 'the recent ones first, as they were opened');
-    expect(cardOrder(), hasLength(6), reason: 'the projects of the folder too');
 
-    // Ordered by name.
+    // "All": every project, the folder's too; one pinned goes first.
+    await tester.tap(find.byKey(const ValueKey('projects-tab-all')));
+    await settle();
+    expect(find.byType(Image), findsNWidgets(6), reason: 'the first page of each project that is there');
+    expect(cardOrder(), hasLength(7));
+    await menu('pin', 'Robots.ctsproj');
+    expect(container.read(settingsProvider).pinnedProjects, [paths[3]]);
+    expect(cardOrder().first, 'Robots.ctsproj');
+
+    // Ordered by name: the pinned one stays first.
     await tester.tap(find.byKey(const ValueKey('projects-order')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('По названию').last);
     await tester.pumpAndSettle();
-    expect(cardOrder().first, 'Dragons.ctsproj');
+    expect(cardOrder().take(2), ['Robots.ctsproj', 'Dragons.ctsproj']);
 
-    // Found by name; the list view shows the same.
+    // Pinned on top of "Recent".
+    await tester.tap(find.byKey(const ValueKey('projects-tab-recent')));
+    await settle();
+    expect(find.text('Закреплённые'), findsOneWidget);
+    expect(cardOrder().first, 'Robots.ctsproj');
+
+    // Found by name from any tab; the list view shows the same.
     await tester.enterText(find.byKey(const ValueKey('projects-find')), 'witch');
     await tester.pumpAndSettle();
     expect(find.byType(Card), findsNWidgets(2));
-    expect(find.text('2 из 6'), findsOneWidget);
+    expect(find.text('2 из 7'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.view_list));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('project-row-Witch chapter 1.ctsproj')), findsOneWidget);
@@ -203,43 +259,92 @@ void main() {
     await tester.pumpAndSettle();
 
     // Renamed: the file and the recent list.
-    await menu('rename', 'Witch chapter 1.ctsproj');
-    await tester.enterText(find.byKey(const ValueKey('project-rename-field')), 'Witch chapter 2');
+    await tester.tap(find.byKey(const ValueKey('project-menu-Witch chapter 1.ctsproj')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('project-rename-Witch chapter 1.ctsproj')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('project-name-field')), 'Witch chapter 2');
     await tester.pump();
     expect(find.text('Проект с таким именем уже есть'), findsOneWidget);
-    await tester.enterText(find.byKey(const ValueKey('project-rename-field')), 'Witch first');
-    await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('project-rename-ok')));
-    await settle();
+    await name('Witch first');
     final renamed = p.join(folder, 'Witch first.ctsproj');
     expect(File(renamed).existsSync(), isTrue);
     expect(File(paths[0]).existsSync(), isFalse);
     expect(container.read(settingsProvider).recentProjects, [paths[1], missing, renamed]);
 
-    // Copied next to it.
-    await menu('duplicate', 'Witch first.ctsproj');
-    expect(File(p.join(folder, 'Witch first (2).ctsproj')).existsSync(), isTrue);
-    expect(find.byKey(const ValueKey('project-card-Witch first (2).ctsproj')), findsOneWidget);
+    // "Folders": the projects folder, its folder "Manga".
+    await tester.enterText(find.byKey(const ValueKey('projects-find')), '');
+    await tester.tap(find.byKey(const ValueKey('projects-tab-folders')));
+    await settle();
+    expect(find.byKey(const ValueKey('folder-card-Manga')), findsOneWidget);
+    expect(find.text('1 проект'), findsOneWidget);
+    expect(find.byKey(const ValueKey('project-card-One Piece.ctsproj')), findsNothing, reason: 'inside Manga');
 
-    // Deleted after a yes, and off the recent list.
-    await menu('delete', 'Witch first.ctsproj');
+    // A new folder, and a project moved into it: its place in the lists goes along.
+    await tester.tap(find.byKey(const ValueKey('projects-new-folder')));
+    await name('Witches');
+    // The folder is made once the dialog has closed; then the list is read again.
+    await settle();
+    expect(Directory(p.join(folder, 'Witches')).existsSync(), isTrue);
+    expect(find.byKey(const ValueKey('folder-card-Witches')), findsOneWidget);
+    await menu('move', 'Witch first.ctsproj');
+    await tester.tap(find.byKey(const ValueKey('move-to-Witches')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('move-ok')));
+    await settle();
+    await settle();
+    final moved = p.join(folder, 'Witches', 'Witch first.ctsproj');
+    expect(File(moved).existsSync(), isTrue);
+    expect(container.read(settingsProvider).recentProjects.last, moved);
+
+    // Into the folder; renamed; back by the path above.
+    await tester.tap(find.byKey(const ValueKey('folder-card-Witches')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('project-card-Witch first.ctsproj')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('crumb-/')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('folder-menu-Witches')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('folder-rename-Witches')));
+    await name('Witch books');
+    final inBooks = p.join(folder, 'Witch books', 'Witch first.ctsproj');
+    expect(File(inBooks).existsSync(), isTrue);
+    expect(container.read(settingsProvider).recentProjects.last, inBooks);
+
+    // A folder deleted after a yes, with what is in it.
+    await tester.tap(find.byKey(const ValueKey('folder-menu-Witch books')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('folder-delete-Witch books')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Проектов в ней, вместе с вложенными папками: 1'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('project-delete-ok')));
     await settle();
-    expect(deleted, [renamed]);
+    expect(deleted, [p.join(folder, 'Witch books')]);
     expect(container.read(settingsProvider).recentProjects, [paths[1], missing]);
-    expect(find.byKey(const ValueKey('project-card-Witch first.ctsproj')), findsNothing);
+
+    // Copied next to it.
+    await menu('duplicate', 'Pirates.ctsproj');
+    expect(File(p.join(folder, 'Pirates (2).ctsproj')).existsSync(), isTrue);
+    expect(find.byKey(const ValueKey('project-card-Pirates (2).ctsproj')), findsOneWidget);
+
+    // A project deleted after a yes, and off the lists, its pin too.
+    await menu('delete', 'Robots.ctsproj');
+    await tester.tap(find.byKey(const ValueKey('project-delete-ok')));
+    await settle();
+    expect(deleted.last, paths[3]);
+    expect(container.read(settingsProvider).pinnedProjects, isEmpty);
 
     // The ones not found go off the list at once.
-    await tester.enterText(find.byKey(const ValueKey('projects-find')), '');
-    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('projects-forget-missing')));
     await settle();
     expect(container.read(settingsProvider).recentProjects, [paths[1]]);
 
-    // Opened by a click.
-    await tester.tap(find.byKey(const ValueKey('project-card-Pirates.ctsproj')));
+    // Opened by a click, from inside a folder.
+    await tester.tap(find.byKey(const ValueKey('folder-card-Manga')));
     await tester.pumpAndSettle();
-    expect(chosen, (path: paths[2], browse: false));
+    await tester.tap(find.byKey(const ValueKey('project-card-One Piece.ctsproj')));
+    await tester.pumpAndSettle();
+    expect(chosen, (path: inManga, browse: false));
 
     await tester.tap(find.text('open'));
     await settle();

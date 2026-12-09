@@ -1,10 +1,11 @@
-/// All the projects on a page of the whole window (the owner's wish of
+/// All the projects on a page of the whole window (the owner's wishes of
 /// 2026-12-09: "a list is no good when there are many projects: show the
 /// first page so the user remembers, on the whole screen, and a handy way to
-/// manage them, find, open"). The recent projects and every other project of
-/// the program's projects folder, as cards or a list, found by name or
-/// folder, ordered four ways; each one's menu renames, copies, shows,
-/// forgets or deletes it.
+/// manage them, find, open"; folders of projects, a tab of the recently
+/// opened ones, pinned ones on top). Three tabs: the pinned and the ten
+/// recently opened, the folders of the projects folder, all of them. As
+/// cards with the first page or as a list; found by name or folder from any
+/// tab; each project's and folder's menu does the rest.
 library;
 
 import 'dart:async';
@@ -13,13 +14,16 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
 import '../../services/project_files.dart';
 import '../../state/app_state.dart';
 import '../../state/project.dart';
 import '../common/labels.dart';
 import '../shell_full/main_screen.dart' show showInExplorer;
+import 'folder_card.dart';
 import 'project_card.dart';
+import 'project_dialogs.dart';
 
 /// What the page chose: a project file, or [browse] for the file picker.
 typedef ProjectChoice = ({String? path, bool browse});
@@ -36,9 +40,16 @@ Future<void> openProjectsPage(BuildContext context, void Function([String? path]
   choice.browse ? open() : open(choice.path);
 }
 
+enum ProjectsTab { recent, folders, all }
+
+/// How many recently opened projects the first tab shows.
+const recentTabCount = 10;
+
 /// How the page was left last time in this run: it opens the same way.
-ProjectOrder _lastOrder = ProjectOrder.recent;
-bool _lastList = false;
+var _lastTab = ProjectsTab.recent;
+var _lastOrder = ProjectOrder.recent;
+var _lastList = false;
+var _lastFolder = '';
 
 class ProjectsPage extends ConsumerStatefulWidget {
   const ProjectsPage({super.key});
@@ -47,46 +58,70 @@ class ProjectsPage extends ConsumerStatefulWidget {
   ConsumerState<ProjectsPage> createState() => _ProjectsPageState();
 }
 
-class _ProjectsPageState extends ConsumerState<ProjectsPage> {
+class _ProjectsPageState extends ConsumerState<ProjectsPage> with SingleTickerProviderStateMixin {
   final _find = TextEditingController();
   final _findFocus = FocusNode();
-  late Future<List<ProjectEntry>> _entries;
+  late final _tabs = TabController(length: ProjectsTab.values.length, vsync: this, initialIndex: _lastTab.index)
+    ..addListener(() => setState(() => _lastTab = _tab));
+  late Future<ProjectLibrary> _library;
   var _order = _lastOrder;
   var _list = _lastList;
+  var _folder = _lastFolder;
+
+  ProjectsTab get _tab => ProjectsTab.values[_tabs.index];
 
   @override
   void initState() {
     super.initState();
-    _entries = _read();
+    _library = _read();
   }
 
   @override
   void dispose() {
+    _tabs.dispose();
     _find.dispose();
     _findFocus.dispose();
     super.dispose();
   }
 
-  Future<List<ProjectEntry>> _read() => listProjects(
-    recent: [...ref.read(settingsProvider).recentProjects],
-    projectsDir: ref.read(servicesProvider).paths.projects.path,
-  );
+  Future<ProjectLibrary> _read() {
+    final settings = ref.read(settingsProvider);
+    return listProjects(
+      recent: [...settings.recentProjects],
+      also: [...settings.pinnedProjects],
+      projectsDir: ref.read(servicesProvider).paths.projects.path,
+    );
+  }
 
   void _reload() {
     if (!mounted) return;
     // The old list stays on screen until the new one is read.
     setState(() {
-      _entries = _read();
+      _library = _read();
     });
   }
 
   void _choose(ProjectChoice choice) => Navigator.pop(context, choice);
 
+  void _goTo(String folder) => setState(() => _folder = _lastFolder = folder);
+
+  Future<void> _newFolder(ProjectLibrary library) async {
+    final l = context.l10n;
+    final parent = library.pathOf(_folder);
+    final path = await askName(context, title: l.folderNewTitle, check: (n) => folderPath(parent, n, inside: true));
+    if (path == null) return;
+    await Directory(path).create(recursive: true);
+    _reload();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    // The recent list changes from here (forget, rename) and from the menu.
-    ref.listen(settingsProvider.select((s) => s.recentProjects.join('\n')), (_, _) => _reload());
+    // The lists change from here (forget, rename, pin) and from the menus.
+    ref.listen(
+      settingsProvider.select((s) => '${s.recentProjects.join('\n')}\n\n${s.pinnedProjects.join('\n')}'),
+      (_, _) => _reload(),
+    );
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.keyF, control: true): _findFocus.requestFocus,
@@ -118,13 +153,21 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
                 ),
               ),
             ],
+            bottom: TabBar(
+              controller: _tabs,
+              tabs: [
+                Tab(key: const ValueKey('projects-tab-recent'), text: l.projectsTabRecent),
+                Tab(key: const ValueKey('projects-tab-folders'), text: l.projectsTabFolders),
+                Tab(key: const ValueKey('projects-tab-all'), text: l.projectsTabAll),
+              ],
+            ),
           ),
-          body: FutureBuilder<List<ProjectEntry>>(
-            future: _entries,
+          body: FutureBuilder<ProjectLibrary>(
+            future: _library,
             builder: (context, snap) {
-              final all = snap.data;
-              if (all == null) return const Center(child: CircularProgressIndicator());
-              return _body(all);
+              final library = snap.data;
+              if (library == null) return const Center(child: CircularProgressIndicator());
+              return _body(library);
             },
           ),
         ),
@@ -132,23 +175,29 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
     );
   }
 
-  Widget _body(List<ProjectEntry> all) {
+  Widget _body(ProjectLibrary library) {
     final l = context.l10n;
     final theme = Theme.of(context);
-    if (all.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Text(l.projectsEmpty, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
-        ),
-      );
-    }
-    final shown = sortProjects(findProjects(all, _find.text), _order);
+    final pinned = ref.watch(settingsProvider.select((s) => s.pinnedProjects));
+    final query = _find.text.trim();
+    final all = library.projects;
     final missing = [
       for (final e in all)
         if (!e.exists && e.recent != null) e.path,
     ];
-    void open(ProjectEntry e) => _choose((path: e.path, browse: false));
+    // The folder shown may be gone (renamed, deleted).
+    if (_folder.isNotEmpty && !library.folders.contains(_folder)) _folder = _lastFolder = '';
+    final folders = _tab == ProjectsTab.folders && query.isEmpty && library.root != null;
+    final Widget content;
+    if (query.isNotEmpty) {
+      content = _items(library, projects: sortProjects(findProjects(all, query), _order, pinned: pinned));
+    } else {
+      content = switch (_tab) {
+        ProjectsTab.recent => _recentTab(library, pinned),
+        ProjectsTab.folders when library.root != null => _folderTab(library, pinned),
+        _ => _items(library, projects: sortProjects(all, _order, pinned: pinned)),
+      };
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -181,25 +230,27 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
                   onChanged: (_) => setState(() {}),
                   // Enter opens the first project found.
                   onSubmitted: (_) {
-                    final first = shown.where((e) => e.exists).firstOrNull;
-                    if (first != null) open(first);
+                    final found = sortProjects(findProjects(all, _find.text), _order, pinned: pinned);
+                    final first = found.where((e) => e.exists).firstOrNull;
+                    if (first != null) _choose((path: first.path, browse: false));
                   },
                 ),
               ),
-              DropdownMenu<ProjectOrder>(
-                key: const ValueKey('projects-order'),
-                label: Text(l.projectsOrder),
-                initialSelection: _order,
-                requestFocusOnTap: false,
-                leadingIcon: const Icon(Icons.sort),
-                dropdownMenuEntries: [
-                  DropdownMenuEntry(value: ProjectOrder.recent, label: l.projectsOrderRecent),
-                  DropdownMenuEntry(value: ProjectOrder.modified, label: l.projectsOrderModified),
-                  DropdownMenuEntry(value: ProjectOrder.name, label: l.projectsOrderName),
-                  DropdownMenuEntry(value: ProjectOrder.size, label: l.projectsOrderSize),
-                ],
-                onSelected: (v) => setState(() => _order = _lastOrder = v ?? _order),
-              ),
+              if (_tab != ProjectsTab.recent || query.isNotEmpty)
+                DropdownMenu<ProjectOrder>(
+                  key: const ValueKey('projects-order'),
+                  label: Text(l.projectsOrder),
+                  initialSelection: _order,
+                  requestFocusOnTap: false,
+                  leadingIcon: const Icon(Icons.sort),
+                  dropdownMenuEntries: [
+                    DropdownMenuEntry(value: ProjectOrder.recent, label: l.projectsOrderRecent),
+                    DropdownMenuEntry(value: ProjectOrder.modified, label: l.projectsOrderModified),
+                    DropdownMenuEntry(value: ProjectOrder.name, label: l.projectsOrderName),
+                    DropdownMenuEntry(value: ProjectOrder.size, label: l.projectsOrderSize),
+                  ],
+                  onSelected: (v) => setState(() => _order = _lastOrder = v ?? _order),
+                ),
               SegmentedButton<bool>(
                 key: const ValueKey('projects-view'),
                 showSelectedIcon: false,
@@ -210,6 +261,13 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
                 selected: {_list},
                 onSelectionChanged: (v) => setState(() => _list = _lastList = v.first),
               ),
+              if (folders)
+                OutlinedButton.icon(
+                  key: const ValueKey('projects-new-folder'),
+                  icon: const Icon(Icons.create_new_folder_outlined),
+                  label: Text(l.folderNew),
+                  onPressed: () => _newFolder(library),
+                ),
               if (missing.isNotEmpty)
                 ActionChip(
                   key: const ValueKey('projects-forget-missing'),
@@ -220,34 +278,151 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
                     missing.forEach(notifier.forget);
                   },
                 ),
-              if (_find.text.trim().isNotEmpty)
-                Text(l.projectsShown(shown.length, all.length), style: theme.textTheme.bodySmall),
+              if (query.isNotEmpty)
+                Text(l.projectsShown(findProjects(all, query).length, all.length), style: theme.textTheme.bodySmall),
             ],
           ),
         ),
-        Expanded(
-          child: shown.isEmpty
-              ? Center(child: Text(l.projectsNothingFound))
-              : _list
-              ? ListView.builder(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  itemCount: shown.length,
-                  itemBuilder: (_, i) => ProjectRow(shown[i], onOpen: () => open(shown[i]), onChanged: _reload),
-                )
-              : GridView.builder(
-                  padding: const EdgeInsets.all(16),
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 210,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    childAspectRatio: 0.58,
-                  ),
-                  itemCount: shown.length,
-                  itemBuilder: (_, i) =>
-                      ProjectCard(shown[i], onOpen: () => open(shown[i]), onChanged: _reload, width: 210),
-                ),
-        ),
+        if (folders) _breadcrumbs(library),
+        Expanded(child: content),
       ],
+    );
+  }
+
+  /// The pinned projects, then the ten opened last.
+  Widget _recentTab(ProjectLibrary library, List<String> pinned) {
+    final l = context.l10n;
+    final pins = [for (final path in pinned) ?library.projects.where((e) => p.equals(e.path, path)).firstOrNull];
+    final recent = [
+      for (final e in sortProjects(library.projects, ProjectOrder.recent))
+        if (e.recent != null && !pins.contains(e)) e,
+    ].take(recentTabCount).toList();
+    if (pins.isEmpty && recent.isEmpty) return _empty(l.projectsEmpty);
+    return CustomScrollView(
+      slivers: [
+        if (pins.isNotEmpty) ...[_header(l.projectsPinned, Icons.push_pin), _sliver(library, projects: pins)],
+        if (recent.isNotEmpty) ...[_header(l.projectsRecentOpened, Icons.history), _sliver(library, projects: recent)],
+        const SliverToBoxAdapter(child: SizedBox(height: 16)),
+      ],
+    );
+  }
+
+  /// The folders and projects of the folder shown.
+  Widget _folderTab(ProjectLibrary library, List<String> pinned) {
+    final folders = library.foldersIn(_folder);
+    final projects = sortProjects(library.projectsIn(_folder), _order, pinned: pinned);
+    if (folders.isEmpty && projects.isEmpty) {
+      return _empty(
+        _folder.isEmpty && library.projects.isEmpty ? context.l10n.projectsEmpty : context.l10n.folderEmpty,
+      );
+    }
+    return _items(library, folders: folders, projects: projects);
+  }
+
+  /// "Projects › a › b": each a way back, and a place to drop a project.
+  Widget _breadcrumbs(ProjectLibrary library) {
+    final l = context.l10n;
+    final parts = _folder.isEmpty ? <String>[] : _folder.split('/');
+    Widget crumb(String folder, String label, {required bool last}) => FolderDropTarget(
+      library: library,
+      folder: folder,
+      onChanged: _reload,
+      child: TextButton(
+        key: ValueKey('crumb-${folder.isEmpty ? '/' : folder}'),
+        onPressed: last ? null : () => _goTo(folder),
+        child: Text(label),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            IconButton(
+              key: const ValueKey('folder-up'),
+              tooltip: l.folderUp,
+              icon: const Icon(Icons.arrow_upward),
+              onPressed: _folder.isEmpty ? null : () => _goTo(parentOf(_folder)),
+            ),
+            crumb('', l.projectsWindowTitle, last: parts.isEmpty),
+            for (final (i, name) in parts.indexed) ...[
+              const Icon(Icons.chevron_right, size: 18),
+              crumb(parts.take(i + 1).join('/'), name, last: i == parts.length - 1),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _empty(String text) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: Text(text, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge),
+    ),
+  );
+
+  Widget _header(String text, IconData icon) => SliverPadding(
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+    sliver: SliverToBoxAdapter(
+      child: Row(
+        children: [
+          Icon(icon, size: 18),
+          const SizedBox(width: 8),
+          Text(text, style: Theme.of(context).textTheme.titleMedium),
+        ],
+      ),
+    ),
+  );
+
+  /// Folders and projects as one scrolling grid or list.
+  Widget _items(ProjectLibrary library, {List<String> folders = const [], required List<ProjectEntry> projects}) {
+    if (folders.isEmpty && projects.isEmpty) return _empty(context.l10n.projectsNothingFound);
+    return CustomScrollView(
+      slivers: [_sliver(library, folders: folders, projects: projects)],
+    );
+  }
+
+  Widget _sliver(ProjectLibrary library, {List<String> folders = const [], required List<ProjectEntry> projects}) {
+    const width = 210.0;
+    void open(ProjectEntry e) => _choose((path: e.path, browse: false));
+    final count = folders.length + projects.length;
+    Widget item(int i) {
+      if (i < folders.length) {
+        final f = folders[i];
+        return FolderCard(
+          library: library,
+          folder: f,
+          list: _list,
+          width: width,
+          onOpen: () => setState(() {
+            _tabs.index = ProjectsTab.folders.index;
+            _folder = _lastFolder = f;
+          }),
+          onChanged: _reload,
+        );
+      }
+      final e = projects[i - folders.length];
+      return _list
+          ? ProjectRow(e, onOpen: () => open(e), onChanged: _reload, library: library)
+          : ProjectCard(e, onOpen: () => open(e), onChanged: _reload, library: library, width: width);
+    }
+
+    return SliverPadding(
+      padding: EdgeInsets.all(_list ? 0 : 16).copyWith(top: 8),
+      sliver: _list
+          ? SliverList.builder(itemCount: count, itemBuilder: (_, i) => item(i))
+          : SliverGrid.builder(
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: width,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                childAspectRatio: 0.58,
+              ),
+              itemCount: count,
+              itemBuilder: (_, i) => item(i),
+            ),
     );
   }
 }

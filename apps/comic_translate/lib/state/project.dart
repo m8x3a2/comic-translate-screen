@@ -367,13 +367,48 @@ class ProjectNotifier extends Notifier<ProjectState> {
     }
   });
 
-  /// The project file [from] is now [to] (renamed on the projects page):
-  /// its place in the recent list and where reading stopped go along.
+  /// The project file [from] is now [to] (renamed or moved on the projects
+  /// page): its place in the recent list, its pin and where reading stopped
+  /// go along.
   void renamed(String from, String to) => ref.read(settingsProvider.notifier).change((s) {
     final i = s.recentProjects.indexWhere((r) => p.equals(r, from));
     if (i >= 0) s.recentProjects[i] = to;
+    final j = s.pinnedProjects.indexWhere((r) => p.equals(r, from));
+    if (j >= 0) s.pinnedProjects[j] = to;
     final place = s.readingPlaces.remove(from);
     if (place != null) s.readingPlaces[to] = place;
+  });
+
+  /// The folder [from] is now [to] (renamed or moved on the projects page):
+  /// the projects inside keep their place in the lists.
+  void folderMoved(String from, String to) => ref.read(settingsProvider.notifier).change((s) {
+    String moved(String path) => p.isWithin(from, path) ? p.join(to, p.relative(path, from: from)) : path;
+    s.recentProjects.setAll(0, s.recentProjects.map(moved).toList());
+    s.pinnedProjects.setAll(0, s.pinnedProjects.map(moved).toList());
+    final places = {for (final e in s.readingPlaces.entries) moved(e.key): e.value};
+    s.readingPlaces
+      ..clear()
+      ..addAll(places);
+  });
+
+  /// The folder [dir] is gone (deleted): its projects off every list.
+  void folderDeleted(String dir) => ref.read(settingsProvider.notifier).change((s) {
+    s.recentProjects.removeWhere((r) => p.isWithin(dir, r));
+    s.pinnedProjects.removeWhere((r) => p.isWithin(dir, r));
+    s.readingPlaces.removeWhere((k, _) => p.isWithin(dir, k));
+  });
+
+  /// Pins [path] at the top of the projects page, or takes the pin off.
+  void pin(String path, {required bool pinned}) => ref.read(settingsProvider.notifier).change((s) {
+    s.pinnedProjects.removeWhere((r) => p.equals(r, path));
+    if (pinned) s.pinnedProjects.add(path);
+  });
+
+  /// The project file [path] is gone (deleted): off every list.
+  void deleted(String path) => ref.read(settingsProvider.notifier).change((s) {
+    s.recentProjects.removeWhere((r) => p.equals(r, path));
+    s.pinnedProjects.removeWhere((r) => p.equals(r, path));
+    s.readingPlaces.remove(path);
   });
 
   void forget(String path) =>

@@ -12833,7 +12833,7 @@ abstract class AppLocalizations {
   /// No description provided for @projectNameHelp.
   ///
   /// In en, this message translates to:
-  /// **'The project is kept in the program\'s own folder and is listed under Recent projects. To put a copy elsewhere, use Export.'**
+  /// **'The project is kept in the program\'s projects folder (or a folder of it) and shows on the Projects page. To put a copy elsewhere, use Export.'**
   String get projectNameHelp;
 
   /// No description provided for @orientation.
@@ -15013,6 +15013,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The folder {path} stays: delete it in a file manager if it is no longer needed.'**
   String uninstallChosenStays(String path);
+
+  /// No description provided for @projectsTabRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get projectsTabRecent;
+
+  /// No description provided for @projectsTabFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders'**
+  String get projectsTabFolders;
+
+  /// No description provided for @projectsTabAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get projectsTabAll;
+
+  /// No description provided for @projectsPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get projectsPinned;
+
+  /// No description provided for @projectsRecentOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently opened'**
+  String get projectsRecentOpened;
+
+  /// No description provided for @projectPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin to the top'**
+  String get projectPin;
+
+  /// No description provided for @projectUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get projectUnpin;
+
+  /// No description provided for @projectMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to a folder…'**
+  String get projectMove;
+
+  /// No description provided for @projectMoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to a folder'**
+  String get projectMoveTitle;
+
+  /// No description provided for @projectMoveButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get projectMoveButton;
+
+  /// No description provided for @projectMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to {folder}'**
+  String projectMoved(String folder);
+
+  /// No description provided for @folderHere.
+  ///
+  /// In en, this message translates to:
+  /// **'It is here now'**
+  String get folderHere;
+
+  /// No description provided for @folderNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New folder…'**
+  String get folderNew;
+
+  /// No description provided for @folderNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New folder'**
+  String get folderNewTitle;
+
+  /// No description provided for @folderRenameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder name'**
+  String get folderRenameTitle;
+
+  /// No description provided for @folderDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the folder {name}?'**
+  String folderDeleteTitle(String name);
+
+  /// No description provided for @folderDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Projects in it, subfolders included: {count}. They go with it.'**
+  String folderDeleteBody(int count);
+
+  /// No description provided for @folderHasOpenProject.
+  ///
+  /// In en, this message translates to:
+  /// **'The project open now is in this folder: close it first (open another one or start new work).'**
+  String get folderHasOpenProject;
+
+  /// No description provided for @folderProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{no projects} one{{count} project} other{{count} projects}}'**
+  String folderProjects(int count);
+
+  /// No description provided for @folderHasFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'folders inside'**
+  String get folderHasFolders;
+
+  /// No description provided for @folderEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet. Move a project in with its menu (Move to a folder…) or drag it onto the folder.'**
+  String get folderEmpty;
+
+  /// No description provided for @folderUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Up a folder'**
+  String get folderUp;
+
+  /// No description provided for @folderMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder actions'**
+  String get folderMenu;
+
+  /// No description provided for @projectSaveFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder'**
+  String get projectSaveFolder;
 }
 
 class _AppLocalizationsDelegate
