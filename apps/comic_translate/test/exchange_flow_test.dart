@@ -1017,6 +1017,24 @@ void main() {
     expect(find.textContaining('1 страница · 2 реплики'), findsOneWidget);
   });
 
+  // The owner, 2026-12-09: a phone on its side squeezed the title into one
+  // letter a line beside the modes.
+  testWidgets('a phone on its side: the title on one line, the modes below it', (tester) async {
+    await tester.runAsync(() => start(fakeSettings()));
+    await openWindow(
+      tester,
+      ExchangeRequest(pageIds: [pages().first.id], mode: ExchangeMode.both),
+      'Копировать инструкцию',
+      ['Hello'],
+      screen: const Size(860, 390),
+    );
+    final title = tester.getRect(find.text('Обмен с чатом'));
+    final modes = tester.getRect(find.byType(SegmentedButton<ExchangeMode>));
+    expect(title.height, lessThan(40), reason: 'one line');
+    expect(modes.top, greaterThanOrEqualTo(title.bottom));
+    expect(find.textContaining('ChatGPT, Gemini'), findsNothing, reason: 'told by the help, not over the window');
+  });
+
   testWidgets('a computer: "Full window" grows the window and is remembered', (tester) async {
     await tester.runAsync(() => start(fakeSettings()));
     await openWindow(
@@ -1061,6 +1079,32 @@ void main() {
     }
     expect(zip.existsSync(), isTrue);
     expect(container.read(settingsProvider).exchange.zipParts, contains(ExchangeZipPart.text));
+  });
+
+  // The owner, 2026-12-09: some chats do not take a ZIP.
+  testWidgets('"ZIP…" → "As files": the same files without the archive', (tester) async {
+    await tester.runAsync(() => start(fakeSettings()));
+    await openWindow(
+      tester,
+      ExchangeRequest(pageIds: [pages().first.id], mode: ExchangeMode.both),
+      'Копировать инструкцию',
+      ['Hello'],
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('exchange-zip')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('exchange-zip')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('exchange-zip-files')));
+    await tester.pump();
+    final folder = Directory(p.join(dir.path, 'exchange')).listSync().single.path;
+    // Copied for Ctrl+V, or told that the clipboard did not take them.
+    final told = find.textContaining(RegExp('Файлов скопировано|Не удалось'));
+    for (var i = 0; i < 50 && told.evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump();
+    }
+    expect(told, findsWidgets);
+    expect(File(p.join(folder, exchangeZipName)).existsSync(), isFalse, reason: 'no archive');
   });
 
   testWidgets('the mode can be switched when the chat button opened the window, not in "Translate all"', (

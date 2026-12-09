@@ -3614,10 +3614,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get chatTitle => 'Обмен с чатом';
 
   @override
-  String get chatSubtitle =>
-      'ChatGPT, Gemini, Claude или любой другой. Программа сама ничего не отправляет: вы переносите картинки и инструкцию в чат, а потом вставляете сюда его ответ.';
-
-  @override
   String get chatModeBoth => 'Распознать и перевести';
 
   @override
@@ -8032,7 +8028,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get chatZipHelp =>
-      'Отметьте, что положить в файл. Не каждый чат открывает ZIP (ChatGPT открывает); если ваш не открывает — отправьте файлы как есть.';
+      'Отметьте, что отправить. Не каждый чат открывает ZIP (ChatGPT открывает); если ваш не открывает — нажмите «Файлами»: те же файлы без архива.';
 
   @override
   String get chatZipPrompt => 'Инструкция (prompt.txt)';
@@ -8610,4 +8606,67 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get cleanupSentPictures =>
       'Картинки, отправленные моделям (история запросов)';
+
+  @override
+  String get pageArrows => 'Стрелки листания на этой панели';
+
+  @override
+  String get chatEveryLabel => 'Новый лист каждые';
+
+  @override
+  String get chatEveryApply => 'Расставить';
+
+  @override
+  String get chatEveryUnit => 'пузырей';
+
+  @override
+  String get blockNumbersTip =>
+      'Выбрать пузыри номерами, например 1,5-8,10, и нажать Enter.';
+
+  @override
+  String blockNumbersWrong(String part, String count) {
+    return 'Не понял «$part»: пузырей на странице $count';
+  }
+
+  @override
+  String get chatZipFiles => 'Файлами';
+
+  @override
+  String get chatZipFilesHelp =>
+      'Те же файлы без архива — для чата, который не открывает ZIP';
+
+  @override
+  String chatFilesCopied(int count) {
+    return 'Файлов скопировано: $count. Вставьте их в чат через Ctrl+V.';
+  }
+
+  @override
+  String get readerThumbnails => 'Все страницы';
+
+  @override
+  String get readerMode => 'Как листать';
+
+  @override
+  String get readerModePages => 'Слева направо';
+
+  @override
+  String get readerModeRtl => 'Справа налево (манга)';
+
+  @override
+  String get readerModeStrip => 'Лентой сверху вниз (манхва)';
+
+  @override
+  String get screenCutOff =>
+      'ответ оборвался на пределе длины: увеличьте «Длина ответа на одно чтение» в настройках экрана или читайте область поменьше. Думающие модели тратят эту длину ещё и на размышления.';
+
+  @override
+  String shelfShort(String count) {
+    return 'Полка ($count)';
+  }
+
+  @override
+  String get navigatorShort => 'Мини-вид';
+
+  @override
+  String get readerShort => 'Читать';
 }

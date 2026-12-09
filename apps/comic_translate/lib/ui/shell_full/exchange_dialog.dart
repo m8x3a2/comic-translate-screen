@@ -749,7 +749,12 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
             parseExchangeAnswer(lists.$2, ExchangeMode.translate, separator: sep, marks: marks),
           );
     // Lines still as they were sent (the text to translate) are no answer.
-    final found = matchExchangeAnswer(_items, answer, _options.answerMode(export.mode), ignoreUnchanged: true).replies.length;
+    final found = matchExchangeAnswer(
+      _items,
+      answer,
+      _options.answerMode(export.mode),
+      ignoreUnchanged: true,
+    ).replies.length;
     setState(() {
       _offer = found == 0 ? null : text;
       _offerFound = found;
@@ -858,12 +863,14 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
     if (mounted) setState(() => _note = note);
   }
 
-  /// "ZIP…": what goes into it, then one file to upload.
+  /// "ZIP…": what goes into it, then one file to upload, or the same files
+  /// without the archive for a chat that does not open ZIP (the owner's
+  /// idea, 2026-12-09).
   Future<void> _makeZip() async {
     final export = _export;
     if (export == null) return;
     final l = context.l10n;
-    final parts = await showDialog<Set<ExchangeZipPart>>(
+    final picked = await showDialog<(Set<ExchangeZipPart>, bool)>(
       context: context,
       builder: (_) => _ZipDialog(
         initial: ref.read(settingsProvider).exchange.zipParts,
@@ -871,15 +878,28 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
         hasPictures: export.sheets.isNotEmpty || export.crops.isNotEmpty,
       ),
     );
-    if (parts == null || !mounted) return;
+    if (picked == null || !mounted) return;
+    final (parts, zip) = picked;
     unawaited(_changeOptions((e) => e.copyWith(zipParts: parts)));
-    final zip = await writeExchangeZip(export, parts, prompt: _prompt.text);
-    if (zip == null || !mounted) return;
+    final List<String> paths;
+    if (zip) {
+      final file = await writeExchangeZip(export, parts, prompt: _prompt.text);
+      if (file == null) return;
+      paths = [file.path];
+    } else {
+      final names = exchangeZipFiles(export, parts);
+      if (names.isEmpty) return;
+      if (parts.contains(ExchangeZipPart.prompt)) await _writePrompt(export);
+      paths = [for (final f in names) p.join(export.dir, f)];
+    }
+    if (!mounted) return;
     String note;
     if (Platform.isAndroid) {
-      note = await shareFiles([zip.path], title: l.chatZipTitle) ? l.chatSent : l.chatShareFailed;
+      note = await shareFiles(paths, title: l.chatZipTitle) ? l.chatSent : l.chatShareFailed;
+    } else if (zip) {
+      note = copyFilesToClipboard(paths) ? l.chatZipCopied : l.chatZipMade;
     } else {
-      note = copyFilesToClipboard([zip.path]) ? l.chatZipCopied : l.chatZipMade;
+      note = copyFilesToClipboard(paths) ? l.chatFilesCopied(paths.length) : l.chatCopyFailed;
     }
     if (mounted) setState(() => _note = note);
   }
@@ -1067,6 +1087,7 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
     // buttons below wrapping (the owner, 2026-12-07). A computer: "Full
     // window" on a button, remembered.
     final narrow = MediaQuery.sizeOf(context).width < exchangeNarrowWidth;
+    final wideHeader = MediaQuery.sizeOf(context).width >= 1200;
     final maximized = ref.watch(settingsProvider.select((s) => s.exchange.maximized));
     final Widget modeSwitch = !widget.request.modeFixed && !_fixed
         ? SegmentedButton<ExchangeMode>(
@@ -1100,7 +1121,14 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
             children: [
               Icon(Icons.forum_outlined, color: theme.colorScheme.primary),
               const SizedBox(width: 12),
-              Expanded(child: Text(l.chatTitle, style: theme.textTheme.titleLarge)),
+              Expanded(
+                child: Text(
+                  l.chatTitle,
+                  style: theme.textTheme.titleLarge,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
               IconButton(
                 tooltip: l.chatHelpTooltip,
                 // As high as the switch of the modes: the window keeps its room.
@@ -1123,19 +1151,16 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
                   onPressed: _applying ? null : () => Navigator.pop(context, false),
                   icon: const Icon(Icons.close),
                 )
-              else ...[
+              else if (wideHeader) ...[
                 const SizedBox(width: 8),
                 modeSwitch,
               ],
             ],
           ),
-          if (narrow) ...[
-            const SizedBox(height: 6),
-            Align(alignment: Alignment.centerLeft, child: modeSwitch),
-          ] else ...[
-            const SizedBox(height: 6),
-            Text(l.chatSubtitle, style: theme.textTheme.bodySmall),
-          ],
+          // The modes below the title unless there is room for both: a phone
+          // on its side squeezed the title into one letter a line (the owner,
+          // 2026-12-09). Which chats suit is told by the help, not here.
+          if (!wideHeader) ...[const SizedBox(height: 6), Align(alignment: Alignment.centerLeft, child: modeSwitch)],
           const SizedBox(height: 4),
           // Before copying, what is prepared ("2 pages · 34 lines · 2 pictures").
           Text(
@@ -2176,8 +2201,17 @@ class _ZipDialogState extends State<_ZipDialog> {
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
+        Tooltip(
+          message: l.chatZipFilesHelp,
+          child: OutlinedButton(
+            key: const ValueKey('exchange-zip-files'),
+            onPressed: _parts.isEmpty ? null : () => Navigator.pop(context, (_parts, false)),
+            child: Text(l.chatZipFiles),
+          ),
+        ),
         FilledButton(
-          onPressed: _parts.isEmpty ? null : () => Navigator.pop(context, _parts),
+          key: const ValueKey('exchange-zip-make'),
+          onPressed: _parts.isEmpty ? null : () => Navigator.pop(context, (_parts, true)),
           child: Text(l.chatZipMake),
         ),
       ],

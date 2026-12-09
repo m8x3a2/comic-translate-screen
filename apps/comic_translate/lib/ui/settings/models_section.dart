@@ -589,7 +589,7 @@ class _ModelsSectionState extends ConsumerState<ModelsSection> {
         const SizedBox(height: 4),
         const MemoryPanel(),
         // How the models run: with the memory (in "General" before 2026-12-09).
-        const GpuSwitch(),
+        if (Platform.isWindows) const GpuSwitch(),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,

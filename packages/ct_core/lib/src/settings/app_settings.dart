@@ -98,6 +98,7 @@ class AppSettings {
     this.translateSelected = false,
     this.splitInside = 'auto',
     this.showNavigator = false,
+    this.readerMode = '',
     this.settingsView = 'full',
     this.settingsLastView = 'full',
     this.phoneUi = 'phone',
@@ -389,6 +390,11 @@ class AppSettings {
 
   /// The mini view of the page (or the webtoon strip) is shown.
   bool showNavigator;
+
+  /// How "Read" turns the pages: `pages` (left to right), `rtl` (right to
+  /// left, as manga), `strip` (one long strip, as manhwa); empty: the strip
+  /// for a webtoon project, pages for any other.
+  String readerMode;
 
   /// How the settings open: `full` (over the whole window), `panel` (beside
   /// the page) or `last` (as the last time, [settingsLastView]).
@@ -696,6 +702,7 @@ class AppSettings {
       if (translateSelected) 'translate_selected': true,
       if (splitInside != 'auto') 'split_inside': splitInside,
       if (showNavigator) 'show_navigator': true,
+      if (readerMode.isNotEmpty) 'reader_mode': readerMode,
       if (settingsView != 'full') 'settings_view': settingsView,
       if (settingsLastView != 'full') 'settings_last_view': settingsLastView,
       if (phoneUi != 'phone') 'phone_ui': phoneUi,
@@ -855,6 +862,7 @@ class AppSettings {
       translateSelected: ui['translate_selected'] == true,
       splitInside: const {'columns', 'paragraphs'}.contains(ui['split_inside']) ? ui['split_inside'] as String : 'auto',
       showNavigator: ui['show_navigator'] == true,
+      readerMode: const {'pages', 'rtl', 'strip'}.contains(ui['reader_mode']) ? ui['reader_mode'] as String : '',
       settingsView: const {'panel', 'last'}.contains(ui['settings_view']) ? ui['settings_view'] as String : 'full',
       settingsLastView: ui['settings_last_view'] == 'panel' ? 'panel' : 'full',
       phoneUi: ui['phone_ui'] == 'desktop' ? 'desktop' : 'phone',

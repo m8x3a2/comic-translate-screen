@@ -302,6 +302,8 @@ String screenErrorText(AppLocalizations l, Object e) {
     ScreenNotApproved(:final host, :final images) =>
       images ? l.screenNotApprovedImages(host) : l.screenNotApprovedText(host),
     ScreenConnectionMissing() => l.screenOcrMissingTitle,
+    // The screen's own limit, not the translator's (the owner, 2026-12-09).
+    TranslationException(kind: TranslationErrorKind.cutOff) => l.screenCutOff,
     _ => '$cause',
   };
   if (e is ScreenPackFailed) return l.screenPackFailed(e.frames, screenErrorText(l, e.cause));

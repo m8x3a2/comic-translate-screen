@@ -5,6 +5,7 @@
 library;
 
 import '../../services/user_files.dart';
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -108,7 +109,13 @@ class _HelpDialogState extends ConsumerState<_HelpDialog> {
 
   Future<void> _saveAs() async {
     final l = context.l10n;
-    final place = await saveUserText(name: _fileName, extension: 'md', label: 'md', text: _text!, mime: 'text/markdown');
+    final place = await saveUserText(
+      name: _fileName,
+      extension: 'md',
+      label: 'md',
+      text: _text!,
+      mime: 'text/markdown',
+    );
     if (place == null) return;
     if (mounted) setState(() => _note = l.helpSaved(place));
   }
@@ -215,33 +222,43 @@ class _HelpDialogState extends ConsumerState<_HelpDialog> {
                 SelectableText(_note!, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.primary)),
               ],
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  TextButton.icon(
-                    onPressed: text == null ? null : _openElsewhere,
-                    icon: const Icon(Icons.open_in_new),
-                    label: Text(l.helpOpenElsewhere),
-                  ),
-                  const SizedBox(width: 8),
-                  TextButton.icon(
-                    onPressed: text == null ? null : _saveAs,
-                    icon: const Icon(Icons.save_alt),
-                    label: Text(l.saveAs),
-                  ),
-                  if (widget.topic == HelpTopic.ownServer)
+              // A phone held upright: the buttons go onto more lines, and the
+              // close button stays only at the top (the save button was cut
+              // off at the right edge, the owner, 2026-12-09).
+              LayoutBuilder(
+                builder: (context, c) {
+                  final narrow = c.maxWidth < 560;
+                  final buttons = [
                     TextButton.icon(
-                      onPressed: text == null
-                          ? null
-                          : () async {
-                              await Clipboard.setData(ClipboardData(text: text));
-                              if (mounted) setState(() => _note = l.ownServerGuideCopied);
-                            },
-                      icon: const Icon(Icons.copy_outlined),
-                      label: Text(l.ownServerAiGuideCopy),
+                      onPressed: text == null ? null : _openElsewhere,
+                      icon: const Icon(Icons.open_in_new),
+                      label: Text(l.helpOpenElsewhere),
                     ),
-                  const Spacer(),
-                  FilledButton(onPressed: () => Navigator.pop(context), child: Text(l.close)),
-                ],
+                    TextButton.icon(
+                      onPressed: text == null ? null : _saveAs,
+                      icon: const Icon(Icons.save_alt),
+                      label: Text(l.saveAs),
+                    ),
+                    if (widget.topic == HelpTopic.ownServer)
+                      TextButton.icon(
+                        onPressed: text == null
+                            ? null
+                            : () async {
+                                await Clipboard.setData(ClipboardData(text: text));
+                                if (mounted) setState(() => _note = l.ownServerGuideCopied);
+                              },
+                        icon: const Icon(Icons.copy_outlined),
+                        label: Text(l.ownServerAiGuideCopy),
+                      ),
+                  ];
+                  if (narrow) return Wrap(spacing: 8, runSpacing: 4, children: buttons);
+                  return Row(
+                    children: [
+                      Expanded(child: Wrap(spacing: 8, runSpacing: 4, children: buttons)),
+                      FilledButton(onPressed: () => Navigator.pop(context), child: Text(l.close)),
+                    ],
+                  );
+                },
               ),
             ],
           ),

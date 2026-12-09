@@ -184,6 +184,17 @@ String groupsFromBreaks(Set<int> breaks, int count) {
   ].join(', ');
 }
 
+/// A new sheet every [n] pieces of [count] (0-based starts, without 0).
+Set<int> breaksEvery(int n, int count) => {for (var i = n; i < count; i += n) i};
+
+extension on Set<int> {
+  /// Takes [i] out, or puts it in.
+  void toggle(int i) => remove(i) || add(i);
+}
+
+/// A phone held upright: too narrow for the buttons of one line.
+bool _narrow(BuildContext context) => MediaQuery.sizeOf(context).width < 600;
+
 /// Where sheets start in own sheets [text] (0-based, without 0).
 Set<int> breaksFromGroups(String text, int count) {
   try {
@@ -242,6 +253,37 @@ class _GalleryState extends ConsumerState<_Gallery> {
   var _breaksChanged = false;
   String? _note;
 
+  /// The sheets typed (`1-5, 6-7, 8-11`) and "a new sheet every N pieces"
+  /// (the owner's wish, 2026-12-09).
+  late final _groupsText = TextEditingController(text: groupsFromBreaks(_breaks, _export.items.length));
+  final _every = TextEditingController();
+
+  @override
+  void dispose() {
+    _groupsText.dispose();
+    _every.dispose();
+    super.dispose();
+  }
+
+  /// The sheets start at [breaks]; the typed line follows unless it was
+  /// what changed them.
+  void _setBreaks(Set<int> breaks, {bool typed = false}) {
+    setState(() {
+      _breaks
+        ..clear()
+        ..addAll(breaks);
+      _breaksChanged = true;
+    });
+    if (!typed) _groupsText.text = groupsFromBreaks(_breaks, _export.items.length);
+  }
+
+  /// A new sheet every [_every] pieces.
+  void _applyEvery() {
+    final n = int.tryParse(_every.text.trim());
+    if (n == null || n < 1) return;
+    _setBreaks(breaksEvery(n, _export.items.length));
+  }
+
   /// The folder as it is now (it was there when the view opened).
   late ExchangeExport _last = widget.export.value!;
   ExchangeExport get _export => _last = widget.export.value ?? _last;
@@ -278,24 +320,32 @@ class _GalleryState extends ConsumerState<_Gallery> {
             Row(
               children: [
                 if (_export.previews.isNotEmpty || widget.parts != null)
-                  SegmentedButton<_Tab>(
-                    segments: [
-                      ButtonSegment(value: _Tab.pictures, label: Text(l.chatGalleryPictures)),
-                      if (_export.previews.isNotEmpty)
-                        ButtonSegment(value: _Tab.pieces, label: Text(l.chatGalleryPieces)),
-                      if (widget.parts != null) ButtonSegment(value: _Tab.parts, label: Text(l.chatGalleryParts)),
-                    ],
-                    selected: {_tab},
-                    onSelectionChanged: (s) {
-                      setState(() => _tab = s.first);
-                      if (_tab == _Tab.parts) unawaited(_readParts());
-                    },
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: SegmentedButton<_Tab>(
+                        segments: [
+                          ButtonSegment(value: _Tab.pictures, label: Text(l.chatGalleryPictures)),
+                          if (_export.previews.isNotEmpty)
+                            ButtonSegment(value: _Tab.pieces, label: Text(l.chatGalleryPieces)),
+                          if (widget.parts != null) ButtonSegment(value: _Tab.parts, label: Text(l.chatGalleryParts)),
+                        ],
+                        selected: {_tab},
+                        onSelectionChanged: (s) {
+                          setState(() => _tab = s.first);
+                          if (_tab == _Tab.parts) unawaited(_readParts());
+                        },
+                      ),
+                    ),
                   )
                 else
                   Text(l.chatGalleryPictures, style: theme.textTheme.titleLarge),
                 const Spacer(),
                 // Always in the same place: the line of sheets beside it grows.
-                if (_piecesTab) ...[
+                // A phone held upright has it below (it pushed the close button
+                // off the screen, the owner, 2026-12-09).
+                if (_piecesTab && !_narrow(context)) ...[
                   FilledButton(onPressed: _close, child: Text(l.chatGroupsApply)),
                   const SizedBox(width: 8),
                 ],
@@ -455,17 +505,54 @@ class _GalleryState extends ConsumerState<_Gallery> {
       const SizedBox(height: 6),
       Wrap(
         spacing: 12,
+        runSpacing: 8,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Text(l.chatGroupsNow(groups.isEmpty ? l.chatGroupsAuto : groups), style: theme.textTheme.titleSmall),
-          if (_breaks.isNotEmpty)
-            TextButton(
-              onPressed: () => setState(() {
-                _breaks.clear();
-                _breaksChanged = true;
-              }),
-              child: Text(l.chatGroupsClear),
+          if (_narrow(context)) FilledButton(onPressed: _close, child: Text(l.chatGroupsApply)),
+          Text(l.chatGroupsNow(groups.isEmpty ? l.chatGroupsAuto : ''), style: theme.textTheme.titleSmall),
+          SizedBox(
+            width: 220,
+            child: TextField(
+              key: const ValueKey('gallery-groups'),
+              controller: _groupsText,
+              decoration: InputDecoration(isDense: true, hintText: l.chatGroupsHint),
+              onChanged: (v) {
+                if (v.trim().isEmpty) return _setBreaks({}, typed: true);
+                try {
+                  parseSheetGroups(v, items.length);
+                } on FormatException {
+                  return;
+                }
+                _setBreaks(breaksFromGroups(v, items.length), typed: true);
+              },
             ),
+          ),
+          // Wraps on a phone held upright (one line is wider than its window).
+          Wrap(
+            spacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(l.chatEveryLabel),
+              SizedBox(
+                width: 56,
+                child: TextField(
+                  key: const ValueKey('gallery-every'),
+                  controller: _every,
+                  keyboardType: TextInputType.number,
+                  textAlign: TextAlign.center,
+                  decoration: const InputDecoration(isDense: true),
+                  onSubmitted: (_) => _applyEvery(),
+                ),
+              ),
+              Text(l.chatEveryUnit),
+              TextButton(
+                key: const ValueKey('gallery-every-go'),
+                onPressed: _applyEvery,
+                child: Text(l.chatEveryApply),
+              ),
+            ],
+          ),
+          if (_breaks.isNotEmpty) TextButton(onPressed: () => _setBreaks({}), child: Text(l.chatGroupsClear)),
         ],
       ),
       const SizedBox(height: 12),
@@ -484,12 +571,7 @@ class _GalleryState extends ConsumerState<_Gallery> {
                       ? null
                       : p.join(_export.dir, _export.previews[it.label.code]!),
                   startsSheet: i == 0 || _breaks.contains(i),
-                  onTap: i == 0
-                      ? null
-                      : () => setState(() {
-                          _breaks.contains(i) ? _breaks.remove(i) : _breaks.add(i);
-                          _breaksChanged = true;
-                        }),
+                  onTap: i == 0 ? null : () => _setBreaks({..._breaks}..toggle(i)),
                   tooltip: l.chatNewSheetHere,
                 ),
             ],
@@ -572,12 +654,12 @@ class _PieceTile extends StatelessWidget {
       message: onTap == null ? '' : tooltip,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(6),
         child: Container(
           width: 180,
           padding: const EdgeInsets.all(6),
+          // Square: rounded corners cannot be drawn with a left side of
+          // another colour (Flutter refused it in a debug build).
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(6),
             border: Border(
               left: BorderSide(color: startsSheet ? mark : theme.dividerColor, width: startsSheet ? 5 : 1),
               top: BorderSide(color: theme.dividerColor),

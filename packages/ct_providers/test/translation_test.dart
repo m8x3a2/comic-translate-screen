@@ -60,6 +60,15 @@ String chatReply(String content) => jsonEncode({
 });
 
 void main() {
+  // A 3000 px scan went to the model whole (2026-12-09): the services make
+  // it smaller themselves, so it only took longer to send.
+  test('a whole page goes to a model at most 2048 px long', () {
+    final big = pageForModel(RgbImage.filled(1500, 3000, 255, 255, 255));
+    expect((big.width, big.height), (1024, 2048));
+    final small = RgbImage.filled(800, 1200, 255, 255, 255);
+    expect(identical(pageForModel(small), small), isTrue);
+  });
+
   late FakeServer server;
   setUp(() async => server = await FakeServer.start());
   tearDown(() => server.close());
@@ -169,11 +178,20 @@ void main() {
     );
     final query = openAiCompatibleKeyStatus(config)!;
     expect((query.host, query.hasKey), ('api.deepseek.com', true));
-    expect(openAiCompatibleKeyStatus(PluginConfig.resolve(openAiCompatibleInfo.settings, {'api_url': 'http://localhost:1234/v1'})), isNull);
+    expect(
+      openAiCompatibleKeyStatus(
+        PluginConfig.resolve(openAiCompatibleInfo.settings, {'api_url': 'http://localhost:1234/v1'}),
+      ),
+      isNull,
+    );
     // A real key in CTS_DEEPSEEK_KEY: the real service.
     final key = Platform.environment['CTS_DEEPSEEK_KEY'];
     if (key == null) return;
-    final live = PluginConfig.resolve(openAiCompatibleInfo.settings, {'api_url': 'https://api.deepseek.com/v1'}, secrets: {'api_key': key});
+    final live = PluginConfig.resolve(
+      openAiCompatibleInfo.settings,
+      {'api_url': 'https://api.deepseek.com/v1'},
+      secrets: {'api_key': key},
+    );
     final status = await openAiCompatibleKeyStatus(live)!.run();
     // ignore: avoid_print
     print('DeepSeek live: ${status.fields}');
@@ -1155,11 +1173,15 @@ void main() {
             {'type': 'text', 'text': 'read'},
             {
               'type': 'image_url',
-              'image_url': {'url': 'data:image/jpeg;base64,${base64Encode([1, 2, 3])}'},
+              'image_url': {
+                'url': 'data:image/jpeg;base64,${base64Encode([1, 2, 3])}',
+              },
             },
             {
               'type': 'image_url',
-              'image_url': {'url': 'data:image/png;base64,${base64Encode([4, 5])}'},
+              'image_url': {
+                'url': 'data:image/png;base64,${base64Encode([4, 5])}',
+              },
             },
             {
               'type': 'image_url',

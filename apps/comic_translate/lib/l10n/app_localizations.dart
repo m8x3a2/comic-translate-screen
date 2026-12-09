@@ -6182,12 +6182,6 @@ abstract class AppLocalizations {
   /// **'Exchange with a chat AI'**
   String get chatTitle;
 
-  /// No description provided for @chatSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'ChatGPT, Gemini, Claude or any other. The program sends nothing itself: you carry the pictures and the instructions over, then paste the answer here.'**
-  String get chatSubtitle;
-
   /// No description provided for @chatModeBoth.
   ///
   /// In en, this message translates to:
@@ -13409,7 +13403,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatZipHelp.
   ///
   /// In en, this message translates to:
-  /// **'Tick what goes into the file. Not every chat opens a ZIP (ChatGPT does); if yours does not, send the files as they are.'**
+  /// **'Tick what to send. Not every chat opens a ZIP (ChatGPT does); for one that does not, press \"As files\": the same files without the archive.'**
   String get chatZipHelp;
 
   /// No description provided for @chatZipPrompt.
@@ -14323,6 +14317,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pictures sent to models (history of requests)'**
   String get cleanupSentPictures;
+
+  /// No description provided for @pageArrows.
+  ///
+  /// In en, this message translates to:
+  /// **'Page arrows on this bar'**
+  String get pageArrows;
+
+  /// No description provided for @chatEveryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New sheet every'**
+  String get chatEveryLabel;
+
+  /// No description provided for @chatEveryApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Set'**
+  String get chatEveryApply;
+
+  /// No description provided for @chatEveryUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'pieces'**
+  String get chatEveryUnit;
+
+  /// No description provided for @blockNumbersTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick bubbles by their numbers, e.g. 1,5-8,10, and press Enter.'**
+  String get blockNumbersTip;
+
+  /// No description provided for @blockNumbersWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Did not understand \"{part}\": the page has {count} bubbles'**
+  String blockNumbersWrong(String part, String count);
+
+  /// No description provided for @chatZipFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'As files'**
+  String get chatZipFiles;
+
+  /// No description provided for @chatZipFilesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The same files without the archive, for a chat that does not open ZIP'**
+  String get chatZipFilesHelp;
+
+  /// No description provided for @chatFilesCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} files copied: paste them into the chat with Ctrl+V.'**
+  String chatFilesCopied(int count);
+
+  /// No description provided for @readerThumbnails.
+  ///
+  /// In en, this message translates to:
+  /// **'All pages'**
+  String get readerThumbnails;
+
+  /// No description provided for @readerMode.
+  ///
+  /// In en, this message translates to:
+  /// **'How pages turn'**
+  String get readerMode;
+
+  /// No description provided for @readerModePages.
+  ///
+  /// In en, this message translates to:
+  /// **'Left to right'**
+  String get readerModePages;
+
+  /// No description provided for @readerModeRtl.
+  ///
+  /// In en, this message translates to:
+  /// **'Right to left (manga)'**
+  String get readerModeRtl;
+
+  /// No description provided for @readerModeStrip.
+  ///
+  /// In en, this message translates to:
+  /// **'One long strip (manhwa)'**
+  String get readerModeStrip;
+
+  /// No description provided for @screenCutOff.
+  ///
+  /// In en, this message translates to:
+  /// **'the answer stopped at its length limit: raise \"Longest answer to one reading\" in the screen settings, or read a smaller area. Thinking models spend that length on thinking too.'**
+  String get screenCutOff;
+
+  /// No description provided for @shelfShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Shelf ({count})'**
+  String shelfShort(String count);
+
+  /// No description provided for @navigatorShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Mini view'**
+  String get navigatorShort;
+
+  /// No description provided for @readerShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get readerShort;
 }
 
 class _AppLocalizationsDelegate

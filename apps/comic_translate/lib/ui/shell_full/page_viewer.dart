@@ -186,6 +186,181 @@ class _PageViewerState extends ConsumerState<PageViewer> {
   /// One page pixel per screen pixel.
   void _actualSize() => _zoom(100 / _percent(MediaQuery.devicePixelRatioOf(context)));
 
+  /// The view's buttons in the page's corner, as many as fit in [room]; the
+  /// rest in a "more" menu. A phone held upright had the fold button pushed
+  /// off the screen's left edge (the owner, 2026-12-09).
+  Widget _viewBar(BuildContext context, WorkspaceState ws, bool showNavigator, double room) {
+    final l = context.l10n;
+    if (panelHidden(ref, Panels.zoom)) {
+      // Folded: one button brings the bar back.
+      return Card(
+        child: IconButton(
+          key: const ValueKey('zoom-bar-show'),
+          tooltip: l.panelShow(l.panelZoom),
+          onPressed: () => togglePanel(ref, Panels.zoom),
+          icon: const Icon(Icons.zoom_in_map),
+        ),
+      );
+    }
+    final shelf = ref.watch(shelfProvider).length;
+    final shelfOpen = ref.watch(shelfOpenProvider);
+    final arrows = ws.pages.length > 1 && !panelHidden(ref, Panels.pageArrows);
+    final settings = ref.read(settingsProvider.notifier);
+    void navigator() => settings.change((s) => s.showNavigator = !s.showNavigator);
+    void reader() => openReader(context, ref.read(workspaceProvider).current);
+    void turn(int by) => ref.read(workspaceProvider.notifier).select(ws.current + by);
+    final first = ws.current <= 0, last = ws.current >= ws.pages.length - 1;
+    // Shown left to right; [keep] says which stay first when room is short.
+    final items = <_BarItem>[
+      _BarItem(
+        keep: 0,
+        button: IconButton(
+          key: const ValueKey('zoom-bar-hide'),
+          tooltip: l.panelHide(l.panelZoom),
+          onPressed: () => togglePanel(ref, Panels.zoom),
+          icon: const Icon(Icons.chevron_right),
+        ),
+      ),
+      if (arrows) ...[
+        _BarItem(
+          keep: 3,
+          button: IconButton(
+            key: const ValueKey('page-back'),
+            tooltip: l.keyPreviousPage,
+            onPressed: first ? null : () => turn(-1),
+            icon: const Icon(Icons.navigate_before),
+          ),
+        ),
+        _BarItem(
+          keep: 3,
+          button: IconButton(
+            key: const ValueKey('page-next'),
+            tooltip: l.keyNextPage,
+            onPressed: last ? null : () => turn(1),
+            icon: const Icon(Icons.navigate_next),
+          ),
+        ),
+      ],
+      _BarItem(
+        keep: 9,
+        button: IconButton(
+          tooltip: l.shelfToggle('$shelf'),
+          isSelected: shelfOpen,
+          onPressed: () => ref.read(shelfOpenProvider.notifier).toggle(),
+          icon: Badge(isLabelVisible: shelf > 0, label: Text('$shelf'), child: const Icon(Icons.inventory_2_outlined)),
+        ),
+        menu: (
+          Icons.inventory_2_outlined,
+          l.shelfShort('$shelf'),
+          shelfOpen,
+          () => ref.read(shelfOpenProvider.notifier).toggle(),
+        ),
+      ),
+      _BarItem(
+        keep: 8,
+        button: IconButton(
+          tooltip: l.navigatorToggle(KeyBindings.of(ref.read(settingsProvider)).labelOf(ShortcutAction.navigator)),
+          isSelected: showNavigator,
+          onPressed: navigator,
+          icon: const Icon(Icons.picture_in_picture_outlined),
+          selectedIcon: const Icon(Icons.picture_in_picture),
+        ),
+        menu: (Icons.picture_in_picture_outlined, l.navigatorShort, showNavigator, navigator),
+      ),
+      _BarItem(
+        keep: 6,
+        button: IconButton(tooltip: l.zoomOut, onPressed: () => _zoom(1 / 1.25), icon: const Icon(Icons.zoom_out)),
+        menu: (Icons.zoom_out, l.zoomOut, null, () => _zoom(1 / 1.25)),
+      ),
+      // The strip zooms and scrolls on its own: follow it.
+      _BarItem(
+        keep: 1,
+        button: ListenableBuilder(
+          listenable: _transform,
+          builder: (context, _) => SizedBox(
+            width: 48,
+            child: Text('${_percent(MediaQuery.devicePixelRatioOf(context)).round()}%', textAlign: TextAlign.center),
+          ),
+        ),
+      ),
+      _BarItem(
+        keep: 5,
+        button: IconButton(tooltip: l.zoomIn, onPressed: () => _zoom(1.25), icon: const Icon(Icons.zoom_in)),
+        menu: (Icons.zoom_in, l.zoomIn, null, () => _zoom(1.25)),
+      ),
+      _BarItem(
+        keep: 2,
+        button: IconButton(tooltip: l.zoomFit, onPressed: _fit, icon: const Icon(Icons.fit_screen_outlined)),
+        menu: (Icons.fit_screen_outlined, l.zoomFit, null, _fit),
+      ),
+      _BarItem(
+        keep: 10,
+        button: IconButton(tooltip: l.zoomActual, onPressed: _actualSize, icon: const Icon(Icons.crop_original)),
+        menu: (Icons.crop_original, l.zoomActual, null, _actualSize),
+      ),
+      // The chapter on the whole screen, to read (the owner's wish,
+      // 2026-12-07); here, by the view's own buttons, it fits a phone on
+      // its side too.
+      _BarItem(
+        keep: 4,
+        button: IconButton(
+          key: const ValueKey('open-reader'),
+          tooltip: l.readerOpen,
+          onPressed: reader,
+          icon: const Icon(Icons.chrome_reader_mode_outlined),
+        ),
+        menu: (Icons.chrome_reader_mode_outlined, l.readerShort, null, reader),
+      ),
+    ];
+    final shown = fitBarItems([for (final i in items) i.keep], room - 8);
+    final more = [
+      for (final (n, i) in items.indexed)
+        if (!shown.contains(n) && i.menu != null) i.menu!,
+    ];
+    return Card(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (n, i) in items.indexed)
+            if (shown.contains(n)) ...[
+              i.button,
+              // How much the page is enlarged: beside the fold button.
+              if (n == 0) const _EnlargedBadge(),
+            ],
+          if (more.isNotEmpty || ws.pages.length > 1)
+            MenuAnchor(
+              menuChildren: [
+                for (final (icon, label, on, action) in more)
+                  MenuItemButton(
+                    leadingIcon: Icon(icon),
+                    trailingIcon: on == true ? const Icon(Icons.check) : null,
+                    onPressed: action,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 260),
+                      child: Text(label, overflow: TextOverflow.ellipsis),
+                    ),
+                  ),
+                if (ws.pages.length > 1)
+                  MenuItemButton(
+                    key: const ValueKey('page-arrows-toggle'),
+                    leadingIcon: const Icon(Icons.swap_horiz),
+                    trailingIcon: arrows ? const Icon(Icons.check) : null,
+                    onPressed: () => togglePanel(ref, Panels.pageArrows),
+                    child: Text(l.pageArrows),
+                  ),
+              ],
+              builder: (context, menu, _) => IconButton(
+                key: const ValueKey('zoom-bar-more'),
+                tooltip: l.phoneMore,
+                onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+                icon: const Icon(Icons.more_vert),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -216,7 +391,9 @@ class _PageViewerState extends ConsumerState<PageViewer> {
 
     // The view buttons lie over the page: folding them changes no room.
     ref.listen(
-      settingsProvider.select((s) => (s.hiddenPanels.where((p) => p != Panels.zoom).toList()..sort()).join(',')),
+      settingsProvider.select(
+        (s) => (s.hiddenPanels.where((p) => p != Panels.zoom && p != Panels.pageArrows).toList()..sort()).join(','),
+      ),
       refit,
     );
     ref.listen(settingsPanelProvider.select((s) => s != null), refit);
@@ -319,91 +496,7 @@ class _PageViewerState extends ConsumerState<PageViewer> {
                       Positioned(
                         right: 12,
                         bottom: 12,
-                        child: panelHidden(ref, Panels.zoom)
-                            // Folded: one button brings the bar back.
-                            ? Card(
-                                child: IconButton(
-                                  key: const ValueKey('zoom-bar-show'),
-                                  tooltip: l.panelShow(l.panelZoom),
-                                  onPressed: () => togglePanel(ref, Panels.zoom),
-                                  icon: const Icon(Icons.zoom_in_map),
-                                ),
-                              )
-                            : Card(
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    IconButton(
-                                      key: const ValueKey('zoom-bar-hide'),
-                                      tooltip: l.panelHide(l.panelZoom),
-                                      onPressed: () => togglePanel(ref, Panels.zoom),
-                                      icon: const Icon(Icons.chevron_right),
-                                    ),
-                                    const _EnlargedBadge(),
-                                    IconButton(
-                                      tooltip: l.shelfToggle('${ref.watch(shelfProvider).length}'),
-                                      isSelected: ref.watch(shelfOpenProvider),
-                                      onPressed: () => ref.read(shelfOpenProvider.notifier).toggle(),
-                                      icon: Badge(
-                                        isLabelVisible: ref.watch(shelfProvider).isNotEmpty,
-                                        label: Text('${ref.watch(shelfProvider).length}'),
-                                        child: const Icon(Icons.inventory_2_outlined),
-                                      ),
-                                    ),
-                                    IconButton(
-                                      tooltip: l.navigatorToggle(
-                                        KeyBindings.of(ref.read(settingsProvider)).labelOf(ShortcutAction.navigator),
-                                      ),
-                                      isSelected: showNavigator,
-                                      onPressed: () => ref
-                                          .read(settingsProvider.notifier)
-                                          .change((s) => s.showNavigator = !s.showNavigator),
-                                      icon: const Icon(Icons.picture_in_picture_outlined),
-                                      selectedIcon: const Icon(Icons.picture_in_picture),
-                                    ),
-                                    IconButton(
-                                      tooltip: l.zoomOut,
-                                      onPressed: () => _zoom(1 / 1.25),
-                                      icon: const Icon(Icons.zoom_out),
-                                    ),
-                                    // The strip zooms and scrolls on its own: follow it.
-                                    ListenableBuilder(
-                                      listenable: _transform,
-                                      builder: (context, _) => SizedBox(
-                                        width: 48,
-                                        child: Text(
-                                          '${_percent(MediaQuery.devicePixelRatioOf(context)).round()}%',
-                                          textAlign: TextAlign.center,
-                                        ),
-                                      ),
-                                    ),
-                                    IconButton(
-                                      tooltip: l.zoomIn,
-                                      onPressed: () => _zoom(1.25),
-                                      icon: const Icon(Icons.zoom_in),
-                                    ),
-                                    IconButton(
-                                      tooltip: l.zoomFit,
-                                      onPressed: _fit,
-                                      icon: const Icon(Icons.fit_screen_outlined),
-                                    ),
-                                    IconButton(
-                                      tooltip: l.zoomActual,
-                                      onPressed: _actualSize,
-                                      icon: const Icon(Icons.crop_original),
-                                    ),
-                                    // The chapter on the whole screen, to read (the owner's wish,
-                                    // 2026-12-07); here, by the view's own buttons, it fits a phone
-                                    // on its side too.
-                                    IconButton(
-                                      key: const ValueKey('open-reader'),
-                                      tooltip: l.readerOpen,
-                                      onPressed: () => openReader(context, ref.read(workspaceProvider).current),
-                                      icon: const Icon(Icons.chrome_reader_mode_outlined),
-                                    ),
-                                  ],
-                                ),
-                              ),
+                        child: _viewBar(context, ws, showNavigator, viewport.width - 24),
                       ),
                       if (ref.watch(shelfOpenProvider))
                         Positioned(right: 12, bottom: 76, child: ShelfCard(readOnly: readOnly)),
@@ -495,6 +588,26 @@ class _PageViewerState extends ConsumerState<PageViewer> {
       ],
     );
   }
+}
+
+/// A button of the view's bar: [keep] orders which stay when the room is
+/// short (0 first); [menu] is its line in the "more" menu (icon, label, on
+/// for a switch, what it does), none for what has no place there.
+class _BarItem {
+  const _BarItem({required this.keep, required this.button, this.menu});
+
+  final int keep;
+  final Widget button;
+  final (IconData, String, bool?, VoidCallback)? menu;
+}
+
+/// Which of the bar's buttons (by their [keep] order, 48 px each) fit into
+/// [room], one place left for the "more" button.
+@visibleForTesting
+Set<int> fitBarItems(List<int> keep, double room) {
+  final slots = (room / 48).floor() - 1;
+  final order = [for (var i = 0; i < keep.length; i++) i]..sort((a, b) => keep[a].compareTo(keep[b]));
+  return order.take(math.max(1, slots)).toSet();
 }
 
 /// View, tools, brush size, undo and redo.

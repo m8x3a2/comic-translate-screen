@@ -3063,9 +3063,6 @@ class MappedLocalizations extends AppLocalizations {
   String get chatTitle => _s('chatTitle', () => base.chatTitle);
 
   @override
-  String get chatSubtitle => _s('chatSubtitle', () => base.chatSubtitle);
-
-  @override
   String get chatModeBoth => _s('chatModeBoth', () => base.chatModeBoth);
 
   @override
@@ -7129,5 +7126,59 @@ class MappedLocalizations extends AppLocalizations {
 
   @override
   String get cleanupSentPictures => _s('cleanupSentPictures', () => base.cleanupSentPictures);
+
+  @override
+  String get pageArrows => _s('pageArrows', () => base.pageArrows);
+
+  @override
+  String get chatEveryLabel => _s('chatEveryLabel', () => base.chatEveryLabel);
+
+  @override
+  String get chatEveryApply => _s('chatEveryApply', () => base.chatEveryApply);
+
+  @override
+  String get chatEveryUnit => _s('chatEveryUnit', () => base.chatEveryUnit);
+
+  @override
+  String get blockNumbersTip => _s('blockNumbersTip', () => base.blockNumbersTip);
+
+  @override
+  String blockNumbersWrong(String part, String count) => _s('blockNumbersWrong', () => base.blockNumbersWrong(part, count), {'part': part, 'count': count});
+
+  @override
+  String get chatZipFiles => _s('chatZipFiles', () => base.chatZipFiles);
+
+  @override
+  String get chatZipFilesHelp => _s('chatZipFilesHelp', () => base.chatZipFilesHelp);
+
+  @override
+  String chatFilesCopied(int count) => _s('chatFilesCopied', () => base.chatFilesCopied(count), {'count': count});
+
+  @override
+  String get readerThumbnails => _s('readerThumbnails', () => base.readerThumbnails);
+
+  @override
+  String get readerMode => _s('readerMode', () => base.readerMode);
+
+  @override
+  String get readerModePages => _s('readerModePages', () => base.readerModePages);
+
+  @override
+  String get readerModeRtl => _s('readerModeRtl', () => base.readerModeRtl);
+
+  @override
+  String get readerModeStrip => _s('readerModeStrip', () => base.readerModeStrip);
+
+  @override
+  String get screenCutOff => _s('screenCutOff', () => base.screenCutOff);
+
+  @override
+  String shelfShort(String count) => _s('shelfShort', () => base.shelfShort(count), {'count': count});
+
+  @override
+  String get navigatorShort => _s('navigatorShort', () => base.navigatorShort);
+
+  @override
+  String get readerShort => _s('readerShort', () => base.readerShort);
 
 }

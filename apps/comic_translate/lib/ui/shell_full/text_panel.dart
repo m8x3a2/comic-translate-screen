@@ -28,6 +28,7 @@ import 'batch_dialogs.dart';
 import 'block_style_editor.dart';
 import 'dictionary_dialog.dart';
 import 'find_replace.dart';
+import 'page_numbers_field.dart';
 import 'run_editor.dart';
 
 /// The find panel is open.
@@ -678,11 +679,11 @@ class _GroupEditor extends ConsumerWidget {
           children: [
             // The count on a line of its own (the numbers while they are few),
             // the buttons under it: a narrow panel keeps both readable.
-            Text(
-              picked.length <= 20
-                  ? '${l.pickedCount('${picked.length}')} (${picked.map((i) => i + 1).join(', ')})'
-                  : l.pickedCount('${picked.length}'),
-              style: theme.textTheme.titleSmall,
+            Text(l.pickedCount('${picked.length}'), style: theme.textTheme.titleSmall),
+            // The numbers can be typed too, `1-5, 8` (the owner, 2026-12-09).
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: BlockNumbersField(enabled: !busy),
             ),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,

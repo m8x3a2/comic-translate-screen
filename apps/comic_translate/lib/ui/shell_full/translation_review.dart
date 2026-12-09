@@ -54,59 +54,79 @@ class TranslationReviewPanel extends ConsumerWidget {
         ..selectBlock(miss.blockIndex);
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ListTile(
-          dense: true,
-          title: Text(l.translationReview),
-          subtitle: Text(chapter.isEmpty ? l.translationReviewScope : chapter, maxLines: 1),
-          trailing: IconButton(
-            tooltip: l.close,
-            onPressed: ref.read(translationReviewProvider.notifier).close,
-            icon: const Icon(Icons.close),
-          ),
-        ),
-        Expanded(
-          child: misses.isEmpty
-              ? Center(child: Text(l.translationReviewEmpty))
-              : ListView.builder(
-                  itemCount: misses.length,
-                  itemBuilder: (context, i) {
-                    final miss = misses[i];
-                    return ListTile(
-                      dense: true,
-                      selected: miss.page.id == currentPage.id && miss.blockIndex == currentBlock,
-                      title: Text(
-                        '${miss.page.name} · #${miss.blockIndex + 1}',
+    final retry = busy || !misses.any((miss) => canRetryTranslation(miss.block))
+        ? null
+        : () =>
+              ref.read(stepsProvider.notifier).run(ManualStep.translate, DialogBatchUi(context), retryOmissions: true);
+    // The buttons in the title's line: a phone on its side gives the panel
+    // a third of little height, and buttons below went over the text panel
+    // (the owner, 2026-12-09).
+    return ClipRect(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 4, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(l.translationReview, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text(
+                        chapter.isEmpty ? l.translationReviewScope : chapter,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall,
                       ),
-                      subtitle: Text(miss.block.text, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      onTap: () => show(i),
-                    );
-                  },
+                    ],
+                  ),
                 ),
-        ),
-        OverflowBar(
-          alignment: MainAxisAlignment.end,
-          children: [
-            TextButton(
-              onPressed: busy || !misses.any((miss) => canRetryTranslation(miss.block))
-                  ? null
-                  : () => ref
-                        .read(stepsProvider.notifier)
-                        .run(ManualStep.translate, DialogBatchUi(context), retryOmissions: true),
-              child: Text(l.translationReviewRetry),
+                IconButton(
+                  key: const ValueKey('review-retry'),
+                  tooltip: l.translationReviewRetry,
+                  onPressed: retry,
+                  icon: const Icon(Icons.translate),
+                ),
+                IconButton(
+                  key: const ValueKey('review-next'),
+                  tooltip: l.translationReviewNext,
+                  onPressed: misses.isEmpty ? null : () => show(next < 0 ? 0 : next),
+                  icon: const Icon(Icons.arrow_downward),
+                ),
+                IconButton(
+                  tooltip: l.close,
+                  onPressed: ref.read(translationReviewProvider.notifier).close,
+                  icon: const Icon(Icons.close),
+                ),
+              ],
             ),
-            TextButton(
-              onPressed: misses.isEmpty ? null : () => show(next < 0 ? 0 : next),
-              child: Text(l.translationReviewNext),
-            ),
-          ],
-        ),
-        const Divider(height: 1),
-      ],
+          ),
+          Expanded(
+            child: misses.isEmpty
+                ? Center(child: Text(l.translationReviewEmpty))
+                : ListView.builder(
+                    itemCount: misses.length,
+                    itemBuilder: (context, i) {
+                      final miss = misses[i];
+                      return ListTile(
+                        dense: true,
+                        selected: miss.page.id == currentPage.id && miss.blockIndex == currentBlock,
+                        title: Text(
+                          '${miss.page.name} · #${miss.blockIndex + 1}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(miss.block.text, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        onTap: () => show(i),
+                      );
+                    },
+                  ),
+          ),
+          const Divider(height: 1),
+        ],
+      ),
     );
   }
 }

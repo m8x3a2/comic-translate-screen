@@ -3615,10 +3615,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatTitle => 'Exchange with a chat AI';
 
   @override
-  String get chatSubtitle =>
-      'ChatGPT, Gemini, Claude or any other. The program sends nothing itself: you carry the pictures and the instructions over, then paste the answer here.';
-
-  @override
   String get chatModeBoth => 'Read and translate';
 
   @override
@@ -8039,7 +8035,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatZipHelp =>
-      'Tick what goes into the file. Not every chat opens a ZIP (ChatGPT does); if yours does not, send the files as they are.';
+      'Tick what to send. Not every chat opens a ZIP (ChatGPT does); for one that does not, press \"As files\": the same files without the archive.';
 
   @override
   String get chatZipPrompt => 'Instructions (prompt.txt)';
@@ -8620,4 +8616,67 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get cleanupSentPictures =>
       'Pictures sent to models (history of requests)';
+
+  @override
+  String get pageArrows => 'Page arrows on this bar';
+
+  @override
+  String get chatEveryLabel => 'New sheet every';
+
+  @override
+  String get chatEveryApply => 'Set';
+
+  @override
+  String get chatEveryUnit => 'pieces';
+
+  @override
+  String get blockNumbersTip =>
+      'Pick bubbles by their numbers, e.g. 1,5-8,10, and press Enter.';
+
+  @override
+  String blockNumbersWrong(String part, String count) {
+    return 'Did not understand \"$part\": the page has $count bubbles';
+  }
+
+  @override
+  String get chatZipFiles => 'As files';
+
+  @override
+  String get chatZipFilesHelp =>
+      'The same files without the archive, for a chat that does not open ZIP';
+
+  @override
+  String chatFilesCopied(int count) {
+    return '$count files copied: paste them into the chat with Ctrl+V.';
+  }
+
+  @override
+  String get readerThumbnails => 'All pages';
+
+  @override
+  String get readerMode => 'How pages turn';
+
+  @override
+  String get readerModePages => 'Left to right';
+
+  @override
+  String get readerModeRtl => 'Right to left (manga)';
+
+  @override
+  String get readerModeStrip => 'One long strip (manhwa)';
+
+  @override
+  String get screenCutOff =>
+      'the answer stopped at its length limit: raise \"Longest answer to one reading\" in the screen settings, or read a smaller area. Thinking models spend that length on thinking too.';
+
+  @override
+  String shelfShort(String count) {
+    return 'Shelf ($count)';
+  }
+
+  @override
+  String get navigatorShort => 'Mini view';
+
+  @override
+  String get readerShort => 'Read';
 }

@@ -20,6 +20,10 @@ abstract final class Panels {
   /// The view's buttons in the page's corner (zoom, mini view, shelf,
   /// reader): folded into one button (the owner's wish).
   static const zoom = 'zoom';
+
+  /// The page arrows on the view's bar (the owner's wish, 2026-12-09):
+  /// hidden by its "more" menu.
+  static const pageArrows = 'page_arrows';
 }
 
 /// On a phone held upright the tools over the page are folded until opened

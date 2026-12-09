@@ -126,15 +126,30 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('the page keeps its fit when a keyboard comes and goes (phone: it fell to 4 %, 2026-12-06)', (tester) async {
+  testWidgets('the page keeps its fit when a keyboard comes and goes (phone: it fell to 4 %, 2026-12-06)', (
+    tester,
+  ) async {
     await openTranslatedPage(tester);
     // The page's picture is read for real (its size: what the fit goes by).
-    for (var i = 0; i < 10 && tester.widget<InteractiveViewer>(find.byType(InteractiveViewer).first).transformationController!.value.entry(0, 0) == 1; i++) {
+    for (
+      var i = 0;
+      i < 10 &&
+          tester
+                  .widget<InteractiveViewer>(find.byType(InteractiveViewer).first)
+                  .transformationController!
+                  .value
+                  .entry(0, 0) ==
+              1;
+      i++
+    ) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
       await settle(tester);
     }
-    double zoom() =>
-        tester.widget<InteractiveViewer>(find.byType(InteractiveViewer).first).transformationController!.value.entry(0, 0);
+    double zoom() => tester
+        .widget<InteractiveViewer>(find.byType(InteractiveViewer).first)
+        .transformationController!
+        .value
+        .entry(0, 0);
     final fitted = zoom();
     expect(fitted, greaterThan(1));
     // The keyboard takes all the room, then slides away: a little room first.
@@ -1178,11 +1193,13 @@ void main() {
     await clickCard(tester, 'Три', LogicalKeyboardKey.controlLeft);
     expect(ws().blockSelection, [0, 2]);
     expect(ws().selectedBlock, 2);
-    expect(find.text('Выбрано пузырей: 2 (1, 3)'), findsOneWidget);
+    expect(find.text('Выбрано пузырей: 2'), findsOneWidget);
+    final numbers = find.descendant(of: find.byKey(const ValueKey('block-numbers')), matching: find.byType(TextField));
+    expect(tester.widget<TextField>(numbers).controller!.text, '1,3', reason: 'the numbers in a field of their own');
     // Shift + click on the second: everything from the third to it.
     await clickCard(tester, 'Два', LogicalKeyboardKey.shiftLeft);
     expect(ws().blockSelection, [0, 1, 2]);
-    expect(find.text('Выбрано пузырей: 3 (1, 2, 3)'), findsOneWidget);
+    expect(find.text('Выбрано пузырей: 3'), findsOneWidget);
 
     // Bold for all three as one undo step.
     final bold = find.byTooltip('Жирный');
@@ -1222,6 +1239,15 @@ void main() {
     await ctrl(tester, LogicalKeyboardKey.keyZ);
     expect(blocks().length, 3);
     expect(ws().pickedBlocks, isEmpty);
+    // Numbers typed (the owner, 2026-12-09): the first and the third again.
+    container.read(workspaceProvider.notifier).pickAllBlocks();
+    await tester.pump();
+    await tester.ensureVisible(numbers);
+    await tester.pump();
+    await tester.enterText(numbers, '1,3');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(ws().blockSelection, [0, 2]);
   });
 
   testWidgets('"Apply to others": the ticked parts of one bubble\'s look go to the page', (tester) async {

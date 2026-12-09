@@ -204,4 +204,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(heading).dy, lessThan(500));
   });
+
+  // The owner, 2026-12-09: on a phone held upright "Save as" ran off the
+  // window's right edge.
+  testWidgets('a phone held upright: the buttons of the help stay inside the window', (tester) async {
+    tester.view.physicalSize = const Size(384, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          locale: const Locale('ru'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) =>
+                TextButton(onPressed: () => showHelp(context, HelpTopic.exchange), child: const Text('open')),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    // The buttons are laid out while the page is still being read.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Открыть в другой программе'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    final dialog = tester.getRect(find.byType(Dialog));
+    for (final label in ['Открыть в другой программе', 'Сохранить как…']) {
+      final button = find.text(label);
+      if (button.evaluate().isEmpty) continue;
+      expect(tester.getRect(button).right, lessThanOrEqualTo(dialog.right), reason: label);
+    }
+  });
 }

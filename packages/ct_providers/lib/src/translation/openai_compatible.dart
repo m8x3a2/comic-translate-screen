@@ -375,7 +375,8 @@ class OpenAiCompatibleTranslator implements Translator {
               {
                 'type': 'image_url',
                 'image_url': {
-                  'url': 'data:image/jpeg;base64,${base64Encode(ImageCodec.encodeJpeg(image, quality: 75))}',
+                  'url':
+                      'data:image/jpeg;base64,${base64Encode(ImageCodec.encodeJpeg(pageForModel(image), quality: 75))}',
                 },
               },
           ],
@@ -1321,4 +1322,18 @@ KeyStatus parseOpenRouterKeyStatus(Map<String, Object?> data) {
     label: data['label'] as String? ?? '',
     freeTier: data['is_free_tier'] as bool?,
   );
+}
+
+/// The longest side of a whole page sent to a model: the services make a
+/// picture smaller themselves (to about 2000 px or less), so a bigger scan
+/// only took longer to send (a 3000 px page was sent whole before
+/// 2026-12-09).
+const pageForModelPx = 2048;
+
+/// [page] no longer than [pageForModelPx] on its longest side.
+RgbImage pageForModel(RgbImage page) {
+  final longest = page.width > page.height ? page.width : page.height;
+  if (longest <= pageForModelPx) return page;
+  final f = pageForModelPx / longest;
+  return resizeRgb(page, (page.width * f).round(), (page.height * f).round());
 }
