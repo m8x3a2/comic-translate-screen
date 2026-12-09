@@ -167,7 +167,10 @@ class _GroupsDialogState extends State<_GroupsDialog> {
             children: [
               Text(l.dataGroupsHint, style: small),
               const SizedBox(height: 12),
+              // The path on a line of its own: on a phone a row beside the
+              // button left it a narrow column.
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Icon(Icons.folder_outlined),
                   const SizedBox(width: 8),
@@ -178,14 +181,17 @@ class _GroupsDialogState extends State<_GroupsDialog> {
                       style: _place == null ? TextStyle(color: theme.colorScheme.onSurfaceVariant) : null,
                     ),
                   ),
-                  if (desktop || Platform.isAndroid)
-                    TextButton(
-                      key: const ValueKey('data-groups-pick'),
-                      onPressed: _pick,
-                      child: Text(l.dataGroupsPick),
-                    ),
                 ],
               ),
+              if (desktop || Platform.isAndroid)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    key: const ValueKey('data-groups-pick'),
+                    onPressed: _pick,
+                    child: Text(l.dataGroupsPick),
+                  ),
+                ),
               if (_problem != null) Text(_problem!, style: TextStyle(color: theme.colorScheme.error)),
               const Divider(),
               for (final g in DataGroup.values)
