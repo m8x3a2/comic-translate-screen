@@ -22,6 +22,7 @@ import 'package:ct_providers/ct_providers.dart';
 import 'package:path/path.dart' as p;
 
 import 'page_pipeline.dart';
+import 'word_list.dart' show wordListFile;
 
 /// The plugins of a pipeline.
 enum PipelinePart { detector, ocr, translator, inpainter, textMask }
@@ -39,9 +40,14 @@ class WorkerSetup {
     this.preload = const {...PipelinePart.values},
     this.usageFile,
     this.historyFile,
-  });
+    String? wordList,
+  }) : wordList = wordList ?? wordListFile;
 
   final PipelineSpec spec;
+
+  /// The word list copied out of the APK ([wordListFile] of the app's
+  /// isolate), for the recognition levels in the worker.
+  final String? wordList;
   final String modelsDir;
 
   /// Test mode: a run folder with every stage's artifacts is created here.
@@ -694,6 +700,7 @@ Object _sendable(Object e) => switch (e) {
 
 Future<void> _workerMain((SendPort, WorkerSetup) args) async {
   final (toMain, setup) = args;
+  wordListFile ??= setup.wordList;
   final inbox = ReceivePort();
   final forward = _PortSink(toMain);
   final redactor = Redactor(homeDir: setup.homeDir);

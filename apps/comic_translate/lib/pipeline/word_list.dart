@@ -8,7 +8,14 @@ import 'dart:io';
 import 'package:ct_core/ct_core.dart';
 import 'package:path/path.dart' as p;
 
-const _asset = 'assets/dict/en_words.txt';
+const wordListAsset = 'assets/dict/en_words.txt';
+
+/// The word list copied out of the APK (Android keeps the assets inside
+/// it, where no path reaches them): set in the app's isolate by
+/// [extractWordList] and handed to the workers ([WorkerSetup]). Without it
+/// the phone had no recognition levels at all (2026-12-09: "High" read as
+/// "Simple") and no splitting of glued words.
+String? wordListFile;
 
 Future<String?>? _text;
 Future<GluedWords?>? _glued;
@@ -27,7 +34,11 @@ Future<String?> _readText() => _text ??= _load();
 
 Future<String?> _load() async {
   final exeDir = p.dirname(Platform.resolvedExecutable);
-  for (final path in [p.join(exeDir, 'data', 'flutter_assets', _asset), p.join(Directory.current.path, _asset)]) {
+  for (final path in [
+    ?wordListFile,
+    p.join(exeDir, 'data', 'flutter_assets', wordListAsset),
+    p.join(Directory.current.path, wordListAsset),
+  ]) {
     final file = File(path);
     if (await file.exists()) return file.readAsString();
   }

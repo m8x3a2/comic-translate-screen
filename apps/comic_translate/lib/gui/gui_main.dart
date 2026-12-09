@@ -3,10 +3,12 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../app_info.dart';
 import '../bootstrap.dart';
+import '../pipeline/word_list_extract.dart';
 import '../screen/screen_mode.dart';
 import '../state/app_state.dart';
 import '../ui/app.dart';
@@ -20,6 +22,14 @@ Future<void> guiMain(List<String> args) async {
   );
   await services.init();
   final log = services.appLog.child(stage: 'gui');
+  // The word list of the recognition levels, out of the APK.
+  if (Platform.isAndroid) {
+    try {
+      await extractWordList(Directory(p.join(services.paths.root.path, 'assets')));
+    } catch (e, st) {
+      log.error('word_list_extract_failed', e, st);
+    }
+  }
 
   // Every unhandled error ends up in logs/app.jsonl (redacted).
   FlutterError.onError = (details) {
