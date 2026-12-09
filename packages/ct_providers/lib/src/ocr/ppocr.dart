@@ -182,6 +182,14 @@ List<String> ppocrModelsFor(String sourceLanguage) {
   return [ppocrRecModels[ppocrLanguageFor(sourceLanguage)]!.$1.id];
 }
 
+/// The readers of one script each that "Auto" chooses from, page by page
+/// (PaddleOCR's of every script, manga-ocr for Japanese): a run loads the
+/// one of the script found, not all (the memory estimate counts one).
+final Set<String> autoScriptReaderIds = {
+  for (final bucket in scriptOcrBuckets.values) ppocrRecModels[ppocrLanguageForBucket(bucket)]!.$1.id,
+  'manga-ocr-mobile',
+};
+
 /// Sets every block's source language code, as the original OCR processor
 /// does before recognition.
 void applySourceLanguage(List<TextBlock> blocks, String sourceLanguage) {

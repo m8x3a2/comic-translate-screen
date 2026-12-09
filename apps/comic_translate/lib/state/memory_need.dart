@@ -7,8 +7,11 @@
 library;
 
 import 'package:ct_core/ct_core.dart';
+import 'package:ct_providers/ct_providers.dart' show autoScriptReaderIds;
 
+import '../pipeline/pipeline_worker.dart' show PipelinePart;
 import 'batch.dart';
+import 'worker_pool.dart' show readingPlan;
 
 /// The app itself with a page open, without models.
 const appBaseMb = 400;
@@ -35,11 +38,36 @@ int modelsMemoryMb(Iterable<String> ids) {
   return llama + (onnx * onnxShare).round();
 }
 
+/// The models [settings] load (measured on the owner's phone, 2026-12-09):
+/// - not the translator's when the reading model translates as it reads
+///   (DeepSeek read and translated; the offline 9B was counted and never
+///   loaded: 6.2 GB estimated, 1.7 GB at most);
+/// - with the source language "Auto", the reader of one script, the
+///   heaviest, not of all of them ([autoScriptReaderIds]): a page is read by
+///   the reader of its script only (all counted: 9.4 GB estimated, 5.7 GB at
+///   most, the Latin reader alone loaded). Pages of several scripts in one
+///   run load one more each.
+Set<String> loadedModelIds(PluginRegistry registry, AppSettings settings) {
+  final ids = chosenModelIds(
+    registry,
+    settings,
+    parts: {
+      for (final part in PipelinePart.values)
+        if (part != PipelinePart.translator || readingPlan(registry, settings)?.together != true) part,
+    },
+  );
+  final readers = ids.where(autoScriptReaderIds.contains).toList();
+  if (readers.length < 2) return ids;
+  int mb(String id) => ModelCatalog.byId(id)?.memoryMb ?? 0;
+  final heaviest = readers.reduce((a, b) => mb(b) > mb(a) ? b : a);
+  return ids.difference(readers.toSet())..add(heaviest);
+}
+
 /// What [settings] need while a page is processed: the app and the models of
 /// every step; with [AppSettings.unloadBetweenSteps] the biggest one alone
 /// (each step loads its own after the one before is unloaded).
 int settingsMemoryMb(PluginRegistry registry, AppSettings settings) {
-  final ids = chosenModelIds(registry, settings);
+  final ids = loadedModelIds(registry, settings);
   if (!settings.unloadBetweenSteps) return appBaseMb + modelsMemoryMb(ids);
   var biggest = 0;
   for (final id in ids) {
@@ -72,7 +100,7 @@ int pageableMemoryMb(Iterable<String> ids) {
 
 /// [pageableMemoryMb] of the models [settings] choose.
 int settingsPageableMb(PluginRegistry registry, AppSettings settings) =>
-    pageableMemoryMb(chosenModelIds(registry, settings));
+    pageableMemoryMb(loadedModelIds(registry, settings));
 
 /// [pageableMemoryMb] of working at [level] (the bigger of comics and screens).
 int levelPageableMb(PluginRegistry registry, AppSettings settings, ReadLevel level) =>

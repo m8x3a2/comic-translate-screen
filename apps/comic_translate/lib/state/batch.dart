@@ -308,7 +308,7 @@ class BatchNotifier extends Notifier<BatchState> {
         'pages': todo.length,
         'translator': settings.translator,
         'need_mb': settingsMemoryMb(registry, settings),
-        'models': (chosenModelIds(registry, settings).toList()..sort()).join(','),
+        'models': (loadedModelIds(registry, settings).toList()..sort()).join(','),
       });
       // Reading or translating through a chat: the text of every page is
       // found first, then the exchange window, then cleaning and drawing.

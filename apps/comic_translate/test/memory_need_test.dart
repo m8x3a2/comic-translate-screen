@@ -35,9 +35,8 @@ void main() {
       ..sourceLanguage = 'English';
     s.plugins['opus_mt'] = {'level': 'low'};
     final all = settingsMemoryMb(registry, s);
-    final biggest = [
-      for (final id in chosenModelIds(registry, s)) ModelCatalog.byId(id)?.memoryMb ?? 0,
-    ].reduce((a, b) => a > b ? a : b);
+    final biggest = [for (final id in chosenModelIds(registry, s)) ModelCatalog.byId(id)?.memoryMb ?? 0]
+        .reduce((a, b) => a > b ? a : b);
     s.unloadBetweenSteps = true;
     expect(settingsMemoryMb(registry, s), appBaseMb + biggest);
     expect(settingsMemoryMb(registry, s), lessThan(all));
@@ -110,5 +109,36 @@ void main() {
   test('a GGUF model file counts as able to stay on disk, ONNX models do not', () {
     expect(pageableMemoryMb([ModelCatalog.indexTranslate9b.id]), ModelCatalog.indexTranslate9b.totalSize >> 20);
     expect(pageableMemoryMb([ModelCatalog.opusMtBigEnRu.id, 'unknown']), 0);
+  });
+
+  // Measured on the owner's phone (2026-12-09): the estimate counted models
+  // that were never loaded.
+  test('a reading model that translates too: the offline translator is not counted', () {
+    final registry = builtInRegistry();
+    final s = AppSettings()
+      ..ocr = 'openai_compatible_ocr'
+      ..translator = 'opus_mt'
+      ..sourceLanguage = 'English';
+    s.plugins['opus_mt'] = {'level': 'high'};
+    s.plugins['openai_compatible_ocr'] = {'together': false};
+    expect(loadedModelIds(registry, s), contains(ModelCatalog.indexTranslate9b.id));
+    final apart = settingsMemoryMb(registry, s);
+    s.plugins['openai_compatible_ocr'] = {'together': true};
+    expect(loadedModelIds(registry, s), isNot(contains(ModelCatalog.indexTranslate9b.id)));
+    expect(settingsMemoryMb(registry, s), apart - ModelCatalog.indexTranslate9b.memoryMb!);
+  });
+
+  test('"Auto": the reader of one script is counted, the heaviest, not one of every script', () {
+    final registry = builtInRegistry();
+    final s = AppSettings()
+      ..translator = 'opus_mt'
+      ..sourceLanguage = Languages.auto;
+    s.plugins['opus_mt'] = {'level': 'low'};
+    final chosen = chosenModelIds(registry, s).where(autoScriptReaderIds.contains);
+    expect(chosen.length, greaterThan(1), reason: 'all of them can be needed, so all are downloaded');
+    final loaded = loadedModelIds(registry, s).where(autoScriptReaderIds.contains).toList();
+    expect(loaded, hasLength(1));
+    final most = chosen.map((id) => ModelCatalog.byId(id)!.memoryMb!).reduce((a, b) => a > b ? a : b);
+    expect(ModelCatalog.byId(loaded.single)!.memoryMb, most);
   });
 }
