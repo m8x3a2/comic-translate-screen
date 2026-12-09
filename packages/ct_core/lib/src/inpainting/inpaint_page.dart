@@ -340,6 +340,17 @@ class _PageCache {
           if (clip != null && clip.data[(y - bb.y1) * bb.width + (x - bb.x1)] != 0) allowed[y * w + x] = 1;
         }
       }
+      // Letters in the bubble's own text box stay for the network: by the
+      // bubble's edge they fall outside its interior, so they were neither
+      // filled nor cleaned (the owner's phone, 2026-12-09: bits of "F" and
+      // "a" left in a bubble of Pepper&Carrot E06P05). The outline is not
+      // a letter: it still goes.
+      final t = b.xyxy.clampTo(w, h);
+      for (var y = t.y1; y < t.y2; y++) {
+        for (var x = t.x1; x < t.x2; x++) {
+          if (isNetworkMaskValue(mask.data[y * w + x])) allowed[y * w + x] = 1;
+        }
+      }
     }
     // Unlike the original, the letters of blocks left to the network stay:
     // a touching bubble's box often covers part of them.
