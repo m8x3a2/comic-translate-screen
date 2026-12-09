@@ -143,6 +143,82 @@ List<String> oddCharacters(String text) => {
 
 final _odd = RegExp(r'[\p{M}\p{Co}\p{Cc}]', unicode: true);
 
+/// Scripts a translation may stray into, as Unicode script names. Letters
+/// of others are never banned (too rare to matter, or unknown).
+const _scripts = [
+  'Latin', 'Cyrillic', 'Greek', 'Armenian', 'Georgian', 'Hebrew', 'Arabic', 'Thai', 'Lao', 'Khmer', //
+  'Devanagari', 'Bengali', 'Tamil', 'Telugu', 'Han', 'Hiragana', 'Katakana', 'Hangul',
+];
+final _scriptOf = {for (final name in _scripts) name: RegExp('\\p{Script=$name}', unicode: true)};
+
+/// The scripts of a translation into [language] (by its English name); null:
+/// not known, nothing is banned.
+List<String>? targetScripts(String language) => switch (language) {
+  'Russian' ||
+  'Ukrainian' ||
+  'Belarusian' ||
+  'Bulgarian' ||
+  'Serbian' ||
+  'Macedonian' ||
+  'Kazakh' ||
+  'Mongolian' => ['Cyrillic'],
+  'Japanese' => ['Han', 'Hiragana', 'Katakana'],
+  'Chinese' || 'Simplified Chinese' || 'Traditional Chinese' => ['Han'],
+  'Korean' => ['Hangul', 'Han'],
+  'Greek' => ['Greek'],
+  'Hebrew' => ['Hebrew'],
+  'Arabic' || 'Persian' || 'Urdu' => ['Arabic'],
+  'Thai' => ['Thai'],
+  'Hindi' || 'Marathi' || 'Nepali' => ['Devanagari'],
+  'Armenian' => ['Armenian'],
+  'Georgian' => ['Georgian'],
+  'English' ||
+  'French' ||
+  'German' ||
+  'Spanish' ||
+  'Italian' ||
+  'Portuguese' ||
+  'Brazilian Portuguese' ||
+  'Uzbek' ||
+  'Malay' ||
+  'Polish' ||
+  'Czech' ||
+  'Dutch' ||
+  'Turkish' ||
+  'Vietnamese' ||
+  'Indonesian' ||
+  'Romanian' ||
+  'Hungarian' ||
+  'Swedish' ||
+  'Finnish' ||
+  'Danish' ||
+  'Norwegian' ||
+  'Croatian' ||
+  'Slovak' ||
+  'Slovenian' => const [],
+  _ => null,
+};
+
+/// The scripts whose letters a translation of [source] into [target] must
+/// not have: those of [_scripts] that are neither Latin (names, sounds), nor
+/// the target's, nor in the source text. Empty when the target is unknown.
+/// The owner's phone, 2026-12-09: the 9B model wrote "Komona" half in Thai
+/// letters ("Коโมนу"), which the font of the page did not have.
+Set<String> foreignScripts(String source, String target) {
+  final mine = targetScripts(target);
+  if (mine == null) return const {};
+  return {
+    for (final name in _scripts)
+      if (name != 'Latin' && !mine.contains(name) && !_scriptOf[name]!.hasMatch(source)) name,
+  };
+}
+
+/// Whether [rune] is a letter of one of [scripts].
+bool runeOfScripts(int rune, Set<String> scripts) {
+  final c = String.fromCharCode(rune);
+  return scripts.any((name) => _scriptOf[name]!.hasMatch(c));
+}
+
 /// The model's answer as the translation: no reasoning block, no "Translation:"
 /// label, no quotes the source did not have.
 String cleanOfflineLlmReply(String reply, String source) {
@@ -197,6 +273,16 @@ class OfflineLlmTranslator implements Translator {
   final EventLog? log;
   TextModel? _model;
 
+  /// The tokens of the banned scripts, per set of scripts (a pass over the
+  /// whole vocabulary, once).
+  final _banned = <String, Set<int>>{};
+
+  Set<int> _bannedFor(TextModel model, Set<String> scripts) {
+    if (scripts.isEmpty) return const {};
+    final key = (scripts.toList()..sort()).join(',');
+    return _banned[key] ??= model.tokensWhere((r) => runeOfScripts(r, scripts));
+  }
+
   Future<TextModel> _open() async {
     final made = _model;
     if (made != null) return made;
@@ -250,6 +336,7 @@ class OfflineLlmTranslator implements Translator {
           maxTokens: math.min(1024, 64 + source.length * 2),
           temperature: temperature,
           repeatPenalty: repeatPenalty,
+          banned: _bannedFor(model, foreignScripts(source, request.targetLanguage)),
         ),
         onToken: (_) async {
           await context.cancel.checkpoint();
@@ -275,5 +362,6 @@ class OfflineLlmTranslator implements Translator {
   Future<void> dispose() async {
     _model?.dispose();
     _model = null;
+    _banned.clear();
   }
 }

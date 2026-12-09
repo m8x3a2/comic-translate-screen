@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:ffi/ffi.dart';
 
 import 'bindings/llama_bindings.g.dart';
+import 'bindings/sampler_extra.dart';
 import 'vision_model.dart';
 
 /// `struct llama_chat_message { const char * role; const char * content; }`
@@ -25,6 +26,7 @@ class TextSampling {
     this.penaltyLastN = 64,
     this.maxTokens = 1024,
     this.seed = 42,
+    this.banned = const {},
   });
 
   final double temperature;
@@ -34,6 +36,9 @@ class TextSampling {
   final int penaltyLastN;
   final int maxTokens;
   final int seed;
+
+  /// Tokens never written (see [TextModel.tokensWhere]).
+  final Set<int> banned;
 }
 
 /// What [TextModel.generate] gives back.
@@ -143,6 +148,26 @@ class TextModel {
     }
   }
 
+  /// The tokens whose text has a character [test] accepts (pieces of
+  /// characters split over tokens are not looked at).
+  Set<int> tokensWhere(bool Function(int rune) test) {
+    if (_disposed) throw StateError('TextModel is disposed');
+    final found = <int>{};
+    final piece = malloc<ffi.Char>(256);
+    try {
+      final n = llama_vocab_n_tokens(_vocab);
+      for (var t = 0; t < n; t++) {
+        final len = llama_token_to_piece(_vocab, t, piece, 256, 0, false);
+        if (len <= 0) continue;
+        final text = utf8.decode(piece.cast<ffi.Uint8>().asTypedList(len), allowMalformed: true);
+        if (text.runes.any(test)) found.add(t);
+      }
+    } finally {
+      malloc.free(piece);
+    }
+    return found;
+  }
+
   /// The tokens of [text] (special marks of the template read as such).
   List<int> tokenize(String text) {
     final bytes = utf8.encode(text);
@@ -186,6 +211,21 @@ class TextModel {
     final one = malloc<ffi.Int32>();
     final piece = malloc<ffi.Char>(256);
     try {
+      // First in the chain: the banned tokens are gone before any choice.
+      if (sampling.banned.isNotEmpty) {
+        final n = sampling.banned.length;
+        final bias = malloc<llama_logit_bias>(n);
+        try {
+          for (final (i, t) in sampling.banned.indexed) {
+            bias[i]
+              ..token = t
+              ..bias = double.negativeInfinity;
+          }
+          llama_sampler_chain_add(sampler, llama_sampler_init_logit_bias(llama_vocab_n_tokens(_vocab), n, bias));
+        } finally {
+          malloc.free(bias);
+        }
+      }
       if (sampling.repeatPenalty != 1) {
         llama_sampler_chain_add(
           sampler,

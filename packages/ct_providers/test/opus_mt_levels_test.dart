@@ -70,6 +70,17 @@ void main() {
     expect(cleanOfflineLlmReply('<think>\n\n</think>\n\nПривет!', 'Hi!'), 'Привет!');
     expect(cleanOfflineLlmReply('Translation: Привет', 'Hi'), 'Привет');
     // What goes to the log when a letter may show as rubbish: codes, no text.
+    // Letters of scripts neither in the bubble nor in the target are kept
+    // out (the 9B model wrote "Komona" half in Thai on the phone).
+    expect(foreignScripts('people of Komona!', 'Russian'), allOf(contains('Thai'), isNot(contains('Cyrillic'))));
+    expect(foreignScripts('people of Komona!', 'Russian'), isNot(contains('Latin')));
+    // A bubble of two languages keeps both.
+    expect(foreignScripts('Hello, ありがとう!', 'Russian'), isNot(contains('Hiragana')));
+    expect(foreignScripts('Hello', 'Japanese'), isNot(anyOf(contains('Han'), contains('Katakana'))));
+    // An unknown target: nothing banned.
+    expect(foreignScripts('Hello', 'Klingon'), isEmpty);
+    expect(runeOfScripts('โ'.runes.first, {'Thai'}), isTrue);
+    expect(runeOfScripts('о'.runes.first, {'Thai'}), isFalse);
     expect(oddCharacters('люди Комоны!'), isEmpty);
     expect(oddCharacters('Ко�у Ко�у'), ['U+FFFD']);
     expect(oddCharacters('Комо́ну'), ['U+0301']);

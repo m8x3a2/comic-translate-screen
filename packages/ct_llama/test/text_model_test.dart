@@ -39,4 +39,28 @@ void main() {
     skip: path == null ? 'set CT_LLAMA_TEXT_MODEL to a GGUF text model' : false,
     timeout: const Timeout(Duration(minutes: 5)),
   );
+
+  // The offline translator keeps letters of foreign scripts out this way:
+  // here all Cyrillic is banned, so a Russian answer cannot have any.
+  test(
+    'banned tokens are never written',
+    () async {
+      final model = TextModel.open(path!, threads: 4, contextSize: 2048);
+      try {
+        final cyrillic = RegExp(r'\p{Script=Cyrillic}', unicode: true);
+        final banned = model.tokensWhere((r) => cyrillic.hasMatch(String.fromCharCode(r)));
+        expect(banned, isNotEmpty);
+        final prompt = model.chatPrompt([
+          ('user', 'Translate the following text into Russian. Output the translation directly:\n\nGood morning!'),
+        ]);
+        final reply = await model.generate(prompt, sampling: TextSampling(maxTokens: 48, banned: banned));
+        stdout.writeln('${reply.text.trim()}  (${banned.length} tokens banned)');
+        expect(cyrillic.hasMatch(reply.text), isFalse, reason: reply.text);
+      } finally {
+        model.dispose();
+      }
+    },
+    skip: path == null ? 'set CT_LLAMA_TEXT_MODEL to a GGUF text model' : false,
+    timeout: const Timeout(Duration(minutes: 5)),
+  );
 }
