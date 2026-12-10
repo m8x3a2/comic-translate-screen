@@ -116,8 +116,10 @@ and the "C++ ATL" component, Windows Developer Mode on.
 ```bash
 flutter pub get
 cd apps/comic_translate
-flutter build windows   # or: flutter build apk --split-per-abi
+flutter build windows
 ```
+
+For an Android APK with the commit shown in About, run `./tools/build_android.ps1` from the repository root in PowerShell.
 
 This gives `comic_translate.exe` (the application) and `cts.exe` (the command line, [docs/CLI.md](docs/CLI.md)).
 See also [Architecture](docs/ARCHITECTURE.md) and [Contributing](CONTRIBUTING.md).

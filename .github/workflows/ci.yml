@@ -102,7 +102,7 @@ jobs:
       - name: Build Windows (GUI + cts.exe)
         working-directory: apps/comic_translate
         shell: bash
-        run: flutter build windows --release --dart-define=CTS_GIT_SHA=$(git rev-parse --short HEAD)
+        run: flutter build windows --release --dart-define=CTS_GIT_SHA=$(git rev-parse HEAD)
 
       - name: CLI smoke test
         working-directory: apps/comic_translate/build/windows/x64/runner/Release

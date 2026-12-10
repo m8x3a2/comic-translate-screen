@@ -119,6 +119,7 @@ class PaddleOcrVlReader implements OcrEngine {
     required PluginContext context,
   }) async {
     final prompt = paddleOcrVlPrompt(VisionModel.marker);
+    var read = 0;
     for (final b in blocks) {
       await context.cancel.checkpoint();
       final box = b.xyxy.clampTo(image.width, image.height);
@@ -149,6 +150,7 @@ class PaddleOcrVlReader implements OcrEngine {
           return !looped;
         },
       );
+      read++;
       final clean = cleanVlmText(r.text);
       if (letterLoopAt(clean) >= 0) letters = true;
       // Letters over and over with no space are not a reading: the fast
@@ -169,6 +171,7 @@ class PaddleOcrVlReader implements OcrEngine {
         if (letters) 'stopped': 'letters' else if (r.stopped) 'stopped': looped ? 'loop' : 'time',
       });
     }
+    if (read > 0) context.log.info('ocr_model_used', {'model': ModelCatalog.paddleOcrVl.id, 'blocks': read});
   }
 
   @override

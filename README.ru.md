@@ -115,10 +115,12 @@ SmartScreen не доверяет файлам из скачанного арх�
 ```bash
 flutter pub get
 cd apps/comic_translate
-flutter build windows   # или: flutter build apk --split-per-abi
+flutter build windows
 ```
 
 Получатся `comic_translate.exe` (приложение) и `cts.exe` (командная строка, см. [docs/CLI.md](docs/CLI.md)).
+
+Для APK с коммитом в разделе «О программе» запустите `./tools/build_android.ps1` из корня репозитория в PowerShell.
 
 ## Происхождение и лицензия
 

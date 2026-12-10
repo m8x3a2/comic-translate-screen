@@ -39,6 +39,8 @@ const _told = {
   'translate_resend',
   'model_ocr_request',
   'model_ocr_response',
+  'ocr_model_used',
+  'ocr_level_used',
   'page_failed',
 };
 
@@ -47,7 +49,9 @@ WorkLine? workLineOf(LogEvent e) {
   if (!_told.contains(e.event)) return null;
   final d = e.data;
   return WorkLine(e.ts, e.event, {
-    for (final k in const ['host', 'model', 'blocks', 'pictures', 'image', 'images', 'pages', 'ms', 'bytes', 'attempt'])
+    for (final k in const [
+      'host', 'model', 'blocks', 'pictures', 'image', 'images', 'pages', 'ms', 'bytes', 'attempt', 'level',
+    ])
       if (d[k] != null) k: d[k],
     if (e.event == 'page_failed') ...{'page': d['page'], 'error': d['error']},
     if (e.stage != null) 'stage': e.stage,

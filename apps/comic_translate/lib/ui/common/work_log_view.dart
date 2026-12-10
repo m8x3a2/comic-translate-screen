@@ -2,6 +2,7 @@
 /// words, each with the time since the first.
 library;
 
+import 'package:ct_core/ct_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -54,7 +55,16 @@ String? workLineText(AppLocalizations l, WorkLine w) {
           ? l.workSentPictures(_host(d['host']), v('blocks'), '$pictures')
           : l.workSent(_host(d['host']), v('blocks'));
     case 'model_ocr_request':
-      return l.workReadSent(_host(d['host']), v('blocks'));
+      return v('model').isEmpty
+          ? l.workReadSent(_host(d['host']), v('blocks'))
+          : l.workReadSentModel(_host(d['host']), v('model'), v('blocks'));
+    case 'ocr_model_used':
+      final name = ModelCatalog.byId(v('model'))?.displayName ?? v('model');
+      return l.workOcrModel(name, v('blocks'));
+    case 'ocr_level_used':
+      final level = ReadLevel.values.asNameMap()[v('level')];
+      final label = level == null ? l.workOcrHighPartial : readLevelLabel(l, level);
+      return l.workOcrLevel(label, v('blocks'));
     case 'translate_response' || 'model_ocr_response':
       return l.workAnswer(_seconds(l, d['ms']));
     case 'translate_retry':

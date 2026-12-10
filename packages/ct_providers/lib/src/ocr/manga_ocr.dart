@@ -58,10 +58,12 @@ class MangaOcrEngine implements OcrEngine {
     required String sourceLanguage,
     required PluginContext context,
   }) async {
+    if (blocks.isEmpty) return;
     // manga-ocr reads only Japanese, whatever "Auto" would find.
     applySourceLanguage(blocks, sourceLanguage == Languages.auto ? 'Japanese' : sourceLanguage);
     final m = await model();
     m.recognizeBlocks(image, blocks, context: context);
+    context.log.info('ocr_model_used', {'model': ModelCatalog.mangaOcr.id, 'blocks': blocks.length});
   }
 
   @override

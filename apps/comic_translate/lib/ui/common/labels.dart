@@ -14,6 +14,13 @@ extension L10nContext on BuildContext {
   AppLocalizations get l10n => AppLocalizations.of(this);
 }
 
+String readLevelLabel(AppLocalizations l, ReadLevel level) => switch (level) {
+  ReadLevel.simple => l.readLevelSimple,
+  ReadLevel.medium => l.readLevelMedium,
+  ReadLevel.high => l.readLevelHigh,
+  ReadLevel.ultra => l.readLevelUltra,
+};
+
 String stageLabel(AppLocalizations l, String? stage) => switch (stage) {
   'loading' => l.stageLoading,
   '01_detect' => l.stageDetect,

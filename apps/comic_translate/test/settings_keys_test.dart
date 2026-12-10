@@ -12,6 +12,7 @@ import 'package:comic_translate/ui/common/model_catalog_dialog.dart';
 import 'package:comic_translate/ui/settings/settings_screen.dart';
 import 'package:comic_translate/ui/settings/http_request_dialog.dart';
 import 'package:comic_translate/ui/settings/model_prompt.dart';
+import 'package:comic_translate/ui/settings/ocr_languages.dart';
 import 'package:ct_core/ct_core.dart';
 import 'package:ct_providers/ct_providers.dart';
 import 'package:flutter/material.dart';
@@ -23,6 +24,47 @@ import 'package:path/path.dart' as p;
 import 'support/fake_plugins.dart';
 
 void main() {
+  testWidgets('OCR languages follow the chosen engine on a phone-width screen', (tester) async {
+    tester.view.physicalSize = const Size(384, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final settings = AppSettings();
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ru'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => Column(
+              children: [
+                TextButton(
+                  onPressed: () => showOcrLanguages(context, defaultOcrInfo, settings),
+                  child: const Text('Default'),
+                ),
+                TextButton(
+                  onPressed: () => showOcrLanguages(context, mangaOcrInfo, settings),
+                  child: const Text('Manga'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Default'));
+    await tester.pumpAndSettle();
+    expect(find.text(ModelCatalog.ppocrRecKorean.displayName), findsOneWidget);
+    expect(find.text('Thai'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Закрыть'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Manga'));
+    await tester.pumpAndSettle();
+    expect(find.text('Japanese'), findsOneWidget);
+    expect(find.text(ModelCatalog.ppocrRecKorean.displayName), findsNothing);
+  });
+
   late Directory dir;
   late AppServices services;
   late MemorySecretStore secrets;

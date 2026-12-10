@@ -700,6 +700,9 @@ Future<void> recognizeBlocks(
     lineChecker: lineChecker,
     neuralBudgetMs: settings.textPrepSeconds * 1000,
   );
+  if (blocks.isNotEmpty && ocr is! LeveledOcr && leveledOcrIds.contains(ocr.info.id)) {
+    context.log.info('ocr_level_used', {'level': ReadLevel.simple.name, 'blocks': blocks.length});
+  }
   if (settings.fixCyrillicLookalikes) {
     // "Auto": each block has the language of its script.
     for (final b in blocks) {

@@ -28,8 +28,8 @@ const secondReaderId = 'ppocr_v6_small';
 const vlmReaderId = 'paddleocr_vl';
 
 /// Whether the slow reader ([vlmReaderId]) reads on this system: registered
-/// and made for it (Windows only so far). Elsewhere "High" and "Ultra" read
-/// as "Medium": the owner's phone was on "High" without knowing it
+/// and made for it. Elsewhere "High" can use the "Medium" readers and
+/// "Ultra" uses the base reader. The owner's phone was on "High" without knowing it
 /// (2026-12-09), because being registered was taken for working.
 bool slowReaderHere(PluginRegistry registry, {String? os}) {
   if (!registry.contains(vlmReaderId)) return false;
@@ -216,7 +216,12 @@ class LeveledOcr implements OcrEngine {
       Languages.auto => englishOfAuto(all, words),
       _ => const [],
     };
-    if (blocks.isEmpty) return;
+    if (blocks.isEmpty) {
+      if (all.isNotEmpty) {
+        context.log.info('ocr_level_used', {'level': ReadLevel.simple.name, 'blocks': all.length});
+      }
+      return;
+    }
     sourceLanguage = 'English';
     final sw = Stopwatch()..start();
     var secondWon = 0;
@@ -236,12 +241,14 @@ class LeveledOcr implements OcrEngine {
       }
     }
     var vlmRead = 0;
+    var vlmWanted = 0;
     final vlm = this.vlm;
     if (vlm != null) {
       final todo = [
         for (final b in blocks)
           if (level == ReadLevel.ultra || unsure.contains(b) || words.doubtful(b.text)) b,
       ];
+      vlmWanted = todo.length;
       if (todo.isNotEmpty) {
         await context.cancel.checkpoint();
         final copies = [for (final b in todo) b.copy()];
@@ -259,6 +266,21 @@ class LeveledOcr implements OcrEngine {
           context.log.error('vlm_failed', e, st);
         }
       }
+    }
+    final enhanced = switch (level) {
+      ReadLevel.ultra => vlmRead,
+      ReadLevel.high when second != null && vlm != null => blocks.length - vlmWanted + vlmRead,
+      ReadLevel.high => vlmRead,
+      _ => 0,
+    };
+    final medium = second == null ? 0 : blocks.length - enhanced;
+    final levels = {
+      if (enhanced > 0) (level == ReadLevel.high && second == null ? 'high_partial' : level.name): enhanced,
+      ReadLevel.medium.name: medium,
+      ReadLevel.simple.name: all.length - enhanced - medium,
+    };
+    for (final entry in levels.entries) {
+      if (entry.value > 0) context.log.info('ocr_level_used', {'level': entry.key, 'blocks': entry.value});
     }
     context.log.info('read_level', {
       'level': level.name,

@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app_info.dart';
 import '../../common/labels.dart';
@@ -16,11 +17,28 @@ class AboutSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final theme = Theme.of(context);
-    final sha = AppInfo.gitSha.isEmpty ? '' : ' (${AppInfo.gitSha})';
+    final sha = AppInfo.gitSha.split('-').first;
+    final shortSha = sha.length > 7 ? sha.substring(0, 7) : sha;
     return SettingsGroup(
       children: [
         Text(AppInfo.name, style: theme.textTheme.titleLarge),
-        Text(l.version('${AppInfo.version}$sha')),
+        Wrap(
+          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(l.version(AppInfo.version)),
+            if (sha.isNotEmpty)
+              InkWell(
+                onTap: () =>
+                    launchUrl(Uri.parse('${AppInfo.repository}/commit/$sha'), mode: LaunchMode.externalApplication),
+                child: Text(
+                  shortSha,
+                  style: TextStyle(color: theme.colorScheme.primary, decoration: TextDecoration.underline),
+                ),
+              ),
+            if (AppInfo.gitSha.endsWith('-dirty')) Text(l.aboutLocalChanges),
+          ],
+        ),
         Text(l.aboutAuthor(AppInfo.author)),
         SelectableText(AppInfo.repository),
         const SizedBox(height: 12),

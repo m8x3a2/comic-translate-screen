@@ -6345,6 +6345,36 @@ class MappedLocalizations extends AppLocalizations {
   String workReadSent(String host, String blocks) => _s('workReadSent', () => base.workReadSent(host, blocks), {'host': host, 'blocks': blocks});
 
   @override
+  String get ocrLanguagesAndModels => _s('ocrLanguagesAndModels', () => base.ocrLanguagesAndModels);
+
+  @override
+  String get ocrLanguagesLevels => _s('ocrLanguagesLevels', () => base.ocrLanguagesLevels);
+
+  @override
+  String get ocrWindowsLanguages => _s('ocrWindowsLanguages', () => base.ocrWindowsLanguages);
+
+  @override
+  String get ocrNoWindowsLanguages => _s('ocrNoWindowsLanguages', () => base.ocrNoWindowsLanguages);
+
+  @override
+  String get ocrLanguagesDependOnModel => _s('ocrLanguagesDependOnModel', () => base.ocrLanguagesDependOnModel);
+
+  @override
+  String workReadSentModel(String host, String model, String blocks) => _s('workReadSentModel', () => base.workReadSentModel(host, model, blocks), {'host': host, 'model': model, 'blocks': blocks});
+
+  @override
+  String workOcrModel(String model, String blocks) => _s('workOcrModel', () => base.workOcrModel(model, blocks), {'model': model, 'blocks': blocks});
+
+  @override
+  String workOcrLevel(String level, String blocks) => _s('workOcrLevel', () => base.workOcrLevel(level, blocks), {'level': level, 'blocks': blocks});
+
+  @override
+  String get workOcrHighPartial => _s('workOcrHighPartial', () => base.workOcrHighPartial);
+
+  @override
+  String get aboutLocalChanges => _s('aboutLocalChanges', () => base.aboutLocalChanges);
+
+  @override
   String workAnswer(String time) => _s('workAnswer', () => base.workAnswer(time), {'time': time});
 
   @override

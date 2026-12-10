@@ -135,6 +135,7 @@ class WindowsOcrEngine implements OcrEngine {
       );
     }
     final noSpace = isNoSpaceLanguageCode(Languages.byName(sourceLanguage)?.code ?? '');
+    var read = 0;
     for (final block in blocks) {
       context.cancel.throwIfCancelled();
       final crop = _prepare(image, block, info.maxDimension);
@@ -144,12 +145,14 @@ class WindowsOcrEngine implements OcrEngine {
         continue;
       }
       final result = WindowsOcr.recognize(crop.data, crop.width, crop.height, language: tag);
+      read++;
       block.texts = [
         for (final l in result.lines)
           if (l.text.trim().isNotEmpty) l.text.trim(),
       ];
       block.text = noSpace ? block.texts.join() : block.texts.join(' ');
     }
+    if (read > 0) context.log.info('ocr_model_used', {'model': 'Windows OCR ($tag)', 'blocks': read});
   }
 
   /// The block with a small margin, enlarged so that its text is at least

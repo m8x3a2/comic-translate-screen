@@ -113,8 +113,30 @@ void main() {
     final base = _Ocr('ppocr', ['ZYXT']);
     final ocr = LeveledOcr(base, ReadLevel.ultra, words, vlm: _Failing());
     final blocks = [_block()];
-    await ocr.recognize(_image, blocks, sourceLanguage: 'English', context: _context);
+    final sink = MemorySink(Redactor());
+    await ocr.recognize(
+      _image,
+      blocks,
+      sourceLanguage: 'English',
+      context: PluginContext(log: EventLog([sink])),
+    );
     expect(blocks.single.text, 'ZYXT');
+    expect(sink.events.singleWhere((e) => e.event == 'ocr_level_used').data, {'level': 'simple', 'blocks': 1});
+  });
+
+  test('ultra reports only the blocks that kept a slow reading', () async {
+    final sink = MemorySink(Redactor());
+    final ocr = LeveledOcr(_Ocr('ppocr', ['THE', 'YOU']), ReadLevel.ultra, words, vlm: _Ocr('vlm', ['THE!', '']));
+    await ocr.recognize(
+      _image,
+      [_block(), _block()],
+      sourceLanguage: 'English',
+      context: PluginContext(log: EventLog([sink])),
+    );
+    expect(sink.events.where((e) => e.event == 'ocr_level_used').map((e) => e.data), [
+      {'level': 'ultra', 'blocks': 1},
+      {'level': 'simple', 'blocks': 1},
+    ]);
   });
 
   test(

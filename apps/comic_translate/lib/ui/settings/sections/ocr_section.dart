@@ -14,6 +14,7 @@ import '../../common/info_hint.dart';
 import '../../common/labels.dart';
 import '../../common/plugin_form.dart';
 import '../model_prompt.dart';
+import '../ocr_languages.dart';
 import '../own_server_profiles.dart';
 import '../request_templates.dart';
 import '../history_section.dart';
@@ -26,12 +27,7 @@ import '../../common/settings_target.dart';
 String _levelAutoHelp(AppLocalizations l, PluginRegistry registry, AppSettings s) {
   final budget = deviceMemoryBudgetMb();
   final level = s.activeReadLevel;
-  final name = switch (level) {
-    ReadLevel.simple => l.readLevelSimple,
-    ReadLevel.medium => l.readLevelMedium,
-    ReadLevel.high => l.readLevelHigh,
-    ReadLevel.ultra => l.readLevelUltra,
-  };
+  final name = readLevelLabel(l, level);
   final need = formatMb(levelMemoryMb(registry, s, level));
   return budget == null ? l.levelAutoHelpUnknown(name, need) : l.levelAutoHelp(name, need, formatMb(budget));
 }
@@ -64,6 +60,15 @@ class OcrSection extends ConsumerWidget {
             value: value,
             onChanged: (v) => changeSettings(ref, (s) => apply(s, v)),
           ),
+          if (kind == PluginKind.ocr && info != null)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                icon: const Icon(Icons.language),
+                label: Text(l.ocrLanguagesAndModels),
+                onPressed: () => showOcrLanguages(context, info, s),
+              ),
+            ),
           if (ownOcr && connection != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
@@ -139,9 +144,7 @@ class OcrSection extends ConsumerWidget {
                 }),
                 info: l.readLevelInfo,
               ),
-            // High and Ultra without their slow reader read as Medium, with
-            // only a line in the log (Pepper&Carrot E06P05 on the owner's
-            // phone, 2026-12-09: a heap of "Clap" read as "ClaP clar Casa").
+            // Explain what can run when the selected level lacks its slow reader.
             if (leveledOcrIds.contains(s.ocr) && const {ReadLevel.high, ReadLevel.ultra}.contains(s.activeReadLevel))
               const _SlowReaderMissing(),
             if (leveledOcrIds.contains(s.ocr))
@@ -260,8 +263,7 @@ class SharedOcrConnection extends ConsumerWidget {
 bool _cyrillicSource(String source) =>
     source == Languages.auto || cyrillicLanguageCodes.contains(Languages.byName(source)?.code.toLowerCase());
 
-/// "PaddleOCR-VL is not downloaded" and the way to Models, while it is not;
-/// on a system it is not made for (a phone), that the level reads as Medium.
+/// Explains unavailable PaddleOCR-VL and offers to open Models if needed.
 class _SlowReaderMissing extends ConsumerStatefulWidget {
   const _SlowReaderMissing();
 
@@ -278,7 +280,7 @@ class _SlowReaderMissingState extends ConsumerState<_SlowReaderMissing> {
     final l = context.l10n;
     final theme = Theme.of(context);
     final style = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.tertiary);
-    // Not made for this system (a phone): nothing to download.
+    // Nothing to download on platforms without this reader.
     if (!slowReaderHere(ref.read(servicesProvider).registry)) {
       return Padding(
         key: const ValueKey('slow-reader-missing'),

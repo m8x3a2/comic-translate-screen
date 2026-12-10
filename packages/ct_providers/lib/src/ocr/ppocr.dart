@@ -63,9 +63,7 @@ class PpocrV6SmallReader implements OcrEngine {
     required PluginContext context,
   }) async {
     applySourceLanguage(blocks, sourceLanguage);
-    final rec = await _ppocr.recognizer('ch');
-    await context.cancel.checkpoint();
-    rec.recognizeBlocks(image, blocks);
+    await _ppocr.read(image, blocks, 'ch', context);
   }
 
   @override
@@ -244,14 +242,16 @@ class PpocrEngine implements OcrEngine {
     required PluginContext context,
   }) async {
     if (sourceLanguage == Languages.auto) {
-      return recognizeAuto(scripts, image, blocks, context, (bucket, group) async {
-        (await recognizer(ppocrLanguageForBucket(bucket))).recognizeBlocks(image, group);
-      });
+      return recognizeAuto(
+        scripts,
+        image,
+        blocks,
+        context,
+        (bucket, group) => read(image, group, ppocrLanguageForBucket(bucket), context),
+      );
     }
     applySourceLanguage(blocks, sourceLanguage);
-    final rec = await recognizer(ppocrLanguageFor(sourceLanguage));
-    await context.cancel.checkpoint();
-    rec.recognizeBlocks(image, blocks);
+    await read(image, blocks, ppocrLanguageFor(sourceLanguage), context);
     if (sourceLanguage == 'Bulgarian') {
       for (final b in blocks) {
         b
@@ -259,6 +259,14 @@ class PpocrEngine implements OcrEngine {
           ..text = bulgarianStandaloneI(b.text);
       }
     }
+  }
+
+  Future<void> read(RgbImage image, List<TextBlock> blocks, String lang, PluginContext context) async {
+    if (blocks.isEmpty) return;
+    final rec = await recognizer(lang);
+    await context.cancel.checkpoint();
+    rec.recognizeBlocks(image, blocks);
+    context.log.info('ocr_model_used', {'model': ppocrRecModels[lang]!.$1.id, 'blocks': blocks.length});
   }
 
   @override

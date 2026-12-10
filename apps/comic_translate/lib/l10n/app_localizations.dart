@@ -2819,7 +2819,7 @@ abstract class AppLocalizations {
   /// No description provided for @readLevelInfo.
   ///
   /// In en, this message translates to:
-  /// **'How many networks read each block of English text (times on a slow laptop without a graphics card, the reading of a page alone; finding the text and preparing small text come on top):\n• Simple — as before: PP-OCRv5. About 1 s.\n• Medium — PP-OCRv6 small reads too (21 MB, already there for Chinese and Japanese); of the two readings of a block, the one with more real English words is kept. About 2 s.\n• High — after Medium, the PaddleOCR-VL network reads again the blocks where either fast reader found a word missing from the dictionary (about half). Nearly Ultra, faster: about 7 s per such block, 30 s per page on average (about 1 min for a manga screenshot).\n• Ultra — PaddleOCR-VL reads every block: best of all on full comic pages. About 7 s per block, 1 min per page on average (up to 3 min).\nPaddleOCR-VL is a separate download (1.8 GB, Apache-2.0 licence) and takes about 2.5 GB of memory; the first block after starting takes 10–20 s longer, a huge block of a wall of text up to 2 min. Until it is there, High and Ultra work as Medium.\nOther languages are read as on Simple.'**
+  /// **'How many networks read each block of English text (times on a slow laptop without a graphics card, the reading of a page alone; finding the text and preparing small text come on top):\n• Simple — as before: PP-OCRv5. About 1 s.\n• Medium — PP-OCRv6 small reads too (21 MB, already there for Chinese and Japanese); of the two readings of a block, the one with more real English words is kept. About 2 s.\n• High — after Medium, the PaddleOCR-VL network reads again the blocks where either fast reader found a word missing from the dictionary (about half). Nearly Ultra, faster: about 7 s per such block, 30 s per page on average (about 1 min for a manga screenshot).\n• Ultra — PaddleOCR-VL reads every block: best of all on full comic pages. About 7 s per block, 1 min per page on average (up to 3 min).\nPaddleOCR-VL is a separate download (1.8 GB, Apache-2.0 licence) and takes about 2.5 GB of memory; the first block after starting takes 10–20 s longer, a huge block of a wall of text up to 2 min. Without it, High can still use the Medium readers and Ultra uses the base reader.\nOther languages are read as on Simple.'**
   String get readLevelInfo;
 
   /// No description provided for @inpainter.
@@ -12752,6 +12752,66 @@ abstract class AppLocalizations {
   /// **'Reading on {host}: bubbles — {blocks}'**
   String workReadSent(String host, String blocks);
 
+  /// No description provided for @ocrLanguagesAndModels.
+  ///
+  /// In en, this message translates to:
+  /// **'Languages and models'**
+  String get ocrLanguagesAndModels;
+
+  /// No description provided for @ocrLanguagesLevels.
+  ///
+  /// In en, this message translates to:
+  /// **'The list shows the base models. English can also use PP-OCRv6 small at Medium or High and PaddleOCR-VL 1.6 at High or Ultra. In Auto these levels apply to text recognized as English.'**
+  String get ocrLanguagesLevels;
+
+  /// No description provided for @ocrWindowsLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'Languages available with the OCR packs installed in Windows.'**
+  String get ocrWindowsLanguages;
+
+  /// No description provided for @ocrNoWindowsLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows reported no installed OCR languages.'**
+  String get ocrNoWindowsLanguages;
+
+  /// No description provided for @ocrLanguagesDependOnModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Supported languages depend on the selected model or chat.'**
+  String get ocrLanguagesDependOnModel;
+
+  /// No description provided for @workReadSentModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading on {host} with {model} · blocks: {blocks}'**
+  String workReadSentModel(String host, String model, String blocks);
+
+  /// No description provided for @workOcrModel.
+  ///
+  /// In en, this message translates to:
+  /// **'OCR · {model} · blocks: {blocks}'**
+  String workOcrModel(String model, String blocks);
+
+  /// No description provided for @workOcrLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied level · {level} · blocks: {blocks}'**
+  String workOcrLevel(String level, String blocks);
+
+  /// No description provided for @workOcrHighPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'High without PP-OCRv6 small'**
+  String get workOcrHighPartial;
+
+  /// No description provided for @aboutLocalChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Local changes'**
+  String get aboutLocalChanges;
+
   /// No description provided for @workAnswer.
   ///
   /// In en, this message translates to:
@@ -14501,7 +14561,7 @@ abstract class AppLocalizations {
   /// No description provided for @readLevelNoVl.
   ///
   /// In en, this message translates to:
-  /// **'PaddleOCR-VL is not downloaded: for now this level reads as Medium, and nothing re-reads sounds and hard lettering.'**
+  /// **'PaddleOCR-VL is not downloaded. High can still use the Medium readers. Ultra uses the base reader.'**
   String get readLevelNoVl;
 
   /// No description provided for @readLevelGetVl.
@@ -14513,7 +14573,7 @@ abstract class AppLocalizations {
   /// No description provided for @readLevelNoVlHere.
   ///
   /// In en, this message translates to:
-  /// **'PaddleOCR-VL works on Windows only: on this device this level reads as Medium.'**
+  /// **'PaddleOCR-VL is unavailable on this device. High can still use the Medium readers. Ultra uses the base reader.'**
   String get readLevelNoVlHere;
 
   /// No description provided for @memoryNeedLearned.

@@ -51,6 +51,19 @@ void main() {
   final l = lookupAppLocalizations(const Locale('ru'));
   List<String> texts(List<WorkLine> lines) => [for (final w in lines) ?workLineText(l, w)];
 
+  test('recognition work shows the model and the levels that produced the reading', () {
+    final lines = [
+      _e('ocr_model_used', {'model': 'ppocr-v5-rec-korean', 'blocks': 2}),
+      _e('ocr_level_used', {'level': 'simple', 'blocks': 2}),
+      _e('model_ocr_request', {'host': 'openrouter.ai', 'model': 'vision-model', 'blocks': 3}),
+    ];
+    expect(texts(lines.map(workLineOf).whereType<WorkLine>().toList()), [
+      l.workOcrModel(ModelCatalog.ppocrRecKorean.displayName, '2'),
+      l.workOcrLevel(l.readLevelSimple, '2'),
+      l.workReadSentModel('openrouter.ai', 'vision-model', '3'),
+    ]);
+  });
+
   test('the Screen Translator\'s last reading in plain words; a waiting said once', () {
     final lines = lastScreenReading([
       ..._reading(),

@@ -166,7 +166,7 @@ class DefaultOcrEngine implements OcrEngine {
     if (sourceLanguage == Languages.auto) {
       return recognizeAuto(ppocr.scripts, image, blocks, context, (bucket, group) async {
         if (bucket == 'japanese') return _readJapanese(image, group, context);
-        (await ppocr.recognizer(ppocrLanguageForBucket(bucket))).recognizeBlocks(image, group);
+        await ppocr.read(image, group, ppocrLanguageForBucket(bucket), context);
       });
     }
     if (sourceLanguage != 'Japanese') {
@@ -179,8 +179,8 @@ class DefaultOcrEngine implements OcrEngine {
   Future<void> _readJapanese(RgbImage image, List<TextBlock> blocks, PluginContext context) => readJapaneseBlocks(
     image,
     blocks,
-    ppocr: (group) async => (await ppocr.recognizer('ja')).recognizeBlocks(image, group),
-    mangaOcr: (group) async => (await mangaOcr.model()).recognizeBlocks(image, group, context: context),
+    ppocr: (group) => ppocr.read(image, group, 'ja', context),
+    mangaOcr: (group) => mangaOcr.recognize(image, group, sourceLanguage: 'Japanese', context: context),
   );
 
   @override
