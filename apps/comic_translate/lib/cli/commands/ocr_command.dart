@@ -128,6 +128,7 @@ class OcrCommand extends CtsCommand {
         await services.plugin<OcrEngine>(ocrId, settings, useGpu: useGpu, log: log),
         settings,
         level: ReadLevel.values.asNameMap()[args.option('level')],
+        sourceLanguage: language,
         useGpu: useGpu,
         log: log,
       );

@@ -5655,10 +5655,7 @@ class MappedLocalizations extends AppLocalizations {
   String get screenOwnCheckLinesHelp => _s('screenOwnCheckLinesHelp', () => base.screenOwnCheckLinesHelp);
 
   @override
-  String screenLevelEnglishOnly(String level) => _s('screenLevelEnglishOnly', () => base.screenLevelEnglishOnly(level), {'level': level});
-
-  @override
-  String get screenLevelOnlyEnglishHelp => _s('screenLevelOnlyEnglishHelp', () => base.screenLevelOnlyEnglishHelp);
+  String screenLevelUnavailable(String level) => _s('screenLevelUnavailable', () => base.screenLevelUnavailable(level), {'level': level});
 
   @override
   String screenOcrLevel(String level) => _s('screenOcrLevel', () => base.screenOcrLevel(level), {'level': level});

@@ -88,7 +88,7 @@ default) adds `ppocr-v6-rec-small` as a second reader, High and Ultra add Paddle
 
 | Id | Purpose | Files | Size | License | Source |
 |---|---|---|---|---|---|
-| `paddleocr-vl-1.6` | Slow accurate English reader of the levels High and Ultra (vision-language model, run by llama.cpp) | `PaddleOCR-VL-1.6-GGUF.gguf`, `PaddleOCR-VL-1.6-GGUF-mmproj.gguf` | 1.7 GB | Apache-2.0 (PaddlePaddle) | huggingface.co/PaddlePaddle/PaddleOCR-VL-1.6-GGUF (pinned commit) |
+| `paddleocr-vl-1.6` | Slow reader for English, Japanese, Korean and Chinese at High and Ultra (vision-language model, run by llama.cpp) | `PaddleOCR-VL-1.6-GGUF.gguf`, `PaddleOCR-VL-1.6-GGUF-mmproj.gguf` | 1.7 GB | Apache-2.0 (PaddlePaddle) | huggingface.co/PaddlePaddle/PaddleOCR-VL-1.6-GGUF (pinned commit) |
 
 Only the recognizer of the chosen source language is needed. The PP-OCR line
 detector of the original is not used (see docs/ARCHITECTURE.md).

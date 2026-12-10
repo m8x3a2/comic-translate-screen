@@ -49,6 +49,26 @@ class _Failing extends _Ocr {
   }) async => throw StateError('out of memory');
 }
 
+class _CjkOcr extends _Ocr implements CjkOcrRetry {
+  _CjkOcr(List<String> texts) : super('default', texts);
+
+  final retried = <String>[];
+
+  @override
+  Future<Set<TextBlock>> retryCjk(
+    RgbImage image,
+    List<TextBlock> blocks,
+    String sourceLanguage,
+    PluginContext context,
+  ) async {
+    retried.add(sourceLanguage);
+    return {
+      for (final b in blocks)
+        if (b.text.endsWith('?')) b,
+    };
+  }
+}
+
 TextBlock _block() => TextBlock(xyxy: const BBox(0, 0, 10, 10));
 
 final _context = PluginContext(log: EventLog.silent());
@@ -121,7 +141,11 @@ void main() {
       context: PluginContext(log: EventLog([sink])),
     );
     expect(blocks.single.text, 'ZYXT');
-    expect(sink.events.singleWhere((e) => e.event == 'ocr_level_used').data, {'level': 'simple', 'blocks': 1});
+    expect(sink.events.singleWhere((e) => e.event == 'ocr_level_used').data, {
+      'level': 'simple',
+      'language': 'English',
+      'blocks': 1,
+    });
   });
 
   test('ultra reports only the blocks that kept a slow reading', () async {
@@ -134,8 +158,8 @@ void main() {
       context: PluginContext(log: EventLog([sink])),
     );
     expect(sink.events.where((e) => e.event == 'ocr_level_used').map((e) => e.data), [
-      {'level': 'ultra', 'blocks': 1},
-      {'level': 'simple', 'blocks': 1},
+      {'level': 'ultra', 'language': 'English', 'blocks': 1},
+      {'level': 'simple', 'language': 'English', 'blocks': 1},
     ]);
   });
 
@@ -176,6 +200,64 @@ void main() {
     await ocr.recognize(_image, blocks, sourceLanguage: 'French', context: _context);
     expect(blocks.single.text, 'ZYXT');
     expect(second.read, isEmpty);
+  });
+
+  test('Medium stops after the CJK check and High sends only doubtful blocks to VL', () async {
+    for (final (language, text) in [('Japanese', 'こんにちは'), ('Korean', '안녕'), ('Chinese', '你好')]) {
+      final base = _CjkOcr([text, '$text?']);
+      final vlm = _Ocr('vlm', ['$text!']);
+      final blocks = [_block(), _block()];
+      await LeveledOcr(
+        base,
+        ReadLevel.medium,
+        null,
+      ).recognize(_image, blocks, sourceLanguage: language, context: _context);
+      expect(base.retried, [language]);
+      expect(vlm.read, isEmpty);
+      expect(blocks.last.text, '$text?');
+
+      await LeveledOcr(
+        base,
+        ReadLevel.high,
+        null,
+        vlm: vlm,
+      ).recognize(_image, blocks, sourceLanguage: language, context: _context);
+      expect(base.retried, [language, language]);
+      expect(vlm.read, [
+        ['$text?'],
+      ]);
+      expect(blocks.map((b) => b.text), [text, '$text!']);
+    }
+  });
+
+  test('Auto routes Japanese, Korean and Chinese to Ultra and leaves other scripts alone', () async {
+    final base = _CjkOcr(['あ', '한', '你', 'Привет', 'unknown']);
+    final vlm = _Ocr('vlm', ['checked']);
+    final blocks = [
+      for (final (code, script) in [
+        ('ja', 'Japanese_vert'),
+        ('ko', 'Hangul'),
+        ('zh', 'HanT'),
+        ('ru', 'Cyrillic'),
+        ('zh', 'Thai'),
+      ])
+        _block()
+          ..sourceLang = code
+          ..script = script,
+    ];
+    await LeveledOcr(
+      base,
+      ReadLevel.ultra,
+      null,
+      vlm: vlm,
+    ).recognize(_image, blocks, sourceLanguage: Languages.auto, context: _context);
+    expect(base.retried, isEmpty);
+    expect(vlm.read, [
+      ['あ'],
+      ['한'],
+      ['你'],
+    ]);
+    expect(blocks.map((b) => b.text), ['checked', 'checked', 'checked', 'Привет', 'unknown']);
   });
 
   test('settings keep a level per content kind', () {

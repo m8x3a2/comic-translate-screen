@@ -154,8 +154,7 @@ String screenOcrName(String id, String sourceLanguage, AppLocalizations l, Strin
     };
 
 /// The recognition level of [s] as the screen tells it: empty when it is not
-/// of this OCR or "Simple"; with another language than English it changes
-/// nothing (the second readers read English only) and says so.
+/// of this OCR or "Simple". For an unsupported source, says the level is inactive.
 String screenLevelLabel(AppSettings s, AppLocalizations l) {
   if (!leveledOcrIds.contains(s.ocr)) return '';
   final level = s.activeReadLevel;
@@ -166,7 +165,7 @@ String screenLevelLabel(AppSettings s, AppLocalizations l) {
     ReadLevel.ultra => l.readLevelUltra,
   };
   if (name.isEmpty) return '';
-  return s.sourceLanguage == 'English' ? name : l.screenLevelEnglishOnly(name);
+  return s.sourceLanguage == Languages.auto || hasReadLevels(s.sourceLanguage) ? name : l.screenLevelUnavailable(name);
 }
 
 /// The translator of [s] (the screen's) as the user knows it, with its level

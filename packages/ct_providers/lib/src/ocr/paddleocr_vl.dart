@@ -12,8 +12,8 @@ import 'package:ct_llama/ct_llama.dart';
 
 const paddleOcrVlInfo = PluginInfo(
   id: vlmReaderId,
-  displayName: 'PaddleOCR-VL 1.6 (slow English reader)',
-  description: 'Reads English blocks as a whole for the recognition levels "High" and "Ultra".',
+  displayName: 'PaddleOCR-VL 1.6 (slow multilingual reader)',
+  description: 'Rereads English, Japanese, Korean and Chinese blocks for "High" and "Ultra".',
   kind: PluginKind.reader,
   privacy: Privacy.local,
   platforms: {PlatformId.windows, PlatformId.android},

@@ -50,7 +50,7 @@ WorkLine? workLineOf(LogEvent e) {
   final d = e.data;
   return WorkLine(e.ts, e.event, {
     for (final k in const [
-      'host', 'model', 'blocks', 'pictures', 'image', 'images', 'pages', 'ms', 'bytes', 'attempt', 'level',
+      'host', 'model', 'blocks', 'pictures', 'image', 'images', 'pages', 'ms', 'bytes', 'attempt', 'level', 'language',
     ])
       if (d[k] != null) k: d[k],
     if (e.event == 'page_failed') ...{'page': d['page'], 'error': d['error']},

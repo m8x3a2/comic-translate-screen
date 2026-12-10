@@ -1,5 +1,5 @@
 /// Recognition levels of the settings (new in this project): how many
-/// readers look at each English block. Chosen by the night experiment of
+/// readers look at each block. The English strategy comes from the experiment of
 /// 2026-10-25 (`self\rec-experiment`): PP-OCRv5 and PP-OCRv6 small make
 /// different mistakes, and the reading with more dictionary words is the
 /// right one far more often; PaddleOCR-VL reads best of all but slowly, so
@@ -15,6 +15,7 @@ import '../model/language.dart';
 import '../model/text_block.dart';
 import '../models/model_manager.dart';
 import 'auto_language.dart';
+import 'line_check.dart';
 import '../plugins/engines.dart';
 import '../plugins/plugin.dart';
 import '../plugins/registry.dart';
@@ -41,17 +42,24 @@ bool slowReaderHere(PluginRegistry registry, {String? os}) {
 /// PP-OCRv5).
 const leveledOcrIds = {'default', 'ppocr'};
 
+const _cjkLanguages = {'Japanese': 'ja', 'Korean': 'ko', 'Chinese': 'zh'};
+
+bool hasReadLevels(String sourceLanguage) => sourceLanguage == 'English' || _cjkLanguages.containsKey(sourceLanguage);
+
+/// A fast second pass for Chinese, Japanese and Korean. Updates the blocks
+/// whose reading improved and returns the blocks still worth checking.
+abstract interface class CjkOcrRetry {
+  Future<Set<TextBlock>> retryCjk(RgbImage image, List<TextBlock> blocks, String sourceLanguage, PluginContext context);
+}
+
 enum ReadLevel {
   /// The chosen OCR alone.
   simple,
 
-  /// PP-OCRv6 small reads every block too; the reading with more dictionary
-  /// words wins.
+  /// A fast second pass, with a reader and scoring suited to the language.
   medium,
 
-  /// "Medium", then PaddleOCR-VL reads the blocks where either fast reading
-  /// has a word missing from the dictionary (about half): nearly "Ultra" in
-  /// half the time.
+  /// "Medium", then PaddleOCR-VL rereads doubtful blocks.
   high,
 
   /// PaddleOCR-VL reads every block.
@@ -186,14 +194,13 @@ List<TextBlock> englishOfAuto(List<TextBlock> blocks, EnglishWords words) {
   return latin;
 }
 
-/// The chosen OCR with the readers of a recognition level (English only;
-/// other languages are read by the chosen OCR alone).
+/// The chosen OCR with fast and slow rereading for supported languages.
 class LeveledOcr implements OcrEngine {
   LeveledOcr(this.base, this.level, this.words, {this.second, this.vlm});
 
   final OcrEngine base;
   final ReadLevel level;
-  final EnglishWords words;
+  final EnglishWords? words;
   final OcrEngine? second;
   final OcrEngine? vlm;
 
@@ -208,30 +215,45 @@ class LeveledOcr implements OcrEngine {
     required PluginContext context,
   }) async {
     await base.recognize(image, blocks, sourceLanguage: sourceLanguage, context: context);
-    final all = blocks;
-    // "Auto" reads English too (the owner's phone, 2026-12-09: the readers were
-    // loaded and never asked): its Latin blocks when the page reads as English.
-    blocks = switch (sourceLanguage) {
-      'English' => all,
-      Languages.auto => englishOfAuto(all, words),
-      _ => const [],
+    final english = words;
+    final languages = switch (sourceLanguage) {
+      Languages.auto => {
+        if (english != null) 'English': englishOfAuto(blocks, english),
+        for (final entry in _cjkLanguages.entries)
+          entry.key: [
+            for (final b in blocks)
+              // The base OCR can fall back to Chinese for an unknown script.
+              if (b.sourceLang == entry.value && isSupportedScript(b.script)) b,
+          ],
+      },
+      _ when hasReadLevels(sourceLanguage) => {sourceLanguage: blocks},
+      _ => <String, List<TextBlock>>{},
     };
-    if (blocks.isEmpty) {
-      if (all.isNotEmpty) {
-        context.log.info('ocr_level_used', {'level': ReadLevel.simple.name, 'blocks': all.length});
-      }
-      return;
+    var untouched = blocks.length;
+    for (final MapEntry(key: language, value: group) in languages.entries) {
+      if (group.isEmpty) continue;
+      untouched -= group.length;
+      await _readGroup(image, group, language, context);
     }
-    sourceLanguage = 'English';
+    if (untouched > 0) _reportLevel(context, ReadLevel.simple.name, untouched);
+  }
+
+  Future<void> _readGroup(RgbImage image, List<TextBlock> blocks, String sourceLanguage, PluginContext context) async {
+    final english = sourceLanguage == 'English';
+    final words = this.words;
+    final second = english && words != null ? this.second : null;
+    final retry = !english && level != ReadLevel.ultra && base is CjkOcrRetry ? base as CjkOcrRetry : null;
+    final vlm = english && words == null ? null : this.vlm;
     final sw = Stopwatch()..start();
     var secondWon = 0;
+    var fastPass = false;
     // Blocks either reader is unsure of: the slow reader looks at them again.
     final unsure = <TextBlock>{};
-    final second = this.second;
-    if (second != null) {
+    if (second != null && words != null) {
       await context.cancel.checkpoint();
       final other = [for (final b in blocks) b.copy()];
       await second.recognize(image, other, sourceLanguage: sourceLanguage, context: context);
+      fastPass = true;
       for (final (i, b) in blocks.indexed) {
         if (words.doubtful(b.text) || words.doubtful(other[i].text)) unsure.add(b);
         if (words.score(other[i].text) > words.score(b.text)) {
@@ -240,13 +262,28 @@ class LeveledOcr implements OcrEngine {
         }
       }
     }
+    if (retry != null) {
+      try {
+        unsure.addAll(await retry.retryCjk(image, blocks, sourceLanguage, context));
+        fastPass = true;
+      } on CancelledException {
+        rethrow;
+      } catch (e, st) {
+        // The base reading remains available if an additional pass fails.
+        context.log.error('ocr_retry_failed', e, st);
+      }
+    }
     var vlmRead = 0;
     var vlmWanted = 0;
-    final vlm = this.vlm;
     if (vlm != null) {
       final todo = [
         for (final b in blocks)
-          if (level == ReadLevel.ultra || unsure.contains(b) || words.doubtful(b.text)) b,
+          if (level == ReadLevel.ultra ||
+              unsure.contains(b) ||
+              (english
+                  ? words!.doubtful(b.text)
+                  : b.text.trim().isEmpty || looksLikeJunk(b.text, _cjkLanguages[sourceLanguage]!)))
+            b,
       ];
       vlmWanted = todo.length;
       if (todo.isNotEmpty) {
@@ -269,28 +306,31 @@ class LeveledOcr implements OcrEngine {
     }
     final enhanced = switch (level) {
       ReadLevel.ultra => vlmRead,
-      ReadLevel.high when second != null && vlm != null => blocks.length - vlmWanted + vlmRead,
+      ReadLevel.high when fastPass && vlm != null => blocks.length - vlmWanted + vlmRead,
       ReadLevel.high => vlmRead,
       _ => 0,
     };
-    final medium = second == null ? 0 : blocks.length - enhanced;
+    final medium = fastPass ? blocks.length - enhanced : 0;
     final levels = {
-      if (enhanced > 0) (level == ReadLevel.high && second == null ? 'high_partial' : level.name): enhanced,
+      if (enhanced > 0) (level == ReadLevel.high && !fastPass ? 'high_partial' : level.name): enhanced,
       ReadLevel.medium.name: medium,
-      ReadLevel.simple.name: all.length - enhanced - medium,
+      ReadLevel.simple.name: blocks.length - enhanced - medium,
     };
     for (final entry in levels.entries) {
-      if (entry.value > 0) context.log.info('ocr_level_used', {'level': entry.key, 'blocks': entry.value});
+      if (entry.value > 0) _reportLevel(context, entry.key, entry.value, sourceLanguage: sourceLanguage);
     }
     context.log.info('read_level', {
       'level': level.name,
+      'language': sourceLanguage,
       'blocks': blocks.length,
-      if (all.length != blocks.length) 'of': all.length,
       if (second != null) 'second_won': secondWon,
       if (vlm != null) 'vlm_read': vlmRead,
       'ms': sw.elapsedMilliseconds,
     });
   }
+
+  static void _reportLevel(PluginContext context, String level, int blocks, {String? sourceLanguage}) =>
+      context.log.info('ocr_level_used', {'level': level, 'blocks': blocks, 'language': ?sourceLanguage});
 
   static void _take(TextBlock to, TextBlock from) {
     to
@@ -305,7 +345,7 @@ class LeveledOcr implements OcrEngine {
 }
 
 /// [base] with the readers of recognition [level], or [base] itself: level
-/// "Simple", an OCR the levels do not apply to, or no word list. A reader
+/// "Simple" or an OCR the levels do not apply to. A reader
 /// whose model is not downloaded is left out.
 Future<OcrEngine> withReadLevel(
   PluginRegistry registry,
@@ -314,8 +354,12 @@ Future<OcrEngine> withReadLevel(
   EnglishWords? words,
   PluginEnvironment env, {
   Map<String, PluginConfig> configs = const {},
+  String sourceLanguage = Languages.auto,
 }) async {
-  if (level == ReadLevel.simple || words == null || !leveledOcrIds.contains(base.info.id)) return base;
+  final auto = sourceLanguage == Languages.auto;
+  if (level == ReadLevel.simple || !leveledOcrIds.contains(base.info.id) || (!auto && !hasReadLevels(sourceLanguage))) {
+    return base;
+  }
   Future<OcrEngine?> reader(String id) async {
     if (!level.readers.contains(id) || !registry.contains(id)) return null;
     try {
@@ -331,13 +375,18 @@ Future<OcrEngine> withReadLevel(
     }
   }
 
-  final second = await reader(secondReaderId);
+  final second = words != null && (auto || sourceLanguage == 'English') ? await reader(secondReaderId) : null;
   final vlm = await reader(vlmReaderId);
-  if (second == null && vlm == null) return base;
+  if (second == null && vlm == null && (base is! CjkOcrRetry || level == ReadLevel.ultra)) return base;
   return LeveledOcr(base, level, words, second: second, vlm: vlm);
 }
 
 /// The reader plugins the recognition level of [settings] needs for
 /// [sourceLanguage] (their models are downloaded with the OCR's).
-List<String> readLevelPlugins(AppSettings settings, String sourceLanguage) =>
-    leveledOcrIds.contains(settings.ocr) && sourceLanguage == 'English' ? settings.activeReadLevel.readers : const [];
+List<String> readLevelPlugins(AppSettings settings, String sourceLanguage) {
+  if (!leveledOcrIds.contains(settings.ocr) || !hasReadLevels(sourceLanguage)) return const [];
+  return [
+    for (final id in settings.activeReadLevel.readers)
+      if (sourceLanguage == 'English' || id != secondReaderId) id,
+  ];
+}

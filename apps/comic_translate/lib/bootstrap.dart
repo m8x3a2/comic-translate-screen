@@ -100,6 +100,7 @@ class AppServices {
     OcrEngine ocr,
     AppSettings settings, {
     ReadLevel? level,
+    String sourceLanguage = Languages.auto,
     bool? useGpu,
     EventLog? log,
   }) async {
@@ -109,7 +110,8 @@ class AppServices {
       for (final id in l.readers)
         if (registry.contains(id)) id: await pluginConfig(id, settings),
     };
-    return withReadLevel(registry, l, ocr, await loadEnglishWords(), env, configs: configs);
+    final words = sourceLanguage == Languages.auto || sourceLanguage == 'English' ? await loadEnglishWords() : null;
+    return withReadLevel(registry, l, ocr, words, env, configs: configs, sourceLanguage: sourceLanguage);
   }
 
   /// The line detector that checks comic lines, or null (see

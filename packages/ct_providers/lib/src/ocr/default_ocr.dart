@@ -147,7 +147,7 @@ String defaultOcrEngineOf(TextBlock b, String source, int width, int height) {
   return shouldOverrideToPpocr(b, width, height) ? 'PP-OCR ja' : 'manga-ocr';
 }
 
-class DefaultOcrEngine implements OcrEngine {
+class DefaultOcrEngine implements OcrEngine, CjkOcrRetry {
   DefaultOcrEngine(this.ppocr, this.mangaOcr);
 
   final PpocrEngine ppocr;
@@ -180,8 +180,19 @@ class DefaultOcrEngine implements OcrEngine {
     image,
     blocks,
     ppocr: (group) => ppocr.read(image, group, 'ja', context),
-    mangaOcr: (group) => mangaOcr.recognize(image, group, sourceLanguage: 'Japanese', context: context),
+    mangaOcr: (group) {
+      ppocr.forgetConfidence(group);
+      return mangaOcr.recognize(image, group, sourceLanguage: 'Japanese', context: context);
+    },
   );
+
+  @override
+  Future<Set<TextBlock>> retryCjk(
+    RgbImage image,
+    List<TextBlock> blocks,
+    String sourceLanguage,
+    PluginContext context,
+  ) => ppocr.retryCjk(image, blocks, sourceLanguage, context);
 
   @override
   Future<void> dispose() async {

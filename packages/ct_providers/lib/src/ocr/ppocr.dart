@@ -5,6 +5,7 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:ct_core/ct_core.dart';
@@ -197,13 +198,14 @@ void applySourceLanguage(List<TextBlock> blocks, String sourceLanguage) {
   }
 }
 
-class PpocrEngine implements OcrEngine {
+class PpocrEngine implements OcrEngine, CjkOcrRetry {
   PpocrEngine(this._models, {this.device = OrtDevice.cpu, this.log});
 
   final ModelManager _models;
   final OrtDevice device;
   final EventLog? log;
   final _recognizers = <String, PpocrRecognizer>{};
+  final _confidence = Expando<double>();
 
   /// Script model for the "Auto" source language.
   late final scripts = ScriptIdentifier(_models, log: log);
@@ -265,8 +267,69 @@ class PpocrEngine implements OcrEngine {
     if (blocks.isEmpty) return;
     final rec = await recognizer(lang);
     await context.cancel.checkpoint();
-    rec.recognizeBlocks(image, blocks);
+    final confidence = rec.recognizeBlocks(image, blocks);
+    for (final (i, block) in blocks.indexed) {
+      _confidence[block] = confidence[i];
+    }
     context.log.info('ocr_model_used', {'model': ppocrRecModels[lang]!.$1.id, 'blocks': blocks.length});
+  }
+
+  void forgetConfidence(List<TextBlock> blocks) {
+    for (final block in blocks) {
+      _confidence[block] = null;
+    }
+  }
+
+  @override
+  Future<Set<TextBlock>> retryCjk(
+    RgbImage image,
+    List<TextBlock> blocks,
+    String sourceLanguage,
+    PluginContext context,
+  ) async {
+    final doubtful = <TextBlock>{};
+    final lang = ppocrLanguageFor(sourceLanguage);
+    final code = Languages.byName(sourceLanguage)!.code;
+    for (final contrast in const [false, true]) {
+      // No PP-OCR confidence on a Japanese block means it came from manga-ocr.
+      // Read that crop as-is with PP-OCR, and vary the contrast on PP-OCR retries.
+      final todo = [
+        for (final b in blocks)
+          if ((_confidence[b] != null) == contrast &&
+              ((_confidence[b] ?? 0) < _cjkConfidence || looksLikeJunk(b.text, code)))
+            b,
+      ];
+      if (todo.isEmpty) continue;
+      final rec = await recognizer(lang);
+      await context.cancel.checkpoint();
+      final copies = [for (final b in todo) b.copy()];
+      final scores = rec.recognizeBlocks(image, copies, contrast: contrast);
+      context.log.info('ocr_model_used', {'model': ppocrRecModels[lang]!.$1.id, 'blocks': todo.length});
+      for (final (i, b) in todo.indexed) {
+        final candidate = copies[i];
+        final score = scores[i];
+        final original = _confidence[b];
+        final empty = b.text.trim().isEmpty;
+        final agrees = _cjkContent(b.text) == _cjkContent(candidate.text);
+        final usable = candidate.text.trim().isNotEmpty && !looksLikeJunk(candidate.text, code);
+        // Confidence is comparable across two readings by the same model.
+        // Keep a nonempty manga-ocr result when the two engines disagree.
+        if (usable &&
+            (empty
+                ? score >= _cjkConfidence
+                : original != null &&
+                      score >= _cjkConfidence &&
+                      score - original >= 0.03 &&
+                      candidate.texts.length >= b.texts.length)) {
+          b
+            ..text = candidate.text
+            ..texts = candidate.texts
+            ..skippedSmallTexts = candidate.skippedSmallTexts;
+        }
+        if (!usable || (!empty && !agrees) || score < _cjkConfidence) doubtful.add(b);
+      }
+    }
+    return doubtful;
   }
 
   @override
@@ -277,6 +340,30 @@ class PpocrEngine implements OcrEngine {
     _recognizers.clear();
     scripts.dispose();
   }
+}
+
+// Provisional threshold for the minimum confidence among a block's lines.
+const _cjkConfidence = 0.9;
+final _cjkSpacingAndPunctuation = RegExp(r'[^\p{L}\p{M}\p{N}]', unicode: true);
+String _cjkContent(String text) => text.replaceAll(_cjkSpacingAndPunctuation, '');
+
+/// Grayscale with stretched contrast for a second reading of a difficult crop.
+RgbImage _contrastCrop(RgbImage crop) {
+  final data = Uint8List(crop.data.length);
+  var lo = 255, hi = 0;
+  for (var i = 0; i < data.length; i += 3) {
+    final gray = (77 * crop.data[i] + 150 * crop.data[i + 1] + 29 * crop.data[i + 2]) >> 8;
+    data[i] = gray;
+    lo = math.min(lo, gray);
+    hi = math.max(hi, gray);
+  }
+  // Avoid amplifying the noise of an essentially flat crop.
+  if (hi - lo < 16) return crop;
+  for (var i = 0; i < data.length; i += 3) {
+    final value = ((data[i] - lo) * 255) ~/ (hi - lo);
+    data[i] = data[i + 1] = data[i + 2] = value;
+  }
+  return RgbImage(crop.width, crop.height, data);
 }
 
 /// One PP-OCR recognition model with its dictionary.
@@ -318,15 +405,22 @@ class PpocrRecognizer {
   /// `process_image` with text lines: recognizes every line of every block in
   /// one pass (crops batched by padded width across the page) and fills the
   /// blocks' texts. Blocks without lines are read as a whole.
-  void recognizeBlocks(RgbImage image, List<TextBlock> blocks) {
+  List<double> recognizeBlocks(RgbImage image, List<TextBlock> blocks, {bool contrast = false}) {
     final perBlock = [for (final b in blocks) blockLineCrops(image, b)];
-    final texts = recognize([for (final p in perBlock) ...p.crops]).map((r) => r.text).toList();
+    final results = recognize([
+      for (final p in perBlock)
+        for (final crop in p.crops) contrast ? _contrastCrop(crop) : crop,
+    ]);
+    final confidence = <double>[];
     var offset = 0;
     for (var i = 0; i < blocks.length; i++) {
       final n = perBlock[i].crops.length;
-      assignBlockTexts(blocks[i], perBlock[i].lines, texts.sublist(offset, offset + n));
+      final lines = results.sublist(offset, offset + n);
+      assignBlockTexts(blocks[i], perBlock[i].lines, [for (final line in lines) line.text]);
+      confidence.add(n == 0 ? 0 : lines.fold(1.0, (min, line) => math.min(min, line.confidence)));
       offset += n;
     }
+    return confidence;
   }
 
   /// `_rec_infer`: text and confidence for each crop.

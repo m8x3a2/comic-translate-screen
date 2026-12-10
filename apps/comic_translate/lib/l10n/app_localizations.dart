@@ -2759,13 +2759,13 @@ abstract class AppLocalizations {
   /// No description provided for @readLevel.
   ///
   /// In en, this message translates to:
-  /// **'Recognition quality (English)'**
+  /// **'Recognition quality'**
   String get readLevel;
 
   /// No description provided for @readLevelScreens.
   ///
   /// In en, this message translates to:
-  /// **'Recognition quality for sites and games (English)'**
+  /// **'Recognition quality for sites and games'**
   String get readLevelScreens;
 
   /// No description provided for @readLevelSimple.
@@ -2819,7 +2819,7 @@ abstract class AppLocalizations {
   /// No description provided for @readLevelInfo.
   ///
   /// In en, this message translates to:
-  /// **'How many networks read each block of English text (times on a slow laptop without a graphics card, the reading of a page alone; finding the text and preparing small text come on top):\n• Simple — as before: PP-OCRv5. About 1 s.\n• Medium — PP-OCRv6 small reads too (21 MB, already there for Chinese and Japanese); of the two readings of a block, the one with more real English words is kept. About 2 s.\n• High — after Medium, the PaddleOCR-VL network reads again the blocks where either fast reader found a word missing from the dictionary (about half). Nearly Ultra, faster: about 7 s per such block, 30 s per page on average (about 1 min for a manga screenshot).\n• Ultra — PaddleOCR-VL reads every block: best of all on full comic pages. About 7 s per block, 1 min per page on average (up to 3 min).\nPaddleOCR-VL is a separate download (1.8 GB, Apache-2.0 licence) and takes about 2.5 GB of memory; the first block after starting takes 10–20 s longer, a huge block of a wall of text up to 2 min. Without it, High can still use the Medium readers and Ultra uses the base reader.\nOther languages are read as on Simple.'**
+  /// **'Levels apply to English, Japanese, Korean and Chinese, including blocks identified in Auto.\n• Simple uses the base OCR.\n• Medium stops after the fast pass. For English, a second model is checked against the dictionary. For Japanese, Korean and Chinese, PP-OCR checks uncertain readings and compares Japanese manga-ocr blocks when applicable.\n• High uses the Medium check, then PaddleOCR-VL rereads doubtful blocks.\n• Ultra uses PaddleOCR-VL on every eligible block. If the slow model is unavailable, the base reading is used. PaddleOCR-VL is a separate download (1.8 GB).\nOther languages use the base OCR.'**
   String get readLevelInfo;
 
   /// No description provided for @inpainter.
@@ -5123,7 +5123,7 @@ abstract class AppLocalizations {
   /// No description provided for @modelVlmInfo.
   ///
   /// In en, this message translates to:
-  /// **'A picture-to-text network: reads an English block as a whole and makes the fewest mistakes. Needed by recognition quality High and Ultra. About 7 s per block on a slow laptop, about 2.5 GB of memory. By PaddlePaddle (Baidu), Apache-2.0 licence.'**
+  /// **'A picture-to-text network for English, Japanese, Korean and Chinese. High rereads doubtful blocks and Ultra rereads every eligible block. About 2.5 GB of memory. By PaddlePaddle, Apache-2.0 licence.'**
   String get modelVlmInfo;
 
   /// No description provided for @modelOcrEn.
@@ -11366,17 +11366,11 @@ abstract class AppLocalizations {
   /// **'Before reading, the PP-OCR line detector redoes lines split wrongly (as in the editor for comics).'**
   String get screenOwnCheckLinesHelp;
 
-  /// No description provided for @screenLevelEnglishOnly.
+  /// No description provided for @screenLevelUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'“{level}” (English only)'**
-  String screenLevelEnglishOnly(String level);
-
-  /// No description provided for @screenLevelOnlyEnglishHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'Medium, High and Ultra add second readers for English text only; other languages and “Auto” are read by the chosen OCR alone.'**
-  String get screenLevelOnlyEnglishHelp;
+  /// **'“{level}” (unavailable for this language)'**
+  String screenLevelUnavailable(String level);
 
   /// No description provided for @screenOcrLevel.
   ///
@@ -12761,7 +12755,7 @@ abstract class AppLocalizations {
   /// No description provided for @ocrLanguagesLevels.
   ///
   /// In en, this message translates to:
-  /// **'The list shows the base models. English can also use PP-OCRv6 small at Medium or High and PaddleOCR-VL 1.6 at High or Ultra. In Auto these levels apply to text recognized as English.'**
+  /// **'The list shows the base models. English, Japanese, Korean and Chinese also support Medium, High and Ultra. In Auto, the level is applied by language to eligible blocks.'**
   String get ocrLanguagesLevels;
 
   /// No description provided for @ocrWindowsLanguages.
@@ -12803,7 +12797,7 @@ abstract class AppLocalizations {
   /// No description provided for @workOcrHighPartial.
   ///
   /// In en, this message translates to:
-  /// **'High without PP-OCRv6 small'**
+  /// **'High without the fast check'**
   String get workOcrHighPartial;
 
   /// No description provided for @aboutLocalChanges.

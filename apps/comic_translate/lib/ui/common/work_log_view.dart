@@ -64,7 +64,8 @@ String? workLineText(AppLocalizations l, WorkLine w) {
     case 'ocr_level_used':
       final level = ReadLevel.values.asNameMap()[v('level')];
       final label = level == null ? l.workOcrHighPartial : readLevelLabel(l, level);
-      return l.workOcrLevel(label, v('blocks'));
+      final language = Languages.byName(v('language'))?.nativeLabel;
+      return l.workOcrLevel(language == null ? label : '$label · $language', v('blocks'));
     case 'translate_response' || 'model_ocr_response':
       return l.workAnswer(_seconds(l, d['ms']));
     case 'translate_retry':
