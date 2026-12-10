@@ -4933,6 +4933,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Order of pages (pages can be dragged with the mouse too)';
 
   @override
+  String get pageMoveHandle => 'Move page';
+
+  @override
+  String chatPicturesInClipboard(int count) {
+    return 'Pictures on the clipboard: $count.';
+  }
+
+  @override
+  String get chatPictureCopyFailed =>
+      'Could not copy the pictures. You can use Send to chat to share them.';
+
+  @override
   String get pageSortNameUp => 'By name: A → Z';
 
   @override

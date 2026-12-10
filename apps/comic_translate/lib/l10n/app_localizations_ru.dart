@@ -4928,6 +4928,18 @@ class AppLocalizationsRu extends AppLocalizations {
       'Порядок страниц (страницы можно и перетаскивать мышкой)';
 
   @override
+  String get pageMoveHandle => 'Переместить страницу';
+
+  @override
+  String chatPicturesInClipboard(int count) {
+    return 'Картинок в буфере обмена: $count.';
+  }
+
+  @override
+  String get chatPictureCopyFailed =>
+      'Не удалось скопировать картинки. Можно отправить их кнопкой «Отправить в чат».';
+
+  @override
   String get pageSortNameUp => 'По имени: А → Я';
 
   @override

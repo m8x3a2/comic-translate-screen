@@ -3189,6 +3189,12 @@
     }
   },
   "pageSort": "Order of pages (pages can be dragged with the mouse too)",
+  "pageMoveHandle": "Move page",
+  "chatPicturesInClipboard": "Pictures on the clipboard: {count}.",
+  "@chatPicturesInClipboard": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "chatPictureCopyFailed": "Could not copy the pictures. You can use Send to chat to share them.",
   "pageSortNameUp": "By name: A → Z",
   "pageSortNameDown": "By name: Z → A",
   "pageSortDateUp": "By file date: oldest first",

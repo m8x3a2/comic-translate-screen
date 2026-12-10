@@ -1,5 +1,7 @@
 package io.github.m8x3a2.comic_translate
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
@@ -11,12 +13,13 @@ import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
 import java.io.File
 import java.io.FileNotFoundException
+import java.util.UUID
 
 /**
  * Files of the app given to another app for a moment, read only: "Send to
  * the chat" of the exchange window shares the instructions and the pictures
- * with a chat app through the system's share sheet (the phone has no
- * clipboard of files). Only files inside the app's own folders (and the
+ * with a chat app through the system's share sheet or clipboard.
+ * Only files inside the app's own folders (and the
  * phone's storage, where the user may keep the program's data) are served.
  * A provider of its own: no androidx dependency for one class.
  */
@@ -70,6 +73,36 @@ class SharedFiles : ContentProvider() {
     companion object {
         fun authority(context: Context) = "${context.packageName}.shared"
 
+        private fun uriFor(context: Context, file: File): Uri =
+            Uri.Builder().scheme("content").authority(authority(context)).path(file.absolutePath).build()
+
+        /** The exchange can regenerate its pictures before the user pastes them. */
+        @Synchronized
+        fun copyPictures(context: Context, paths: List<String>) {
+            require(paths.isNotEmpty())
+            val cache = File(context.cacheDir, "picture_clipboard")
+            val batch = File(cache, UUID.randomUUID().toString())
+            check(batch.mkdirs())
+            try {
+                val items = paths.map { path ->
+                    val source = File(path)
+                    val type = mimeOf(source.name)
+                    require(type.startsWith("image/"))
+                    val snapshot = source.copyTo(File(batch, source.name))
+                    type to ClipData.Item(uriFor(context, snapshot))
+                }
+                val types = items.map { it.first }.distinct().toTypedArray()
+                val clip = ClipData(File(paths.first()).name, types, items.first().second)
+                items.drop(1).forEach { clip.addItem(it.second) }
+                val clipboard = checkNotNull(context.getSystemService(ClipboardManager::class.java))
+                clipboard.setPrimaryClip(clip)
+            } catch (e: Exception) {
+                batch.deleteRecursively()
+                throw e
+            }
+            cache.listFiles()?.filter { it != batch }?.forEach { it.deleteRecursively() }
+        }
+
         fun mimeOf(name: String): String = when (name.substringAfterLast('.', "").lowercase()) {
             "png" -> "image/png"
             "jpg", "jpeg" -> "image/jpeg"
@@ -85,9 +118,7 @@ class SharedFiles : ContentProvider() {
          * anything else as files.
          */
         fun share(context: Context, paths: List<String>, text: String?, title: String?) {
-            val uris = ArrayList(paths.map {
-                Uri.Builder().scheme("content").authority(authority(context)).path(File(it).absolutePath).build()
-            })
+            val uris = ArrayList(paths.map { uriFor(context, File(it)) })
             val types = paths.map { mimeOf(it) }.toSet()
             val type = when {
                 types.isEmpty() -> "text/plain"

@@ -77,7 +77,7 @@ Future<GalleryResult?> showExchangeGallery(
   required ValueChanged<bool> onPerPage,
   required Set<String> selected,
   required String groups,
-  required String Function(List<String> files) onCopy,
+  required Future<String> Function(List<String> files) onCopy,
   bool pieces = false,
   GalleryParts? parts,
 }) => showDialog<GalleryResult>(
@@ -231,7 +231,7 @@ class _Gallery extends ConsumerStatefulWidget {
   final ValueChanged<bool> onPerPage;
   final Set<String> selected;
   final String groups;
-  final String Function(List<String> files) onCopy;
+  final Future<String> Function(List<String> files) onCopy;
   final bool pieces;
 
   /// In parts: the pictures of every part.
@@ -385,7 +385,12 @@ class _GalleryState extends ConsumerState<_Gallery> {
             onSelected: widget.onPerPage,
           ),
         FilledButton.icon(
-          onPressed: picked.isEmpty ? null : () => setState(() => _note = widget.onCopy(picked)),
+          onPressed: picked.isEmpty
+              ? null
+              : () async {
+                  final note = await widget.onCopy(picked);
+                  if (mounted) setState(() => _note = note);
+                },
           icon: const Icon(Icons.collections_outlined),
           label: Text(l.chatCopySelected(picked.length)),
         ),

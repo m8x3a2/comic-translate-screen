@@ -856,17 +856,24 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
   }
 
   /// Copies [files] (names in the folder); returns what happened.
-  String _copy(List<String> files) {
+  Future<String> _copy(List<String> files) async {
     final export = _export;
     final l = context.l10n;
     if (export == null) return '';
-    final ok = copyFilesToClipboard([for (final f in files) p.join(export.dir, f)]);
+    final paths = [for (final f in files) p.join(export.dir, f)];
+    if (Platform.isAndroid) {
+      return await copyAndroidPictures(paths) ? l.chatPicturesInClipboard(files.length) : l.chatPictureCopyFailed;
+    }
+    final ok = copyFilesToClipboard(paths);
     return ok
         ? (files.length == 1 ? l.chatCopiedOne(p.basename(files.single)) : l.chatCopiedPictures(files.length))
         : l.chatCopyFailed;
   }
 
-  void _copyPictures(List<String> files) => setState(() => _note = _copy(files));
+  Future<void> _copyPictures(List<String> files) async {
+    final note = await _copy(files);
+    if (mounted) setState(() => _note = note);
+  }
 
   /// The instructions as shown, into the folder's prompt.txt (what is sent
   /// as a file).

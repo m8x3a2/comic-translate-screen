@@ -77,6 +77,8 @@ class _PageListState extends ConsumerState<PageList> {
     });
     final ws = ref.watch(workspaceProvider);
     final running = ref.watch(batchProvider) is BatchRunning;
+    final platform = Theme.of(context).platform;
+    final useDragHandle = platform == TargetPlatform.android || platform == TargetPlatform.iOS;
     final l = context.l10n;
     return Column(
       children: [
@@ -114,11 +116,9 @@ class _PageListState extends ConsumerState<PageList> {
             buildDefaultDragHandles: false,
             itemCount: ws.pages.length,
             onReorderItem: (from, to) => ref.read(workspaceProvider.notifier).movePage(from, to),
-            itemBuilder: (context, i) => ReorderableDragStartListener(
-              key: ValueKey(('page list', ws.pages[i].id)),
-              index: i,
-              enabled: !running,
-              child: _PageTile(
+            itemBuilder: (context, i) {
+              final key = ValueKey(('page list', ws.pages[i].id));
+              final tile = _PageTile(
                 page: ws.pages[i],
                 index: i,
                 selected: i == ws.current,
@@ -126,8 +126,28 @@ class _PageListState extends ConsumerState<PageList> {
                 canRemove: !running,
                 onAddAt: onAddAt,
                 onPasteAt: onPasteAt,
-              ),
-            ),
+              );
+              if (!useDragHandle) {
+                return ReorderableDragStartListener(key: key, index: i, enabled: !running, child: tile);
+              }
+              return Row(
+                key: key,
+                children: [
+                  Expanded(child: tile),
+                  if (!running)
+                    ReorderableDragStartListener(
+                      index: i,
+                      child: Semantics(
+                        label: l.pageMoveHandle,
+                        child: const ColoredBox(
+                          color: Colors.transparent,
+                          child: SizedBox(width: 48, height: 48, child: Icon(Icons.drag_handle)),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
         ),
         if (ws.selectedPages.length > 1)

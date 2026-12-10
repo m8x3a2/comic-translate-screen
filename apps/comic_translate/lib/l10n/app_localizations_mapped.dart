@@ -4152,6 +4152,15 @@ class MappedLocalizations extends AppLocalizations {
   String get pageSort => _s('pageSort', () => base.pageSort);
 
   @override
+  String get pageMoveHandle => _s('pageMoveHandle', () => base.pageMoveHandle);
+
+  @override
+  String chatPicturesInClipboard(int count) => _s('chatPicturesInClipboard', () => base.chatPicturesInClipboard(count), {'count': count});
+
+  @override
+  String get chatPictureCopyFailed => _s('chatPictureCopyFailed', () => base.chatPictureCopyFailed);
+
+  @override
   String get pageSortNameUp => _s('pageSortNameUp', () => base.pageSortNameUp);
 
   @override

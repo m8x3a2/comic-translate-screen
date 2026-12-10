@@ -8360,6 +8360,24 @@ abstract class AppLocalizations {
   /// **'Order of pages (pages can be dragged with the mouse too)'**
   String get pageSort;
 
+  /// No description provided for @pageMoveHandle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move page'**
+  String get pageMoveHandle;
+
+  /// No description provided for @chatPicturesInClipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures on the clipboard: {count}.'**
+  String chatPicturesInClipboard(int count);
+
+  /// No description provided for @chatPictureCopyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not copy the pictures. You can use Send to chat to share them.'**
+  String get chatPictureCopyFailed;
+
   /// No description provided for @pageSortNameUp.
   ///
   /// In en, this message translates to:

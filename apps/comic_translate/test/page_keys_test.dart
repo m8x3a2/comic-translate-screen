@@ -4,10 +4,12 @@
 import 'dart:io';
 
 import 'package:comic_translate/bootstrap.dart';
+import 'package:comic_translate/l10n/app_localizations.dart';
 import 'package:comic_translate/state/app_state.dart';
 import 'package:comic_translate/state/workspace.dart';
 import 'package:comic_translate/ui/app.dart';
 import 'package:comic_translate/ui/common/key_bindings.dart';
+import 'package:comic_translate/ui/shell_full/page_list.dart';
 import 'package:ct_core/ct_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -47,6 +49,57 @@ void main() {
     // Settings written before the arrows had their own names.
     expect(KeyCombo.parse('Arrow Down'), const KeyCombo(LogicalKeyboardKey.arrowDown));
     expect(KeyCombo.parse('↓'), const KeyCombo(LogicalKeyboardKey.arrowDown));
+  });
+
+  testWidgets('Android pages scroll under a finger and reorder only by their handle', (tester) async {
+    tester.view.physicalSize = const Size(384, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          servicesProvider.overrideWithValue(services),
+          initialSettingsProvider.overrideWithValue(fakeSettings()),
+        ],
+        child: MaterialApp(
+          theme: ThemeData(platform: TargetPlatform.android),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(body: PageList()),
+        ),
+      ),
+    );
+    final container = ProviderScope.containerOf(tester.element(find.byType(PageList)));
+    final pages = [for (var i = 0; i < 20; i++) PageEntry(id: '$i', name: 'Page $i', path: p.join(dir.path, '$i.png'))];
+    container.read(workspaceProvider.notifier).loadPages(pages);
+    await tester.pumpAndSettle();
+    final list = tester.widget<ReorderableListView>(find.byType(ReorderableListView)).scrollController!;
+    await tester.drag(find.text('Page 3'), const Offset(0, -180));
+    await tester.pumpAndSettle();
+    expect(list.offset, greaterThan(0));
+    await tester.drag(find.text('Page 4'), const Offset(0, 360));
+    await tester.pumpAndSettle();
+    expect(list.offset, 0);
+    expect(container.read(workspaceProvider).pages, orderedEquals(pages));
+    await tester.tap(find.text('Page 1'));
+    await tester.pumpAndSettle();
+    expect(container.read(workspaceProvider).current, 1);
+    await tester.longPress(find.text('Page 1'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PopupMenuItem<void>), findsWidgets);
+    await tester.tapAt(const Offset(2, 2));
+    await tester.pumpAndSettle();
+    final handle = find.descendant(
+      of: find.byKey(const ValueKey(('page list', '0'))),
+      matching: find.byIcon(Icons.drag_handle),
+    );
+    await tester.timedDragFrom(
+      tester.getCenter(handle) + const Offset(16, 0),
+      const Offset(0, pageTileExtent),
+      const Duration(milliseconds: 450),
+    );
+    await tester.pumpAndSettle();
+    expect(container.read(workspaceProvider).pages.take(3).map((page) => page.id), ['1', '0', '2']);
   });
 
   testWidgets('the arrows change the page, and the list scrolls to it', (tester) async {

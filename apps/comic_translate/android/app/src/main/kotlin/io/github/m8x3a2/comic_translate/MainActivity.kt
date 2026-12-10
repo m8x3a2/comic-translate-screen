@@ -9,6 +9,7 @@ import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import io.flutter.plugin.common.StandardMethodCodec
 
 /**
  * The program's activity. "Full screen" (Settings → General) hides the status
@@ -40,6 +41,22 @@ class MainActivity : FlutterActivity() {
         val tool = ScreenTool(this, screenChannel)
         screen = tool
         screenChannel.setMethodCallHandler { call, result -> tool.handle(call, result) }
+        // Copying large sheets to the clipboard cache must not block drawing.
+        val messenger = flutterEngine.dartExecutor.binaryMessenger
+        MethodChannel(
+            messenger, "cts/picture_clipboard", StandardMethodCodec.INSTANCE, messenger.makeBackgroundTaskQueue()
+        ).setMethodCallHandler { call, result ->
+            if (call.method == "copyPictures") {
+                try {
+                    SharedFiles.copyPictures(this, call.arguments<List<String>>() ?: emptyList())
+                    result.success(true)
+                } catch (e: Exception) {
+                    result.error("copyPictures", e.toString(), null)
+                }
+            } else {
+                result.notImplemented()
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "comic_translate/files").setMethodCallHandler { call, result ->
             files.handle(call, result)
         }

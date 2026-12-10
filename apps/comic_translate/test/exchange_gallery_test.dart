@@ -83,7 +83,7 @@ void main() {
                 onPerPage: (_) {},
                 selected: const {},
                 groups: '',
-                onCopy: (_) => '',
+                onCopy: (_) async => '',
                 pieces: true,
               ),
               child: const Text('open'),
