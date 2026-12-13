@@ -76,6 +76,7 @@ final llamaModelIds = {
     if (m != null) m.id,
   for (final m in retiredLlmModels) m.id,
   ModelCatalog.paddleOcrVl.id,
+  ModelCatalog.paddleOcrVl16.id,
   ModelCatalog.indexVision9b.id,
   ModelCatalog.indexVision35b.id,
 };

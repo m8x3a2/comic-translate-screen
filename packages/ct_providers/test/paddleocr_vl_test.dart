@@ -55,6 +55,10 @@ void main() {
     final registry = builtInRegistry();
     expect(registry.info(vlmReaderId).kind, PluginKind.reader);
     expect(registry.info(secondReaderId).kind, PluginKind.reader);
-    expect(ModelCatalog.byId('paddleocr-vl-1.6')!.totalSize, 1817539616);
+    final models = registry.info(vlmReaderId).requiredModels('Korean');
+    expect(models, ['paddleocr-vl-1.8']);
+    expect(ModelCatalog.byId(models.single), ModelCatalog.paddleOcrVl);
+    expect(ModelCatalog.paddleOcrVl.totalSize, 1817539296);
+    expect(ModelCatalog.byId('paddleocr-vl-1.6'), ModelCatalog.paddleOcrVl16);
   });
 }

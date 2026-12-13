@@ -1,7 +1,5 @@
-/// PaddleOCR-VL 1.6: a vision-language model (llama.cpp) that reads a whole
-/// block at once. The slow reader of the recognition levels "High" and
-/// "Ultra" (see `read_level.dart`); chosen by the night experiment of
-/// 2026-10-25, where it read the most words right on every kind of page.
+/// PaddleOCR-VL reads a whole block at once using llama.cpp. It is the
+/// slow reader for "High" and "Ultra" (see `read_level.dart`).
 library;
 
 import 'dart:io';
@@ -12,12 +10,12 @@ import 'package:ct_llama/ct_llama.dart';
 
 const paddleOcrVlInfo = PluginInfo(
   id: vlmReaderId,
-  displayName: 'PaddleOCR-VL 1.6 (slow multilingual reader)',
+  displayName: 'PaddleOCR-VL 1.8 (slow multilingual reader)',
   description: 'Rereads English, Japanese, Korean and Chinese blocks for "High" and "Ultra".',
   kind: PluginKind.reader,
   privacy: Privacy.local,
   platforms: {PlatformId.windows, PlatformId.android},
-  models: ['paddleocr-vl-1.6'],
+  models: ['paddleocr-vl-1.8'],
 );
 
 final paddleOcrVlFactory = PluginFactory<OcrEngine>(paddleOcrVlInfo, (config, env) async {

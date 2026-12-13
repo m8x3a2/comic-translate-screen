@@ -2547,6 +2547,9 @@ class MappedLocalizations extends AppLocalizations {
   String get modelVlmInfo => _s('modelVlmInfo', () => base.modelVlmInfo);
 
   @override
+  String get modelVlmLegacyInfo => _s('modelVlmLegacyInfo', () => base.modelVlmLegacyInfo);
+
+  @override
   String get modelOcrEn => _s('modelOcrEn', () => base.modelOcrEn);
 
   @override

@@ -2956,11 +2956,15 @@ class AppLocalizationsRu extends AppLocalizations {
       'Находит сами буквы, чтобы при очистке перерисовывались только они, а не рисунок вокруг. Нужна уровням очистки «Средний» и «Высокий». Около 2 с на страницу. Автор dmMaze, лицензия GPL-3.0; файл из EarthWL/hiyori-onnx.';
 
   @override
-  String get modelVlm => 'Медленный точный чтец (PaddleOCR-VL 1.6)';
+  String get modelVlm => 'Медленное распознавание (PaddleOCR-VL 1.8)';
 
   @override
   String get modelVlmInfo =>
       'Распознаёт английский, японский, корейский и китайский. На «Высоком» перечитывает сомнительные блоки, на «Ультра» — все блоки поддерживаемых языков. Занимает около 2,5 ГБ памяти. Автор PaddlePaddle, лицензия Apache-2.0.';
+
+  @override
+  String get modelVlmLegacyInfo =>
+      'Предыдущая версия. После перехода на PaddleOCR-VL 1.8 её файлы можно удалить.';
 
   @override
   String get modelOcrEn => 'Английский';

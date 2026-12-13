@@ -93,7 +93,8 @@ void main() {
     await tester.tap(find.widgetWithText(ListTile, 'Модели'));
     await tester.pumpAndSettle();
     // The status of each model is read from the disk.
-    final summary = find.text('Скачано 0 из ${ModelCatalog.all.length - retiredLlmModels.length} · 0 B на диске');
+    final visibleModels = ModelCatalog.all.length - retiredLlmModels.length - 1; // Also hides PaddleOCR-VL 1.6.
+    final summary = find.text('Скачано 0 из $visibleModels · 0 B на диске');
     for (var i = 0; i < 50 && summary.evaluate().isEmpty; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
       await tester.pump();
@@ -110,12 +111,14 @@ void main() {
     }
     expect(find.text('Японский (manga-ocr)'), findsOneWidget);
     expect(find.text('Определение языка'), findsOneWidget, reason: 'for the source language "Auto"');
+    expect(find.text('Медленное распознавание (PaddleOCR-VL 1.8)'), findsOneWidget);
+    expect(find.text('PaddleOCR-VL 1.6'), findsNothing);
     // One per model, one for "Download for a level", one for the memory line, one for "Unload models",
     // one for "Unload models before the next step", one for the idle time and one for the graphics card
     // (here since 2026-12-09). The models no longer offered are not listed while they are not on the device.
-    expect(find.byType(InfoHint), findsNWidgets(ModelCatalog.all.length - retiredLlmModels.length + 6));
+    expect(find.byType(InfoHint), findsNWidgets(visibleModels + 6));
     expect(find.text('Скачать для уровня'), findsOneWidget);
-    expect(find.text('Скачано 0 из ${ModelCatalog.all.length - retiredLlmModels.length} · 0 B на диске'), findsOneWidget);
+    expect(summary, findsOneWidget);
 
     // "Download all" shows what comes from where first; nothing starts on Cancel.
     await tester.tap(find.text('Скачать все'));

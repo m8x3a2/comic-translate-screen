@@ -202,7 +202,7 @@ A future upscaling stage (stage 2) is inserted before `inpaint`.
   PaddleOCR). Medium (the default): PP-OCRv6 small (`ppocr_v6_small`, a
   `reader` plugin) reads every block too, and the reading with the larger
   share of common words (the SymSpell list at Zipf ≥ 2.5) wins. High: then
-  PaddleOCR-VL 1.6 (`paddleocr_vl`, llama.cpp through `ct_llama`) reads the
+  PaddleOCR-VL 1.8 (`paddleocr_vl`, llama.cpp through `ct_llama`) reads the
   blocks where either fast reading has a word missing from the list. Ultra:
   PaddleOCR-VL reads every block. The vision model reads the same picture of
   the block as PP-OCR (enlarged small text included), with the prompt and

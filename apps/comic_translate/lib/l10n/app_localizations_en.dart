@@ -2958,11 +2958,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'Finds the letters themselves, so that text removal repaints them and not the drawing around them. Used by the Medium and High text removal levels. About 2 s per page. By dmMaze, licence GPL-3.0; file from EarthWL/hiyori-onnx.';
 
   @override
-  String get modelVlm => 'Slow accurate reader (PaddleOCR-VL 1.6)';
+  String get modelVlm => 'Slow reader (PaddleOCR-VL 1.8)';
 
   @override
   String get modelVlmInfo =>
       'A picture-to-text network for English, Japanese, Korean and Chinese. High rereads doubtful blocks and Ultra rereads every eligible block. About 2.5 GB of memory. By PaddlePaddle, Apache-2.0 licence.';
+
+  @override
+  String get modelVlmLegacyInfo =>
+      'Previous version. You can delete its files when you switch to PaddleOCR-VL 1.8.';
 
   @override
   String get modelOcrEn => 'English';

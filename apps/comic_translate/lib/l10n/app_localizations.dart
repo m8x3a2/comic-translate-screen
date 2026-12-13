@@ -5141,7 +5141,7 @@ abstract class AppLocalizations {
   /// No description provided for @modelVlm.
   ///
   /// In en, this message translates to:
-  /// **'Slow accurate reader (PaddleOCR-VL 1.6)'**
+  /// **'Slow reader (PaddleOCR-VL 1.8)'**
   String get modelVlm;
 
   /// No description provided for @modelVlmInfo.
@@ -5149,6 +5149,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A picture-to-text network for English, Japanese, Korean and Chinese. High rereads doubtful blocks and Ultra rereads every eligible block. About 2.5 GB of memory. By PaddlePaddle, Apache-2.0 licence.'**
   String get modelVlmInfo;
+
+  /// No description provided for @modelVlmLegacyInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous version. You can delete its files when you switch to PaddleOCR-VL 1.8.'**
+  String get modelVlmLegacyInfo;
 
   /// No description provided for @modelOcrEn.
   ///

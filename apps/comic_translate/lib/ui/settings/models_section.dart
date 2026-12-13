@@ -75,7 +75,9 @@ class _ModelsSectionState extends ConsumerState<ModelsSection> {
   /// longer offered only while it is on the device (to delete it).
   List<ModelSpec> get _shown => [
     for (final m in usableModels)
-      if (!retiredLlmModels.contains(m) || (_status[m.id] ?? ModelStatus.missing) != ModelStatus.missing) m,
+      if ((!retiredLlmModels.contains(m) && m != ModelCatalog.paddleOcrVl16) ||
+          (_status[m.id] ?? ModelStatus.missing) != ModelStatus.missing)
+        m,
   ];
 
   /// "Search models": the words typed (each must be found), and "downloaded

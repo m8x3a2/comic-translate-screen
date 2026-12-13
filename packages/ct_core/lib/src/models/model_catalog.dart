@@ -566,9 +566,38 @@ abstract final class ModelCatalog {
   );
 
   static const paddleOcrVl = ModelSpec(
+    id: 'paddleocr-vl-1.8',
+    displayName: 'PaddleOCR-VL 1.8 (vision-language reader)',
+    purpose: 'Recognition levels High and Ultra: rereads English, Japanese, Korean and Chinese text blocks',
+    license: 'Apache-2.0',
+    homepage: 'https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8-GGUF',
+    // Estimated from 1.6, whose BF16 files have almost the same size.
+    memoryMb: 1700,
+    files: [
+      ModelFile(
+        name: 'PaddleOCR-VL-1.8-GGUF.gguf',
+        url:
+            'https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8-GGUF/resolve/160d75aebaf1c56c6bd3b8b195e14d2a2b9b52a2/'
+            'PaddleOCR-VL-1.8-GGUF.gguf',
+        sha256: '01583c92c074f87c87b6b79f40097848fdc79c752eb312dd77dfed4af61414ac',
+        size: 935768736,
+      ),
+      ModelFile(
+        name: 'PaddleOCR-VL-1.8-GGUF-mmproj.gguf',
+        url:
+            'https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8-GGUF/resolve/160d75aebaf1c56c6bd3b8b195e14d2a2b9b52a2/'
+            'PaddleOCR-VL-1.8-GGUF-mmproj.gguf',
+        sha256: '7562bdda11508e21e988791409a01b2e65a7e7dd97d8ecd5baec475ec76ab567',
+        size: 881770560,
+      ),
+    ],
+  );
+
+  /// Older files remain in the catalog so they can be managed after upgrading.
+  static const paddleOcrVl16 = ModelSpec(
     id: 'paddleocr-vl-1.6',
-    displayName: 'PaddleOCR-VL 1.6 (vision-language reader)',
-    purpose: 'Recognition levels High and Ultra: reads English blocks as a whole, best of all, slowly',
+    displayName: 'PaddleOCR-VL 1.6',
+    purpose: 'Previous slow reader, replaced by PaddleOCR-VL 1.8',
     license: 'Apache-2.0',
     homepage: 'https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.6-GGUF',
     memoryMb: 1700,
@@ -789,6 +818,7 @@ abstract final class ModelCatalog {
     comicTextDetector,
     osdScript,
     paddleOcrVl,
+    paddleOcrVl16,
   ];
 
   static ModelSpec? byId(String id) {
