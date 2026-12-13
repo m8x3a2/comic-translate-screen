@@ -37,6 +37,7 @@ TextBlock mergeBlocks(List<TextBlock> blocks) {
     ..segmentationPoints = null
     ..texts = [for (final b in blocks) ...b.texts]
     ..text = joined(blocks.map((b) => b.text), glue)
+    ..ocrAlternative = null
     ..translation = joined(blocks.map((b) => b.translation), targetGlue)
     ..untranslated = blocks.any((b) => b.untranslated) && blocks.every((b) => b.translation.trim().isEmpty)
     ..style = style == null || style.isEmpty ? null : style

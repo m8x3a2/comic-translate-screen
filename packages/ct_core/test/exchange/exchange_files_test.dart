@@ -69,6 +69,30 @@ void main() {
       );
     });
 
+    test('column and row change the layout without changing the order of crops', () {
+      final crops = pieces(3, w: 140, h: 60);
+      final grid = buildSheets(crops, maxPx: 350).single;
+      final column = buildSheets(crops, maxPx: 350, layout: SheetLayout.column).single;
+      final rows = buildSheets(crops, maxPx: 350, layout: SheetLayout.row);
+      expect(column.labels, grid.labels);
+      expect(column.image.width, lessThan(grid.image.width));
+      expect(column.image.height, greaterThan(grid.image.height));
+      expect(rows.map((s) => s.labels.length), [2, 1]);
+      expect([for (final row in rows) ...row.labels], grid.labels);
+      final saved = const ExchangeSettings(sheetLayout: SheetLayout.column).toJson();
+      expect(ExchangeSettings.fromJson(saved).sheetLayout, SheetLayout.column);
+      expect(ExchangeSettings.fromJson(const {}).sheetLayout, SheetLayout.grid);
+    });
+
+    test('a narrow crop has a compact badge and a frame around the image alone', () {
+      final image = buildSheets(pieces(1, w: 48, h: 56)).single.image;
+      List<int> pixel(int x, int y) => image.data.sublist(image.offset(x, y), image.offset(x, y) + 3);
+      expect(pixel(18, 18), [255, 224, 0]);
+      expect(pixel(70, 50), [255, 255, 255]);
+      expect(pixel(20, 50), [0, 0, 0]);
+      expect(image.width, lessThan(140));
+    });
+
     test('own groups first, the rest as usual, in reading order', () {
       final sheets = buildSheets(
         pieces(7),

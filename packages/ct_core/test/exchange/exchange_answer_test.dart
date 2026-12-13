@@ -17,6 +17,19 @@ void main() {
   });
 
   group('the answer of the chat', () {
+    test('ordered paste replaces only previewed translations and preserves speaker tags and notes', () {
+      const previous = '[01-003] [f] Старая строка\n[02-001] Другая страница\n\nNOTE: Проверить';
+      final lines = orderedTranslationLines('  См. [01-004]\r\n\r\n [m] А → Б  ');
+      final updated = insertOrderedTranslations(previous, {l13: lines[0], l14: lines[1]});
+      final answer = parseExchangeAnswer(updated, ExchangeMode.translate);
+      expect(answer.replies[l13]!.translation, 'См. [01-004]');
+      expect(answer.replies[l13]!.speaker, Speaker.female);
+      expect(answer.replies[l14]!.translation, '[m] А → Б');
+      expect(answer.replies[l14]!.hasSpeaker, isFalse);
+      expect(answer.replies[l21]!.translation, 'Другая страница');
+      expect(exchangeNewNotes(updated), ['Проверить']);
+    });
+
     test('one line per label, with --> between the original and the translation', () {
       final a = parseExchangeAnswer(
         '[01-003] I\'M LATE! --> Я ОПОЗДАЛ!\n[01-004] Wait. --> Подожди.',

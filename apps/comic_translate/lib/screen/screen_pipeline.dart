@@ -127,6 +127,7 @@ String screenReadingKey(AppSettings settings) {
     'ocr_values': s.pluginValues(s.ocr),
     'ocr_profile': s.ownServerOcrProfile,
     'level': level.name,
+    'index_vision': s.indexVisionOcr,
     'readers': {for (final id in level.readers) id: s.pluginValues(id)},
     'text_prep': s.activeTextPrep,
     'text_prep_values': s.pluginValues(s.activeTextPrep),

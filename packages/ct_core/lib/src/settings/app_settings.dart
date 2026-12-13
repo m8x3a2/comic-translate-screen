@@ -68,6 +68,7 @@ class AppSettings {
     this.screenTextPrep = 'plain_x1_5',
     this.readLevel = ReadLevel.medium,
     this.screenReadLevel = ReadLevel.medium,
+    this.indexVisionOcr = false,
     this.fixCyrillicLookalikes = false,
     this.splitGluedWords = false,
     this.checkLines = true,
@@ -243,6 +244,9 @@ class AppSettings {
   /// screens. New in this project.
   ReadLevel readLevel;
   ReadLevel screenReadLevel;
+
+  /// Use the visual Index-Translate models for the two highest OCR levels.
+  bool indexVisionOcr;
 
   /// The recognition level of the current [contentKind].
   ReadLevel get activeReadLevel => contentKind == ContentKind.screens ? screenReadLevel : readLevel;
@@ -708,6 +712,7 @@ class AppSettings {
       'screen_text_prep': screenTextPrep,
       'read_level': readLevel.name,
       'screen_read_level': screenReadLevel.name,
+      'index_vision_ocr': indexVisionOcr,
       'fix_cyrillic_lookalikes': fixCyrillicLookalikes,
       'split_glued_words': splitGluedWords,
       'check_lines': checkLines,
@@ -872,6 +877,7 @@ class AppSettings {
       screenTextPrep: pick(tools, 'screen_text_prep', oldOff ? textPrepOffId : defaults.screenTextPrep),
       readLevel: ReadLevel.values.asNameMap()[tools['read_level']] ?? defaults.readLevel,
       screenReadLevel: ReadLevel.values.asNameMap()[tools['screen_read_level']] ?? defaults.screenReadLevel,
+      indexVisionOcr: pick(tools, 'index_vision_ocr', defaults.indexVisionOcr),
       fixCyrillicLookalikes: pick(tools, 'fix_cyrillic_lookalikes', defaults.fixCyrillicLookalikes),
       splitGluedWords: pick(tools, 'split_glued_words', defaults.splitGluedWords),
       checkLines: pick(tools, 'check_lines', defaults.checkLines),

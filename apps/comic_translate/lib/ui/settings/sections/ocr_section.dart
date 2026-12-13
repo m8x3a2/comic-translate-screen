@@ -109,6 +109,9 @@ class OcrSection extends ConsumerWidget {
     }
 
     final wholePage = services.registry.contains(s.ocr) && services.registry.readsWholePage(s.ocr);
+    final indexReader = s.activeReadLevel.indexVisionReader;
+    final useIndex = indexReader != null && s.indexVisionOcr && services.registry.contains(indexReader);
+    final offerIndex = services.registry.contains(indexVisionHighId) || services.registry.contains(indexVisionUltraId);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -142,11 +145,17 @@ class OcrSection extends ConsumerWidget {
                   s.levelAuto = false;
                   s.contentKind == ContentKind.screens ? s.screenReadLevel = v : s.readLevel = v;
                 }),
-                info: l.readLevelInfo,
+                info: useIndex ? l.indexVisionOcrHelp : l.readLevelInfo,
+              ),
+            if (leveledOcrIds.contains(s.ocr) && indexReader != null && (offerIndex || s.indexVisionOcr))
+              settingsSwitch(
+                l.indexVisionOcr,
+                s.indexVisionOcr,
+                (v) => settingsChanger(ref).change((s) => s.indexVisionOcr = v),
+                help: s.indexVisionOcr && !useIndex ? l.indexVisionOcrUnavailable : l.indexVisionOcrHelp,
               ),
             // Explain what can run when the selected level lacks its slow reader.
-            if (leveledOcrIds.contains(s.ocr) && const {ReadLevel.high, ReadLevel.ultra}.contains(s.activeReadLevel))
-              const _SlowReaderMissing(),
+            if (leveledOcrIds.contains(s.ocr) && indexReader != null && !useIndex) const _SlowReaderMissing(),
             if (leveledOcrIds.contains(s.ocr))
               settingsSwitch(
                 l.levelAuto,

@@ -23,7 +23,7 @@ const exchangeMinLinePx = 24.0;
 const exchangeMinCropPx = 56;
 const exchangeMaxEnlarge = 3.0;
 
-const _labelScale = 4, _labelPad = 6, _border = 2, _gap = 18, _margin = 16;
+const _labelPad = 3, _labelGap = 2, _border = 2, _gap = 18, _margin = 16;
 const _labelBg = [255, 224, 0], _ink = [0, 0, 0], _frame = [150, 150, 150], _white = [255, 255, 255];
 const _boxColor = [230, 30, 30];
 
@@ -139,6 +139,7 @@ class ExchangeSheet {
 List<ExchangeSheet> buildSheets(
   List<SheetPiece> pieces, {
   SheetGrouping grouping = SheetGrouping.size,
+  SheetLayout layout = SheetLayout.grid,
   int perSheet = 8,
   int maxPx = 1600,
   bool sheetPerPage = false,
@@ -181,14 +182,13 @@ List<ExchangeSheet> buildSheets(
       }
       tiles.add(piece);
     }
-    sheets.addAll(_pack(tiles, maxPx));
+    sheets.addAll(_pack(tiles, maxPx, layout));
   }
   return sheets;
 }
 
-/// Rows of tiles, left to right; a new sheet when the next row would not
-/// fit.
-List<ExchangeSheet> _pack(List<SheetPiece> pieces, int maxPx) {
+/// Split at the sheet's bounds, keeping the tiles in reading order.
+List<ExchangeSheet> _pack(List<SheetPiece> pieces, int maxPx, SheetLayout layout) {
   final tiles = [for (final p in pieces) _tile(p, maxPx - 2 * _margin)];
   final sheets = <ExchangeSheet>[];
   var start = 0;
@@ -198,7 +198,8 @@ List<ExchangeSheet> _pack(List<SheetPiece> pieces, int maxPx) {
     var i = start;
     for (; i < tiles.length; i++) {
       final t = tiles[i];
-      if (x > _margin && x + t.width + _margin > maxPx) {
+      if (x > _margin && (layout == SheetLayout.column || x + t.width + _margin > maxPx)) {
+        if (layout == SheetLayout.row) break;
         x = _margin;
         y += rowH + _gap;
         rowH = 0;
@@ -225,20 +226,25 @@ List<ExchangeSheet> _pack(List<SheetPiece> pieces, int maxPx) {
 /// side.
 RgbImage _tile(SheetPiece piece, int limit) {
   final label = piece.label?.toString();
-  final (lw, lh) = label == null ? (0, 0) : pixelTextSize(label, _labelScale);
-  final bar = label == null ? 0 : lh + 2 * _labelPad;
+  final (glyphW, _) = label == null ? (1, 0) : pixelTextSize(label, 1);
+  final widest = math.min(piece.image.width, limit) - 2 * _labelPad;
+  final scale = (widest ~/ glyphW).clamp(2, 3);
+  final (lw, lh) = label == null ? (0, 0) : pixelTextSize(label, scale);
+  final badgeWidth = label == null ? 0 : lw + 2 * _labelPad;
+  final badgeHeight = label == null ? 0 : lh + 2 * _labelPad;
+  final bar = label == null ? 0 : badgeHeight + _labelGap;
   var img = piece.image;
   final room = limit - 2 * _border;
   final f = math.min(1.0, math.min(room / img.width, (room - bar) / img.height));
   if (f < 1.0) img = resizeRgb(img, math.max(1, (img.width * f).floor()), math.max(1, (img.height * f).floor()));
-  final w = math.max(img.width, lw + 2 * _labelPad) + 2 * _border;
+  final w = math.max(img.width + 2 * _border, badgeWidth);
   final h = bar + img.height + 2 * _border;
   final tile = RgbImage.filled(w, h, _white[0], _white[1], _white[2]);
   if (label != null) {
-    fillRect(tile, 0, 0, lw + 2 * _labelPad, bar, _labelBg);
-    drawPixelText(tile, label, _labelPad, _labelPad, _labelScale, _ink);
+    fillRect(tile, 0, 0, badgeWidth, badgeHeight, _labelBg);
+    drawPixelText(tile, label, _labelPad, _labelPad, scale, _ink);
   }
-  strokeRect(tile, 0, bar, w, h - bar, _border, _frame);
+  strokeRect(tile, 0, bar, img.width + 2 * _border, h - bar, _border, _frame);
   blit(tile, img, _border, bar + _border);
   return tile;
 }

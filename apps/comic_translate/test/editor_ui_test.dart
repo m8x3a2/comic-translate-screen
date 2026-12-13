@@ -992,6 +992,35 @@ void main() {
     expect(find.text('нет перевода'), findsNothing);
   });
 
+  testWidgets('the editor compares both OCR texts and can switch between them', (tester) async {
+    final container = await openTranslatedPage(tester);
+    final ws = container.read(workspaceProvider.notifier);
+    TextBlock block() => container.read(workspaceProvider).currentPage!.blocks.single;
+    ws.changeBlock(0, (b) {
+      b.text = '인공기생체';
+      b.ocrAlternative = '인공임신생식';
+    });
+    ws.selectBlock(0);
+    await tester.pumpAndSettle();
+    final compare = find.text('Сравнить варианты OCR');
+    final choose = find.text('Использовать другой вариант');
+    await tester.ensureVisible(compare);
+    await tester.tap(compare);
+    await tester.pumpAndSettle();
+    expect(find.text('Текущий текст'), findsOneWidget);
+    expect(find.text('Другой вариант'), findsOneWidget);
+    expect(block().text, '인공기생체');
+    await tester.tap(choose);
+    await tester.pumpAndSettle();
+    expect(block().text, '인공임신생식');
+    expect(block().ocrAlternative, '인공기생체');
+    await tester.tap(compare);
+    await tester.pumpAndSettle();
+    await tester.tap(choose);
+    await tester.pumpAndSettle();
+    expect(block().text, '인공기생체');
+  });
+
   testWidgets('the look menu: capitals for the page, back to the automatic look', (tester) async {
     final container = await openTranslatedPage(tester);
     await tester.tap(find.byTooltip('Оформление текста'));

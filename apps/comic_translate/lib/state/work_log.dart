@@ -41,6 +41,9 @@ const _told = {
   'model_ocr_response',
   'ocr_model_used',
   'ocr_level_used',
+  'ocr_alternatives_saved',
+  'offline_llm_done',
+  'opus_mt_done',
   'page_failed',
 };
 

@@ -2104,6 +2104,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sourceText => 'Recognized text';
 
   @override
+  String get ocrCompareReadings => 'Compare OCR readings';
+
+  @override
+  String get ocrCurrentReading => 'Current text';
+
+  @override
+  String get ocrOtherReading => 'Other reading';
+
+  @override
+  String get ocrUseOtherReading => 'Use other reading';
+
+  @override
   String get translationText => 'Translation';
 
   @override
@@ -3724,6 +3736,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatCopyText => 'Copy the text';
+
+  @override
+  String get chatSheetLayout => 'Bubble layout';
+
+  @override
+  String get chatLayoutGrid => 'Grid';
+
+  @override
+  String get chatLayoutColumn => 'Column';
+
+  @override
+  String get chatLayoutRow => 'Row';
+
+  @override
+  String get chatCopyPlain => 'Copy without numbers';
+
+  @override
+  String get chatCopiedPlain =>
+      'Copied without numbers. Each bubble has its own line.';
+
+  @override
+  String get chatPasteOrdered => 'Paste in order';
+
+  @override
+  String get chatOrderedHelp =>
+      'Paste one translated line per bubble. Check the pairs before inserting. Existing answers for these bubbles are replaced.';
+
+  @override
+  String chatOrderedCount(int lines, int expected) {
+    return 'Lines: $lines of $expected';
+  }
+
+  @override
+  String get chatOrderedMissing => 'No translation';
+
+  @override
+  String get chatOrderedInsert => 'Insert into answer';
 
   @override
   String get chatCopiedText =>
@@ -5599,6 +5648,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get modelIndex9b => 'Offline translation High (Index-Translate-9B)';
+
+  @override
+  String get indexVisionOcr =>
+      'Read images with Index-Translate (experimental)';
+
+  @override
+  String get indexVisionOcrHelp =>
+      'English, Japanese, Korean and Chinese. High sends doubtful blocks to Index-Translate-9B. Ultra sends every block to Index-Translate-35B. The models return the original text. The app offers to download the matching image encoder when needed.';
+
+  @override
+  String get indexVisionOcrUnavailable =>
+      'Index-Translate for this level needs more RAM or a supported device. This device uses the PaddleOCR-VL settings for this level.';
+
+  @override
+  String get modelIndexVision9b => 'Image encoder for Index-Translate-9B';
+
+  @override
+  String get modelIndexVision35b => 'Image encoder for Index-Translate-35B-A3B';
+
+  @override
+  String get modelIndexVisionInfo =>
+      'The mmproj file for local image recognition. Also needs the matching Index-Translate model.';
 
   @override
   String get modelIndex35b =>
@@ -7641,8 +7712,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String workTranslationModel(String model, String blocks) {
+    return 'Translation · $model · blocks: $blocks';
+  }
+
+  @override
   String workOcrLevel(String level, String blocks) {
     return 'Applied level · $level · blocks: $blocks';
+  }
+
+  @override
+  String workOcrAlternatives(String blocks) {
+    return 'OCR alternatives saved · blocks: $blocks';
   }
 
   @override

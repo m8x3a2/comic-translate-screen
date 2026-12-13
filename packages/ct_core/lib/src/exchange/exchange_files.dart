@@ -254,6 +254,7 @@ Future<ExchangeExport> writeExchange(
       final built = buildSheets(
         pieces,
         grouping: settings.grouping,
+        layout: settings.sheetLayout,
         perSheet: settings.perSheet,
         maxPx: settings.sheetMaxPx,
         sheetPerPage: settings.sheetPerPage,

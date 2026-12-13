@@ -77,6 +77,20 @@ void main() {
     ]);
   });
 
+  test('translation shows the offline model that worked, including custom GGUF files', () {
+    final events = [
+      _e('offline_llm_done', {'model': ModelCatalog.indexTranslate9b.id, 'blocks': 2}),
+      _e('offline_llm_done', {'model': 'my-translator.gguf', 'blocks': 1}),
+      _e('opus_mt_done', {'model': ModelCatalog.opusMtBigEnRu.id, 'blocks': 3}),
+      _e('offline_llm_done', {'model': ModelCatalog.indexTranslate9b.id, 'blocks': 0}),
+    ];
+    expect(texts(events.map(workLineOf).whereType<WorkLine>().toList()), [
+      l.workTranslationModel(ModelCatalog.indexTranslate9b.displayName, '2'),
+      l.workTranslationModel('my-translator.gguf', '1'),
+      l.workTranslationModel(ModelCatalog.opusMtBigEnRu.displayName, '3'),
+    ]);
+  });
+
   test('only the last reading; what a run of the editor did is not the screen\'s; nothing before the first end', () {
     final events = [
       ..._reading(),

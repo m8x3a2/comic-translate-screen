@@ -5,7 +5,9 @@
 import 'dart:io';
 
 import 'package:comic_translate/bootstrap.dart';
+import 'package:comic_translate/pipeline/page_pipeline.dart';
 import 'package:comic_translate/state/app_state.dart';
+import 'package:comic_translate/state/page_layout.dart';
 import 'package:comic_translate/state/workspace.dart';
 import 'package:comic_translate/ui/app.dart';
 import 'package:comic_translate/ui/common/panels.dart';
@@ -40,7 +42,7 @@ void main() {
     }
   });
 
-  Future<ProviderContainer> openPages(WidgetTester tester, Size screen, int count) async {
+  Future<ProviderContainer> openPages(WidgetTester tester, Size screen, int count, {bool enlargeFirst = false}) async {
     tester.view.physicalSize = screen;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -56,6 +58,11 @@ void main() {
           servicesProvider.overrideWithValue(services),
           initialSettingsProvider.overrideWithValue(fakeSettings()),
           workerRegistryProvider.overrideWithValue(fakeRegistry),
+          if (enlargeFirst)
+            pageLayoutProvider.overrideWith((ref) {
+              final current = ref.watch(workspaceProvider.select((s) => s.current));
+              return RenderLayout(current == 0 ? 1.5 : 1, []);
+            }),
         ],
         child: const ComicTranslateApp(),
       ),
@@ -68,10 +75,9 @@ void main() {
   }
 
   test('the buttons kept first stay when the room is short; one place is left for "more"', () {
-    // keep: fold 0, arrows 3, zoom out 6, percent 1, fit 2, reader 4.
     expect(fitBarItems([0, 3, 3, 6, 1, 2, 4], 6 * 48), {0, 4, 5, 1, 2});
     expect(fitBarItems([0, 1], 1000), {0, 1});
-    expect(fitBarItems([0, 1], 10), {0}, reason: 'the fold button always');
+    expect(fitBarItems([0, 1], 10), {0});
   });
 
   testWidgets('a phone held upright: the fold button on the screen, the rest in "more"; arrows turn pages', (
@@ -105,5 +111,44 @@ void main() {
     expect(find.byKey(const ValueKey('page-next')), findsOneWidget);
     expect(find.byKey(const ValueKey('open-reader')), findsOneWidget);
     expect(find.byIcon(Icons.crop_original), findsOneWidget);
+  });
+
+  testWidgets('on a phone, the reference layouts keep every control in place on both pages', (tester) async {
+    final container = await openPages(tester, const Size(360, 800), 2, enlargeFirst: true);
+    Finder control(String key) => find.byKey(ValueKey(key));
+    List<Rect> checkRow(List<String> middle, {required int page}) {
+      final keys = ['zoom-bar-hide', ...middle, 'zoom-fit', 'open-reader', 'zoom-bar-more'];
+      final rects = [for (final key in keys) tester.getRect(control(key).hitTestable())];
+      expect(rects.first.left, greaterThanOrEqualTo(12));
+      expect(rects.last.right, lessThanOrEqualTo(348));
+      for (final (index, rect) in rects.indexed.skip(1)) {
+        expect(rect.left, greaterThanOrEqualTo(rects[index - 1].right - 0.01));
+        expect(rect.center.dy, closeTo(rects.first.center.dy, 0.01));
+      }
+      expect(find.byIcon(Icons.zoom_out_map), page == 0 ? findsOneWidget : findsNothing);
+      expect(tester.takeException(), isNull);
+      return rects;
+    }
+
+    const arrows = ['page-back', 'page-next', 'zoom-level'];
+    final first = checkRow(arrows, page: 0);
+    expect(tester.widget<IconButton>(control('page-back')).onPressed, isNull);
+    expect(control('zoom-out'), findsNothing);
+    await tester.tap(control('page-next'));
+    await tester.pump();
+    expect(container.read(workspaceProvider).current, 1);
+    expect(checkRow(arrows, page: 1), first);
+    expect(tester.widget<IconButton>(control('page-next')).onPressed, isNull);
+
+    await tester.tap(control('zoom-bar-more'));
+    await tester.pumpAndSettle();
+    await tester.tap(control('page-arrows-toggle'));
+    await tester.pumpAndSettle();
+    const zoom = ['zoom-out', 'zoom-level', 'zoom-in'];
+    expect(checkRow(zoom, page: 1), first);
+    expect(control('page-next'), findsNothing);
+    container.read(workspaceProvider.notifier).select(0);
+    await tester.pump();
+    expect(checkRow(zoom, page: 0), first);
   });
 }

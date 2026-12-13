@@ -1821,6 +1821,18 @@ class MappedLocalizations extends AppLocalizations {
   String get sourceText => _s('sourceText', () => base.sourceText);
 
   @override
+  String get ocrCompareReadings => _s('ocrCompareReadings', () => base.ocrCompareReadings);
+
+  @override
+  String get ocrCurrentReading => _s('ocrCurrentReading', () => base.ocrCurrentReading);
+
+  @override
+  String get ocrOtherReading => _s('ocrOtherReading', () => base.ocrOtherReading);
+
+  @override
+  String get ocrUseOtherReading => _s('ocrUseOtherReading', () => base.ocrUseOtherReading);
+
+  @override
   String get translationText => _s('translationText', () => base.translationText);
 
   @override
@@ -3157,6 +3169,39 @@ class MappedLocalizations extends AppLocalizations {
 
   @override
   String get chatCopyText => _s('chatCopyText', () => base.chatCopyText);
+
+  @override
+  String get chatSheetLayout => _s('chatSheetLayout', () => base.chatSheetLayout);
+
+  @override
+  String get chatLayoutGrid => _s('chatLayoutGrid', () => base.chatLayoutGrid);
+
+  @override
+  String get chatLayoutColumn => _s('chatLayoutColumn', () => base.chatLayoutColumn);
+
+  @override
+  String get chatLayoutRow => _s('chatLayoutRow', () => base.chatLayoutRow);
+
+  @override
+  String get chatCopyPlain => _s('chatCopyPlain', () => base.chatCopyPlain);
+
+  @override
+  String get chatCopiedPlain => _s('chatCopiedPlain', () => base.chatCopiedPlain);
+
+  @override
+  String get chatPasteOrdered => _s('chatPasteOrdered', () => base.chatPasteOrdered);
+
+  @override
+  String get chatOrderedHelp => _s('chatOrderedHelp', () => base.chatOrderedHelp);
+
+  @override
+  String chatOrderedCount(int lines, int expected) => _s('chatOrderedCount', () => base.chatOrderedCount(lines, expected), {'lines': lines, 'expected': expected});
+
+  @override
+  String get chatOrderedMissing => _s('chatOrderedMissing', () => base.chatOrderedMissing);
+
+  @override
+  String get chatOrderedInsert => _s('chatOrderedInsert', () => base.chatOrderedInsert);
 
   @override
   String get chatCopiedText => _s('chatCopiedText', () => base.chatCopiedText);
@@ -4693,6 +4738,24 @@ class MappedLocalizations extends AppLocalizations {
 
   @override
   String get modelIndex9b => _s('modelIndex9b', () => base.modelIndex9b);
+
+  @override
+  String get indexVisionOcr => _s('indexVisionOcr', () => base.indexVisionOcr);
+
+  @override
+  String get indexVisionOcrHelp => _s('indexVisionOcrHelp', () => base.indexVisionOcrHelp);
+
+  @override
+  String get indexVisionOcrUnavailable => _s('indexVisionOcrUnavailable', () => base.indexVisionOcrUnavailable);
+
+  @override
+  String get modelIndexVision9b => _s('modelIndexVision9b', () => base.modelIndexVision9b);
+
+  @override
+  String get modelIndexVision35b => _s('modelIndexVision35b', () => base.modelIndexVision35b);
+
+  @override
+  String get modelIndexVisionInfo => _s('modelIndexVisionInfo', () => base.modelIndexVisionInfo);
 
   @override
   String get modelIndex35b => _s('modelIndex35b', () => base.modelIndex35b);
@@ -6363,7 +6426,13 @@ class MappedLocalizations extends AppLocalizations {
   String workOcrModel(String model, String blocks) => _s('workOcrModel', () => base.workOcrModel(model, blocks), {'model': model, 'blocks': blocks});
 
   @override
+  String workTranslationModel(String model, String blocks) => _s('workTranslationModel', () => base.workTranslationModel(model, blocks), {'model': model, 'blocks': blocks});
+
+  @override
   String workOcrLevel(String level, String blocks) => _s('workOcrLevel', () => base.workOcrLevel(level, blocks), {'level': level, 'blocks': blocks});
+
+  @override
+  String workOcrAlternatives(String blocks) => _s('workOcrAlternatives', () => base.workOcrAlternatives(blocks), {'blocks': blocks});
 
   @override
   String get workOcrHighPartial => _s('workOcrHighPartial', () => base.workOcrHighPartial);

@@ -91,6 +91,13 @@ class _ExchangeSectionState extends ConsumerState<ExchangeSection> {
               info: l.chatImagesInfo,
               onChanged: (v) => set((e) => e.copyWith(images: v)),
             ),
+            if (e.images.hasSheets)
+              SettingsDropdown(
+                label: l.chatSheetLayout,
+                value: e.sheetLayout,
+                options: sheetLayoutLabels(l),
+                onChanged: (v) => set((e) => e.copyWith(sheetLayout: v)),
+              ),
             SettingsDropdown(
               label: l.chatSheets,
               value: e.grouping,

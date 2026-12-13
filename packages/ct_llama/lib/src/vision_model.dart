@@ -314,6 +314,9 @@ class VisionModel {
       final count = mtmd_input_chunks_size(chunks);
       for (var i = 0; i < count; i++) {
         final chunk = mtmd_input_chunks_get(chunks, i);
+        // The text helper increments this position in place. The next image
+        // must start immediately after the text in the model's context.
+        nPast.value = past;
         if (mtmd_input_chunk_get_type(chunk) == mtmdChunkText) {
           if (mtmd_helper_eval_chunk_single(_mtmd, _ctx, chunk, past, 0, 2048, i == count - 1, nPast) != 0) {
             throw LlamaException('the prompt could not be read (mtmd_helper_eval_chunk_single)');

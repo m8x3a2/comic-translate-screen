@@ -155,6 +155,9 @@ const stressInstruction =
 String exchangeTextLines(List<ExchangeItem> items) =>
     [for (final i in items) '${i.label} ${i.speakerTag}${_oneLine(i.text)}'].join('\n');
 
+/// One line per piece for a translator that takes plain text.
+String exchangePlainTextLines(List<ExchangeItem> items) => items.map((item) => _oneLine(item.text)).join('\n');
+
 /// What the speaker tags mean, for instructions that translate; empty when
 /// nobody is told. [inLines]: the tags stand in the lines of text; else the
 /// speakers are listed by label (the chat reads pictures).

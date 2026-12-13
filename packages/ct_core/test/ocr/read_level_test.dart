@@ -260,6 +260,32 @@ void main() {
     expect(blocks.map((b) => b.text), ['checked', 'checked', 'checked', 'Привет', 'unknown']);
   });
 
+  test('editor keeps the first reading and saves a different Index-Translate text', () async {
+    final block = _block()..ocrAlternative = '이전';
+    final empty = _block();
+    final same = _block();
+    final blocks = [block, empty, same];
+    final base = _CjkOcr(['인공기생체', '', '안녕']);
+    await LeveledOcr(
+      base,
+      ReadLevel.ultra,
+      null,
+      vlm: _Ocr(indexVisionUltraId, ['인공임신생식', '새 글', '안녕']),
+      reviewIndexVision: true,
+    ).recognize(_image, blocks, sourceLanguage: 'Korean', context: _context);
+
+    expect(blocks.map((b) => b.text), ['인공기생체', '새 글', '안녕']);
+    expect(blocks.map((b) => b.ocrAlternative), ['인공임신생식', null, null]);
+    expect(TextBlock.fromJson(block.copy().toJson()).ocrAlternative, '인공임신생식');
+
+    await LeveledOcr(
+      base,
+      ReadLevel.medium,
+      null,
+    ).recognize(_image, blocks, sourceLanguage: 'Korean', context: _context);
+    expect(block.ocrAlternative, isNull);
+  });
+
   test('settings keep a level per content kind', () {
     final s = AppSettings.fromJson({
       'tools': {'read_level': 'high', 'screen_read_level': 'simple'},
@@ -272,5 +298,29 @@ void main() {
     expect(readLevelPlugins(AppSettings(), 'English'), [secondReaderId]);
     expect(readLevelPlugins(AppSettings(), 'Russian'), isEmpty);
     expect(readLevelPlugins(AppSettings()..ocr = 'windows_ocr', 'English'), isEmpty);
+  });
+
+  test('Index vision is opt-in and selects the reader of the active level', () {
+    final registry = PluginRegistry();
+    for (final id in [indexVisionHighId, indexVisionUltraId]) {
+      registry.register(
+        PluginFactory<OcrEngine>(
+          PluginInfo(id: id, displayName: id, kind: PluginKind.reader, privacy: Privacy.local),
+          (_, _) async => throw UnimplementedError(),
+        ),
+      );
+    }
+    final s = AppSettings()..readLevel = ReadLevel.high;
+    expect(readLevelPlugins(s, 'English', registry: registry), [secondReaderId, vlmReaderId]);
+    s.indexVisionOcr = true;
+    expect(AppSettings.fromJson(s.toJson()).indexVisionOcr, isTrue);
+    expect(readLevelPlugins(s, 'English', registry: registry), [secondReaderId, indexVisionHighId]);
+    expect(readLevelPlugins(s, 'Japanese', registry: registry), [indexVisionHighId]);
+    s.readLevel = ReadLevel.ultra;
+    expect(readLevelPlugins(s, Languages.auto, registry: registry), [indexVisionUltraId]);
+    expect(readLevelPlugins(s, 'Korean', registry: PluginRegistry()), [vlmReaderId]);
+    expect(readLevelPlugins(s, 'Russian', registry: registry), isEmpty);
+    s.readLevel = ReadLevel.medium;
+    expect(readLevelPlugins(s, 'Chinese', registry: registry), isEmpty);
   });
 }

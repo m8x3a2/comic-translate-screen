@@ -2102,6 +2102,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String get sourceText => 'Распознанный текст';
 
   @override
+  String get ocrCompareReadings => 'Сравнить варианты OCR';
+
+  @override
+  String get ocrCurrentReading => 'Текущий текст';
+
+  @override
+  String get ocrOtherReading => 'Другой вариант';
+
+  @override
+  String get ocrUseOtherReading => 'Использовать другой вариант';
+
+  @override
   String get translationText => 'Перевод';
 
   @override
@@ -3723,6 +3735,43 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get chatCopyText => 'Копировать текст';
+
+  @override
+  String get chatSheetLayout => 'Раскладка баблов';
+
+  @override
+  String get chatLayoutGrid => 'Сетка';
+
+  @override
+  String get chatLayoutColumn => 'Столбец';
+
+  @override
+  String get chatLayoutRow => 'Ряд';
+
+  @override
+  String get chatCopyPlain => 'Копировать без номеров';
+
+  @override
+  String get chatCopiedPlain =>
+      'Текст скопирован без номеров. Каждый бабл на отдельной строке.';
+
+  @override
+  String get chatPasteOrdered => 'Вставить по порядку';
+
+  @override
+  String get chatOrderedHelp =>
+      'Вставьте по одной строке перевода на бабл. Сверьте пары перед вставкой. Ответы для этих баблов будут заменены.';
+
+  @override
+  String chatOrderedCount(int lines, int expected) {
+    return 'Строк: $lines из $expected';
+  }
+
+  @override
+  String get chatOrderedMissing => 'Нет перевода';
+
+  @override
+  String get chatOrderedInsert => 'Вставить в ответ';
 
   @override
   String get chatCopiedText =>
@@ -5594,6 +5643,29 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get modelIndex9b => 'Офлайн-перевод «Высокое» (Index-Translate-9B)';
+
+  @override
+  String get indexVisionOcr =>
+      'Распознавать картинки через Index-Translate (эксперимент)';
+
+  @override
+  String get indexVisionOcrHelp =>
+      'Английский, японский, корейский и китайский. На «Высоком» Index-Translate-9B перечитывает сомнительные блоки. На «Ультра» Index-Translate-35B читает каждый блок. Модели возвращают текст на языке оригинала. При необходимости программа предложит скачать визуальный энкодер.';
+
+  @override
+  String get indexVisionOcrUnavailable =>
+      'Для Index-Translate на этом уровне нужно больше оперативной памяти или поддерживаемое устройство. Программа использует настройки PaddleOCR-VL для этого уровня.';
+
+  @override
+  String get modelIndexVision9b => 'Визуальный энкодер для Index-Translate-9B';
+
+  @override
+  String get modelIndexVision35b =>
+      'Визуальный энкодер для Index-Translate-35B-A3B';
+
+  @override
+  String get modelIndexVisionInfo =>
+      'Файл mmproj для локального распознавания картинок. Нужна также соответствующая модель Index-Translate.';
 
   @override
   String get modelIndex35b =>
@@ -7626,8 +7698,18 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String workTranslationModel(String model, String blocks) {
+    return 'Перевод · $model · блоков: $blocks';
+  }
+
+  @override
   String workOcrLevel(String level, String blocks) {
     return 'Применённый уровень · $level · блоков: $blocks';
+  }
+
+  @override
+  String workOcrAlternatives(String blocks) {
+    return 'Сохранены варианты OCR · блоков: $blocks';
   }
 
   @override

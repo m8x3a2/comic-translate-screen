@@ -273,6 +273,7 @@ Future<int> rereadJunk(
       ..fixedLines = true
       ..text = c.text
       ..texts = c.texts
+      ..ocrAlternative = c.ocrAlternative
       ..linePx = npPercentile(lineThicknesses([c]), 50);
     better++;
   }

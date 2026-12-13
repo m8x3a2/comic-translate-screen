@@ -451,6 +451,45 @@ void main() {
     expect(find.text('Вставить'), findsNothing);
   });
 
+  testWidgets('on a phone, plain text is copied and ordered paste checks the mapping first', (tester) async {
+    String? clipboard;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') clipboard = (call.arguments as Map)['text'] as String?;
+      if (call.method == 'Clipboard.getData') return {'text': clipboard};
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await tester.runAsync(() => start(fakeSettings()));
+    await openWindow(
+      tester,
+      ExchangeRequest(pageIds: [pages().first.id], mode: ExchangeMode.translate),
+      'Копировать текст',
+      ['Hello', 'Bye'],
+      screen: const Size(390, 844),
+    );
+    Future<void> tapVisible(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    await tapVisible(find.byKey(const ValueKey('exchange-copy-plain')));
+    expect(clipboard, 'Hello\nBye');
+
+    clipboard = 'Привет';
+    await tapVisible(find.byKey(const ValueKey('exchange-paste-ordered')));
+    final insert = find.byKey(const ValueKey('exchange-ordered-insert'));
+    expect(tester.widget<FilledButton>(insert).onPressed, isNull);
+    expect(find.text('Строк: 1 из 2'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('exchange-ordered-text')), 'Привет\nПока');
+    await tester.pumpAndSettle();
+    expect(find.text('[01-001] Hello'), findsOneWidget);
+    expect(find.text('Пока'), findsOneWidget);
+    await tapVisible(insert);
+    expect(find.text('Найдено ответов: 2 из 2'), findsOneWidget);
+  });
+
   testWidgets('the wheel over the pictures moves them, not the window', (tester) async {
     final settings = fakeSettings();
     settings.exchange = settings.exchange.copyWith(sheetPerPage: true);

@@ -7,6 +7,7 @@ import 'src/inpainting/aot.dart';
 import 'src/inpainting/comic_text_detector.dart';
 import 'src/inpainting/lama.dart';
 import 'src/ocr/default_ocr.dart';
+import 'src/ocr/index_vision.dart';
 import 'src/ocr/manga_ocr.dart';
 import 'src/ocr/model_ocr.dart';
 import 'src/ocr/paddleocr_vl.dart';
@@ -27,7 +28,10 @@ void registerBuiltInPlugins(PluginRegistry registry) {
   registry.register(ppocrFactory);
   registry.register(ppocrV6SmallFactory);
   // A llama.cpp model: only where llama.cpp runs (not an x86_64 emulator).
-  if (offlineLlmAvailable) registry.register(paddleOcrVlFactory);
+  if (offlineLlmAvailable) {
+    registry.register(paddleOcrVlFactory);
+    registerIndexVisionReaders(registry);
+  }
   registry.register(mangaOcrFactory);
   registry.register(windowsOcrFactory);
   registry.register(chatOcrFactory);

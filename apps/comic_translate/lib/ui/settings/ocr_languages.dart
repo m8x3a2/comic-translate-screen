@@ -52,7 +52,8 @@ Future<void> showOcrLanguages(BuildContext context, PluginInfo info, AppSettings
             Text(pluginName(context, info), style: Theme.of(context).textTheme.titleSmall),
             const SizedBox(height: 8),
             if (model.isNotEmpty) Text(model),
-            if (leveledOcrIds.contains(info.id)) Text(l.ocrLanguagesLevels),
+            if (leveledOcrIds.contains(info.id))
+              Text(settings.indexVisionOcr ? l.indexVisionOcrHelp : l.ocrLanguagesLevels),
             if (windows) Text(rows.isEmpty ? l.ocrNoWindowsLanguages : l.ocrWindowsLanguages),
             if (info.readsLanguage == null && !windows) Text(l.ocrLanguagesDependOnModel),
             ...rows,

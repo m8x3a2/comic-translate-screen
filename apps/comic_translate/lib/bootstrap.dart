@@ -107,11 +107,20 @@ class AppServices {
     final l = level ?? settings.activeReadLevel;
     final env = PluginEnvironment(models: models, log: log ?? appLog, useGpu: useGpu ?? settings.useGpu);
     final configs = {
-      for (final id in l.readers)
+      for (final id in l.readersFor(registry, indexVision: settings.indexVisionOcr))
         if (registry.contains(id)) id: await pluginConfig(id, settings),
     };
     final words = sourceLanguage == Languages.auto || sourceLanguage == 'English' ? await loadEnglishWords() : null;
-    return withReadLevel(registry, l, ocr, words, env, configs: configs, sourceLanguage: sourceLanguage);
+    return withReadLevel(
+      registry,
+      l,
+      ocr,
+      words,
+      env,
+      configs: configs,
+      sourceLanguage: sourceLanguage,
+      indexVision: settings.indexVisionOcr,
+    );
   }
 
   /// The line detector that checks comic lines, or null (see

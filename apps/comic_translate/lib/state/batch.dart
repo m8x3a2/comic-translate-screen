@@ -1085,7 +1085,7 @@ Set<String> chosenModelIds(
         for (final language in languages) ...registry.info(id).requiredModels(language, configOf(id)),
     if (parts.contains(PipelinePart.ocr))
       for (final language in languages)
-        for (final id in readLevelPlugins(settings, language))
+        for (final id in readLevelPlugins(settings, language, registry: registry))
           if (registry.contains(id)) ...registry.info(id).requiredModels(language),
   };
   return ids;

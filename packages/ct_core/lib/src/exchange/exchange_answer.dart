@@ -164,6 +164,53 @@ class ExchangeAnswer {
   bool get isEmpty => replies.isEmpty;
 }
 
+/// One nonempty translation per line. Blank lines between paragraphs do
+/// not get their own label.
+List<String> orderedTranslationLines(String answer) => [
+  for (final line in answer.split(RegExp(r'\r\n?|\n')))
+    if (line.trim().isNotEmpty) line.trim(),
+];
+
+/// Insert the previewed translations into the editable answer. Preserve replies
+/// for other pages/parts and keep speaker tags and glossary suggestions.
+String insertOrderedTranslations(
+  String previous,
+  Map<ExchangeLabel, String> translations, {
+  String separator = defaultExchangeSeparator,
+  List<String> marks = defaultAnswerMarks,
+  ExchangeAnswer? fromFiles,
+}) {
+  final before = fromFiles ?? parseExchangeAnswer(previous, ExchangeMode.translate, separator: separator, marks: marks);
+  String row(ExchangeLabel label, String translation) {
+    final old = before.replies[label];
+    final tag = (old?.hasSpeaker ?? false) ? '[${old?.speaker?.tag ?? '-'}] ' : '';
+    // The translate parser takes the text after the first arrow. An explicit
+    // leading arrow keeps a literal arrow, speaker tag or table bar in the text.
+    final guarded =
+        _arrow(separator).hasMatch(translation) || _speakerTag.hasMatch(translation) || translation.startsWith('|');
+    final value = '$tag${guarded ? '→ ' : ''}$translation';
+    if (!_bracketed.hasMatch(value) && !_jsonKey.hasMatch(value) && !RegExp(r'^[:：)\]–>•-]').hasMatch(value)) {
+      return '$label $value';
+    }
+    // A JSON row protects literal label-shaped brackets and leading punctuation.
+    final escaped = jsonEncode(value)
+        .replaceAllMapped(RegExp(r'[\[【［〔]'), (m) => '\\u${m[0]!.codeUnitAt(0).toRadixString(16).padLeft(4, '0')}');
+    return '"${label.code}": $escaped';
+  }
+
+  final added = [for (final entry in translations.entries) row(entry.key, entry.value)].join('\n');
+  if (fromFiles == null && !translations.keys.any(before.replies.containsKey)) {
+    return previous.trim().isEmpty ? added : '${previous.trimRight()}\n\n$added';
+  }
+  return [
+    for (final entry in before.replies.entries)
+      if (!translations.containsKey(entry.key)) row(entry.key, entry.value.translation ?? ''),
+    added,
+    for (final term in exchangeNewTerms(previous)) 'NEW: ${term.line}',
+    for (final note in exchangeNewNotes(previous)) 'NOTE: $note',
+  ].join('\n');
+}
+
 final _listsDivider = RegExp(r'^[ \t]*={3,}[ \t]*$', multiLine: true);
 
 /// An answer written as two lists (originals, a line of `===`, then the

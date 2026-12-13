@@ -77,6 +77,7 @@ void copySettingsPart(
         ..screenTextPrep = from.screenTextPrep
         ..readLevel = from.readLevel
         ..screenReadLevel = from.screenReadLevel
+        ..indexVisionOcr = from.indexVisionOcr
         ..fixCyrillicLookalikes = from.fixCyrillicLookalikes
         ..splitGluedWords = from.splitGluedWords
         ..checkLines = from.checkLines

@@ -61,11 +61,18 @@ String? workLineText(AppLocalizations l, WorkLine w) {
     case 'ocr_model_used':
       final name = ModelCatalog.byId(v('model'))?.displayName ?? v('model');
       return l.workOcrModel(name, v('blocks'));
+    case 'offline_llm_done' || 'opus_mt_done':
+      final blocks = d['blocks'];
+      if (blocks is! int || blocks == 0 || v('model').isEmpty) return null;
+      final name = ModelCatalog.byId(v('model'))?.displayName ?? v('model');
+      return l.workTranslationModel(name, '$blocks');
     case 'ocr_level_used':
       final level = ReadLevel.values.asNameMap()[v('level')];
       final label = level == null ? l.workOcrHighPartial : readLevelLabel(l, level);
       final language = Languages.byName(v('language'))?.nativeLabel;
       return l.workOcrLevel(language == null ? label : '$label · $language', v('blocks'));
+    case 'ocr_alternatives_saved':
+      return l.workOcrAlternatives(v('blocks'));
     case 'translate_response' || 'model_ocr_response':
       return l.workAnswer(_seconds(l, d['ms']));
     case 'translate_retry':

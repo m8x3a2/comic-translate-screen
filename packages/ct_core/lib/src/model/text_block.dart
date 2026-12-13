@@ -82,6 +82,7 @@ class TextBlock {
     this.transformOrigin,
     List<String>? texts,
     String text = '',
+    this.ocrAlternative,
     this.translation = '',
     List<Map<String, Object?>>? skippedSmallTexts,
     this.lineSpacing = 1,
@@ -126,6 +127,10 @@ class TextBlock {
 
   /// Recognized source text.
   String text;
+
+  /// Another OCR reading of this block available for review.
+  String? ocrAlternative;
+
   String translation;
 
   /// Small text fragments the OCR intentionally skipped (furigana etc.).
@@ -182,6 +187,7 @@ class TextBlock {
   void moveBoxTo(BBox box) {
     final dx = box.x1 - xyxy.x1, dy = box.y1 - xyxy.y1;
     final moved = box.width == xyxy.width && box.height == xyxy.height;
+    if (box != xyxy) ocrAlternative = null;
     xyxy = box;
     if (moved) {
       Point2 shift(Point2 p) => Point2(p.x + dx, p.y + dy);
@@ -209,6 +215,7 @@ class TextBlock {
         transformOrigin: transformOrigin,
         texts: List.of(texts),
         text: text,
+        ocrAlternative: ocrAlternative,
         translation: translation,
         skippedSmallTexts: [for (final m in skippedSmallTexts) Map.of(m)],
         lineSpacing: lineSpacing,
@@ -241,6 +248,7 @@ class TextBlock {
         if (transformOrigin != null) 'tr_origin_point': transformOrigin!.toJson(),
         if (texts.isNotEmpty) 'texts': texts,
         'text': text,
+        if (ocrAlternative != null) 'ocr_alternative': ocrAlternative,
         'translation': translation,
         if (skippedSmallTexts.isNotEmpty) 'skipped_small_texts': skippedSmallTexts,
         'line_spacing': lineSpacing,
@@ -272,6 +280,7 @@ class TextBlock {
           ? null
           : Point2.fromJson(json['tr_origin_point']),
       texts: (json['texts'] as List?)?.cast<String>(),
+      ocrAlternative: json['ocr_alternative'] as String?,
       translation: json['translation'] as String? ?? '',
       skippedSmallTexts: (json['skipped_small_texts'] as List?)
           ?.map((e) => (e as Map).cast<String, Object?>())

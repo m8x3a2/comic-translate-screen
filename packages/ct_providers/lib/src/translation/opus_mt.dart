@@ -238,6 +238,7 @@ class OpusMtTranslator implements Translator {
     final done = <String, String>{};
     final sw = Stopwatch()..start();
     var sentences = 0;
+    var blocks = 0;
     for (final b in request.blocks) {
       final parts = <String>[];
       for (final s in splitSentences(prepareComicText(b.text))) {
@@ -246,8 +247,15 @@ class OpusMtTranslator implements Translator {
         sentences++;
       }
       b.translation = parts.join(' ');
+      if (parts.isNotEmpty) blocks++;
     }
-    context.log.info('opus_mt_done', {'sentences': sentences, 'ms': sw.elapsedMilliseconds, 'beams': beams});
+    context.log.info('opus_mt_done', {
+      'model': pair.$1.id,
+      'blocks': blocks,
+      'sentences': sentences,
+      'ms': sw.elapsedMilliseconds,
+      'beams': beams,
+    });
   }
 
   @override

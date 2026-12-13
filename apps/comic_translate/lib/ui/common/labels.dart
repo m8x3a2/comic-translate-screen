@@ -21,6 +21,12 @@ String readLevelLabel(AppLocalizations l, ReadLevel level) => switch (level) {
   ReadLevel.ultra => l.readLevelUltra,
 };
 
+Map<SheetLayout, String> sheetLayoutLabels(AppLocalizations l) => {
+  SheetLayout.grid: l.chatLayoutGrid,
+  SheetLayout.column: l.chatLayoutColumn,
+  SheetLayout.row: l.chatLayoutRow,
+};
+
 String stageLabel(AppLocalizations l, String? stage) => switch (stage) {
   'loading' => l.stageLoading,
   '01_detect' => l.stageDetect,
@@ -181,6 +187,7 @@ ModelGroup modelGroupOf(String id) => switch (id) {
   'osd-script-id' => ModelGroup.language,
   'waifu2x-cunet-art-2x' || 'waifu2x-swin-art-2x' || 'fatality-comix-4x' => ModelGroup.textPrep,
   'paddleocr-vl-1.6' => ModelGroup.extra,
+  'index-translate-9b-mmproj' || 'index-translate-35b-a3b-mmproj' => ModelGroup.extra,
   _ => ModelGroup.extra,
 };
 
@@ -206,6 +213,8 @@ ModelGroup modelGroupOf(String id) => switch (id) {
   'index-translate-2b-q4' => (l.modelIndex2b, l.modelIndexInfo),
   'index-translate-9b-q3' => (l.modelIndex9b, l.modelIndexInfo),
   'index-translate-35b-a3b-q4' => (l.modelIndex35b, l.modelIndexInfo),
+  'index-translate-9b-mmproj' => (l.modelIndexVision9b, l.modelIndexVisionInfo),
+  'index-translate-35b-a3b-mmproj' => (l.modelIndexVision35b, l.modelIndexVisionInfo),
   'huihui-qwen3.5-2b-abliterated-q6' => (l.modelUncensoredMedium, l.modelUncensoredInfo),
   'huihui-qwen3.5-9b-abliterated-q4' => (l.modelUncensoredHigh, l.modelUncensoredInfo),
   'waifu2x-cunet-art-2x' => (l.modelW2xCunet, l.modelW2xCunetInfo),

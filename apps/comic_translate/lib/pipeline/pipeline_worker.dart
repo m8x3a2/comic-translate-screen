@@ -758,7 +758,13 @@ Future<void> _workerMain((SendPort, WorkerSetup) args) async {
       log.warn('gpu_fallback', {'model': p.basename(path), 'reason': reason});
       toMain.send(GpuFallback(p.basename(path), reason, speedTest: setup.runLabel == 'gpu_benchmark'));
     };
-    plugins = LazyPlugins(registry, ModelManager(Directory(setup.modelsDir), log: log), setup.spec, log);
+    plugins = LazyPlugins(
+      registry,
+      ModelManager(Directory(setup.modelsDir), log: log),
+      setup.spec,
+      log,
+      reviewIndexVision: setup.runLabel == 'gui',
+    );
     // Stepwise: nothing loaded ahead (all models at once is the peak this
     // setting avoids).
     if (!settings.unloadBetweenSteps) await load(setup.preload);
@@ -857,6 +863,7 @@ Future<void> _workerMain((SendPort, WorkerSetup) args) async {
       // The letters are measured as after any reading.
       for (final page in pages) {
         for (final b in page.blocks) {
+          b.ocrAlternative = null;
           b.sourceStyle = measureSourceStyle(page.image, b);
         }
       }

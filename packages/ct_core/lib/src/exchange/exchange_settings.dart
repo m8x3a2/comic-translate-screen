@@ -44,6 +44,15 @@ enum SheetGrouping {
   static SheetGrouping parse(String? name) => values.firstWhere((g) => g.name == name, orElse: () => size);
 }
 
+/// How the pictures are arranged inside each sheet.
+enum SheetLayout {
+  grid,
+  column,
+  row;
+
+  static SheetLayout parse(Object? name) => values.firstWhere((layout) => layout.name == name, orElse: () => grid);
+}
+
 /// Where the picture of the whole page goes (it helps the chat understand
 /// who speaks and what happens).
 enum ContextImage {
@@ -138,6 +147,7 @@ class ExchangeSettings {
     this.apart = false,
     this.onlyTranslation = true,
     this.grouping = SheetGrouping.size,
+    this.sheetLayout = SheetLayout.grid,
     this.perSheet = 8,
     this.sheetMaxPx = 1600,
     this.sheetPerPage = false,
@@ -184,6 +194,7 @@ class ExchangeSettings {
   /// original's letters). The pieces keep the text they had.
   final bool onlyTranslation;
   final SheetGrouping grouping;
+  final SheetLayout sheetLayout;
   final int perSheet;
 
   /// Longest side of a sheet. Chats shrink larger pictures, and small
@@ -333,6 +344,7 @@ class ExchangeSettings {
     bool? apart,
     bool? onlyTranslation,
     SheetGrouping? grouping,
+    SheetLayout? sheetLayout,
     int? perSheet,
     int? sheetMaxPx,
     bool? sheetPerPage,
@@ -363,6 +375,7 @@ class ExchangeSettings {
     apart: apart ?? this.apart,
     onlyTranslation: onlyTranslation ?? this.onlyTranslation,
     grouping: grouping ?? this.grouping,
+    sheetLayout: sheetLayout ?? this.sheetLayout,
     perSheet: perSheet ?? this.perSheet,
     sheetMaxPx: sheetMaxPx ?? this.sheetMaxPx,
     sheetPerPage: sheetPerPage ?? this.sheetPerPage,
@@ -405,6 +418,7 @@ class ExchangeSettings {
     'apart': apart,
     'only_translation': onlyTranslation,
     'grouping': grouping.name,
+    'sheet_layout': sheetLayout.name,
     'per_sheet': perSheet,
     'sheet_max_px': sheetMaxPx,
     'sheet_per_page': sheetPerPage,
@@ -449,6 +463,7 @@ class ExchangeSettings {
       apart: flag('apart', d.apart),
       onlyTranslation: flag('only_translation', d.onlyTranslation),
       grouping: SheetGrouping.parse(json['grouping'] as String?),
+      sheetLayout: SheetLayout.parse(json['sheet_layout']),
       perSheet: number('per_sheet', d.perSheet, 1, 200),
       sheetMaxPx: number('sheet_max_px', d.sheetMaxPx, minSheetPx, maxSheetPx),
       sheetPerPage: flag('sheet_per_page', d.sheetPerPage),

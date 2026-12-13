@@ -1,5 +1,6 @@
 import 'package:ct_core/ct_core.dart';
 import 'package:ct_providers/ct_providers.dart';
+import 'package:ct_providers/src/ocr/index_vision.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -37,6 +38,17 @@ void main() {
 
   test('the prompt of the chat template', () {
     expect(paddleOcrVlPrompt('<m>'), '<|begin_of_sentence|>User: <m>OCR:\nAssistant:\n');
+  });
+
+  test('Index-Translate asks for the original language and preserves its punctuation', () {
+    final prompt = indexVisionOcrPrompt('<image-marker>');
+    expect('<image-marker>'.allMatches(prompt), hasLength(1));
+    expect(prompt, contains('Do not translate'));
+    expect(prompt, endsWith('<think>\n\n</think>\n\n'));
+    expect(indexVisionTranscript('<think>ignored</think>\n```text\nうん…\nカンペキ！\n```'), 'うん… カンペキ！');
+    expect(indexVisionTranscript('※ * 真的？'), '※ * 真的？');
+    expect(indexVisionTranscript('[NO_TEXT]'), isEmpty);
+    expect(indexVisionTranscript('<think>unfinished'), isEmpty);
   });
 
   test('the slow reader is a reader of the levels, its model in the catalog', () {

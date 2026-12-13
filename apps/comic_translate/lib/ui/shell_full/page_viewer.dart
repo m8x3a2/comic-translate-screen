@@ -230,6 +230,7 @@ class _PageViewerState extends ConsumerState<PageViewer> {
             onPressed: first ? null : () => turn(-1),
             icon: const Icon(Icons.navigate_before),
           ),
+          menu: (Icons.navigate_before, l.keyPreviousPage, null, first ? null : () => turn(-1)),
         ),
         _BarItem(
           keep: 3,
@@ -239,6 +240,7 @@ class _PageViewerState extends ConsumerState<PageViewer> {
             onPressed: last ? null : () => turn(1),
             icon: const Icon(Icons.navigate_next),
           ),
+          menu: (Icons.navigate_next, l.keyNextPage, null, last ? null : () => turn(1)),
         ),
       ],
       _BarItem(
@@ -269,7 +271,12 @@ class _PageViewerState extends ConsumerState<PageViewer> {
       ),
       _BarItem(
         keep: 6,
-        button: IconButton(tooltip: l.zoomOut, onPressed: () => _zoom(1 / 1.25), icon: const Icon(Icons.zoom_out)),
+        button: IconButton(
+          key: const ValueKey('zoom-out'),
+          tooltip: l.zoomOut,
+          onPressed: () => _zoom(1 / 1.25),
+          icon: const Icon(Icons.zoom_out),
+        ),
         menu: (Icons.zoom_out, l.zoomOut, null, () => _zoom(1 / 1.25)),
       ),
       // The strip zooms and scrolls on its own: follow it.
@@ -277,20 +284,34 @@ class _PageViewerState extends ConsumerState<PageViewer> {
         keep: 1,
         button: ListenableBuilder(
           listenable: _transform,
-          builder: (context, _) => SizedBox(
-            width: 48,
-            child: Text('${_percent(MediaQuery.devicePixelRatioOf(context)).round()}%', textAlign: TextAlign.center),
+          builder: (context, _) => FittedBox(
+            key: const ValueKey('zoom-level'),
+            fit: BoxFit.scaleDown,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [Text('${_percent(MediaQuery.devicePixelRatioOf(context)).round()}%'), const _EnlargedBadge()],
+            ),
           ),
         ),
       ),
       _BarItem(
         keep: 5,
-        button: IconButton(tooltip: l.zoomIn, onPressed: () => _zoom(1.25), icon: const Icon(Icons.zoom_in)),
+        button: IconButton(
+          key: const ValueKey('zoom-in'),
+          tooltip: l.zoomIn,
+          onPressed: () => _zoom(1.25),
+          icon: const Icon(Icons.zoom_in),
+        ),
         menu: (Icons.zoom_in, l.zoomIn, null, () => _zoom(1.25)),
       ),
       _BarItem(
         keep: 2,
-        button: IconButton(tooltip: l.zoomFit, onPressed: _fit, icon: const Icon(Icons.fit_screen_outlined)),
+        button: IconButton(
+          key: const ValueKey('zoom-fit'),
+          tooltip: l.zoomFit,
+          onPressed: _fit,
+          icon: const Icon(Icons.fit_screen_outlined),
+        ),
         menu: (Icons.fit_screen_outlined, l.zoomFit, null, _fit),
       ),
       _BarItem(
@@ -312,7 +333,15 @@ class _PageViewerState extends ConsumerState<PageViewer> {
         menu: (Icons.chrome_reader_mode_outlined, l.readerShort, null, reader),
       ),
     ];
-    final shown = fitBarItems([for (final i in items) i.keep], room - 8);
+    final barWidth = room - 8;
+    // Fit the six usual controls and the menu on narrow phones.
+    final buttonWidth = (barWidth / 7).clamp(40.0, 48.0);
+    final shown = fitBarItems(
+      [for (final i in items) i.keep],
+      barWidth,
+      buttonWidth: buttonWidth,
+      reserveMore: ws.pages.length > 1,
+    );
     final more = [
       for (final (n, i) in items.indexed)
         if (!shown.contains(n) && i.menu != null) i.menu!,
@@ -322,11 +351,7 @@ class _PageViewerState extends ConsumerState<PageViewer> {
         mainAxisSize: MainAxisSize.min,
         children: [
           for (final (n, i) in items.indexed)
-            if (shown.contains(n)) ...[
-              i.button,
-              // How much the page is enlarged: beside the fold button.
-              if (n == 0) const _EnlargedBadge(),
-            ],
+            if (shown.contains(n)) SizedBox(width: buttonWidth, height: 48, child: i.button),
           if (more.isNotEmpty || ws.pages.length > 1)
             MenuAnchor(
               menuChildren: [
@@ -349,11 +374,14 @@ class _PageViewerState extends ConsumerState<PageViewer> {
                     child: Text(l.pageArrows),
                   ),
               ],
-              builder: (context, menu, _) => IconButton(
-                key: const ValueKey('zoom-bar-more'),
-                tooltip: l.phoneMore,
-                onPressed: () => menu.isOpen ? menu.close() : menu.open(),
-                icon: const Icon(Icons.more_vert),
+              builder: (context, menu, _) => SizedBox(
+                width: buttonWidth,
+                child: IconButton(
+                  key: const ValueKey('zoom-bar-more'),
+                  tooltip: l.phoneMore,
+                  onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+                  icon: const Icon(Icons.more_vert),
+                ),
               ),
             ),
         ],
@@ -598,14 +626,14 @@ class _BarItem {
 
   final int keep;
   final Widget button;
-  final (IconData, String, bool?, VoidCallback)? menu;
+  final (IconData, String, bool?, VoidCallback?)? menu;
 }
 
-/// Which of the bar's buttons (by their [keep] order, 48 px each) fit into
-/// [room], one place left for the "more" button.
+/// Which buttons fit into [room] by priority, leaving a place for the menu.
 @visibleForTesting
-Set<int> fitBarItems(List<int> keep, double room) {
-  final slots = (room / 48).floor() - 1;
+Set<int> fitBarItems(List<int> keep, double room, {double buttonWidth = 48, bool reserveMore = false}) {
+  final capacity = ((room + 0.01) / buttonWidth).floor();
+  final slots = capacity - (reserveMore || capacity < keep.length ? 1 : 0);
   final order = [for (var i = 0; i < keep.length; i++) i]..sort((a, b) => keep[a].compareTo(keep[b]));
   return order.take(math.max(1, slots)).toSet();
 }
@@ -627,12 +655,13 @@ class _EnlargedBadge extends ConsumerWidget {
     final factor = formatFactor(context, scale);
     return Tooltip(
       message: context.l10n.pageEnlarged(factor),
-      child: Padding(
-        padding: const EdgeInsets.only(left: 12, right: 4),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [const Icon(Icons.zoom_out_map, size: 16), const SizedBox(width: 4), Text('×$factor')],
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.zoom_out_map, size: 12),
+          const SizedBox(width: 2),
+          Text('×$factor', style: Theme.of(context).textTheme.labelSmall),
+        ],
       ),
     );
   }

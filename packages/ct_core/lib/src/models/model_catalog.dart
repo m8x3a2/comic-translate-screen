@@ -720,6 +720,44 @@ abstract final class ModelCatalog {
     ],
   );
 
+  static const indexVision9b = ModelSpec(
+    id: 'index-translate-9b-mmproj',
+    displayName: 'Index-Translate-9B (vision)',
+    purpose: 'Image encoder for High recognition',
+    license: 'Apache-2.0',
+    homepage: 'https://huggingface.co/IndexTeam/Index-Translate-9B-GGUF',
+    memoryMb: 1300,
+    files: [
+      ModelFile(
+        name: 'Index-Translate-9B.mmproj-Q8_0.gguf',
+        url:
+            'https://huggingface.co/IndexTeam/Index-Translate-9B-GGUF/resolve/main/'
+            'Index-Translate-9B.mmproj-Q8_0.gguf',
+        sha256: '0c654bbb219cea5dbb80656ec506e308c82b06aac7287f7636b9b6d06a44b957',
+        size: 620690272,
+      ),
+    ],
+  );
+
+  static const indexVision35b = ModelSpec(
+    id: 'index-translate-35b-a3b-mmproj',
+    displayName: 'Index-Translate-35B-A3B (vision)',
+    purpose: 'Image encoder for Ultra recognition',
+    license: 'Apache-2.0',
+    homepage: 'https://huggingface.co/IndexTeam/Index-Translate-35B-A3B-preview-GGUF',
+    memoryMb: 1300,
+    files: [
+      ModelFile(
+        name: 'Index-Translate-35B-A3B-preview.mmproj-Q8_0.gguf',
+        url:
+            'https://huggingface.co/IndexTeam/Index-Translate-35B-A3B-preview-GGUF/resolve/main/'
+            'Index-Translate-35B-A3B-preview.mmproj-Q8_0.gguf',
+        sha256: 'b476ad3bd07dd13a1064de4d0af68fdb7faeec826fc233084b50b207e97c3c0a',
+        size: 610655072,
+      ),
+    ],
+  );
+
   /// The file name of every dictionary model.
   static const dictionaryFile = 'dictionary.sqlite';
 
@@ -734,6 +772,8 @@ abstract final class ModelCatalog {
     indexTranslate2b,
     indexTranslate9b,
     indexTranslate35b,
+    indexVision9b,
+    indexVision35b,
     uncensoredMedium,
     uncensoredHigh,
     dictEnRu,

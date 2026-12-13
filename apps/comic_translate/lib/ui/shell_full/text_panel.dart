@@ -383,6 +383,11 @@ class _BlockCard extends ConsumerWidget {
                         children: [
                           Text('${index + 1}', style: theme.textTheme.labelMedium),
                           if (picked) Icon(Icons.check_circle, size: 16, color: theme.colorScheme.tertiary),
+                          if (block.ocrAlternative != null)
+                            Tooltip(
+                              message: context.l10n.ocrCompareReadings,
+                              child: Icon(Icons.compare_arrows, size: 18, color: theme.colorScheme.primary),
+                            ),
                           // Who speaks, when told.
                           if (block.speaker case final s?)
                             Text(
@@ -455,6 +460,54 @@ class _BlockEditorState extends ConsumerState<_BlockEditor> {
     final s = _source.selection;
     final query = s.isValid ? dictionaryQueryAt(_source.text, s.start, s.end) : '';
     showDictionary(context, query: query);
+  }
+
+  Future<void> _compareOcr() async {
+    final block = widget.block;
+    final other = block.ocrAlternative;
+    final page = ref.read(workspaceProvider).currentPage;
+    if (other == null || page == null) return;
+    final index = widget.index;
+    final l = context.l10n;
+    final useOther = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.ocrCompareReadings),
+        scrollable: true,
+        content: SizedBox(
+          width: 440,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l.ocrCurrentReading, style: Theme.of(context).textTheme.titleSmall),
+              SelectableText(block.text),
+              const Divider(height: 24),
+              Text(l.ocrOtherReading, style: Theme.of(context).textTheme.titleSmall),
+              SelectableText(other),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l.ocrUseOtherReading)),
+        ],
+      ),
+    );
+    if (useOther != true || !mounted || widget.readOnly) return;
+    final latest = ref.read(workspaceProvider).currentPage;
+    if (latest == null ||
+        latest.id != page.id ||
+        index >= latest.blocks.length ||
+        !identical(latest.blocks[index], block)) {
+      return;
+    }
+    ref.read(workspaceProvider.notifier).editBlock(page.id, index, (edited) {
+      edited
+        ..ocrAlternative = block.text.trim().isEmpty ? null : block.text
+        ..text = other
+        ..texts = [other]
+        ..skippedSmallTexts = [];
+    });
   }
 
   @override
@@ -588,6 +641,15 @@ class _BlockEditorState extends ConsumerState<_BlockEditor> {
           ),
           onChanged: (v) => ws.changeBlock(i, (b) => b.text = v, mergeKey: 'text:$i'),
         ),
+        if (widget.block.ocrAlternative != null)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: busy ? null : _compareOcr,
+              icon: const Icon(Icons.compare_arrows, size: 18),
+              label: Text(l.ocrCompareReadings),
+            ),
+          ),
         const SizedBox(height: 8),
         TextField(
           controller: _translation,

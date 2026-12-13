@@ -460,6 +460,7 @@ class StepsNotifier extends Notifier<StepState> {
                       read,
                       (old, b) => old.copy()
                         ..text = b.text
+                        ..ocrAlternative = b.ocrAlternative
                         ..linePx = b.linePx
                         ..sourceStyle = b.sourceStyle,
                     ),
@@ -641,6 +642,7 @@ class StepsNotifier extends Notifier<StepState> {
                 blocks: _replace(p.blocks, j.which, read[n], (old, b) {
                   final out = old.copy()
                     ..text = b.text
+                    ..ocrAlternative = b.ocrAlternative
                     ..linePx = b.linePx
                     ..sourceStyle = b.sourceStyle;
                   if (j.translate) {

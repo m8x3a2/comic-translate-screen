@@ -3698,6 +3698,30 @@ abstract class AppLocalizations {
   /// **'Recognized text'**
   String get sourceText;
 
+  /// No description provided for @ocrCompareReadings.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare OCR readings'**
+  String get ocrCompareReadings;
+
+  /// No description provided for @ocrCurrentReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Current text'**
+  String get ocrCurrentReading;
+
+  /// No description provided for @ocrOtherReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Other reading'**
+  String get ocrOtherReading;
+
+  /// No description provided for @ocrUseOtherReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Use other reading'**
+  String get ocrUseOtherReading;
+
   /// No description provided for @translationText.
   ///
   /// In en, this message translates to:
@@ -6373,6 +6397,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Copy the text'**
   String get chatCopyText;
+
+  /// No description provided for @chatSheetLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Bubble layout'**
+  String get chatSheetLayout;
+
+  /// No description provided for @chatLayoutGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid'**
+  String get chatLayoutGrid;
+
+  /// No description provided for @chatLayoutColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Column'**
+  String get chatLayoutColumn;
+
+  /// No description provided for @chatLayoutRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Row'**
+  String get chatLayoutRow;
+
+  /// No description provided for @chatCopyPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy without numbers'**
+  String get chatCopyPlain;
+
+  /// No description provided for @chatCopiedPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied without numbers. Each bubble has its own line.'**
+  String get chatCopiedPlain;
+
+  /// No description provided for @chatPasteOrdered.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste in order'**
+  String get chatPasteOrdered;
+
+  /// No description provided for @chatOrderedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste one translated line per bubble. Check the pairs before inserting. Existing answers for these bubbles are replaced.'**
+  String get chatOrderedHelp;
+
+  /// No description provided for @chatOrderedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines: {lines} of {expected}'**
+  String chatOrderedCount(int lines, int expected);
+
+  /// No description provided for @chatOrderedMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'No translation'**
+  String get chatOrderedMissing;
+
+  /// No description provided for @chatOrderedInsert.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert into answer'**
+  String get chatOrderedInsert;
 
   /// No description provided for @chatCopiedText.
   ///
@@ -9445,6 +9535,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Offline translation High (Index-Translate-9B)'**
   String get modelIndex9b;
+
+  /// No description provided for @indexVisionOcr.
+  ///
+  /// In en, this message translates to:
+  /// **'Read images with Index-Translate (experimental)'**
+  String get indexVisionOcr;
+
+  /// No description provided for @indexVisionOcrHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'English, Japanese, Korean and Chinese. High sends doubtful blocks to Index-Translate-9B. Ultra sends every block to Index-Translate-35B. The models return the original text. The app offers to download the matching image encoder when needed.'**
+  String get indexVisionOcrHelp;
+
+  /// No description provided for @indexVisionOcrUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Index-Translate for this level needs more RAM or a supported device. This device uses the PaddleOCR-VL settings for this level.'**
+  String get indexVisionOcrUnavailable;
+
+  /// No description provided for @modelIndexVision9b.
+  ///
+  /// In en, this message translates to:
+  /// **'Image encoder for Index-Translate-9B'**
+  String get modelIndexVision9b;
+
+  /// No description provided for @modelIndexVision35b.
+  ///
+  /// In en, this message translates to:
+  /// **'Image encoder for Index-Translate-35B-A3B'**
+  String get modelIndexVision35b;
+
+  /// No description provided for @modelIndexVisionInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'The mmproj file for local image recognition. Also needs the matching Index-Translate model.'**
+  String get modelIndexVisionInfo;
 
   /// No description provided for @modelIndex35b.
   ///
@@ -12788,11 +12914,23 @@ abstract class AppLocalizations {
   /// **'OCR · {model} · blocks: {blocks}'**
   String workOcrModel(String model, String blocks);
 
+  /// No description provided for @workTranslationModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation · {model} · blocks: {blocks}'**
+  String workTranslationModel(String model, String blocks);
+
   /// No description provided for @workOcrLevel.
   ///
   /// In en, this message translates to:
   /// **'Applied level · {level} · blocks: {blocks}'**
   String workOcrLevel(String level, String blocks);
+
+  /// No description provided for @workOcrAlternatives.
+  ///
+  /// In en, this message translates to:
+  /// **'OCR alternatives saved · blocks: {blocks}'**
+  String workOcrAlternatives(String blocks);
 
   /// No description provided for @workOcrHighPartial.
   ///

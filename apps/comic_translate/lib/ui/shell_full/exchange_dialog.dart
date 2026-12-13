@@ -31,6 +31,7 @@ import 'exchange_gallery.dart';
 import 'chat_profiles_dialog.dart';
 import 'glossary_dialog.dart';
 import 'main_screen.dart' show showInExplorer;
+import 'ordered_translation_dialog.dart';
 import 'prompt_presets.dart';
 
 /// Narrower than this, the exchange window takes the whole screen (a phone).
@@ -842,17 +843,45 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
     return perPage;
   }
 
-  Future<void> _copyText() async {
+  List<ExchangeItem> get _textItems {
     final export = _export;
-    if (export == null) return;
     final page = _pickedPage;
-    final text = exchangeTextLines([
-      for (final it in export.items)
+    return [
+      for (final it in export?.items ?? const <ExchangeItem>[])
         if (page == null || it.label.page == page) it,
-    ]);
+    ];
+  }
+
+  Future<void> _copyText({bool plain = false}) async {
+    final items = _textItems;
+    if (items.isEmpty) return;
+    final text = plain ? exchangePlainTextLines(items) : exchangeTextLines(items);
     await Clipboard.setData(ClipboardData(text: text));
     _copied = text;
-    if (mounted) setState(() => _note = context.l10n.chatCopiedText);
+    if (mounted) setState(() => _note = plain ? context.l10n.chatCopiedPlain : context.l10n.chatCopiedText);
+  }
+
+  Future<void> _pasteOrdered() async {
+    final export = _export;
+    final page = _pickedPage;
+    final items = _textItems;
+    if (export == null || items.isEmpty) return;
+    final clip = (await Clipboard.getData(Clipboard.kTextPlain))?.text ?? '';
+    if (!mounted || !identical(export, _export) || page != _pickedPage) return;
+    final translations = await showDialog<Map<ExchangeLabel, String>>(
+      context: context,
+      builder: (_) => OrderedTranslationDialog(items: items, initialText: clip),
+    );
+    if (translations == null || !mounted || !identical(export, _export) || page != _pickedPage) return;
+    _setAnswer(
+      insertOrderedTranslations(
+        _answer.text,
+        translations,
+        separator: _separator,
+        marks: _options.answerMarks,
+        fromFiles: _fromFiles == null ? null : ExchangeAnswer(_match?.replies ?? {}),
+      ),
+    );
   }
 
   /// Copies [files] (names in the folder); returns what happened.
@@ -1411,6 +1440,10 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
             for (final n in {1, 2, 3, 5, 10, if (s.partPages > 0) s.partPages}.toList()..sort()) n: '$n',
           }, _setPartPages),
         if (sheets) ...[
+          if (s.images.hasSheets)
+            dropdown(l.chatSheetLayout, s.sheetLayout, sheetLayoutLabels(l), (v) {
+              _changeOptions((e) => e.copyWith(sheetLayout: v));
+            }),
           dropdown(
             l.chatSheets,
             s.grouping,
@@ -1630,12 +1663,18 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
                     label: Text(l.chatCopyPrompt),
                   ),
                   // The text alone, for instructions of the user's own.
-                  if (_mode == ExchangeMode.translate)
+                  if (_mode == ExchangeMode.translate) ...[
                     FilledButton.tonalIcon(
                       onPressed: _copyText,
                       icon: const Icon(Icons.notes),
                       label: Text(l.chatCopyText),
                     ),
+                    OutlinedButton(
+                      key: const ValueKey('exchange-copy-plain'),
+                      onPressed: _textItems.isEmpty ? null : () => _copyText(plain: true),
+                      child: Text(l.chatCopyPlain),
+                    ),
+                  ],
                   ExchangePagePicker(export: export, page: _page.value, onChanged: _pickPage),
                   if (all.isNotEmpty)
                     IconButton(
@@ -2079,13 +2118,21 @@ class _ExchangeDialogState extends ConsumerState<ExchangeDialog> with WidgetsBin
               runSpacing: 8,
               children: [
                 OutlinedButton.icon(onPressed: _paste, icon: const Icon(Icons.content_paste), label: Text(l.chatPaste)),
+                if (_mode == ExchangeMode.translate)
+                  OutlinedButton(
+                    key: const ValueKey('exchange-paste-ordered'),
+                    onPressed: _textItems.isEmpty ? null : _pasteOrdered,
+                    child: Text(l.chatPasteOrdered),
+                  ),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    OutlinedButton.icon(
-                      onPressed: _export == null ? null : _fromTextFiles,
-                      icon: const Icon(Icons.description_outlined),
-                      label: Text(l.chatFromFiles),
+                    Flexible(
+                      child: OutlinedButton.icon(
+                        onPressed: _export == null ? null : _fromTextFiles,
+                        icon: const Icon(Icons.description_outlined),
+                        label: Text(l.chatFromFiles),
+                      ),
                     ),
                     InfoHint(switch (_mode) {
                       ExchangeMode.translate => l.chatFromFilesInfoTranslate(sep),

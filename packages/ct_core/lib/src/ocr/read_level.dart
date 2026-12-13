@@ -27,6 +27,8 @@ const secondReaderId = 'ppocr_v6_small';
 
 /// PaddleOCR-VL: the slow reader of "High" and "Ultra".
 const vlmReaderId = 'paddleocr_vl';
+const indexVisionHighId = 'index_vision_9b';
+const indexVisionUltraId = 'index_vision_35b';
 
 /// Whether the slow reader ([vlmReaderId]) reads on this system: registered
 /// and made for it. Elsewhere "High" can use the "Medium" readers and
@@ -72,6 +74,18 @@ enum ReadLevel {
     high => const [secondReaderId, vlmReaderId],
     ultra => const [vlmReaderId],
   };
+
+  String? get indexVisionReader => switch (this) {
+    high => indexVisionHighId,
+    ultra => indexVisionUltraId,
+    _ => null,
+  };
+
+  List<String> readersFor(PluginRegistry registry, {required bool indexVision}) {
+    final id = indexVision ? indexVisionReader : null;
+    if (id == null || !registry.contains(id)) return readers;
+    return [for (final reader in readers) reader == vlmReaderId ? id : reader];
+  }
 }
 
 /// Contractions as dictionaries list them without the apostrophe.
@@ -196,13 +210,14 @@ List<TextBlock> englishOfAuto(List<TextBlock> blocks, EnglishWords words) {
 
 /// The chosen OCR with fast and slow rereading for supported languages.
 class LeveledOcr implements OcrEngine {
-  LeveledOcr(this.base, this.level, this.words, {this.second, this.vlm});
+  LeveledOcr(this.base, this.level, this.words, {this.second, this.vlm, this.reviewIndexVision = false});
 
   final OcrEngine base;
   final ReadLevel level;
   final EnglishWords? words;
   final OcrEngine? second;
   final OcrEngine? vlm;
+  final bool reviewIndexVision;
 
   @override
   PluginInfo get info => base.info;
@@ -214,6 +229,9 @@ class LeveledOcr implements OcrEngine {
     required String sourceLanguage,
     required PluginContext context,
   }) async {
+    for (final block in blocks) {
+      block.ocrAlternative = null;
+    }
     await base.recognize(image, blocks, sourceLanguage: sourceLanguage, context: context);
     final english = words;
     final languages = switch (sourceLanguage) {
@@ -275,6 +293,7 @@ class LeveledOcr implements OcrEngine {
     }
     var vlmRead = 0;
     var vlmWanted = 0;
+    var review = 0;
     if (vlm != null) {
       final todo = [
         for (final b in blocks)
@@ -291,9 +310,20 @@ class LeveledOcr implements OcrEngine {
         final copies = [for (final b in todo) b.copy()];
         try {
           await vlm.recognize(image, copies, sourceLanguage: sourceLanguage, context: context);
+          final compare = reviewIndexVision && vlm.info.id == level.indexVisionReader;
           for (final (i, b) in todo.indexed) {
-            if (copies[i].text.trim().isEmpty) continue;
-            _take(b, copies[i]);
+            final reading = copies[i].text.trim();
+            if (reading.isEmpty) continue;
+            final current = b.text.trim();
+            if (compare && current.isNotEmpty) {
+              if (reading != current) {
+                b.ocrAlternative = reading;
+                review++;
+                continue;
+              }
+            } else {
+              _take(b, copies[i]);
+            }
             vlmRead++;
           }
         } on CancelledException {
@@ -304,6 +334,7 @@ class LeveledOcr implements OcrEngine {
         }
       }
     }
+    if (review > 0) context.log.info('ocr_alternatives_saved', {'blocks': review});
     final enhanced = switch (level) {
       ReadLevel.ultra => vlmRead,
       ReadLevel.high when fastPass && vlm != null => blocks.length - vlmWanted + vlmRead,
@@ -355,13 +386,15 @@ Future<OcrEngine> withReadLevel(
   PluginEnvironment env, {
   Map<String, PluginConfig> configs = const {},
   String sourceLanguage = Languages.auto,
+  bool indexVision = false,
+  bool reviewIndexVision = false,
 }) async {
   final auto = sourceLanguage == Languages.auto;
   if (level == ReadLevel.simple || !leveledOcrIds.contains(base.info.id) || (!auto && !hasReadLevels(sourceLanguage))) {
     return base;
   }
   Future<OcrEngine?> reader(String id) async {
-    if (!level.readers.contains(id) || !registry.contains(id)) return null;
+    if (!registry.contains(id)) return null;
     try {
       return await registry.instance<OcrEngine>(id, configs[id] ?? PluginConfig(), env);
     } on ModelNotInstalledException catch (e) {
@@ -375,18 +408,27 @@ Future<OcrEngine> withReadLevel(
     }
   }
 
-  final second = words != null && (auto || sourceLanguage == 'English') ? await reader(secondReaderId) : null;
-  final vlm = await reader(vlmReaderId);
+  final readers = level.readersFor(registry, indexVision: indexVision);
+  final second = readers.contains(secondReaderId) && words != null && (auto || sourceLanguage == 'English')
+      ? await reader(secondReaderId)
+      : null;
+  final vision = readers.where((id) => id != secondReaderId).firstOrNull;
+  final vlm = vision == null
+      ? null
+      : await reader(vision) ?? (vision == vlmReaderId ? null : await reader(vlmReaderId));
   if (second == null && vlm == null && (base is! CjkOcrRetry || level == ReadLevel.ultra)) return base;
-  return LeveledOcr(base, level, words, second: second, vlm: vlm);
+  return LeveledOcr(base, level, words, second: second, vlm: vlm, reviewIndexVision: reviewIndexVision);
 }
 
 /// The reader plugins the recognition level of [settings] needs for
 /// [sourceLanguage] (their models are downloaded with the OCR's).
-List<String> readLevelPlugins(AppSettings settings, String sourceLanguage) {
-  if (!leveledOcrIds.contains(settings.ocr) || !hasReadLevels(sourceLanguage)) return const [];
+List<String> readLevelPlugins(AppSettings settings, String sourceLanguage, {PluginRegistry? registry}) {
+  final level = settings.activeReadLevel;
+  final readers = registry == null ? level.readers : level.readersFor(registry, indexVision: settings.indexVisionOcr);
+  final auto = sourceLanguage == Languages.auto && readers.any((id) => id == level.indexVisionReader);
+  if (!leveledOcrIds.contains(settings.ocr) || (!auto && !hasReadLevels(sourceLanguage))) return const [];
   return [
-    for (final id in settings.activeReadLevel.readers)
-      if (sourceLanguage == 'English' || id != secondReaderId) id,
+    for (final id in readers)
+      if (auto || sourceLanguage == 'English' || id != secondReaderId) id,
   ];
 }

@@ -22,22 +22,33 @@ const paddleOcrVlInfo = PluginInfo(
 
 final paddleOcrVlFactory = PluginFactory<OcrEngine>(paddleOcrVlInfo, (config, env) async {
   final spec = ModelCatalog.paddleOcrVl;
-  final model = await env.models.ensureFile(spec, spec.files[0].name);
-  final mmproj = await env.models.ensureFile(spec, spec.files[1].name);
+  final vlm = await openOcrVisionModel(env, spec, spec, projectorIndex: 1);
+  return PaddleOcrVlReader(vlm);
+});
+
+Future<VisionModel> openOcrVisionModel(
+  PluginEnvironment env,
+  ModelSpec weights,
+  ModelSpec projector, {
+  int projectorIndex = 0,
+  int contextSize = 8192,
+}) async {
+  final model = await env.models.ensureFile(weights, weights.files.first.name);
+  final mmproj = await env.models.ensureFile(projector, projector.files[projectorIndex].name);
   final log = env.log;
   VisionModel.onError = (line) => log.warn('llama_error', {'line': line});
   final sw = Stopwatch()..start();
   final threads = math.max(1, math.min(8, Platform.numberOfProcessors ~/ 2));
   final (modelFile, mmprojFile) = await vlmFilesForThisProcessor(File(model), File(mmproj), log: log);
-  final vlm = VisionModel.open(modelFile.path, mmprojFile.path, threads: threads);
+  final vlm = VisionModel.open(modelFile.path, mmprojFile.path, threads: threads, contextSize: contextSize);
   log.info('vlm_session', {
-    'model': spec.id,
+    'model': weights.id,
     'threads': threads,
     'ms': sw.elapsedMilliseconds,
     'backends': VisionModel.backends(),
   });
-  return PaddleOcrVlReader(vlm);
-});
+  return vlm;
+}
 
 /// Where a piece of 2-16 characters without a space starts being written
 /// again and again ([minReps] times, [minLength] characters at least), or -1:
@@ -103,13 +114,21 @@ String paddleOcrVlPrompt(String marker) => '<|begin_of_sentence|>User: ${marker}
 /// up to 3.5 min on the owner's laptop.
 const vlmBlockLimit = Duration(minutes: 5);
 
-class PaddleOcrVlReader implements OcrEngine {
-  PaddleOcrVlReader(this._vlm);
+class PaddleOcrVlReader extends VlmOcrReader {
+  PaddleOcrVlReader(VisionModel model)
+    : super(model, paddleOcrVlInfo, ModelCatalog.paddleOcrVl.id, paddleOcrVlPrompt);
+}
+
+class VlmOcrReader implements OcrEngine {
+  VlmOcrReader(this._vlm, this.info, this._modelId, this._prompt, {this.clean = cleanVlmText, this.keepPartial = true});
 
   final VisionModel _vlm;
-
+  final String _modelId;
+  final String Function(String marker) _prompt;
+  final String Function(String answer) clean;
+  final bool keepPartial;
   @override
-  PluginInfo get info => paddleOcrVlInfo;
+  final PluginInfo info;
 
   @override
   Future<void> recognize(
@@ -118,7 +137,8 @@ class PaddleOcrVlReader implements OcrEngine {
     required String sourceLanguage,
     required PluginContext context,
   }) async {
-    final prompt = paddleOcrVlPrompt(VisionModel.marker);
+    final prompt = _prompt(VisionModel.marker);
+    const sampling = VisionSampling();
     var read = 0;
     for (final b in blocks) {
       await context.cancel.checkpoint();
@@ -137,6 +157,7 @@ class PaddleOcrVlReader implements OcrEngine {
         crop.width,
         crop.height,
         prompt,
+        sampling: sampling,
         onToken: (n) async {
           await context.cancel.checkpoint();
           if (sw.elapsed > vlmBlockLimit) return false;
@@ -144,18 +165,20 @@ class PaddleOcrVlReader implements OcrEngine {
         },
         onText: (text) {
           // A model caught in a loop ("Clap Clap Clap ...") stops early.
-          final clean = cleanVlmText(text);
-          letters = letterLoopAt(clean) >= 0;
-          looped = letters || cutRepeats(clean) != clean;
+          final reading = clean(text);
+          letters = letterLoopAt(reading) >= 0;
+          looped = letters || cutRepeats(reading) != reading;
           return !looped;
         },
       );
       read++;
-      final clean = cleanVlmText(r.text);
-      if (letterLoopAt(clean) >= 0) letters = true;
+      final reading = clean(r.text);
+      if (letterLoopAt(reading) >= 0) letters = true;
       // Letters over and over with no space are not a reading: the fast
       // readers' text stays (an empty reading is not taken).
-      final text = letters ? '' : cutRepeats(clean);
+      final text = letters || (!keepPartial && (r.stopped || r.tokens >= sampling.maxTokens))
+          ? ''
+          : cutRepeats(reading);
       b
         ..text = text
         ..texts = text.isEmpty ? [] : [text];
@@ -171,7 +194,7 @@ class PaddleOcrVlReader implements OcrEngine {
         if (letters) 'stopped': 'letters' else if (r.stopped) 'stopped': looped ? 'loop' : 'time',
       });
     }
-    if (read > 0) context.log.info('ocr_model_used', {'model': ModelCatalog.paddleOcrVl.id, 'blocks': read});
+    if (read > 0) context.log.info('ocr_model_used', {'model': _modelId, 'blocks': read});
   }
 
   @override

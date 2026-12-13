@@ -380,7 +380,7 @@ class PipelineSpec {
           lineCheckerId: await services.pluginConfig(lineCheckerId, settings),
         if (services.registry.contains(settings.textMask))
           settings.textMask: await services.pluginConfig(settings.textMask, settings),
-        for (final id in settings.activeReadLevel.readers)
+        for (final id in settings.activeReadLevel.readersFor(services.registry, indexVision: settings.indexVisionOcr))
           if (services.registry.contains(id)) id: await services.pluginConfig(id, settings),
       },
     );
@@ -487,6 +487,7 @@ class PagePipeline {
         await loadEnglishWords(),
         env,
         configs: spec.configs,
+        indexVision: s.indexVisionOcr,
       ),
       translator: await make<Translator>(spec.translatorId),
       inpainter: await make<Inpainter>(s.inpainter),
@@ -681,6 +682,9 @@ Future<void> recognizeBlocks(
   LineDetector? lineChecker,
 }) async {
   final code = Languages.byName(sourceLanguage)?.code ?? '';
+  for (final block in blocks) {
+    block.ocrAlternative = null;
+  }
   // A model reads the whole page itself: nothing is prepared; the letters
   // are measured as after any reading.
   if (ocr is PageOcr) {
@@ -857,12 +861,13 @@ Future<void> translatePackBlocks(
 
 /// The plugins of a [PipelineSpec], created when first needed and kept.
 class LazyPlugins {
-  LazyPlugins(this.registry, this.models, this.spec, this.log);
+  LazyPlugins(this.registry, this.models, this.spec, this.log, {this.reviewIndexVision = false});
 
   final PluginRegistry registry;
   final ModelManager models;
   final PipelineSpec spec;
   final EventLog log;
+  final bool reviewIndexVision;
   final _made = <String, Future<Plugin>>{};
 
   /// Unloads every model loaded ([AppSettings.unloadBetweenSteps]); the
@@ -897,6 +902,8 @@ class LazyPlugins {
     await loadEnglishWords(),
     PluginEnvironment(models: models, log: log, useGpu: spec.useGpu),
     configs: spec.configs,
+    indexVision: spec.settings.indexVisionOcr,
+    reviewIndexVision: reviewIndexVision,
   );
   Future<Translator> get translator => _make(spec.translatorId);
   Future<Inpainter> get inpainter => _make(spec.settings.inpainter);

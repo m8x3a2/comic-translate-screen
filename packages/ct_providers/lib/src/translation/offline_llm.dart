@@ -76,6 +76,8 @@ final llamaModelIds = {
     if (m != null) m.id,
   for (final m in retiredLlmModels) m.id,
   ModelCatalog.paddleOcrVl.id,
+  ModelCatalog.indexVision9b.id,
+  ModelCatalog.indexVision35b.id,
 };
 
 /// The models of the catalogue this device can run.
@@ -310,6 +312,7 @@ class OfflineLlmTranslator implements Translator {
     final done = <String, String>{};
     final sw = Stopwatch()..start();
     var tokens = 0;
+    var blocks = 0;
     for (var i = 0; i < request.blocks.length; i++) {
       final b = request.blocks[i];
       final source = prepareComicText(b.text);
@@ -318,6 +321,7 @@ class OfflineLlmTranslator implements Translator {
         continue;
       }
       await context.cancel.checkpoint();
+      blocks++;
       final cached = done[source];
       if (cached != null) {
         b.translation = cached;
@@ -349,8 +353,8 @@ class OfflineLlmTranslator implements Translator {
       if (odd.isNotEmpty) context.log.warn('offline_llm_odd_chars', {'block': i, 'codes': odd, 'tokens': reply.tokens});
     }
     context.log.info('offline_llm_done', {
-      'model': spec.id,
-      'blocks': request.blocks.length,
+      'model': customPath == null ? spec.id : p.basename(customPath!),
+      'blocks': blocks,
       'written_tokens': tokens,
       'ms': sw.elapsedMilliseconds,
     });
